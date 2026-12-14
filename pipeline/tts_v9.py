@@ -19,8 +19,15 @@ from v9_common import PROJECT_ROOT, atomic_write_json, load_json, load_models_co
 from v9_dag import V9DagRunner
 
 VOICE_STYLE_PROMPT = (
-    "Read this investigative documentary voiceover in a clear, grounded, high-conviction tone "
-    "with crisp pacing, micro-pauses on comma/period beats, warm authority, and natural Hinglish clarity:\n\n"
+    "Speak as an adult Indian male documentary narrator reading Hindi written in Devanagari. "
+    "Use a neutral urban Indian accent— Hindi.Keep pitch low and grounded in the chest, with close-mic intimacy and zero shouting.\n"
+    "Pace is deliberate and unhurried, slightly slower on dates, percentages, and contradictions."
+    "End declarative sentences with a clean downward drop; never lift the final word like a promo, reel, or news bulletin."
+    "Ask questions flat and dry, as if noting a discrepancy in a file, not acting surprised."
+    "Take a short breath at commas, a clear beat at full stops and em-dashes, and a longer pause between paragraphs.\n"
+    "Say spaced letter groups smoothly as acronyms without chopping syllables.\n"
+    "Keep volume steady so quiet lines stay clear without pushing into whisper-acting.\n"
+    "Hold the exact same speaker, room feel, and restraint from the first word to the last."
 )
 
 
@@ -48,28 +55,46 @@ def call_gemini_tts(
     model_id: str = "gemini-3.8-flash-tts",
     voice_name: str = "Enceladus",
 ) -> dict[str, Any]:
-    """Call Gemini TTS REST API and write 24kHz mono 16-bit PCM WAV."""
+    """Call Gemini 3.8 TTS `/v1beta/interactions` API (`speech_metadata.style`) and save 24kHz WAV."""
     api_key = _load_gemini_key()
     QuotaGuard().check_and_consume("gemini_tts_calls", 1)
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent?key={api_key}"
+    url = "https://generativelanguage.googleapis.com/v1beta/interactions"
     payload = {
-        "contents": [{"parts": [{"text": f"{VOICE_STYLE_PROMPT}{text}"}]}],
-        "generationConfig": {
-            "responseModalities": ["AUDIO"],
-            "speechConfig": {
-                "voiceConfig": {
-                    "prebuiltVoiceConfig": {
-                        "voiceName": voice_name,
+        "model": model_id,
+        "input": [
+            {
+                "type": "user_input",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": text,
+                        "annotations": [
+                            {
+                                "type": "speech_metadata",
+                                "style": VOICE_STYLE_PROMPT,
+                            }
+                        ],
                     }
-                }
-            },
+                ],
+            }
+        ],
+        "response_format": {
+            "type": "audio",
+            "mime_type": "audio/wav",
+            "sample_rate": 24000,
+        },
+        "generation_config": {
+            "speech_config": [{"voice": voice_name}],
         },
     }
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": api_key,
+        },
         method="POST",
     )
     try:
@@ -79,20 +104,30 @@ def call_gemini_tts(
         detail = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"Gemini TTS HTTP {exc.code}: {detail[:400]}") from exc
 
-    parts = body.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-    inline = next((p.get("inlineData") for p in parts if "inlineData" in p), None)
-    if not inline or not inline.get("data"):
-        raise RuntimeError(f"Gemini TTS response missing audio inlineData: {json.dumps(body)[:400]}")
+    b64_audio = ""
+    if isinstance(body.get("output_audio"), dict):
+        b64_audio = body["output_audio"].get("data", "")
+    if not b64_audio and isinstance(body.get("outputs"), list):
+        for item in body["outputs"]:
+            if isinstance(item, dict) and item.get("type") == "audio" and item.get("data"):
+                b64_audio = item["data"]
+                break
+    if not b64_audio:
+        raise RuntimeError(f"Gemini TTS response missing output_audio.data: {json.dumps(body)[:400]}")
 
-    pcm_bytes = base64.b64decode(inline["data"])
+    wav_bytes = base64.b64decode(b64_audio)
     out_wav.parent.mkdir(parents=True, exist_ok=True)
-    with wave.open(str(out_wav), "wb") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(2)
-        wf.setframerate(24000)
-        wf.writeframes(pcm_bytes)
+    if wav_bytes[:4] == b"RIFF":
+        out_wav.write_bytes(wav_bytes)
+    else:
+        with wave.open(str(out_wav), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(24000)
+            wf.writeframes(wav_bytes)
 
-    dur = len(pcm_bytes) / (24000.0 * 2.0)
+    with wave.open(str(out_wav), "rb") as wf:
+        dur = wf.getnframes() / float(wf.getframerate())
     return {"wavPath": str(out_wav), "model": model_id, "voice": voice_name, "durationSec": round(dur, 3)}
 
 
@@ -181,6 +216,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--episode", required=True, type=Path)
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--align-only", action="store_true", help="Skip TTS if audio/vo_raw.wav already exists.")
+    parser.add_argument("--whisper-model", default=None, help="Override faster-whisper model size (e.g. tiny, small).")
     args = parser.parse_args(argv)
 
     ep_dir = args.episode.parent
@@ -188,7 +224,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_models_config()
     model_id = cfg["tts"]["production"]
     voice_id = cfg["tts"]["voice_id"]
-    whisper_model = cfg["whisper"]["model"].replace("faster-whisper-", "")
+    whisper_model = args.whisper_model or cfg["whisper"]["model"].replace("faster-whisper-", "")
 
     raw_wav = ep_dir / "audio" / "vo_raw.wav"
     ts_json = ep_dir / "audio" / "word_timestamps.json"

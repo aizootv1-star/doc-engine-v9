@@ -61,7 +61,10 @@ def build_conform_command(
         f"noise=c0s={grain_strength}:c0f=t+u:c1s=0:c2s=0:all_seed=42,"
         f"format=yuv420p"
     )
-    af = "aresample=48000:resampler=soxr:precision=28,apad=pad_dur=0.034"
+    import os
+    is_android = "ANDROID_ROOT" in os.environ or "ai.antigem" in os.getcwd()
+    resampler = "aresample=48000" if is_android else "aresample=48000:resampler=soxr:precision=28"
+    af = f"{resampler},apad=pad_dur=0.034"
     return [
         "ffmpeg",
         "-y",

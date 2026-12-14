@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import subprocess
 import sys
 import wave
@@ -180,9 +181,11 @@ def build_audio_master(
     master_wav = out_dir / "master_v9.wav"
     vo_rig_json = out_dir / "vo_rig_track.json"
 
-    # 1. Clean TTS DSP (NO afftdn!), upfront 48kHz SoXR resample, stereo output
+    # 1. Clean TTS DSP (NO afftdn!), upfront 48kHz resample (avoid Termux ARM64 libsoxr SIGSEGV), stereo output
+    is_android = "ANDROID_ROOT" in os.environ or "com.termux" in os.environ.get("PREFIX", "") or "ai.antigem" in str(AUDIO_VAULT_DIR)
+    resample_filter = "aresample=48000" if is_android else "aresample=48000:resampler=soxr:precision=28"
     vo_filter = (
-        "aresample=48000:resampler=soxr:precision=28,"
+        f"{resample_filter},"
         "highpass=f=85:p=2,"
         "equalizer=f=220:t=q:w=1.4:g=-1.8,"
         "equalizer=f=3200:t=q:w=1.1:g=2.0,"
