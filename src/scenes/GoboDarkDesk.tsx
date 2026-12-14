@@ -35,20 +35,25 @@ export const GoboDarkDesk: React.FC<SceneModuleProps> = ({ beat, palette }) => {
         gap: 36,
       }}
     >
-      {/* Archival freighter backdrop at subtle dark contrast (V19 textured depth) */}
-      <AbsoluteFill style={{ opacity: 0.22 }}>
+      {/* Full-color illustrated Supertanker & Offshore Refinery at Dusk (V19 textured depth) */}
+      <AbsoluteFill style={{ overflow: "hidden" }}>
         <Img
-          src={staticFile("episodes/chokepoint-60s/assets_raw/014_sc_cargo_freighter.jpg")}
-          style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${(1.04 + frame * 0.0015).toFixed(4)})` }}
+          src={staticFile("assets/host/scene_crude_tanker_noir.jpg")}
+          style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${(1.03 + frame * 0.0018).toFixed(4)}) translate3d(${(-frame * 0.35).toFixed(1)}px, 0, 0)` }}
+        />
+        <AbsoluteFill
+          style={{
+            background: "linear-gradient(90deg, rgba(17,18,21,0.52) 0%, rgba(17,18,21,0.28) 45%, rgba(17,18,21,0.82) 100%)",
+          }}
         />
       </AbsoluteFill>
 
-      {/* Sweeping Venetian-blind gobo light beams */}
+      {/* Subtle sweeping warm tungsten Venetian-blind gobo light beams */}
       <AbsoluteFill
         style={{
           pointerEvents: "none",
           backgroundImage:
-            "repeating-linear-gradient(-22deg, rgba(255,215,155,0.10) 0px, rgba(255,215,155,0.10) 42px, rgba(0,0,0,0.62) 42px, rgba(0,0,0,0.62) 86px)",
+            "repeating-linear-gradient(-22deg, rgba(255,205,130,0.09) 0px, rgba(255,205,130,0.09) 36px, rgba(0,0,0,0.28) 36px, rgba(0,0,0,0.28) 78px)",
           transform: `translate3d(${Math.round(frame * 0.65)}px, 0, 0)`,
         }}
       />

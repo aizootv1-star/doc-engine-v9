@@ -4,6 +4,7 @@ import type { HostPose, VisemeShape, VoRigTrack } from "../types/episode.v9";
 
 export type CharacterAction =
   | "anchor_desk"
+  | "point_side"
   | "shocked_reaction";
 
 export interface ArticulatedCharacterProps {
@@ -68,19 +69,101 @@ export const ArticulatedCharacter: React.FC<ArticulatedCharacterProps> = ({
   const subtleLift = Math.sin(localFrame * 0.14) * (rig.rms * 4.5);
 
   if (action === "shocked_reaction") {
-    const reactZoom = 1 + Math.sin(localFrame * 0.08) * 0.015;
+    const reactZoom = 1 + Math.sin(localFrame * 0.08) * 0.016;
+    const tilt = Math.sin(localFrame * 0.14) * (0.4 + rig.rms * 0.8);
     return (
       <svg
-        viewBox="0 0 864 1152"
+        viewBox="0 0 1024 1024"
+        preserveAspectRatio="xMidYMax meet"
         style={{
           width: "100%",
           height: "100%",
           overflow: "visible",
-          transform: `scale(${(scale * reactZoom).toFixed(4)}) translate3d(0, ${subtleLift.toFixed(1)}px, 0)`,
+          transformOrigin: "50% 96%",
+          transform: `scale(${(scale * reactZoom).toFixed(4)}) rotate(${tilt.toFixed(2)}deg) translate3d(0, ${subtleLift.toFixed(1)}px, 0)`,
           filter: "drop-shadow(0 0 2px #FFFFFF) drop-shadow(6px 6px 0 #C8321A)",
         }}
       >
-        <image href={staticFile("assets/host/char_shocked.png")} x="0" y="0" width="864" height="1152" />
+        <image href={staticFile("assets/host/char_shocked.png")} x="0" y="0" width="1024" height="1024" />
+      </svg>
+    );
+  }
+
+  // Side-pointing editorial pose (`char_pointing_side.png` 864x1152) with exact eye/mouth calibration
+  if (action === "point_side" || pose === "point_exhibit") {
+    return (
+      <svg
+        viewBox="0 0 864 1152"
+        preserveAspectRatio="xMidYMax meet"
+        style={{
+          width: "100%",
+          height: "100%",
+          overflow: "visible",
+          transformOrigin: "50% 95%",
+          transform: `scale(${(scale * breatheScale).toFixed(4)}) rotate(${emphasisTilt.toFixed(2)}deg) translate3d(0, ${subtleLift.toFixed(1)}px, 0)`,
+          filter: "drop-shadow(0 0 2px #FFFFFF) drop-shadow(5px 5px 0 #C8321A)",
+        }}
+      >
+        <defs>
+          <linearGradient id="pointLipPatchGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#E6A883" />
+            <stop offset="50%" stopColor="#E7AC85" />
+            <stop offset="100%" stopColor="#E9AF87" />
+          </linearGradient>
+        </defs>
+
+        <image href={staticFile("assets/host/char_pointing_side.png")} x="0" y="0" width="864" height="1152" />
+
+        {/* Feathered skin patch over static smile (`x=340..418, y=366..388`) */}
+        <rect x="340" y="366" width="78" height="22" rx="11" fill="url(#pointLipPatchGrad)" />
+
+        {/* Calibrated M0..M4 lip-sync mouth centered at `(380, 377)` */}
+        {rig.viseme === "M0" ? (
+          <path
+            d="M 353 377 Q 380 381 407 377"
+            fill="none"
+            stroke="#2B1B17"
+            strokeWidth="3.8"
+            strokeLinecap="round"
+          />
+        ) : (
+          <g>
+            <ellipse
+              cx="380"
+              cy="377"
+              rx={mouth.rx * 0.84}
+              ry={mouth.ry * 0.82}
+              fill="#6E1C1A"
+              stroke="#2B1B17"
+              strokeWidth="3.4"
+            />
+            {mouth.ry >= 6 && (
+              <path
+                d={`M ${380 - mouth.rx * 0.6} ${377 - mouth.ry * 0.36} Q 380 ${377 - mouth.ry * 0.2} ${380 + mouth.rx * 0.6} ${377 - mouth.ry * 0.36} L ${380 + mouth.rx * 0.54} ${377 - mouth.ry * 0.68} Q 380 ${377 - mouth.ry * 0.78} ${380 - mouth.rx * 0.54} ${377 - mouth.ry * 0.68} Z`}
+                fill="#FFFDF9"
+              />
+            )}
+            {mouth.tongue && mouth.ry >= 10 && (
+              <ellipse
+                cx="380"
+                cy={377 + mouth.ry * 0.38}
+                rx={mouth.rx * 0.45}
+                ry={mouth.ry * 0.28}
+                fill="#C76762"
+              />
+            )}
+          </g>
+        )}
+
+        {/* Calibrated blinks over pointing pose eyes `(346, 298)` & `(422, 301)` */}
+        {rig.blink && (
+          <g>
+            <ellipse cx="346" cy="298" rx="22" ry="11" fill="#E3AA84" />
+            <path d="M 326 300 Q 346 307 366 300" fill="none" stroke="#2B1B17" strokeWidth="3.6" strokeLinecap="round" />
+            <ellipse cx="422" cy="301" rx="22" ry="11" fill="#E3AA84" />
+            <path d="M 402 303 Q 422 310 442 303" fill="none" stroke="#2B1B17" strokeWidth="3.6" strokeLinecap="round" />
+          </g>
+        )}
       </svg>
     );
   }

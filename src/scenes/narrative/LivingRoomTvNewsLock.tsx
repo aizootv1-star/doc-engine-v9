@@ -3,7 +3,6 @@ import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame, us
 import { ArticulatedCharacter } from "../../characters/ArticulatedCharacter";
 import { HinglishText } from "../../core/HinglishTypography";
 import { getCurveProgress } from "../../core/motionCurves.v9";
-import { CITY_COORDS, WORLD_LAND_PATHS, projectLonLat } from "../../data/worldLandPaths";
 import type { SceneModuleProps } from "../sceneTypes";
 
 /**
@@ -19,10 +18,6 @@ const BreakingNewsStudioContent: React.FC<{
   lockDrop: number;
   lockShockwave: number;
 }> = ({ width, height, isVertical, globalFrame, voRig, lockDrop, lockShockwave }) => {
-  const hormuz = projectLonLat(56.25, 26.56);
-  const dubai = projectLonLat(CITY_COORDS.DUBAI[0], CITY_COORDS.DUBAI[1]);
-  const mumbai = projectLonLat(CITY_COORDS.MUMBAI[0], CITY_COORDS.MUMBAI[1]);
-
   return (
     <div style={{ width, height, backgroundColor: "#0A192F", position: "relative", overflow: "hidden" }}>
       {/* Live News Top Ticker Banner */}
@@ -59,7 +54,7 @@ const BreakingNewsStudioContent: React.FC<{
       >
         <ArticulatedCharacter
           action="anchor_desk"
-          pose="point_exhibit"
+          pose="neutral_explain"
           globalFrame={globalFrame}
           voRig={voRig}
           accentColor="#C8321A"
@@ -80,7 +75,7 @@ const BreakingNewsStudioContent: React.FC<{
         }}
       />
 
-      {/* Right: Strait of Hormuz Dark GeoMap + Dropping Red/Steel PADLOCK (`ताला`) */}
+      {/* Right: Satellite Strait of Hormuz Shaded Relief + Dropping Red/Steel PADLOCK (`ताला`) */}
       <div
         style={{
           position: "absolute",
@@ -88,33 +83,32 @@ const BreakingNewsStudioContent: React.FC<{
           top: isVertical ? 140 : 116,
           width: isVertical ? width - 96 : width * 0.47,
           height: isVertical ? height * 0.36 : height * 0.68,
-          backgroundColor: "#071A26",
+          backgroundColor: "#04101A",
           border: "4px solid #FBF8F0",
           boxShadow: "10px 10px 0 #14110E",
           overflow: "hidden",
         }}
       >
-        <svg viewBox="1120 260 320 200" style={{ width: "100%", height: "100%" }}>
-          <g fill="#1B313C" stroke="#38BDF8" strokeWidth="1.2">
-            {WORLD_LAND_PATHS.map((d, i) => (
-              <path key={i} d={d} />
-            ))}
-          </g>
+        <Img
+          src={staticFile("assets/host/sat_hormuz_dark.jpg")}
+          style={{ width: "100%", height: "100%", objectFit: "cover", transform: "scale(1.12)" }}
+        />
+        <svg viewBox="0 0 1000 562.5" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
           <path
-            d={`M${mumbai[0]},${mumbai[1]} L${dubai[0]},${dubai[1]} L${hormuz[0]},${hormuz[1]}`}
-            stroke="#C8321A"
-            strokeWidth="3.5"
-            strokeDasharray="6 4"
+            d="M825,307 L548,206 L495,174 L452,198"
+            stroke="#EF4444"
+            strokeWidth="5"
+            strokeDasharray="10 7"
             fill="none"
           />
           <circle
-            cx={hormuz[0]}
-            cy={hormuz[1]}
-            r={8 + lockShockwave * 24}
+            cx={495}
+            cy={174}
+            r={16 + lockShockwave * 48}
             fill="none"
-            stroke="#C8321A"
-            strokeWidth="2.5"
-            opacity={1 - lockShockwave * 0.6}
+            stroke="#EF4444"
+            strokeWidth="4"
+            opacity={1 - lockShockwave * 0.65}
           />
         </svg>
 
@@ -122,8 +116,8 @@ const BreakingNewsStudioContent: React.FC<{
         <div
           style={{
             position: "absolute",
-            left: "50%",
-            top: "50%",
+            left: "49.5%",
+            top: "31%",
             opacity: Math.min(1, lockDrop * 2.2),
             transform: `translate(-50%, ${Math.round(-190 + lockDrop * 140)}%) scale(${(1.25 - lockDrop * 0.25).toFixed(3)})`,
             display: "flex",

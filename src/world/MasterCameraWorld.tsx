@@ -82,6 +82,9 @@ export const MasterCameraWorld: React.FC<MasterCameraWorldProps> = ({
   const surfaceBg = darkPolarity ? carbonColor : bgColor;
   const showWhipGhost = (whipGhostActive || curve === "WHIP_PAN") && frame < 10;
 
+  const grainShiftX = ((Math.floor(frame / 2) * 37) % 120) - 60;
+  const grainShiftY = ((Math.floor(frame / 2) * 53) % 120) - 60;
+
   return (
     <AbsoluteFill
       style={{
@@ -133,6 +136,18 @@ export const MasterCameraWorld: React.FC<MasterCameraWorldProps> = ({
           </AbsoluteFill>
         </>
       )}
+
+      {/* Deterministic 12fps Subtle Film Grain / Analog Paper Texture */}
+      <AbsoluteFill
+        style={{
+          pointerEvents: "none",
+          opacity: darkPolarity ? 0.055 : 0.04,
+          backgroundImage:
+            "repeating-radial-gradient(circle at 0 0, transparent 0, rgba(20,17,14,0.35) 1px, transparent 2px)",
+          backgroundSize: "6px 6px",
+          transform: `translate3d(${grainShiftX}px, ${grainShiftY}px, 0)`,
+        }}
+      />
 
       {/* Subtle directional vignette without crushing image contrast */}
       <AbsoluteFill

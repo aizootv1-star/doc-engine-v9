@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { ArticulatedCharacter } from "../characters/ArticulatedCharacter";
 import { HinglishText } from "../core/HinglishTypography";
 import { RoughHighlighter } from "../core/RoughHighlighter";
@@ -8,8 +8,8 @@ import type { SceneModuleProps } from "./sceneTypes";
 
 /**
  * Narrative Split Presenter:
- * - On `shock_freight_chart`: Articulated shocked character reacting beside a skyrocketing `+1,900%` animated SVG area graph!
- * - On `duty_stamper`: Animated Finance Ministry dossier with yellow highlighter + wooden Stamper Arm slamming `"0% DUTY"`!
+ * - `shock_freight_chart`: Articulated shocked character grounded behind dark foreground edge beside rich shaded +1,900% dark area graph!
+ * - `duty_stamper`: Side-pointing host (`TalkingHostRig` SPLIT_EVIDENCE) pointing at Finance Ministry Gazette Paper with sweeping highlighter stroke + wooden Stamper Arm!
  */
 export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palette, globalFrame, voRig }) => {
   const frame = useCurrentFrame();
@@ -27,15 +27,25 @@ export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palet
     });
     const pathLen = 780;
     return (
-      <AbsoluteFill
-        style={{
-          backgroundColor: "#111215",
-          backgroundImage:
-            "radial-gradient(circle at 26% 60%, rgba(200, 50, 26, 0.20) 0%, rgba(17, 18, 21, 0) 56%), linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)",
-          backgroundSize: "100% 100%, 48px 48px, 48px 48px",
-          overflow: "hidden",
-        }}
-      >
+      <AbsoluteFill style={{ backgroundColor: "#0D1117", overflow: "hidden" }}>
+        {/* Textured nocturnal port shock atmosphere behind character & telemetry */}
+        <AbsoluteFill style={{ opacity: 0.24 }}>
+          <Img
+            src={staticFile("assets/host/scene_supply_chain_locked.jpg")}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              transform: `scale(${(1.04 + frame * 0.0014).toFixed(4)})`,
+            }}
+          />
+        </AbsoluteFill>
+        <AbsoluteFill
+          style={{
+            background: "radial-gradient(circle at 24% 62%, rgba(200,50,26,0.24) 0%, rgba(13,17,23,0.88) 65%)",
+          }}
+        />
+
         {/* Left: Shocked Reaction Character (`ArticulatedCharacter`) */}
         <div
           style={{
@@ -44,41 +54,64 @@ export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palet
             top: isVertical ? 120 : undefined,
             bottom: isVertical ? undefined : 0,
             width: isVertical ? width * 0.72 : width * 0.38,
-            height: isVertical ? height * 0.32 : height * 0.78,
+            height: isVertical ? height * 0.32 : height * 0.8,
             zIndex: 20,
           }}
         >
           <ArticulatedCharacter action="shocked_reaction" globalFrame={globalFrame} voRig={voRig} accentColor={palette.danger} />
         </div>
 
-        {/* Right: Surging +1,900% Exponential Freight Shock Chart */}
+        {/* Right: Shaded Editorial Freight Shock Graph Terminal */}
         <div
           style={{
             position: "absolute",
-            top: isVertical ? Math.round(height * 0.45) : 76,
+            top: isVertical ? Math.round(height * 0.45) : 72,
             right: isVertical ? 64 : 64,
             left: isVertical ? 64 : Math.round(width * 0.43),
             backgroundColor: "#FBF8F0",
             border: `3px solid ${palette.danger}`,
             boxShadow: `10px 10px 0 ${palette.danger}`,
-            padding: isVertical ? 28 : 36,
+            padding: isVertical ? 28 : 34,
             opacity: p,
           }}
         >
-          <HinglishText text="WEST COAST SPOT FREIGHT" sizePx={20} variant="mono" color={palette.accent} />
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <HinglishText text="WEST COAST SPOT FREIGHT" sizePx={19} variant="mono" color={palette.accent} />
+            <div style={{ backgroundColor: "#C8321A", padding: "3px 10px" }}>
+              <HinglishText text="LIVE SURGE" sizePx={15} variant="mono" weight={700} color="#FBF8F0" />
+            </div>
+          </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 18, marginTop: 6 }}>
             <HinglishText text="+1,900%" sizePx={isVertical ? 84 : 74} variant="display" color={palette.danger} />
             <HinglishText text="SPIKE" sizePx={32} variant="mono" weight={700} color={palette.ink} />
           </div>
 
-          {/* Animated Skyrocketing Curve */}
-          <svg viewBox="0 0 560 220" preserveAspectRatio="none" style={{ width: "100%", height: isVertical ? 220 : 250, marginTop: 14, display: "block" }}>
-            <line x1="20" y1="60" x2="540" y2="60" stroke="rgba(20,17,14,0.12)" strokeWidth="2" strokeDasharray="6 6" />
-            <line x1="20" y1="125" x2="540" y2="125" stroke="rgba(20,17,14,0.12)" strokeWidth="2" strokeDasharray="6 6" />
-            <line x1="20" y1="190" x2="540" y2="190" stroke="#14110E" strokeWidth="3" />
-            <line x1="20" y1="20" x2="20" y2="190" stroke="#14110E" strokeWidth="3" />
+          <svg viewBox="0 0 560 230" preserveAspectRatio="none" style={{ width: "100%", height: isVertical ? 220 : 250, marginTop: 12, display: "block" }}>
+            <defs>
+              <linearGradient id="freightAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#C8321A" stopOpacity="0.34" />
+                <stop offset="100%" stopColor="#C8321A" stopOpacity="0.02" />
+              </linearGradient>
+              <clipPath id="freightRevealClip">
+                <rect x="0" y="0" width={Math.round(560 * spikeP)} height="230" />
+              </clipPath>
+            </defs>
+
+            <line x1="36" y1="55" x2="540" y2="55" stroke="rgba(20,17,14,0.12)" strokeWidth="2" strokeDasharray="6 6" />
+            <line x1="36" y1="125" x2="540" y2="125" stroke="rgba(20,17,14,0.12)" strokeWidth="2" strokeDasharray="6 6" />
+            <line x1="36" y1="195" x2="540" y2="195" stroke="#14110E" strokeWidth="3" />
+            <line x1="36" y1="20" x2="36" y2="195" stroke="#14110E" strokeWidth="3" />
+            <text x="6" y="60" fill="#475569" fontSize="13" fontWeight="700" fontFamily="V9Mono, monospace">20x</text>
+            <text x="6" y="130" fill="#475569" fontSize="13" fontWeight="700" fontFamily="V9Mono, monospace">10x</text>
+            <text x="10" y="198" fill="#475569" fontSize="13" fontWeight="700" fontFamily="V9Mono, monospace">1x</text>
+
             <path
-              d="M20 185 L140 182 L240 176 L340 158 L420 105 L520 26"
+              d="M36 190 L145 186 L245 178 L345 158 L425 104 L520 26 L520 195 L36 195 Z"
+              fill="url(#freightAreaGrad)"
+              clipPath="url(#freightRevealClip)"
+            />
+            <path
+              d="M36 190 L145 186 L245 178 L345 158 L425 104 L520 26"
               fill="none"
               stroke={palette.danger}
               strokeWidth="8"
@@ -96,20 +129,26 @@ export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palet
     );
   }
 
-  // `duty_stamper` or default: Animated Mechanical Stamper Arm slamming "0% DUTY" on Customs File
-  const stampDrop = getCurveProgress(frame, fps, "SPRING_SLAM", 14, Math.round(beatFrames * 0.32));
+  // `duty_stamper`: Animated Finance Ministry Gazette Paper + Sweeping Yellow Highlighter + Wooden Stamper
+  const stampDrop = getCurveProgress(frame, fps, "SPRING_SLAM", 14, Math.round(beatFrames * 0.34));
+  const highlightSweep = interpolate(frame, [6, Math.round(beatFrames * 0.32)], [0, 100], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
   const impactShake = stampDrop > 0.7 && stampDrop < 0.98 ? Math.sin(frame * 2.1) * 4 : 0;
 
   return (
     <AbsoluteFill style={{ transform: `translate3d(0, ${impactShake.toFixed(1)}px, 0)` }}>
-      {/* Right Exhibit Dossier beside Host (`SPLIT_EVIDENCE` host rendered by MainV9) */}
       <div
         style={{
           position: "absolute",
-          top: isVertical ? Math.round(height * 0.47) : 82,
+          top: isVertical ? Math.round(height * 0.47) : 78,
           right: isVertical ? 64 : 64,
           left: isVertical ? 64 : Math.round(width * 0.43),
-          backgroundColor: palette.sheet,
+          backgroundColor: "#FAF6EB",
+          backgroundImage:
+            "repeating-linear-gradient(180deg, transparent 0px, transparent 34px, rgba(20,17,14,0.06) 34px, rgba(20,17,14,0.06) 35px)",
           border: `3px solid ${palette.ink}`,
           boxShadow: `10px 10px 0 ${palette.ink}`,
           padding: isVertical ? 30 : 38,
@@ -128,9 +167,29 @@ export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palet
           <RoughHighlighter width={340} height={18} kind="underline" color={palette.danger} startFrame={10} />
         </div>
 
-        {/* Highlighted document rows */}
-        <div style={{ marginTop: 18, padding: "12px 16px", backgroundColor: "#FEF08A", borderLeft: `6px solid ${palette.ink}` }}>
-          <HinglishText text="40 PETROCHEMICAL TARIFF LINES: METHANOL, STYRENE, PVC" sizePx={20} variant="mono" weight={700} color={palette.ink} />
+        <div
+          style={{
+            marginTop: 18,
+            padding: "12px 16px",
+            borderLeft: `6px solid ${palette.ink}`,
+            position: "relative",
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: `${highlightSweep.toFixed(1)}%`,
+              backgroundColor: "#FEF08A",
+              zIndex: 0,
+            }}
+          />
+          <div style={{ position: "relative", zIndex: 1 }}>
+            <HinglishText text="40 PETROCHEMICAL TARIFF LINES: METHANOL, STYRENE, PVC" sizePx={20} variant="mono" weight={700} color={palette.ink} />
+          </div>
         </div>
 
         {beat.visualData?.caption && (
@@ -139,15 +198,7 @@ export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palet
           </div>
         )}
 
-        {/* Animated Red Ink Stamp + Wooden Handle pressing down */}
-        <div
-          style={{
-            marginTop: 22,
-            display: "flex",
-            justifyContent: "flex-end",
-            position: "relative",
-          }}
-        >
+        <div style={{ marginTop: 22, display: "flex", justifyContent: "flex-end", position: "relative" }}>
           <div
             style={{
               border: `5px solid ${palette.danger}`,
@@ -157,7 +208,7 @@ export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palet
               opacity: Math.max(0.15, stampDrop),
             }}
           >
-            <HinglishText text={beat.visualData?.statValue || "0% DUTY"} sizePx={36} variant="display" color={palette.danger} />
+            <HinglishText text="0% DUTY / 40 ITEMS" sizePx={isVertical ? 38 : 30} variant="mono" weight={700} color={palette.danger} />
           </div>
         </div>
       </div>

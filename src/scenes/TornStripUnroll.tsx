@@ -3,7 +3,6 @@ import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame, us
 import { HinglishText } from "../core/HinglishTypography";
 import { RoughHighlighter } from "../core/RoughHighlighter";
 import { getCurveProgress, stepped12FpsWave } from "../core/motionCurves.v9";
-import { WORLD_LAND_PATHS } from "../data/worldLandPaths";
 import type { SceneModuleProps } from "./sceneTypes";
 
 /**
@@ -42,63 +41,92 @@ export const TornStripUnroll: React.FC<SceneModuleProps> = ({ beat, palette }) =
           gap: 32,
         }}
       >
-        {/* Left: Africa Cape of Good Hope Animated Detour Map */}
+        {/* Left: Africa Cape of Good Hope Satellite Map + Ocean Detour Route */}
         <div
           style={{
-            flex: isVertical ? "0 0 auto" : "1 1 60%",
+            flex: isVertical ? "0 0 auto" : "1 1 62%",
             width: isVertical ? "100%" : undefined,
-            height: isVertical ? 420 : "88%",
-            backgroundColor: "#071A26",
+            height: isVertical ? 430 : "90%",
+            backgroundColor: "#071B2B",
             border: "3px solid #FBF8F0",
             boxShadow: "10px 10px 0 #14110E",
             position: "relative",
             overflow: "hidden",
           }}
         >
-          <div style={{ position: "absolute", top: 18, left: 22, zIndex: 10 }}>
-            <HinglishText text="RED SEA BLOCKED -> AFRICA DETOUR" sizePx={20} variant="mono" color="#38BDF8" />
+          <Img
+            src={staticFile("assets/host/sat_africa_europe.jpg")}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              transform: `scale(${(1.02 + shipP * 0.1).toFixed(4)})`,
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              top: 16,
+              left: 18,
+              zIndex: 10,
+              backgroundColor: "rgba(7, 27, 43, 0.88)",
+              padding: "5px 12px",
+              border: "1.5px solid #38BDF8",
+            }}
+          >
+            <HinglishText text="RED SEA BLOCKED -> CAPE OF GOOD HOPE" sizePx={18} variant="mono" color="#38BDF8" />
           </div>
-          <svg viewBox="850 220 520 440" style={{ width: "100%", height: "100%" }}>
-            <g fill="#192E3B" stroke="#38BDF8" strokeWidth="1.2">
-              {WORLD_LAND_PATHS.map((d, i) => (
-                <path key={i} d={d} />
-              ))}
-            </g>
-            {/* Blocked Red Sea shortcut with animated crimson X */}
-            <line x1="1260" y1="335" x2="1150" y2="285" stroke="#EF4444" strokeWidth="3" strokeDasharray="5 5" opacity={0.5} />
-            <text x="1160" y="302" fill="#EF4444" fontSize="22" fontWeight="900">✕ SUEZ</text>
+          <svg
+            viewBox="0 0 1000 562.5"
+            preserveAspectRatio="xMidYMid slice"
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
+          >
+            {/* Blocked Suez Canal X marker */}
+            <line x1="684" y1="218" x2="626" y2="124" stroke="#EF4444" strokeWidth="4" strokeDasharray="7 6" opacity={0.85} />
+            <circle cx="626" cy="124" r="14" fill="#C8321A" stroke="#FBF8F0" strokeWidth="2.5" />
+            <text x="646" y="130" fill="#FCA5A5" fontSize="22" fontWeight="900" fontFamily="V9Mono, monospace">✕ SUEZ LOCKED</text>
 
-            {/* Long curving detour around southern Africa */}
+            {/* Exact Ocean-Verified Detour Curve around Cape of Good Hope */}
             <path
-              d="M 1275 345 Q 1230 560, 1085 620 Q 930 560, 945 275"
+              d="M 915 198 C 820 265, 760 350, 685 450 C 610 535, 520 555, 435 450 C 330 340, 210 245, 290 95 L 435 10"
+              fill="none"
+              stroke="rgba(253, 224, 71, 0.25)"
+              strokeWidth="4"
+              strokeDasharray="8 6"
+            />
+            <path
+              d="M 915 198 C 820 265, 760 350, 685 450 C 610 535, 520 555, 435 450 C 330 340, 210 245, 290 95 L 435 10"
               fill="none"
               stroke="#FDE047"
-              strokeWidth="6"
+              strokeWidth="6.5"
               strokeLinecap="round"
-              strokeDasharray={dashLen}
-              strokeDashoffset={Math.round(dashLen * (1 - shipP))}
+              strokeDasharray="1800"
+              strokeDashoffset={Math.round(1800 * (1 - shipP))}
             />
           </svg>
         </div>
 
-        {/* Right: Flipping Split-Flap Calendar Card (DAY 01 -> DAY 14) */}
+        {/* Right: Mechanical Split-Flap Transit Board (DAY 01 -> DAY 14) */}
         <div
           style={{
             flex: isVertical ? "0 0 auto" : "0 0 34%",
             width: isVertical ? "100%" : undefined,
-            backgroundColor: "#FBF8F0",
-            border: "3px solid #14110E",
+            backgroundColor: "#14110E",
+            border: "3px solid #FBF8F0",
             boxShadow: "10px 10px 0 #C8321A",
-            padding: 32,
+            padding: 30,
             textAlign: "center",
           }}
         >
           <div style={{ backgroundColor: "#C8321A", padding: "8px 14px", marginBottom: 18 }}>
             <HinglishText text="EXTRA TRANSIT TIME" sizePx={20} variant="mono" weight={700} color="#FBF8F0" align="center" />
           </div>
-          <HinglishText text={`+${String(dayNum).padStart(2, "0")} DAYS`} sizePx={isVertical ? 88 : 76} variant="display" color="#14110E" align="center" />
-          <div style={{ marginTop: 12 }}>
-            <HinglishText text="80% INDIA-EU GOODS LANE" sizePx={20} variant="mono" color={palette.accent} align="center" />
+          <div style={{ backgroundColor: "#262320", border: "2px solid #57534E", padding: "18px 10px", position: "relative" }}>
+            <div style={{ position: "absolute", left: 0, right: 0, top: "50%", height: 2, backgroundColor: "#000", opacity: 0.7 }} />
+            <HinglishText text={`+${String(dayNum).padStart(2, "0")} DAYS`} sizePx={isVertical ? 84 : 74} variant="display" color="#FDE047" align="center" />
+          </div>
+          <div style={{ marginTop: 14 }}>
+            <HinglishText text="80% INDIA-EU GOODS LANE" sizePx={20} variant="mono" color="#38BDF8" align="center" />
           </div>
         </div>
       </AbsoluteFill>
