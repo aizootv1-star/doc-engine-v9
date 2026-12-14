@@ -70,8 +70,8 @@ export const TalkingHostRig: React.FC<TalkingHostRigProps> = ({
     boxStyle = { inset: 0, width: "100%", height: "100%" };
   } else if (mode === "DESK_HERO") {
     boxStyle = isVertical
-      ? { left: width * 0.1, right: width * 0.1, bottom: 270, height: height * 0.44 }
-      : { left: width * 0.29, width: width * 0.42, bottom: 32, height: height * 0.72 };
+      ? { left: width * 0.1, right: width * 0.1, bottom: 295, height: height * 0.44 }
+      : { left: width * 0.29, width: width * 0.42, bottom: 88, height: height * 0.72 };
   } else if (mode === "SPLIT_EVIDENCE") {
     boxStyle = isVertical
       ? { left: width * 0.14, right: width * 0.14, top: 140, height: height * 0.34 }

@@ -84,7 +84,7 @@ export const DetectiveDeskHost: React.FC<SceneModuleProps> = ({ beat, palette })
         )}
       </div>
 
-      {/* Physical oak desk ledge at bottom behind TalkingHostRig */}
+      {/* Physical oak desk ledge at bottom IN FRONT of TalkingHostRig torso */}
       <div
         style={{
           position: "absolute",
@@ -94,7 +94,7 @@ export const DetectiveDeskHost: React.FC<SceneModuleProps> = ({ beat, palette })
           height: isVertical ? 68 : 96,
           backgroundColor: "#6B4226",
           borderTop: `4px solid ${palette.ink}`,
-          zIndex: 20,
+          zIndex: 28,
         }}
       />
     </AbsoluteFill>

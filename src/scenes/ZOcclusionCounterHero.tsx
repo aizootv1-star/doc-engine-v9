@@ -18,9 +18,9 @@ export const ZOcclusionCounterHero: React.FC<SceneModuleProps> = ({ beat, palett
 
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
-      {/* Far Plane: Optional depth-blurred backdrop */}
+      {/* Far Plane: Depth-prepared archival backdrop */}
       {beat.visualData?.bgImagePath && (
-        <AbsoluteFill style={{ transform: `scale(${bgScale.toFixed(4)})`, opacity: 0.35 }}>
+        <AbsoluteFill style={{ transform: `scale(${bgScale.toFixed(4)})`, opacity: 0.45 }}>
           <Img src={staticFile(beat.visualData.bgImagePath)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         </AbsoluteFill>
       )}
@@ -31,26 +31,35 @@ export const ZOcclusionCounterHero: React.FC<SceneModuleProps> = ({ beat, palett
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          justifyContent: isVertical ? "flex-start" : "center",
-          paddingTop: isVertical ? 140 : 0,
+          justifyContent: "flex-start",
+          paddingTop: isVertical ? 140 : 62,
           opacity: p,
           transform: `translate3d(0, ${Math.round((1 - p) * 32)}px, 0)`,
         }}
       >
         <HinglishText
           text={statValue}
-          sizePx={isVertical ? 188 : 240}
+          sizePx={isVertical ? 188 : 260}
           variant="display"
           align="center"
           color={palette.danger}
         />
-        <HinglishText
-          text={statLabel}
-          sizePx={isVertical ? 40 : 32}
-          variant="mono"
-          align="center"
-          color={palette.ink}
-        />
+        <div
+          style={{
+            backgroundColor: "rgba(251, 248, 240, 0.90)",
+            border: `2px solid ${palette.ink}`,
+            padding: "6px 18px",
+            marginTop: -12,
+          }}
+        >
+          <HinglishText
+            text={statLabel}
+            sizePx={isVertical ? 36 : 26}
+            variant="mono"
+            align="center"
+            color={palette.ink}
+          />
+        </div>
       </AbsoluteFill>
 
       {/* Foreground Hero Plane: BiRefNet+ViTMatte PNG cutout occluding giant stat */}
