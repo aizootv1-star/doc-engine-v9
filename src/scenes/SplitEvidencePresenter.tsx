@@ -13,29 +13,38 @@ import type { SceneModuleProps } from "./sceneTypes";
  */
 export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palette, globalFrame, voRig }) => {
   const frame = useCurrentFrame();
-  const { fps, width, height, durationInFrames } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
+  const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
   const isVertical = height > width;
   const preset = beat.visualData?.actionPreset;
   const p = getCurveProgress(frame, fps, beat.motionCurve, beat.enterFrames, 0);
 
   if (preset === "shock_freight_chart") {
-    const spikeP = interpolate(frame, [4, Math.max(24, durationInFrames * 0.72)], [0, 1], {
+    const spikeP = interpolate(frame, [4, Math.max(24, beatFrames * 0.72)], [0, 1], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
       easing: Easing.out(Easing.cubic),
     });
     const pathLen = 780;
     return (
-      <AbsoluteFill style={{ backgroundColor: "#111215", overflow: "hidden" }}>
+      <AbsoluteFill
+        style={{
+          backgroundColor: "#111215",
+          backgroundImage:
+            "radial-gradient(circle at 26% 60%, rgba(200, 50, 26, 0.20) 0%, rgba(17, 18, 21, 0) 56%), linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)",
+          backgroundSize: "100% 100%, 48px 48px, 48px 48px",
+          overflow: "hidden",
+        }}
+      >
         {/* Left: Shocked Reaction Character (`ArticulatedCharacter`) */}
         <div
           style={{
             position: "absolute",
-            left: isVertical ? width * 0.14 : 48,
+            left: isVertical ? width * 0.14 : 44,
             top: isVertical ? 120 : undefined,
-            bottom: isVertical ? undefined : 64,
-            width: isVertical ? width * 0.72 : width * 0.36,
-            height: isVertical ? height * 0.32 : height * 0.72,
+            bottom: isVertical ? undefined : 0,
+            width: isVertical ? width * 0.72 : width * 0.38,
+            height: isVertical ? height * 0.32 : height * 0.78,
             zIndex: 20,
           }}
         >
@@ -88,7 +97,7 @@ export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palet
   }
 
   // `duty_stamper` or default: Animated Mechanical Stamper Arm slamming "0% DUTY" on Customs File
-  const stampDrop = getCurveProgress(frame, fps, "SPRING_SLAM", 14, Math.round(durationInFrames * 0.32));
+  const stampDrop = getCurveProgress(frame, fps, "SPRING_SLAM", 14, Math.round(beatFrames * 0.32));
   const impactShake = stampDrop > 0.7 && stampDrop < 0.98 ? Math.sin(frame * 2.1) * 4 : 0;
 
   return (

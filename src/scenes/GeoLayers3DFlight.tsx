@@ -19,9 +19,10 @@ import type { SceneModuleProps } from "./sceneTypes";
  */
 export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat, palette }) => {
   const frame = useCurrentFrame();
-  const { fps, width, height, durationInFrames } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
+  const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
   const isVertical = height > width;
-  const routeP = getCurveProgress(frame, fps, "MAP_GLIDE", Math.max(24, durationInFrames - 8), 2);
+  const routeP = getCurveProgress(frame, fps, "MAP_GLIDE", Math.max(24, beatFrames - 8), 2);
   const isHormuzLock = beat.visualData?.actionPreset === "hormuz_lock_map";
 
   const cityKeys = beat.visualData?.routeCities?.length
@@ -49,7 +50,7 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat, palette })
   const camFocusY = p0.y + (p1.y - p0.y) * segT;
   const shipAngleDeg = (Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180) / Math.PI;
 
-  const zoom = interpolate(frame, [0, durationInFrames], [2.4, 3.2], {
+  const zoom = interpolate(frame, [0, beatFrames], [2.4, 3.2], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.inOut(Easing.cubic),

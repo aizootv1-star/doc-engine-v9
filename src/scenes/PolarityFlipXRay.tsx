@@ -28,12 +28,13 @@ function buildGearPath(cx: number, cy: number, rOuter: number, rInner: number, t
  */
 export const PolarityFlipXRay: React.FC<SceneModuleProps> = ({ beat, palette }) => {
   const frame = useCurrentFrame();
-  const { fps, width, height, durationInFrames } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
+  const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
   const isVertical = height > width;
   const wipe = getCurveProgress(frame, fps, "WHIP_PAN", Math.min(14, beat.enterFrames), 0);
 
   // Gears spin cleanly for first 45%, then freeze abruptly as heavy red lock clamps down
-  const jamFrame = Math.round(durationInFrames * 0.44);
+  const jamFrame = Math.round(beatFrames * 0.44);
   const spinDeg = Math.min(frame, jamFrame) * 3.2;
   const lockDrop = getCurveProgress(frame, fps, "SPRING_SLAM", 14, jamFrame - 4);
   const isJammed = frame >= jamFrame;

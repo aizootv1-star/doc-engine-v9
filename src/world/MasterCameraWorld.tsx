@@ -45,6 +45,7 @@ export function projectWorldToScreen(
 export interface MasterCameraWorldProps {
   curve: MotionCurveId;
   enterFrames: number;
+  beatDurationFrames?: number;
   darkPolarity?: boolean;
   bgColor: string;
   carbonColor?: string;
@@ -59,6 +60,7 @@ export interface MasterCameraWorldProps {
 export const MasterCameraWorld: React.FC<MasterCameraWorldProps> = ({
   curve,
   enterFrames,
+  beatDurationFrames,
   darkPolarity = false,
   bgColor,
   carbonColor = "#111215",
@@ -67,9 +69,10 @@ export const MasterCameraWorld: React.FC<MasterCameraWorldProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames, width, height } = useVideoConfig();
+  const effectiveDuration = beatDurationFrames ?? durationInFrames;
 
   const enterP = getCurveProgress(frame, fps, curve, enterFrames, 0);
-  const drift = continuousCameraDrift(frame, durationInFrames, 0.045);
+  const drift = continuousCameraDrift(frame, effectiveDuration, 0.045);
 
   const tx = (1 - enterP) * (curve === "WHIP_PAN" ? width * 0.14 : 28);
   const ty = (1 - enterP) * (curve === "SPRING_SLAM" ? -18 : 12);

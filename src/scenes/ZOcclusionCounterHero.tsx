@@ -11,7 +11,8 @@ import type { SceneModuleProps } from "./sceneTypes";
  */
 export const ZOcclusionCounterHero: React.FC<SceneModuleProps> = ({ beat, palette }) => {
   const frame = useCurrentFrame();
-  const { fps, width, height, durationInFrames } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
+  const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
   const isVertical = height > width;
   const p = getCurveProgress(frame, fps, beat.motionCurve, beat.enterFrames, 0);
   const sway = stepped12FpsWave(frame, fps, 2.2);
@@ -23,7 +24,7 @@ export const ZOcclusionCounterHero: React.FC<SceneModuleProps> = ({ beat, palett
   const matchNum = statRaw.match(/^(\d+(?:\.\d+)?)(.*)$/);
   const targetNum = matchNum ? parseFloat(matchNum[1]) : null;
   const suffix = matchNum ? matchNum[2] : "";
-  const countProgress = interpolate(frame, [4, Math.min(48, durationInFrames - 6)], [0, 1], {
+  const countProgress = interpolate(frame, [4, Math.min(48, beatFrames - 6)], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
@@ -37,34 +38,37 @@ export const ZOcclusionCounterHero: React.FC<SceneModuleProps> = ({ beat, palett
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#14222E", overflow: "hidden" }}>
-      {/* Far Plane: Archival subsea/maritime depth photo */}
+      {/* Far Plane: Sepia-graded archival subsea backdrop (`V09/V11/V22` craft) */}
       {beat.visualData?.bgImagePath && (
-        <AbsoluteFill style={{ transform: `scale(${bgScale.toFixed(4)})`, opacity: 0.42 }}>
-          <Img src={staticFile(beat.visualData.bgImagePath)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <AbsoluteFill style={{ transform: `scale(${bgScale.toFixed(4)})`, opacity: 0.48 }}>
+          <Img
+            src={staticFile(beat.visualData.bgImagePath)}
+            style={{ width: "100%", height: "100%", objectFit: "cover", filter: "sepia(0.35) contrast(1.08)" }}
+          />
         </AbsoluteFill>
       )}
       <AbsoluteFill
         style={{
-          background: "linear-gradient(180deg, rgba(16,32,46,0.55) 0%, rgba(16,32,46,0.18) 55%, rgba(8,18,28,0.88) 100%)",
+          background: "linear-gradient(180deg, rgba(16,32,46,0.52) 0%, rgba(16,32,46,0.18) 55%, rgba(8,18,28,0.88) 100%)",
         }}
       />
 
-      {/* Animated Port Gantry Crane silhouette lowering container in midground */}
-      <svg
-        viewBox="0 0 600 400"
+      {/* Expanding Crimson Halftone Aura Halo behind giant stat (`V25` signature) */}
+      <div
         style={{
           position: "absolute",
-          right: isVertical ? -40 : 40,
-          top: isVertical ? 80 : 20,
-          width: isVertical ? 380 : 520,
-          height: 360,
-          opacity: 0.48,
+          left: "50%",
+          top: isVertical ? "28%" : "34%",
+          width: isVertical ? 540 : 680,
+          height: isVertical ? 540 : 680,
+          borderRadius: "50%",
+          backgroundImage: "radial-gradient(rgba(200,50,26,0.42) 2.5px, transparent 2.5px)",
+          backgroundSize: "16px 16px",
+          transform: `translate(-50%, -50%) scale(${(0.7 + p * 0.42).toFixed(3)}) rotate(${(frame * 0.25).toFixed(1)}deg)`,
+          opacity: 0.65,
+          pointerEvents: "none",
         }}
-      >
-        <path d="M460 400 V60 L120 90 L460 110" stroke="#F8FAFC" strokeWidth="10" fill="none" />
-        <line x1="220" y1="84" x2="220" y2={150 + craneDrop} stroke="#F8FAFC" strokeWidth="3.5" />
-        <rect x="176" y={150 + craneDrop} width="88" height="44" fill="#C8321A" stroke="#14110E" strokeWidth="3" />
-      </svg>
+      />
 
       {/* Mid-Plane: Giant Rolling Odometer Number Behind Ship Cutout */}
       <AbsoluteFill

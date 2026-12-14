@@ -10,7 +10,8 @@ import type { SceneModuleProps } from "./sceneTypes";
  */
 export const ThermalReceiptPrinter: React.FC<SceneModuleProps> = ({ beat, palette }) => {
   const frame = useCurrentFrame();
-  const { fps, width, height, durationInFrames } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
+  const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
   const isVertical = height > width;
   const roll = getCurveProgress(frame, fps, beat.motionCurve, beat.enterFrames, 0);
 
@@ -22,7 +23,7 @@ export const ThermalReceiptPrinter: React.FC<SceneModuleProps> = ({ beat, palett
       ];
 
   // Animated fleet multiplier showing 5 -> 12 ships scaling visually
-  const shipProg = Math.min(1, frame / Math.max(20, durationInFrames * 0.65));
+  const shipProg = Math.min(1, frame / Math.max(20, beatFrames * 0.65));
   const visibleShips = Math.max(2, Math.round(2 + shipProg * 10));
 
   return (

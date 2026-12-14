@@ -16,10 +16,9 @@ export interface TalkingHostRigProps {
 }
 
 /**
- * Real Articulated Documentary Host Rig:
- * - Always renders the genuine multi-joint `ArticulatedCharacter` (`M0..M4` real jaw/teeth/tongue,
- *   blinking eyes, animated eyebrows, articulated pointing/gesturing forearms) so the character
- *   TRULY speaks & acts instead of bouncing a static PNG!
+ * Studio-Grade Talking Host Rig:
+ * - Wraps `ArticulatedCharacter` (`host_anchor.png` + pixel-calibrated M0..M4 mouth & eyelid blinks)
+ *   across all 4 camera placements (`DESK_HERO`, `SPLIT_EVIDENCE`, `CORNER_PIP`, `WORLD_3D_EMBED`).
  */
 export const TalkingHostRig: React.FC<TalkingHostRigProps> = ({
   mode,
@@ -43,23 +42,23 @@ export const TalkingHostRig: React.FC<TalkingHostRigProps> = ({
     boxStyle = { inset: 0, width: "100%", height: "100%" };
   } else if (mode === "DESK_HERO") {
     boxStyle = isVertical
-      ? { left: width * 0.1, right: width * 0.1, bottom: 295, height: height * 0.44 }
-      : { left: width * 0.29, width: width * 0.42, bottom: 84, height: height * 0.72 };
+      ? { left: width * 0.1, right: width * 0.1, bottom: 295, height: height * 0.46 }
+      : { left: width * 0.29, width: width * 0.42, bottom: 72, height: height * 0.76 };
   } else if (mode === "SPLIT_EVIDENCE") {
     boxStyle = isVertical
-      ? { left: width * 0.14, right: width * 0.14, top: 140, height: height * 0.34 }
-      : { left: 48, width: width * 0.36, bottom: 48, height: height * 0.74 };
+      ? { left: width * 0.14, right: width * 0.14, top: 130, height: height * 0.36 }
+      : { left: 48, width: width * 0.38, bottom: 32, height: height * 0.8 };
   } else if (mode === "WORLD_3D_EMBED") {
     boxStyle = isVertical
-      ? { left: 64, bottom: 280, width: 250, height: 270 }
-      : { left: 44, bottom: 58, width: 280, height: 310 };
+      ? { left: 60, bottom: 270, width: 260, height: 320 }
+      : { left: 44, bottom: 48, width: 280, height: 340 };
   } else {
-    const topPos = isVertical ? Math.round(height * 0.62) : Math.round((clampedPipY / 1080) * height - 220);
+    const topPos = isVertical ? Math.round(height * 0.62) : Math.round((clampedPipY / 1080) * height - 230);
     boxStyle = {
       right: isVertical ? 56 : 44,
       top: Math.max(80, topPos),
       width: isVertical ? 230 : 220,
-      height: isVertical ? 250 : 220,
+      height: isVertical ? 260 : 235,
       borderRadius: 16,
       border: "2.5px solid #14110E",
       backgroundColor: "#FBF8F0",
@@ -76,7 +75,7 @@ export const TalkingHostRig: React.FC<TalkingHostRigProps> = ({
         display: "flex",
         alignItems: "flex-end",
         justifyContent: "center",
-        transform: `translate3d(0, ${Math.round((1 - enter) * 40)}px, 0) scale(${(0.95 + enter * 0.05).toFixed(4)})`,
+        transform: `translate3d(0, ${Math.round((1 - enter) * 36)}px, 0) scale(${(0.95 + enter * 0.05).toFixed(4)})`,
         pointerEvents: "none",
         zIndex: 25,
       }}

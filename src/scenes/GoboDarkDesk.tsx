@@ -1,22 +1,22 @@
 import React from "react";
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { HinglishText } from "../core/HinglishTypography";
 import { getCurveProgress } from "../core/motionCurves.v9";
 import type { SceneModuleProps } from "./sceneTypes";
 
 /**
- * Moody Venetian-Gobo Crude Pressure Desk:
- * - Sweeping warm spotlight + rotating dial gauge swinging from normal to 40% CRUDE DROP RED ZONE
- * - Animated oil pipeline flow stopping cleanly with red pressure lock indicator.
+ * Moody Venetian-Gobo Crude Pressure Desk (`V19/V13` craft):
+ * - Archival oil/maritime photographic texture underneath + sweeping warm tungsten Venetian-blind gobo light!
+ * - Rotating dial gauge swinging into red alert zone + pipeline stop.
  */
 export const GoboDarkDesk: React.FC<SceneModuleProps> = ({ beat, palette }) => {
   const frame = useCurrentFrame();
-  const { fps, width, height, durationInFrames } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
+  const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
   const isVertical = height > width;
   const p = getCurveProgress(frame, fps, beat.motionCurve, beat.enterFrames, 0);
 
-  // Dial needle sweeps sharply into red alert zone
-  const needleAngle = interpolate(frame, [4, Math.min(36, durationInFrames - 6)], [-65, 58], {
+  const needleAngle = interpolate(frame, [4, Math.min(36, beatFrames - 6)], [-65, 58], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.back(1.4)),
@@ -35,12 +35,20 @@ export const GoboDarkDesk: React.FC<SceneModuleProps> = ({ beat, palette }) => {
         gap: 36,
       }}
     >
+      {/* Archival freighter backdrop at subtle dark contrast (V19 textured depth) */}
+      <AbsoluteFill style={{ opacity: 0.22 }}>
+        <Img
+          src={staticFile("episodes/chokepoint-60s/assets_raw/014_sc_cargo_freighter.jpg")}
+          style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${(1.04 + frame * 0.0015).toFixed(4)})` }}
+        />
+      </AbsoluteFill>
+
       {/* Sweeping Venetian-blind gobo light beams */}
       <AbsoluteFill
         style={{
           pointerEvents: "none",
           backgroundImage:
-            "repeating-linear-gradient(-22deg, rgba(255,215,155,0.09) 0px, rgba(255,215,155,0.09) 42px, rgba(0,0,0,0.52) 42px, rgba(0,0,0,0.52) 86px)",
+            "repeating-linear-gradient(-22deg, rgba(255,215,155,0.10) 0px, rgba(255,215,155,0.10) 42px, rgba(0,0,0,0.62) 42px, rgba(0,0,0,0.62) 86px)",
           transform: `translate3d(${Math.round(frame * 0.65)}px, 0, 0)`,
         }}
       />

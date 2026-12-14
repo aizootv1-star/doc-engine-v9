@@ -13,7 +13,8 @@ import type { SceneModuleProps } from "./sceneTypes";
  */
 export const TornStripUnroll: React.FC<SceneModuleProps> = ({ beat, palette }) => {
   const frame = useCurrentFrame();
-  const { fps, width, height, durationInFrames } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
+  const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
   const isVertical = height > width;
   const preset = beat.visualData?.actionPreset;
   const enter = getCurveProgress(frame, fps, beat.motionCurve, beat.enterFrames, 0);
@@ -21,7 +22,7 @@ export const TornStripUnroll: React.FC<SceneModuleProps> = ({ beat, palette }) =
   const wobble = stepped12FpsWave(frame, fps, 1.3);
 
   if (preset === "cape_detour_calendar") {
-    const shipP = interpolate(frame, [4, Math.max(24, durationInFrames - 6)], [0, 1], {
+    const shipP = interpolate(frame, [4, Math.max(24, beatFrames - 6)], [0, 1], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
       easing: Easing.inOut(Easing.cubic),
@@ -108,7 +109,7 @@ export const TornStripUnroll: React.FC<SceneModuleProps> = ({ beat, palette }) =
   const headline = beat.typography?.headline || "ARCHIVE FILE";
   const caption = beat.visualData?.caption || "";
   const stamp = beat.visualData?.stampText || "VERIFIED EXHIBIT";
-  const loupeX = interpolate(frame, [0, durationInFrames], [15, 78], {
+  const loupeX = interpolate(frame, [0, beatFrames], [15, 78], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.inOut(Easing.sin),

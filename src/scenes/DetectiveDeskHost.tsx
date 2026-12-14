@@ -7,10 +7,11 @@ import type { SceneModuleProps } from "./sceneTypes";
 
 export const DetectiveDeskHost: React.FC<SceneModuleProps> = ({ beat, palette }) => {
   const frame = useCurrentFrame();
-  const { fps, width, height, durationInFrames } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
+  const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
   const isVertical = height > width;
   const enter = getCurveProgress(frame, fps, beat.motionCurve, beat.enterFrames, 0);
-  const bgScale = 1.02 + (frame / Math.max(1, durationInFrames)) * 0.05;
+  const bgScale = 1.02 + (frame / beatFrames) * 0.05;
   const bgPath = beat.visualData?.bgCorkboardPath || beat.visualData?.bgImagePath;
 
   return (

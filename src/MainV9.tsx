@@ -47,6 +47,7 @@ const BeatFrameWrapper: React.FC<{
     <MasterCameraWorld
       curve={beat.motionCurve}
       enterFrames={beat.enterFrames}
+      beatDurationFrames={Math.max(15, Math.round(beat.durationSec * 30))}
       darkPolarity={isDark}
       bgColor={palette.bg}
       carbonColor={palette.carbonBg}
