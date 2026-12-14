@@ -1,7 +1,6 @@
 import React from "react";
 import { Composition, Still } from "remotion";
 import { DEFAULT_EPISODE_V9 } from "./data/defaultEpisode";
-import { Clone60Main } from "./clone60/Clone60Main";
 import { MainV9, type MainV9Props } from "./MainV9";
 import {
   ThumbnailStudioV9,
@@ -72,16 +71,6 @@ export const RemotionRoot: React.FC = () => {
         width={1280}
         height={720}
         defaultProps={defaultThumbProps as unknown as Record<string, unknown>}
-      />
-
-      <Composition
-        id="Clone60-1080p"
-        component={Clone60Main as unknown as React.ComponentType<Record<string, unknown>>}
-        width={1920}
-        height={1080}
-        fps={30}
-        durationInFrames={1800}
-        defaultProps={{ audioPath: "episodes/miftahul-clone-60s/audio/master_clone60.wav" }}
       />
     </>
   );

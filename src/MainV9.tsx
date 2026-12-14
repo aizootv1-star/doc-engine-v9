@@ -1,8 +1,7 @@
 import { TransitionSeries, type TransitionPresentation, linearTiming, springTiming } from "@remotion/transitions";
-import { slide } from "@remotion/transitions/slide";
-import { wipe } from "@remotion/transitions/wipe";
 import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { whipBlur } from "./utils/whipBlurTransition";
 import { MuseumSubtitleBar } from "./core/MuseumSubtitleBar";
 import { ensureV9Fonts } from "./core/fonts";
 import { TalkingHostRig } from "./host/TalkingHostRig";
@@ -22,7 +21,7 @@ export interface MainV9Props {
   masterAudioPath?: string;
 }
 
-const TRANSITION_FRAMES = 10;
+const TRANSITION_FRAMES = 8;
 
 const BeatFrameWrapper: React.FC<{
   beat: BeatV9;
@@ -106,13 +105,13 @@ export const MainV9: React.FC<MainV9Props> = ({ episode, voRig, masterAudioPath 
             {item.hasNext && (
               <TransitionSeries.Transition
                 presentation={
-                  (item.idx % 3 === 1
-                    ? wipe({ direction: "from-bottom" })
-                    : slide({ direction: item.idx % 2 === 0 ? "from-right" : "from-left" })) as TransitionPresentation<Record<string, unknown>>
+                  whipBlur({
+                    direction: item.idx % 3 === 1 ? "up" : item.idx % 2 === 0 ? "left" : "right",
+                  }) as unknown as TransitionPresentation<Record<string, unknown>>
                 }
                 timing={
                   item.beat.motionCurve === "WHIP_PAN"
-                    ? springTiming({ config: { damping: 20, stiffness: 260 }, durationInFrames: TRANSITION_FRAMES })
+                    ? springTiming({ config: { damping: 22, stiffness: 320 }, durationInFrames: TRANSITION_FRAMES })
                     : linearTiming({ durationInFrames: TRANSITION_FRAMES })
                 }
               />

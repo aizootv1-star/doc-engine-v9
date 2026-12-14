@@ -1,15 +1,15 @@
 import React from "react";
-import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Easing, Img, interpolate, random, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { ArticulatedCharacter } from "../characters/ArticulatedCharacter";
+import { CapsulePill, ImpactTitle3D } from "../core/HanzlaPills";
 import { HinglishText } from "../core/HinglishTypography";
-import { RoughHighlighter } from "../core/RoughHighlighter";
 import { getCurveProgress } from "../core/motionCurves.v9";
 import type { SceneModuleProps } from "./sceneTypes";
 
 /**
- * Narrative Split Presenter:
- * - `shock_freight_chart`: Articulated shocked character grounded behind dark foreground edge beside rich shaded +1,900% dark area graph!
- * - `duty_stamper`: Side-pointing host (`TalkingHostRig` SPLIT_EVIDENCE) pointing at Finance Ministry Gazette Paper with sweeping highlighter stroke + wooden Stamper Arm!
+ * Narrative Split Presenter (`@ANYWAYHANZLA` Currency Counter & Macro Newspaper + Stamp):
+ * - `shock_freight_chart`: Cobalt dark counter stage + flying banknotes shooting up beside shocked reaction host (`sheet-07 #158..#164`)!
+ * - `duty_stamper`: Sunlit Macro Gazette Newspaper + sweeping yellow highlighter + 3D Wooden Rubber Stamp descending onto `"0% DUTY"` (`sheet-04 #75..#91` & `sheet-05 #116`)!
  */
 export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palette, globalFrame, voRig }) => {
   const frame = useCurrentFrame();
@@ -25,28 +25,46 @@ export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palet
       extrapolateRight: "clamp",
       easing: Easing.out(Easing.cubic),
     });
-    const pathLen = 780;
-    return (
-      <AbsoluteFill style={{ backgroundColor: "#0D1117", overflow: "hidden" }}>
-        {/* Textured nocturnal port shock atmosphere behind character & telemetry */}
-        <AbsoluteFill style={{ opacity: 0.24 }}>
-          <Img
-            src={staticFile("assets/host/scene_supply_chain_locked.jpg")}
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              transform: `scale(${(1.04 + frame * 0.0014).toFixed(4)})`,
-            }}
-          />
-        </AbsoluteFill>
-        <AbsoluteFill
-          style={{
-            background: "radial-gradient(circle at 24% 62%, rgba(200,50,26,0.24) 0%, rgba(13,17,23,0.88) 65%)",
-          }}
-        />
+    const counterVal = Math.round(100 + spikeP * 1800);
 
-        {/* Left: Shocked Reaction Character (`ArticulatedCharacter`) */}
+    return (
+      <AbsoluteFill style={{ background: "radial-gradient(circle at 68% 45%, #1D4ED8 0%, #091326 62%, #04070E 100%)", overflow: "hidden" }}>
+        {/* Flying Banknotes shooting upward cleanly (`sheet-07 #160` effect) */}
+        {Array.from({ length: 10 }).map((_, i) => {
+          const cycle = (frame * 2.2 + i * 24) % 140;
+          const bx = Math.round(width * (0.48 + random(`bx-${i}`) * 0.42));
+          const by = Math.round(height - cycle * 7);
+          const rot = Math.round((random(`br-${i}`) - 0.5) * 60 + frame * 2);
+          return (
+            <div
+              key={i}
+              style={{
+                position: "absolute",
+                left: bx,
+                top: by,
+                width: 96,
+                height: 46,
+                borderRadius: 4,
+                backgroundColor: "#DCFCE7",
+                border: "2px solid #15803D",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontFamily: "V9Mono, monospace",
+                fontWeight: 900,
+                fontSize: 20,
+                color: "#15803D",
+                transform: `rotate(${rot}deg)`,
+                opacity: 0.85,
+                pointerEvents: "none",
+              }}
+            >
+              $$$
+            </div>
+          );
+        })}
+
+        {/* Left: Shocked Host grounded at desk edge */}
         <div
           style={{
             position: "absolute",
@@ -61,154 +79,119 @@ export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palet
           <ArticulatedCharacter action="shocked_reaction" globalFrame={globalFrame} voRig={voRig} accentColor={palette.danger} />
         </div>
 
-        {/* Right: Shaded Editorial Freight Shock Graph Terminal */}
+        {/* Right: Glowing Black-and-Gold Digital Rate Counter + Area Chart (`sheet-07 #158`) */}
         <div
           style={{
             position: "absolute",
-            top: isVertical ? Math.round(height * 0.45) : 72,
-            right: isVertical ? 64 : 64,
-            left: isVertical ? 64 : Math.round(width * 0.43),
-            backgroundColor: "#FBF8F0",
-            border: `3px solid ${palette.danger}`,
-            boxShadow: `10px 10px 0 ${palette.danger}`,
-            padding: isVertical ? 28 : 34,
+            top: isVertical ? Math.round(height * 0.44) : 72,
+            right: isVertical ? 54 : 60,
+            left: isVertical ? 54 : Math.round(width * 0.43),
+            backgroundColor: "rgba(15, 23, 42, 0.94)",
+            border: "3px solid #FACC15",
+            borderRadius: 18,
+            boxShadow: "0 24px 60px rgba(0,0,0,0.7)",
+            padding: isVertical ? 26 : 34,
             opacity: p,
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <HinglishText text="WEST COAST SPOT FREIGHT" sizePx={19} variant="mono" color={palette.accent} />
-            <div style={{ backgroundColor: "#C8321A", padding: "3px 10px" }}>
-              <HinglishText text="LIVE SURGE" sizePx={15} variant="mono" weight={700} color="#FBF8F0" />
-            </div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+            <CapsulePill text="SPOT FREIGHT COST" color="red" sizePx={18} startFrame={4} />
+            <CapsulePill text="LIVE SURGE" color="yellow" sizePx={16} startFrame={10} />
           </div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 18, marginTop: 6 }}>
-            <HinglishText text="+1,900%" sizePx={isVertical ? 84 : 74} variant="display" color={palette.danger} />
-            <HinglishText text="SPIKE" sizePx={32} variant="mono" weight={700} color={palette.ink} />
-          </div>
+          <ImpactTitle3D text={`+${counterVal.toLocaleString()}%`} sizePx={isVertical ? 88 : 96} color="#FACC15" shadowColor="#991B1B" startFrame={4} />
 
-          <svg viewBox="0 0 560 230" preserveAspectRatio="none" style={{ width: "100%", height: isVertical ? 220 : 250, marginTop: 12, display: "block" }}>
+          <svg viewBox="0 0 560 200" preserveAspectRatio="none" style={{ width: "100%", height: isVertical ? 180 : 210, marginTop: 14, display: "block" }}>
             <defs>
-              <linearGradient id="freightAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#C8321A" stopOpacity="0.34" />
-                <stop offset="100%" stopColor="#C8321A" stopOpacity="0.02" />
+              <linearGradient id="hanzlaGoldGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#FACC15" stopOpacity="0.4" />
+                <stop offset="100%" stopColor="#FACC15" stopOpacity="0.02" />
               </linearGradient>
-              <clipPath id="freightRevealClip">
-                <rect x="0" y="0" width={Math.round(560 * spikeP)} height="230" />
+              <clipPath id="freightClip2">
+                <rect x="0" y="0" width={Math.round(560 * spikeP)} height="200" />
               </clipPath>
             </defs>
-
-            <line x1="36" y1="55" x2="540" y2="55" stroke="rgba(20,17,14,0.12)" strokeWidth="2" strokeDasharray="6 6" />
-            <line x1="36" y1="125" x2="540" y2="125" stroke="rgba(20,17,14,0.12)" strokeWidth="2" strokeDasharray="6 6" />
-            <line x1="36" y1="195" x2="540" y2="195" stroke="#14110E" strokeWidth="3" />
-            <line x1="36" y1="20" x2="36" y2="195" stroke="#14110E" strokeWidth="3" />
-            <text x="6" y="60" fill="#475569" fontSize="13" fontWeight="700" fontFamily="V9Mono, monospace">20x</text>
-            <text x="6" y="130" fill="#475569" fontSize="13" fontWeight="700" fontFamily="V9Mono, monospace">10x</text>
-            <text x="10" y="198" fill="#475569" fontSize="13" fontWeight="700" fontFamily="V9Mono, monospace">1x</text>
-
-            <path
-              d="M36 190 L145 186 L245 178 L345 158 L425 104 L520 26 L520 195 L36 195 Z"
-              fill="url(#freightAreaGrad)"
-              clipPath="url(#freightRevealClip)"
-            />
-            <path
-              d="M36 190 L145 186 L245 178 L345 158 L425 104 L520 26"
-              fill="none"
-              stroke={palette.danger}
-              strokeWidth="8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeDasharray={pathLen}
-              strokeDashoffset={Math.round(pathLen * (1 - spikeP))}
-            />
-            {spikeP > 0.85 && (
-              <circle cx="520" cy="26" r={10 + Math.sin(frame * 0.4) * 3} fill={palette.danger} stroke="#14110E" strokeWidth="3" />
-            )}
+            <path d="M20 175 L145 170 L245 162 L345 138 L425 84 L520 18 L520 180 L20 180 Z" fill="url(#hanzlaGoldGrad)" clipPath="url(#freightClip2)" />
+            <path d="M20 175 L145 170 L245 162 L345 138 L425 84 L520 18" fill="none" stroke="#FACC15" strokeWidth="7" strokeLinecap="round" clipPath="url(#freightClip2)" />
           </svg>
         </div>
       </AbsoluteFill>
     );
   }
 
-  // `duty_stamper`: Animated Finance Ministry Gazette Paper + Sweeping Yellow Highlighter + Wooden Stamper
+  // `duty_stamper`: Sunlit Macro Printed Gazette Newspaper + Sweeping Marker + Descending 3D Wooden Stamper!
   const stampDrop = getCurveProgress(frame, fps, "SPRING_SLAM", 14, Math.round(beatFrames * 0.34));
-  const highlightSweep = interpolate(frame, [6, Math.round(beatFrames * 0.32)], [0, 100], {
+  const highlightSweep = interpolate(frame, [6, Math.round(beatFrames * 0.34)], [0, 100], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
   });
-  const impactShake = stampDrop > 0.7 && stampDrop < 0.98 ? Math.sin(frame * 2.1) * 4 : 0;
+  const handleOffsetY = Math.round((1 - stampDrop) * -280);
+  const impactShake = stampDrop > 0.7 && stampDrop < 0.96 ? Math.sin(frame * 2.4) * 5 : 0;
 
   return (
-    <AbsoluteFill style={{ transform: `translate3d(0, ${impactShake.toFixed(1)}px, 0)` }}>
+    <AbsoluteFill style={{ transform: `translate3d(0, ${impactShake.toFixed(1)}px, 0)`, overflow: "hidden" }}>
+      {/* Warm window sunlit diagonal beam overlay */}
+      <AbsoluteFill
+        style={{
+          pointerEvents: "none",
+          background: "linear-gradient(125deg, rgba(254,243,199,0.35) 0%, rgba(254,243,199,0.0) 55%)",
+          zIndex: 5,
+        }}
+      />
+
       <div
         style={{
           position: "absolute",
-          top: isVertical ? Math.round(height * 0.47) : 78,
-          right: isVertical ? 64 : 64,
-          left: isVertical ? 64 : Math.round(width * 0.43),
-          backgroundColor: "#FAF6EB",
-          backgroundImage:
-            "repeating-linear-gradient(180deg, transparent 0px, transparent 34px, rgba(20,17,14,0.06) 34px, rgba(20,17,14,0.06) 35px)",
-          border: `3px solid ${palette.ink}`,
-          boxShadow: `10px 10px 0 ${palette.ink}`,
-          padding: isVertical ? 30 : 38,
-          transform: `translate3d(${Math.round((1 - p) * 50)}px, 0, 0)`,
-          opacity: p,
+          top: isVertical ? Math.round(height * 0.44) : 64,
+          right: isVertical ? 48 : 60,
+          left: isVertical ? 48 : Math.round(width * 0.43),
+          backgroundColor: "#F5F0E1",
+          border: "2px solid #D6D0BE",
+          boxShadow: "0 28px 65px rgba(0,0,0,0.45)",
+          padding: isVertical ? 28 : 38,
+          transform: `rotate(-1.2deg) scale(${(1.0 + frame * 0.0012).toFixed(4)})`,
         }}
       >
-        <HinglishText text="GOVT GAZETTE // NOTIFICATION 12/2026" sizePx={18} variant="mono" color={palette.accent} />
-        <div style={{ marginTop: 10 }}>
-          <HinglishText
-            text={beat.typography?.headline || "CUSTOMS DUTY CUT"}
-            sizePx={isVertical ? 64 : 52}
-            variant="display"
-            color={palette.ink}
-          />
-          <RoughHighlighter width={340} height={18} kind="underline" color={palette.danger} startFrame={10} />
+        <div style={{ borderBottom: "3px solid #14110E", paddingBottom: 8, marginBottom: 14, display: "flex", justifyContent: "space-between" }}>
+          <HinglishText text="THE INDIA GAZETTE" sizePx={22} variant="mono" weight={900} color="#14110E" />
+          <HinglishText text="NOTIF. 12/2026" sizePx={18} variant="mono" color="#DC2626" />
         </div>
 
-        <div
-          style={{
-            marginTop: 18,
-            padding: "12px 16px",
-            borderLeft: `6px solid ${palette.ink}`,
-            position: "relative",
-            overflow: "hidden",
-          }}
-        >
-          <div
-            style={{
-              position: "absolute",
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: `${highlightSweep.toFixed(1)}%`,
-              backgroundColor: "#FEF08A",
-              zIndex: 0,
-            }}
-          />
+        <HinglishText
+          text={beat.typography?.headline || "CUSTOMS DUTY CUT"}
+          sizePx={isVertical ? 60 : 54}
+          variant="display"
+          color="#DC2626"
+        />
+
+        {/* Animated Bright-Yellow Marker Highlight Sweep (`sheet-04 #76..#88`) */}
+        <div style={{ marginTop: 18, padding: "12px 16px", position: "relative", overflow: "hidden", borderLeft: "5px solid #14110E" }}>
+          <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${highlightSweep.toFixed(1)}%`, backgroundColor: "#FDE047" }} />
           <div style={{ position: "relative", zIndex: 1 }}>
-            <HinglishText text="40 PETROCHEMICAL TARIFF LINES: METHANOL, STYRENE, PVC" sizePx={20} variant="mono" weight={700} color={palette.ink} />
+            <HinglishText text="40 PETROCHEMICAL TARIFF LINES: METHANOL, STYRENE, PVC" sizePx={20} variant="mono" weight={900} color="#14110E" />
           </div>
         </div>
 
         {beat.visualData?.caption && (
-          <div style={{ marginTop: 16 }}>
-            <HinglishText text={beat.visualData.caption} sizePx={isVertical ? 34 : 25} variant="body" weight={600} color={palette.ink} />
+          <div style={{ marginTop: 14 }}>
+            <HinglishText text={beat.visualData.caption} sizePx={isVertical ? 30 : 24} variant="body" weight={600} color="#334155" />
           </div>
         )}
 
-        <div style={{ marginTop: 22, display: "flex", justifyContent: "flex-end", position: "relative" }}>
-          <div
-            style={{
-              border: `5px solid ${palette.danger}`,
-              padding: "10px 24px",
-              backgroundColor: "rgba(251, 248, 240, 0.96)",
-              transform: `rotate(-6deg) scale(${(1.65 - stampDrop * 0.65).toFixed(3)})`,
-              opacity: Math.max(0.15, stampDrop),
-            }}
-          >
-            <HinglishText text="0% DUTY / 40 ITEMS" sizePx={isVertical ? 38 : 30} variant="mono" weight={700} color={palette.danger} />
+        {/* 3D Wooden Rubber Stamp Handle slamming onto the sheet (`sheet-05 #116` aesthetic!) */}
+        <div
+          style={{
+            marginTop: 18,
+            display: "flex",
+            justifyContent: "flex-end",
+            transform: `translate3d(0, ${handleOffsetY}px, 0)`,
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+            {/* Turned Wooden Stamp Knob & Neck */}
+            <div style={{ width: 34, height: 34, borderRadius: "50%", background: "radial-gradient(circle at 35% 30%, #D97706, #78350F)" }} />
+            <div style={{ width: 18, height: 22, background: "linear-gradient(90deg, #92400E, #451A03)" }} />
+            <CapsulePill text="0% DUTY / 40 ITEMS" color="red" sizePx={24} startFrame={Math.round(beatFrames * 0.34)} tiltDeg={-4} />
           </div>
         </div>
       </div>

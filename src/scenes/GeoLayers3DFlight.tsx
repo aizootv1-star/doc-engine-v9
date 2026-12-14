@@ -1,10 +1,9 @@
 import React from "react";
 import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { HinglishText } from "../core/HinglishTypography";
+import { CapsulePill, ImpactTitle3D } from "../core/HanzlaPills";
 import { getCurveProgress } from "../core/motionCurves.v9";
 import type { SceneModuleProps } from "./sceneTypes";
 
-// Calibrated screen waypoints (0..1000 x 0..562.5) aligned to assets/host/sat_hormuz_dark.jpg
 const HORMUZ_WAYPOINTS: Record<string, [number, number]> = {
   FRANKFURT: [34, 24],
   RED_SEA: [122, 265],
@@ -18,11 +17,10 @@ const HORMUZ_WAYPOINTS: Record<string, [number, number]> = {
 };
 
 /**
- * True Dark Bathymetric Satellite GeoLayers 3D Map (`V05 / V24` Craft):
- * - High-resolution shaded-relief bathymetric satellite texture (`sat_hormuz_dark.jpg`) tilted in 3D CSS perspective!
- * - Smooth animated camera fly-along following the glowing red cargo route + pulsing sonar rings + floating HUD.
+ * Glowing Laser-Bead GeoLayers 3D Map (`sheet-02 #30..#47` + `sheet-09 #194`):
+ * - Shaded dark satellite relief + animated laser beads pulsing down the corridor + red radar eye at Hormuz + glossy capsules!
  */
-export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat, palette }) => {
+export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
@@ -40,8 +38,7 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat, palette })
     .map((k) => {
       const upper = k.toUpperCase();
       const coords = HORMUZ_WAYPOINTS[upper];
-      if (!coords) return null;
-      return { name: upper, x: coords[0], y: coords[1] };
+      return coords ? { name: upper, x: coords[0], y: coords[1] } : null;
     })
     .filter((p): p is { name: string; x: number; y: number } => p !== null);
 
@@ -51,24 +48,20 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat, palette })
     { name: "MUMBAI", x: 825, y: 307 },
   ];
 
-  // Sample moving camera target & cargo vessel along polyline `routeP`
   const segCount = Math.max(1, safePts.length - 1);
   const scaled = routeP * segCount;
   const segIdx = Math.min(segCount - 1, Math.floor(scaled));
   const segT = scaled - segIdx;
-
   const p0 = safePts[segIdx];
   const p1 = safePts[Math.min(safePts.length - 1, segIdx + 1)];
   const camFocusX = p0.x + (p1.x - p0.x) * segT;
   const camFocusY = p0.y + (p1.y - p0.y) * segT;
-  const shipAngleDeg = (Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180) / Math.PI;
 
   const zoom = interpolate(frame, [0, beatFrames], [1.22, 1.62], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.inOut(Easing.cubic),
   });
-  // Pan satellite stage smoothly toward active ship coordinates
   const panShiftX = ((500 - camFocusX) / 1000) * width * 0.42;
   const panShiftY = ((281 - camFocusY) / 562.5) * height * 0.42;
 
@@ -76,9 +69,11 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat, palette })
   const activePathD = activePts.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
   const fullPathD = safePts.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
 
+  const beamColor = isHormuzLock ? "#EF4444" : "#22C55E";
+  const beadColor = isHormuzLock ? "#FDE047" : "#38BDF8";
+
   return (
     <AbsoluteFill style={{ backgroundColor: "#04101A", overflow: "hidden" }}>
-      {/* 3D Tilted GeoLayers Shaded-Relief Satellite World Plane */}
       <div
         style={{
           position: "absolute",
@@ -89,100 +84,57 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat, palette })
       >
         <Img
           src={staticFile("assets/host/sat_hormuz_dark.jpg")}
-          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          style={{ width: "100%", height: "100%", objectFit: "cover", filter: "contrast(1.15) saturate(1.2)" }}
         />
 
-        {/* Matched Vector Waypoint & Glowing Route Overlay aligned 1:1 to satellite stage */}
-        <svg
-          viewBox="0 0 1000 562.5"
-          preserveAspectRatio="xMidYMid slice"
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
-        >
-          {/* Lat/Lon technical hairlines */}
-          <g stroke="rgba(56, 189, 248, 0.12)" strokeWidth="0.6">
-            {[150, 300, 450, 600, 750, 900].map((lx) => (
-              <line key={lx} x1={lx} y1={0} x2={lx} y2={562.5} />
-            ))}
-            {[110, 220, 330, 440].map((ly) => (
-              <line key={ly} x1={0} y1={ly} x2={1000} y2={ly} />
-            ))}
-          </g>
+        <svg viewBox="0 0 1000 562.5" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+          <path d={fullPathD} fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="2.2" strokeDasharray="6 6" />
+          {/* Outer glowing laser halo */}
+          <path d={activePathD} fill="none" stroke={beamColor} strokeWidth="10" strokeOpacity="0.32" strokeLinecap="round" />
+          {/* Core glowing animated dashed laser beads */}
+          <path
+            d={activePathD}
+            fill="none"
+            stroke={beadColor}
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeDasharray="10 14"
+            strokeDashoffset={-(frame * 3.5)}
+          />
 
-          {/* Dashed ghost planned corridor */}
-          <path d={fullPathD} fill="none" stroke="rgba(251,248,240,0.34)" strokeWidth="2.5" strokeDasharray="7 6" />
-
-          {/* Active glowing red/amber shipping track */}
-          <path d={activePathD} fill="none" stroke={isHormuzLock ? "#EF4444" : "#38BDF8"} strokeWidth="6" strokeOpacity="0.28" strokeLinecap="round" />
-          <path d={activePathD} fill="none" stroke={isHormuzLock ? "#EF4444" : "#FDE047"} strokeWidth="3.2" strokeLinecap="round" />
-
-          {/* City Radar Beacons */}
           {safePts.map((pt, idx) => (
             <g key={pt.name}>
               <circle
                 cx={pt.x}
                 cy={pt.y}
-                r={7 + ((frame + idx * 9) % 18) * 0.9}
+                r={8 + ((frame + idx * 9) % 18) * 1.1}
                 fill="none"
                 stroke={pt.name === "HORMUZ" ? "#EF4444" : "#38BDF8"}
-                strokeWidth="1.4"
-                opacity={0.85 - (((frame + idx * 9) % 18) / 20)}
+                strokeWidth="1.8"
+                opacity={0.9 - (((frame + idx * 9) % 18) / 20)}
               />
-              <circle cx={pt.x} cy={pt.y} r="5.5" fill="#FBF8F0" stroke="#14110E" strokeWidth="1.6" />
-              <rect x={pt.x + 9} y={pt.y - 16} width={pt.name.length * 8.5 + 14} height={20} rx={3} fill="rgba(11,22,34,0.88)" stroke="rgba(56,189,248,0.55)" strokeWidth="0.9" />
-              <text x={pt.x + 15} y={pt.y - 2} fill="#FBF8F0" fontSize="12" fontWeight="700" fontFamily="V9Mono, monospace">
+              <circle cx={pt.x} cy={pt.y} r="6" fill={pt.name === "HORMUZ" ? "#EF4444" : "#FFFFFF"} stroke="#0F172A" strokeWidth="2" />
+              <rect x={pt.x + 10} y={pt.y - 16} width={pt.name.length * 9 + 16} height={22} rx={11} fill={pt.name === "HORMUZ" ? "#DC2626" : "#1D4ED8"} />
+              <text x={pt.x + 18} y={pt.y - 1} fill="#FFFFFF" fontSize="12" fontWeight="900" fontFamily="V9Display, sans-serif">
                 {pt.name}
               </text>
             </g>
           ))}
-
-          {/* Moving Ship Marker & Choke Radar Ring */}
-          <g transform={`translate(${camFocusX.toFixed(1)} ${camFocusY.toFixed(1)}) rotate(${shipAngleDeg.toFixed(1)})`}>
-            <circle cx="0" cy="0" r="18" fill="rgba(239,68,68,0.22)" stroke="#EF4444" strokeWidth="1.4" />
-            <polygon points="-10,-5 12,0 -10,5 -6,0" fill="#FDE047" stroke="#14110E" strokeWidth="1" />
-          </g>
         </svg>
       </div>
 
-      {/* Top 3D Telemetry Title Plate */}
-      <div
-        style={{
-          position: "absolute",
-          top: isVertical ? 110 : 40,
-          left: isVertical ? 72 : 56,
-          zIndex: 25,
-          backgroundColor: "rgba(11, 22, 34, 0.92)",
-          border: `2px solid ${palette.danger}`,
-          boxShadow: `6px 6px 0 ${palette.danger}`,
-          padding: "12px 24px",
-        }}
-      >
-        <HinglishText text="GEOLAYERS 3D SATELLITE" sizePx={16} variant="mono" color="#38BDF8" />
-        <HinglishText
-          text={beat.typography?.headline || cityKeys.join(" → ")}
-          sizePx={isVertical ? 54 : 40}
-          variant="display"
-          color="#FBF8F0"
-        />
+      {/* Glossy Top-Left Title + Top-Right Pill (`sheet-02 #42..#47` look) */}
+      <div style={{ position: "absolute", top: isVertical ? 105 : 42, left: isVertical ? 54 : 56, zIndex: 25, display: "flex", flexDirection: "column", gap: 10 }}>
+        <CapsulePill text={isHormuzLock ? "REGISTERED CHOKEPOINT" : "NEW CORRIDOR ROUTE"} color={isHormuzLock ? "red" : "green"} sizePx={19} startFrame={4} />
+        <ImpactTitle3D text={beat.typography?.headline || cityKeys.join(" → ")} sizePx={isVertical ? 56 : 48} startFrame={6} />
       </div>
 
-      {/* Floating Top-Right Telemetry HUD */}
-      <div
-        style={{
-          position: "absolute",
-          right: isVertical ? 60 : 54,
-          top: isVertical ? 230 : 40,
-          backgroundColor: "rgba(17, 18, 21, 0.92)",
-          border: "2px solid #38BDF8",
-          boxShadow: "5px 5px 0 #14110E",
-          padding: "12px 20px",
-          zIndex: 25,
-        }}
-      >
-        <HinglishText
-          text={isHormuzLock ? "HORMUZ CHOKE: -90% FLOW" : `ACTIVE LEG: ${p0.name} → ${p1.name}`}
+      <div style={{ position: "absolute", right: isVertical ? 54 : 52, top: isVertical ? 225 : 42, zIndex: 25 }}>
+        <CapsulePill
+          text={isHormuzLock ? "TRAFFIC DOWN -90%" : `${p0.name} -> ${p1.name}`}
+          color={isHormuzLock ? "yellow" : "blue"}
           sizePx={20}
-          variant="mono"
-          color="#38BDF8"
+          startFrame={10}
         />
       </div>
     </AbsoluteFill>

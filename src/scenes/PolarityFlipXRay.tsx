@@ -1,119 +1,82 @@
 import React from "react";
 import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { CapsulePill, ImpactTitle3D } from "../core/HanzlaPills";
 import { HinglishText } from "../core/HinglishTypography";
 import { getCurveProgress } from "../core/motionCurves.v9";
 import type { SceneModuleProps } from "./sceneTypes";
 
 /**
- * Maritime Corridor Lockdown (`PolarityFlipXRay` — V13/V19 Craft):
- * - Rich illustrated chained industrial container port gate (`scene_supply_chain_locked.jpg`) pushing forward.
- * - Glowing energy/supply circuit traces snap shut on `jamFrame` as a heavy crimson padlock shockwave locks down!
+ * Maritime Security Gate & LED Ticker Lockdown (`sheet-03 #62..#73` Craft):
+ * - Chained container gate backdrop behind descending vertical metallic security gate bars + LED amber header!
  */
-export const PolarityFlipXRay: React.FC<SceneModuleProps> = ({ beat, palette }) => {
+export const PolarityFlipXRay: React.FC<SceneModuleProps> = ({ beat }) => {
   const frame = useCurrentFrame();
-  const { fps, width, height } = useVideoConfig();
+  const { fps, height, width } = useVideoConfig();
   const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
   const isVertical = height > width;
   const wipe = getCurveProgress(frame, fps, "WHIP_PAN", Math.min(14, beat.enterFrames), 0);
 
-  const jamFrame = Math.round(beatFrames * 0.40);
-  const lockDrop = getCurveProgress(frame, fps, "SPRING_SLAM", 14, jamFrame - 4);
-  const isJammed = frame >= jamFrame;
-  const pushScale = interpolate(frame, [0, beatFrames], [1.02, 1.15], {
+  const jamFrame = Math.round(beatFrames * 0.36);
+  const gateDrop = getCurveProgress(frame, fps, "SPRING_SLAM", 12, 4);
+  const pushScale = interpolate(frame, [0, beatFrames], [1.02, 1.14], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const impactShake = lockDrop > 0.65 && lockDrop < 0.96 ? Math.sin(frame * 2.4) * 5 : 0;
+  const ledOffset = -(frame * 4) % 480;
 
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: palette.carbonBg,
+        backgroundColor: "#06090F",
         clipPath: `inset(0 0 ${Math.round((1 - wipe) * 100)}% 0)`,
-        transform: `translate3d(0, ${impactShake.toFixed(1)}px, 0)`,
         overflow: "hidden",
       }}
     >
-      {/* Full-bleed chained nocturnal port lockdown illustration */}
       <AbsoluteFill style={{ transform: `scale(${pushScale.toFixed(4)})` }}>
-        <Img
-          src={staticFile("assets/host/scene_supply_chain_locked.jpg")}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-        />
-        <AbsoluteFill
-          style={{
-            background:
-              "linear-gradient(90deg, rgba(17,18,21,0.18) 0%, rgba(17,18,21,0.32) 45%, rgba(17,18,21,0.86) 100%)",
-          }}
-        />
+        <Img src={staticFile("assets/host/scene_supply_chain_locked.jpg")} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(6,9,15,0.45) 0%, rgba(6,9,15,0.68) 100%)" }} />
       </AbsoluteFill>
 
-      {/* Live Energy + Supply Chain X-Ray Telemetry Overlay + Lock Flash */}
-      <AbsoluteFill
+      {/* Descending Metallic Vertical Security Bars (`sheet-03 #63` IPO Gate motif) */}
+      <div
         style={{
-          padding: isVertical ? "110px 64px 300px" : "60px 80px 120px",
-          display: "flex",
-          flexDirection: isVertical ? "column" : "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 32,
+          position: "absolute",
+          left: isVertical ? "8%" : "14%",
+          right: isVertical ? "8%" : "14%",
+          top: isVertical ? 140 : 62,
+          bottom: isVertical ? 260 : 88,
+          border: "10px solid #475569",
+          borderRadius: 12,
+          overflow: "hidden",
+          boxShadow: "0 24px 60px rgba(0,0,0,0.8)",
+          transform: `translate3d(0, ${Math.round((1 - gateDrop) * -120)}%, 0)`,
         }}
       >
-        {/* Left: Energy & Supply Conduit HUD Ring slamming shut */}
-        <div
-          style={{
-            flex: isVertical ? "0 0 auto" : "0 0 42%",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
-          <svg viewBox="0 0 320 260" style={{ width: isVertical ? 320 : 400, height: "auto" }}>
-            <circle
-              cx="160"
-              cy="130"
-              r={72 + (isJammed ? Math.sin(frame * 0.4) * 4 : 0)}
-              fill="rgba(17, 18, 21, 0.55)"
-              stroke={isJammed ? "#EF4444" : "#38BDF8"}
-              strokeWidth="4"
-              strokeDasharray="12 8"
-            />
-            <line x1="20" y1="130" x2="108" y2="130" stroke={isJammed ? "#EF4444" : "#38BDF8"} strokeWidth="5" />
-            <line x1="212" y1="130" x2="300" y2="130" stroke={isJammed ? "#EF4444" : "#38BDF8"} strokeWidth="5" />
-            <g transform={`translate(160 ${Math.round(60 + lockDrop * 52)})`} opacity={Math.min(1, lockDrop * 2)}>
-              <path d="M-24 0 V-22 A24 24 0 0 1 24 -22 V0" fill="none" stroke="#F8FAFC" strokeWidth="9" strokeLinecap="round" />
-              <rect x="-38" y="0" width="76" height="58" rx="9" fill="#C8321A" stroke="#14110E" strokeWidth="4" />
-              <circle cx="0" cy="24" r="8" fill="#14110E" />
-            </g>
-          </svg>
+        {/* Top Glowing Amber LED Ticker Banner */}
+        <div style={{ height: 52, backgroundColor: "#0F172A", borderBottom: "4px solid #334155", display: "flex", alignItems: "center", overflow: "hidden", whiteSpace: "nowrap" }}>
+          <div style={{ transform: `translate3d(${ledOffset}px, 0, 0)`, fontFamily: "V9Mono, monospace", fontSize: 24, fontWeight: 900, color: "#FACC15", letterSpacing: "0.08em" }}>
+            HORMUZ CLOSED // FLOW -90% // CRUDE + CARGO HALTED // HORMUZ CLOSED // FLOW -90% // CRUDE + CARGO HALTED
+          </div>
         </div>
 
-        {/* Right: Sharp Editorial Classified Verdict Plaque */}
-        <div
-          style={{
-            flex: isVertical ? "0 0 auto" : "1 1 52%",
-            border: `3px solid ${palette.danger}`,
-            padding: isVertical ? 32 : 40,
-            backgroundColor: "rgba(20, 22, 28, 0.94)",
-            boxShadow: `10px 10px 0 ${palette.danger}`,
-          }}
-        >
-          <HinglishText text={isJammed ? "CHOKEPOINT STATUS: LOCKED" : "ENERGY + SUPPLY CHAIN"} sizePx={20} variant="mono" color={palette.danger} />
-          <div style={{ marginTop: 12 }}>
-            <HinglishText
-              text={beat.typography?.headline || "90% HORMUZ DROP"}
-              sizePx={isVertical ? 80 : 62}
-              variant="display"
-              color="#FBF8F0"
-            />
-          </div>
+        {/* Vertical Gate Bars */}
+        <div style={{ position: "absolute", inset: "52px 0 0 0", display: "flex", justifyContent: "space-between", padding: "0 24px", pointerEvents: "none" }}>
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div key={i} style={{ width: 10, height: "100%", background: "linear-gradient(90deg, #94A3B8 0%, #334155 100%)", boxShadow: "4px 0 12px rgba(0,0,0,0.6)" }} />
+          ))}
+        </div>
+
+        {/* Center Glossy Lockdown Plaque over Gate Bars */}
+        <div style={{ position: "relative", zIndex: 15, height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, padding: 32, textAlign: "center" }}>
+          <CapsulePill text={frame >= jamFrame ? "90% HORMUZ DROP" : "SUPPLY CHAIN LOCK"} color="red" sizePx={24} startFrame={6} tiltDeg={-2} />
+          <ImpactTitle3D text={beat.typography?.headline || "SYSTEM FROZEN"} sizePx={isVertical ? 76 : 68} startFrame={10} />
           {beat.visualData?.caption && (
-            <div style={{ marginTop: 16 }}>
-              <HinglishText text={beat.visualData.caption} sizePx={isVertical ? 40 : 28} variant="body" weight={600} color="#E7E1D3" />
+            <div style={{ backgroundColor: "rgba(15, 23, 42, 0.88)", padding: "10px 24px", borderRadius: 999 }}>
+              <HinglishText text={beat.visualData.caption} sizePx={isVertical ? 32 : 24} variant="body" color="#F8FAFC" />
             </div>
           )}
         </div>
-      </AbsoluteFill>
+      </div>
     </AbsoluteFill>
   );
 };

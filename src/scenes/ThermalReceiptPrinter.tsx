@@ -1,14 +1,14 @@
 import React from "react";
-import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { CapsulePill, ImpactTitle3D } from "../core/HanzlaPills";
 import { HinglishText } from "../core/HinglishTypography";
-import { RoughHighlighter } from "../core/RoughHighlighter";
 import { getCurveProgress } from "../core/motionCurves.v9";
 import type { SceneModuleProps } from "./sceneTypes";
 
 /**
- * Thermal POS Audit Receipt + Archival Red Sea Maritime Chart & Hero Vessel Surge (`V02 / V17` Craft):
- * - Underlying etched maritime chart (`001_sc_red_sea_chart.jpg`) drifting slowly behind the audit sheet.
- * - Live rising `127 -> 257 SERVICES` surge meter beside crisp `ship_hero.png` vessel cutout.
+ * Leather Bill Folder + Rising Shipping Manifest Slip (`sheet-06 #137..#143` & `sheet-07 #144..#155`):
+ * - Opens a sleek dark stitched leather bill folder resting over Red Sea bathymetric chart table.
+ * - Crisp white receipt shows green exponential surge chart + yellow glowing pill `257 LINES`!
  */
 export const ThermalReceiptPrinter: React.FC<SceneModuleProps> = ({ beat, palette }) => {
   const frame = useCurrentFrame();
@@ -20,36 +20,32 @@ export const ThermalReceiptPrinter: React.FC<SceneModuleProps> = ({ beat, palett
   const items = beat.visualData?.items?.length
     ? beat.visualData.items
     : [
-        { label: "REPORTED SHARE", value: beat.visualData?.statValue || "DATA", highlight: true },
-        { label: "PRIMARY RECORD", value: beat.claimRefs?.[0] || "C01", highlight: false },
+        { label: "EAST HORMUZ (FEB)", value: "127", highlight: false },
+        { label: "EAST HORMUZ (APR)", value: "257", highlight: true },
       ];
 
   const surgeVal = Math.round(
     interpolate(frame, [4, Math.max(24, beatFrames * 0.72)], [127, 257], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
+      easing: Easing.out(Easing.cubic),
     }),
   );
-  const barRatio = (surgeVal - 127) / (257 - 127);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#EBE4D5", overflow: "hidden" }}>
-      {/* Tactile Archival Red Sea Bathymetry Chart Table Backdrop */}
+    <AbsoluteFill style={{ backgroundColor: "#1E1812", overflow: "hidden" }}>
+      {/* Warm wooden & Red Sea chart table backdrop */}
       <AbsoluteFill style={{ opacity: 0.28 }}>
         <Img
           src={staticFile("episodes/chokepoint-60s/assets_raw/001_sc_red_sea_chart.jpg")}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            transform: `scale(${(1.04 + frame * 0.0012).toFixed(4)})`,
-          }}
+          style={{ width: "100%", height: "100%", objectFit: "cover", filter: "sepia(0.45) contrast(1.1)" }}
         />
       </AbsoluteFill>
+      <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 45%, rgba(30,24,18,0.35) 0%, rgba(12,10,8,0.88) 100%)" }} />
 
       <AbsoluteFill
         style={{
-          padding: isVertical ? "110px 64px 300px" : "56px 80px 110px",
+          padding: isVertical ? "105px 60px 280px" : "48px 80px 100px",
           display: "flex",
           flexDirection: isVertical ? "column" : "row",
           alignItems: "center",
@@ -57,97 +53,80 @@ export const ThermalReceiptPrinter: React.FC<SceneModuleProps> = ({ beat, palett
           gap: 32,
         }}
       >
-        {/* Left: Dark Maritime Surge Card with Real Vessel Cutout & Rising 127 -> 257 Counter */}
+        {/* Left: Dark Maritime Surge Card + Hero Vessel Cutout */}
         <div
           style={{
-            flex: isVertical ? "0 0 auto" : "0 0 40%",
+            flex: isVertical ? "0 0 auto" : "0 0 38%",
             width: isVertical ? "100%" : undefined,
-            backgroundColor: "#0B1E2D",
-            border: `3px solid ${palette.ink}`,
-            boxShadow: `10px 10px 0 ${palette.danger}`,
+            backgroundColor: "#0B192C",
+            border: "2px solid rgba(56,189,248,0.4)",
+            borderRadius: 16,
+            boxShadow: "0 20px 50px rgba(0,0,0,0.65)",
             padding: 26,
-            position: "relative",
-            overflow: "hidden",
+            display: "flex",
+            flexDirection: "column",
+            gap: 10,
           }}
         >
-          <HinglishText text="EAST HORMUZ VESSEL SURGE" sizePx={18} variant="mono" color="#38BDF8" />
-          <div style={{ display: "flex", alignItems: "baseline", gap: 14, marginTop: 8 }}>
-            <HinglishText text={`${surgeVal}`} sizePx={78} variant="display" color="#FDE047" />
-            <HinglishText text="LINES (+102%)" sizePx={22} variant="mono" color="#FBF8F0" />
-          </div>
-
-          {/* Animated Bar Meter 127 -> 257 */}
-          <div style={{ width: "100%", height: 14, backgroundColor: "#1E293B", border: "2px solid #38BDF8", marginTop: 8 }}>
-            <div style={{ width: `${Math.round(48 + barRatio * 52)}%`, height: "100%", backgroundColor: "#C8321A" }} />
-          </div>
-
-          {/* High-craft Cutout Cargo Ship sailing gently */}
-          <div style={{ marginTop: 14, height: isVertical ? 140 : 175, display: "flex", justifyContent: "center" }}>
+          <CapsulePill text="FREIGHT SURGE" color="green" sizePx={18} startFrame={4} />
+          <ImpactTitle3D text={`${surgeVal} LINES`} sizePx={68} color="#FACC15" startFrame={6} />
+          <div style={{ height: isVertical ? 140 : 185, display: "flex", justifyContent: "center", marginTop: 8 }}>
             <Img
               src={staticFile("episodes/chokepoint-60s/assets_cutout/ship_hero.png")}
               style={{
                 height: "100%",
                 width: "auto",
                 objectFit: "contain",
-                transform: `translate3d(${Math.round(-12 + barRatio * 24)}px, ${Math.sin(frame * 0.14) * 3}px, 0)`,
-                filter: "drop-shadow(0 0 2px #FBF8F0)",
+                transform: `translate3d(${Math.round(-10 + ((surgeVal - 127) / 130) * 20)}px, ${Math.sin(frame * 0.14) * 3}px, 0)`,
+                filter: "drop-shadow(0 0 2px #FFFFFF) drop-shadow(0 12px 24px rgba(0,0,0,0.6))",
               }}
             />
           </div>
         </div>
 
-        {/* Right: Rolling Perforated Audit Receipt */}
+        {/* Right: Stitched Black Leather Bill Folder + Crisp White Manifest Slip (`sheet-07 #146`) */}
         <div
           style={{
-            flex: isVertical ? "0 0 auto" : "1 1 54%",
+            flex: isVertical ? "0 0 auto" : "1 1 56%",
             width: isVertical ? "100%" : undefined,
-            backgroundColor: "#FBF8F0",
-            border: `3px solid ${palette.ink}`,
-            borderTop: `10px dashed ${palette.ink}`,
-            boxShadow: `10px 10px 0 ${palette.ink}`,
-            padding: isVertical ? 30 : "34px 130px 34px 36px",
-            transform: `translate3d(0, ${Math.round((1 - roll) * 80)}px, 0)`,
+            background: "linear-gradient(145deg, #1E1E22 0%, #0D0D10 100%)",
+            border: "3px solid #2D2D34",
+            borderRadius: 18,
+            boxShadow: "0 26px 64px rgba(0,0,0,0.8)",
+            padding: isVertical ? 20 : "24px 120px 24px 28px",
+            transform: `translate3d(0, ${Math.round((1 - roll) * 70)}px, 0) rotate(-1.5deg)`,
             opacity: Math.min(1, roll * 1.4),
           }}
         >
-          <div style={{ borderBottom: `2px dashed ${palette.ink}`, paddingBottom: 14, marginBottom: 18 }}>
-            <HinglishText text="AUDIT RECEIPT // LEDGER LOG" sizePx={18} variant="mono" color={palette.accent} />
-            <HinglishText
-              text={beat.typography?.headline || "FINANCIAL TRAIL"}
-              sizePx={isVertical ? 58 : 48}
-              variant="display"
-              color={palette.ink}
-            />
-            <RoughHighlighter width={280} height={16} kind="underline" color={palette.danger} startFrame={12} />
-          </div>
+          <div style={{ backgroundColor: "#FFFFFF", borderRadius: 8, padding: isVertical ? 24 : 30, boxShadow: "0 10px 30px rgba(0,0,0,0.45)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "2px dashed #CBD5E1", paddingBottom: 12, marginBottom: 14 }}>
+              <HinglishText text="SHIPPING LEDGER // RECEIPT" sizePx={16} variant="mono" color="#475569" />
+              <CapsulePill text="PAID BY TRADE" color="green" sizePx={15} startFrame={10} />
+            </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {items.map((row, idx) => {
-              const rowP = getCurveProgress(frame, fps, "LINEAR_TICK", 10, idx * 8);
-              return (
+            {/* Rising green line mini-chart just like sheet-06 #142 */}
+            <svg viewBox="0 0 360 72" style={{ width: "100%", height: 56, marginBottom: 10 }}>
+              <path d="M10 62 L110 54 L220 34 L340 12" fill="none" stroke="#16A34A" strokeWidth="6" strokeLinecap="round" />
+            </svg>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {items.map((row, idx) => (
                 <div
                   key={idx}
                   style={{
                     display: "flex",
                     justifyContent: "space-between",
-                    alignItems: "baseline",
-                    opacity: rowP,
+                    alignItems: "center",
                     padding: "10px 14px",
-                    backgroundColor: row.highlight ? "rgba(200,50,26,0.12)" : "transparent",
-                    borderLeft: row.highlight ? `6px solid ${palette.danger}` : "6px solid transparent",
+                    borderRadius: 8,
+                    backgroundColor: row.highlight ? "#FEF08A" : "#F1F5F9",
                   }}
                 >
-                  <HinglishText text={row.label} sizePx={isVertical ? 32 : 23} variant="mono" color={palette.ink} />
-                  <HinglishText
-                    text={row.value}
-                    sizePx={isVertical ? 38 : 28}
-                    variant="mono"
-                    weight={700}
-                    color={row.highlight ? palette.danger : palette.ink}
-                  />
+                  <HinglishText text={row.label} sizePx={20} variant="mono" weight={700} color={palette.ink} />
+                  <HinglishText text={row.value} sizePx={26} variant="mono" weight={900} color={row.highlight ? "#DC2626" : palette.ink} />
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </div>
         </div>
       </AbsoluteFill>
