@@ -26,7 +26,7 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
   wordTimings,
 }) => {
   const frame = useCurrentFrame();
-  const { fps, width, height } = useVideoConfig();
+  const { fps, width, height, durationInFrames } = useVideoConfig();
   const isVertical = height > width;
   const cleanText = narration.replace(CLAIM_TAG_STRIP_RE, "").replace(/\s{2,}/g, " ").trim();
   if (!cleanText) return null;
@@ -34,23 +34,21 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
   const p = getCurveProgress(frame, fps, "TACTILE_SNAP", 10, 0);
   const currentSec = frame / fps;
 
-  // Render crisp chunked word-synced karaoke strip when Whisper timings exist
-  const validWords = wordTimings && wordTimings.length > 0 ? wordTimings : null;
-  let content: React.ReactNode;
+  // Use clean spelled words from beat narration paired with real Whisper start/end pacing envelope
+  const cleanWords = cleanText.split(/\s+/).filter(Boolean);
+  const validTimings = wordTimings && wordTimings.length > 0 ? wordTimings : null;
+  const spanStart = validTimings ? validTimings[0].startSec : 0;
+  const spanEnd = validTimings ? Math.max(spanStart + 0.5, validTimings[validTimings.length - 1].endSec) : durationInFrames / fps;
 
-  if (validWords) {
-    const activeIdxRaw = validWords.findIndex(
-      (w) => currentSec >= w.startSec - 0.04 && currentSec <= w.endSec + 0.08,
-    );
-    const activeIdx =
-      activeIdxRaw >= 0
-        ? activeIdxRaw
-        : validWords.reduce((acc, w, i) => (w.startSec <= currentSec ? i : acc), 0);
+  let content: React.ReactNode;
+  if (cleanWords.length > 0) {
+    const progress = Math.max(0, Math.min(0.9999, (currentSec - spanStart) / Math.max(0.25, spanEnd - spanStart)));
+    const activeIdx = Math.min(cleanWords.length - 1, Math.floor(progress * cleanWords.length));
 
     const chunkSize = isVertical ? 6 : 9;
     const chunkIdx = Math.floor(Math.max(0, activeIdx) / chunkSize);
-    const chunk = validWords.slice(chunkIdx * chunkSize, (chunkIdx + 1) * chunkSize);
-    const hasDeva = chunk.some((w) => DEVANAGARI_TEST_RE.test(w.word));
+    const chunk = cleanWords.slice(chunkIdx * chunkSize, (chunkIdx + 1) * chunkSize);
+    const hasDeva = chunk.some((w) => DEVANAGARI_TEST_RE.test(w));
 
     content = (
       <div
@@ -68,13 +66,13 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
           gap: "6px 10px",
         }}
       >
-        {chunk.map((w, idx) => {
+        {chunk.map((wordStr, idx) => {
           const globalIdx = chunkIdx * chunkSize + idx;
           const isActive = globalIdx === activeIdx;
-          const isDevaWord = DEVANAGARI_TEST_RE.test(w.word);
+          const isDevaWord = DEVANAGARI_TEST_RE.test(wordStr);
           return (
             <span
-              key={`${globalIdx}-${w.word}`}
+              key={`${globalIdx}-${wordStr}`}
               style={{
                 color: isActive ? "#FBF8F0" : "#14110E",
                 backgroundColor: isActive ? "#C8321A" : "transparent",
@@ -85,7 +83,7 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
                 letterSpacing: 0,
               }}
             >
-              {w.word}
+              {wordStr}
             </span>
           );
         })}
