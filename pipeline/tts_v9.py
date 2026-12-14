@@ -105,7 +105,16 @@ def call_gemini_tts(
         raise RuntimeError(f"Gemini TTS HTTP {exc.code}: {detail[:400]}") from exc
 
     b64_audio = ""
-    if isinstance(body.get("output_audio"), dict):
+    if isinstance(body.get("steps"), list):
+        for step in reversed(body["steps"]):
+            if isinstance(step, dict) and step.get("type") == "model_output":
+                for c_item in step.get("content") or []:
+                    if isinstance(c_item, dict) and c_item.get("type") == "audio" and c_item.get("data"):
+                        b64_audio = c_item["data"]
+                        break
+            if b64_audio:
+                break
+    if not b64_audio and isinstance(body.get("output_audio"), dict):
         b64_audio = body["output_audio"].get("data", "")
     if not b64_audio and isinstance(body.get("outputs"), list):
         for item in body["outputs"]:
@@ -113,7 +122,7 @@ def call_gemini_tts(
                 b64_audio = item["data"]
                 break
     if not b64_audio:
-        raise RuntimeError(f"Gemini TTS response missing output_audio.data: {json.dumps(body)[:400]}")
+        raise RuntimeError(f"Gemini TTS response missing steps[].content[].data: {json.dumps(body)[:400]}")
 
     wav_bytes = base64.b64decode(b64_audio)
     out_wav.parent.mkdir(parents=True, exist_ok=True)
