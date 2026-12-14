@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# V9 Cloud Ship & Fetch (Immutable stage branch + unique dispatch_uuid; ZERO main git pollution)
+# V9 Cloud Ship & Fetch (Isolated git worktree in $TMPDIR; ZERO main pollution, ZERO local file deletion)
 # Usage: bash scripts/ship_and_fetch_v9.sh <slug> [MasterV9-16x9|ShortsV9-9x16] [shards]
 
 SLUG="${1:?Usage: ship_and_fetch_v9.sh <slug> [MasterV9-16x9|ShortsV9-9x16] [shards]}"
@@ -31,25 +31,32 @@ fi
 SHA12="$(git rev-parse --short=12 HEAD 2>/dev/null || python3 -c 'import uuid; print(uuid.uuid4().hex[:12])')"
 DISPATCH_UUID="$(python3 -c 'import uuid; print(uuid.uuid4().hex[:12])')"
 STAGE_BRANCH="stage-${SLUG}-${SHA12}-${DISPATCH_UUID}"
-
-ORIG_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+WORKTREE_DIR="${TMPDIR:-/data/user/0/ai.antigem/files/usr/tmp}/v9_wt_${DISPATCH_UUID}"
 
 cleanup() {
-  git checkout -q "$ORIG_BRANCH" 2>/dev/null || true
-  git branch -D "$STAGE_BRANCH" 2>/dev/null || true
+  git -C "$ROOT_DIR" worktree remove --force "$WORKTREE_DIR" 2>/dev/null || rm -rf "$WORKTREE_DIR"
+  git -C "$ROOT_DIR" branch -D "$STAGE_BRANCH" 2>/dev/null || true
 }
 trap cleanup EXIT
 
-echo "==> Creating ephemeral staging branch $STAGE_BRANCH (main untouched)..."
-git checkout -b "$STAGE_BRANCH"
-git add -f "$EP_DIR/episode.v9.json" "$EP_DIR/claim_ledger.json" "$EP_DIR/packaging.json"
-[ -d "$EP_DIR/audio" ] && git add -f "$EP_DIR/audio"/*.wav "$EP_DIR/audio"/*.json 2>/dev/null || true
-[ -d "$EP_DIR/assets_cutout" ] && git add -f "$EP_DIR/assets_cutout"/* 2>/dev/null || true
-[ -d "$EP_DIR/assets_depth" ] && git add -f "$EP_DIR/assets_depth"/* 2>/dev/null || true
-[ -d "$EP_DIR/assets_raw" ] && git add -f "$EP_DIR/assets_raw"/* 2>/dev/null || true
+echo "==> Staging episode bundle in isolated worktree ($STAGE_BRANCH)..."
+git worktree add -B "$STAGE_BRANCH" "$WORKTREE_DIR" HEAD
 
-git commit -m "chore(stage): ephemeral render payload $SLUG [$DISPATCH_UUID]" --allow-empty
-git push -u origin "$STAGE_BRANCH"
+mkdir -p "$WORKTREE_DIR/$EP_DIR/audio" "$WORKTREE_DIR/$EP_DIR/assets_cutout" "$WORKTREE_DIR/$EP_DIR/assets_depth" "$WORKTREE_DIR/$EP_DIR/assets_raw"
+cp -f "$EP_DIR/episode.v9.json" "$EP_DIR/claim_ledger.json" "$EP_DIR/packaging.json" "$WORKTREE_DIR/$EP_DIR/"
+for f in vo_raw.wav master_v9.wav vo_rig_track.json word_timestamps.json; do
+  [ -f "$EP_DIR/audio/$f" ] && cp -f "$EP_DIR/audio/$f" "$WORKTREE_DIR/$EP_DIR/audio/"
+done
+[ -d "$EP_DIR/assets_cutout" ] && cp -rf "$EP_DIR/assets_cutout/"* "$WORKTREE_DIR/$EP_DIR/assets_cutout/" 2>/dev/null || true
+[ -d "$EP_DIR/assets_depth" ] && cp -rf "$EP_DIR/assets_depth/"* "$WORKTREE_DIR/$EP_DIR/assets_depth/" 2>/dev/null || true
+[ -d "$EP_DIR/assets_raw" ] && cp -rf "$EP_DIR/assets_raw/"* "$WORKTREE_DIR/$EP_DIR/assets_raw/" 2>/dev/null || true
+
+(
+  cd "$WORKTREE_DIR"
+  git add -f "$EP_DIR"
+  git commit -m "chore(stage): ephemeral render payload $SLUG [$DISPATCH_UUID]" --allow-empty
+  git push -u origin "$STAGE_BRANCH"
+)
 
 echo "==> Dispatching v9-factory.yml on GitHub Actions..."
 gh workflow run v9-factory.yml \
@@ -61,5 +68,5 @@ gh workflow run v9-factory.yml \
   -f shard_count="$SHARDS"
 
 echo "Dispatched! UUID=$DISPATCH_UUID | Stage=$STAGE_BRANCH"
-echo "Wait for run completion via 'gh run list --workflow=v9-factory.yml', download master-$SLUG-$DISPATCH_UUID, then delete remote stage branch:"
+echo "To delete remote stage branch after completion:"
 echo "  git push origin --delete $STAGE_BRANCH"
