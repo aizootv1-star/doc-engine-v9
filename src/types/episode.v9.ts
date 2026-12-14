@@ -55,7 +55,23 @@ export interface WordTiming {
   endSec: number;
 }
 
+export type ActionPresetId =
+  | "phone_to_petrol"
+  | "petrol_to_port"
+  | "tv_news_lock"
+  | "crane_ship"
+  | "hormuz_lock_map"
+  | "crude_gauge_stall"
+  | "gear_halt_xray"
+  | "receipt_ships"
+  | "shock_freight_chart"
+  | "cape_detour_calendar"
+  | "duty_stamper"
+  | "imec_corridor_map"
+  | "host_outro";
+
 export interface VisualDataSpec {
+  actionPreset?: ActionPresetId;
   statValue?: string;
   statLabel?: string;
   caption?: string;
