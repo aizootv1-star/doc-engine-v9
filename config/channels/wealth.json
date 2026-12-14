@@ -1,0 +1,11 @@
+{
+  "id": "wealth",
+  "name": "Macro Economics, Markets & Wealth",
+  "houseStyle": "praman-rekha",
+  "palette": { "bg": "#F5F0E5", "accent": "#165B33", "danger": "#C8321A", "ink": "#14110E", "carbonBg": "#111215" },
+  "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
+  "bgmMood": "climax_outro",
+  "brollCap": 0.15,
+  "preferredFamilies": ["PramanRekha", "MotionPoster", "Miniature3D", "PrintCraft"],
+  "defaultStyles": ["praman-rekha", "dataviz", "candlestick", "unitecon", "data-physical", "pip-simulation", "timeline", "art-deco", "risograph"]
+}

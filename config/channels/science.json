@@ -1,0 +1,11 @@
+{
+  "id": "science",
+  "name": "Science, Engineering & Deep Explain",
+  "houseStyle": "praman-rekha",
+  "palette": { "bg": "#F3F4EC", "accent": "#0B6B58", "danger": "#C8321A", "ink": "#14110E", "carbonBg": "#111215" },
+  "fonts": { "hammer": "Space Grotesk", "editorial": "Playfair Display", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
+  "bgmMood": "hook_mystery",
+  "brollCap": 0.15,
+  "preferredFamilies": ["PramanRekha", "TechnicalDiagram", "LightSignal", "InstrumentScan", "Miniature3D"],
+  "defaultStyles": ["praman-rekha", "blueprint", "teardown", "hardcore-info", "oscilloscope-math", "flow-field", "microscope", "lidar-survey"]
+}

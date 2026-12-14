@@ -1,0 +1,11 @@
+{
+  "id": "postmortem",
+  "name": "Failed Unicorns & Business Postmortems",
+  "houseStyle": "praman-rekha",
+  "palette": { "bg": "#F2EDE2", "accent": "#C2410C", "danger": "#C8321A", "ink": "#14110E", "carbonBg": "#111215" },
+  "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
+  "bgmMood": "suspense_crime_tension",
+  "brollCap": 0.15,
+  "preferredFamilies": ["PramanRekha", "MotionPoster", "InstrumentScan", "TechnicalDiagram", "PrintCraft"],
+  "defaultStyles": ["praman-rekha", "2.5d", "candlestick", "dossier", "evidence", "unitecon", "newswall", "halftone-dossier", "visual-investigation"]
+}

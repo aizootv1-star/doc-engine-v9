@@ -1,0 +1,39 @@
+{
+  "name": "doc-engine-v9",
+  "version": "9.0.0",
+  "description": "Zero-Slop Continuous Camera + Permanent Host Documentary Engine (V9-ULTIMATE)",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "@remotion/compositor-linux-x64-gnu"
+    ]
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:engine": "python3 tests/test_v9_suite.py",
+    "studio": "npx remotion studio src/index.ts",
+    "qa:still": "npx remotion still src/index.ts ThumbV9-Still tmp/thumb_preview.png --gl=swangle"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.548",
+    "@remotion/media-utils": "4.0.548",
+    "@remotion/shapes": "^4.0.548",
+    "@remotion/three": "^4.0.548",
+    "@remotion/transitions": "^4.0.548",
+    "lucide-react": "^1.87.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.548",
+    "roughjs": "^4.6.6",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "typescript": "^5.9.3"
+  }
+}

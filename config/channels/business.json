@@ -1,0 +1,11 @@
+{
+  "id": "business",
+  "name": "Business & Corporate Forensics",
+  "houseStyle": "praman-rekha",
+  "palette": { "bg": "#F2EDE2", "accent": "#1D4E5F", "danger": "#C8321A", "ink": "#14110E", "carbonBg": "#111215" },
+  "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
+  "bgmMood": "rise_corporate",
+  "brollCap": 0.15,
+  "preferredFamilies": ["PramanRekha", "MotionPoster", "TechnicalDiagram", "PrintCraft", "Miniature3D"],
+  "defaultStyles": ["praman-rekha", "2.5d", "dossier", "spreadsheet", "candlestick", "rivalry", "unitecon", "newswall", "swiss-motion"]
+}

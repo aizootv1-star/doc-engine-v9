@@ -1,0 +1,2080 @@
+{
+  "totalUploads": 42,
+  "uniqueVideos": 26,
+  "videos": [
+    {
+      "id": "V01",
+      "hash": "221fc01f610b22c1",
+      "filename": "I Recreated This Viral Vox Style Documentary \ud83c\udfac\ud83c\udfac.......#videoediting #documentary #animation #tre.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/084560b39d05473c/I Recreated This Viral Vox Style Documentary \ud83c\udfac\ud83c\udfac.......#videoediting #documentary #animation #tre.mp4",
+      "orientation": "vertical_9x16",
+      "width": 720,
+      "height": 1280,
+      "fps": 29.97,
+      "durationSec": 29.42,
+      "colorTags": [
+        "smpte170m",
+        "bt470bg",
+        "smpte170m",
+        "tv"
+      ],
+      "shotsCount": 8,
+      "cutsPerMin": 14.3,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 0,
+        "body": 5,
+        "climaxOutro": 2
+      },
+      "shotStatsSec": {
+        "min": 0.2,
+        "p25": 0.2,
+        "median": 0.58,
+        "mean": 3.68,
+        "p75": 3.38,
+        "max": 17.95
+      },
+      "audio": {
+        "lufs": -14.2,
+        "lra": 3.0,
+        "truePeakDb": -0.5,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 39.6,
+          "lowMidPct_120_800Hz": 54.5,
+          "vocalPresencePct_1_4kHz": 2.9,
+          "airPct_gt6kHz": 0.1
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 135.9,
+        "darkFrameSharePct": 0.0,
+        "meanSaturation": 0.173,
+        "meanMotionDelta": 38.61,
+        "peakMotionDelta": 181.45,
+        "topColors": [
+          {
+            "hex": "#E4E4E4",
+            "pct": 13.5
+          },
+          {
+            "hex": "#6C6C6C",
+            "pct": 9.0
+          },
+          {
+            "hex": "#CCCCCC",
+            "pct": 8.2
+          },
+          {
+            "hex": "#848484",
+            "pct": 7.0
+          },
+          {
+            "hex": "#546C6C",
+            "pct": 6.4
+          }
+        ]
+      },
+      "sampleFps": 0.986,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V01/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V01/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V02",
+      "hash": "62b6ff5b847e9999",
+      "filename": "AQOgUeF_FI-kBKyX4JLdOTPlR5HChCJ8tdftutW4qLzzNW4dpU7IBkxpmpXsKJVZo__m_exN7BEPSI3UoQIQS8MlS4kGM6tVIs-B3yo.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/09a01a7158634693/AQOgUeF_FI-kBKyX4JLdOTPlR5HChCJ8tdftutW4qLzzNW4dpU7IBkxpmpXsKJVZo__m_exN7BEPSI3UoQIQS8MlS4kGM6tVIs-B3yo.mp4",
+      "orientation": "landscape_16x9",
+      "width": 1280,
+      "height": 720,
+      "fps": 24.0,
+      "durationSec": 393.58,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 16,
+      "cutsPerMin": 2.3,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 1,
+        "body": 12,
+        "climaxOutro": 2
+      },
+      "shotStatsSec": {
+        "min": 2.21,
+        "p25": 10.74,
+        "median": 18.12,
+        "mean": 24.6,
+        "p75": 38.99,
+        "max": 61.75
+      },
+      "audio": {
+        "lufs": -14.1,
+        "lra": 4.0,
+        "truePeakDb": -0.5,
+        "silenceDrops": 57,
+        "silenceTotalSec": 23.49,
+        "spectrum": {
+          "subBassPct_lt120Hz": 4.2,
+          "lowMidPct_120_800Hz": 84.4,
+          "vocalPresencePct_1_4kHz": 7.2,
+          "airPct_gt6kHz": 1.8
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 167.7,
+        "darkFrameSharePct": 0.0,
+        "meanSaturation": 0.25,
+        "meanMotionDelta": 44.53,
+        "peakMotionDelta": 111.93,
+        "topColors": [
+          {
+            "hex": "#FCFCFC",
+            "pct": 6.2
+          },
+          {
+            "hex": "#E4CCB4",
+            "pct": 3.8
+          },
+          {
+            "hex": "#CCCCCC",
+            "pct": 3.6
+          },
+          {
+            "hex": "#9C9C9C",
+            "pct": 3.3
+          },
+          {
+            "hex": "#B4B4B4",
+            "pct": 2.9
+          }
+        ]
+      },
+      "sampleFps": 0.1,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V02/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V02/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V03",
+      "hash": "b3c9c0f7a07cd92e",
+      "filename": "AQPkcFzbR7fOojiYau51ikcxEfEtw1J9QQMvyNskrFMNl4y-tGlZ2xLOQobkftPamDXBoAG31Xj_D2Ygke5e9OOYqig7QwOWCOkVtr4.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/0b50ab833925461e/AQPkcFzbR7fOojiYau51ikcxEfEtw1J9QQMvyNskrFMNl4y-tGlZ2xLOQobkftPamDXBoAG31Xj_D2Ygke5e9OOYqig7QwOWCOkVtr4.mp4",
+      "orientation": "vertical_9x16",
+      "width": 720,
+      "height": 1280,
+      "fps": 30.0,
+      "durationSec": 118.42,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 3,
+      "cutsPerMin": 1.0,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 0,
+        "body": 2,
+        "climaxOutro": 0
+      },
+      "shotStatsSec": {
+        "min": 34.53,
+        "p25": 38.02,
+        "median": 41.5,
+        "mean": 39.47,
+        "p75": 41.94,
+        "max": 42.39
+      },
+      "audio": {
+        "lufs": -14.3,
+        "lra": 2.5,
+        "truePeakDb": -0.0,
+        "silenceDrops": 7,
+        "silenceTotalSec": 2.68,
+        "spectrum": {
+          "subBassPct_lt120Hz": 42.9,
+          "lowMidPct_120_800Hz": 38.1,
+          "vocalPresencePct_1_4kHz": 12.4,
+          "airPct_gt6kHz": 1.1
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 51.8,
+        "darkFrameSharePct": 83.3,
+        "meanSaturation": 0.078,
+        "meanMotionDelta": 30.94,
+        "peakMotionDelta": 70.46,
+        "topColors": [
+          {
+            "hex": "#0C0C0C",
+            "pct": 35.3
+          },
+          {
+            "hex": "#3C3C3C",
+            "pct": 20.9
+          },
+          {
+            "hex": "#242424",
+            "pct": 11.0
+          },
+          {
+            "hex": "#545454",
+            "pct": 6.8
+          },
+          {
+            "hex": "#6C6C6C",
+            "pct": 6.1
+          }
+        ]
+      },
+      "sampleFps": 0.304,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V03/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V03/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V04",
+      "hash": "37839b5761bc388b",
+      "filename": "AQMUwwIICwg8mAanb7P5v8U1SHQg7lC-qSPZhvv9Y00Q-lb98sxUky3tLYNMfsNUuyQco8yLGM2vjCn_PEWvUJjy77760h1GdCb9bck (2).mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/10e26ba53b82466a/AQMUwwIICwg8mAanb7P5v8U1SHQg7lC-qSPZhvv9Y00Q-lb98sxUky3tLYNMfsNUuyQco8yLGM2vjCn_PEWvUJjy77760h1GdCb9bck (2).mp4",
+      "orientation": "vertical_9x16",
+      "width": 716,
+      "height": 1274,
+      "fps": 30.0,
+      "durationSec": 98.71,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 28,
+      "cutsPerMin": 16.4,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 3,
+        "body": 20,
+        "climaxOutro": 4
+      },
+      "shotStatsSec": {
+        "min": 0.2,
+        "p25": 1.82,
+        "median": 3.23,
+        "mean": 3.53,
+        "p75": 4.72,
+        "max": 11.4
+      },
+      "audio": {
+        "lufs": -14.1,
+        "lra": 2.8,
+        "truePeakDb": -0.5,
+        "silenceDrops": 1,
+        "silenceTotalSec": 0.53,
+        "spectrum": {
+          "subBassPct_lt120Hz": 15.9,
+          "lowMidPct_120_800Hz": 77.4,
+          "vocalPresencePct_1_4kHz": 4.7,
+          "airPct_gt6kHz": 0.5
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 116.5,
+        "darkFrameSharePct": 25.0,
+        "meanSaturation": 0.415,
+        "meanMotionDelta": 45.19,
+        "peakMotionDelta": 107.91,
+        "topColors": [
+          {
+            "hex": "#B49C6C",
+            "pct": 18.2
+          },
+          {
+            "hex": "#9C846C",
+            "pct": 10.8
+          },
+          {
+            "hex": "#B49C84",
+            "pct": 10.7
+          },
+          {
+            "hex": "#846C54",
+            "pct": 5.6
+          },
+          {
+            "hex": "#3C3C24",
+            "pct": 4.4
+          }
+        ]
+      },
+      "sampleFps": 0.365,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V04/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V04/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V05",
+      "hash": "6c335e6a5aff20a9",
+      "filename": "The Worlds Most Dangerous Human Trafficking Routes \u2014 Mapped & Animated\ud83c\udf0d GeoLayers Map Animation.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/12e273435cc84c44/The Worlds Most Dangerous Human Trafficking Routes \u2014 Mapped & Animated\ud83c\udf0d GeoLayers Map Animation.mp4",
+      "orientation": "landscape_16x9",
+      "width": 960,
+      "height": 720,
+      "fps": 30.0,
+      "durationSec": 61.25,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 1,
+      "cutsPerMin": 1.0,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 0,
+        "body": 0,
+        "climaxOutro": 1
+      },
+      "shotStatsSec": {
+        "min": 61.25,
+        "p25": 61.25,
+        "median": 61.25,
+        "mean": 61.25,
+        "p75": 61.25,
+        "max": 61.25
+      },
+      "audio": {
+        "lufs": -14.1,
+        "lra": 2.6,
+        "truePeakDb": -2.6,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 6.9,
+          "lowMidPct_120_800Hz": 82.5,
+          "vocalPresencePct_1_4kHz": 7.3,
+          "airPct_gt6kHz": 1.4
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 49.3,
+        "darkFrameSharePct": 91.7,
+        "meanSaturation": 0.303,
+        "meanMotionDelta": 29.1,
+        "peakMotionDelta": 106.73,
+        "topColors": [
+          {
+            "hex": "#0C0C0C",
+            "pct": 27.6
+          },
+          {
+            "hex": "#242424",
+            "pct": 22.3
+          },
+          {
+            "hex": "#0C2424",
+            "pct": 8.1
+          },
+          {
+            "hex": "#0C0C24",
+            "pct": 4.5
+          },
+          {
+            "hex": "#3C3C3C",
+            "pct": 3.6
+          }
+        ]
+      },
+      "sampleFps": 0.588,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V05/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V05/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V06",
+      "hash": "e53931cd2b03d4c2",
+      "filename": "AQNfCz8pAlbXpnmtJWT0SY9kmO1euuVCP-IN59RLD81nTNHz5cEltmFv4jPV0Fv080HjCI6Q8XhxWpSGY8W0f1ahcutTuIxE0eH9uOY.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/1617e0b3a0854cc5/AQNfCz8pAlbXpnmtJWT0SY9kmO1euuVCP-IN59RLD81nTNHz5cEltmFv4jPV0Fv080HjCI6Q8XhxWpSGY8W0f1ahcutTuIxE0eH9uOY.mp4",
+      "orientation": "vertical_9x16",
+      "width": 720,
+      "height": 1280,
+      "fps": 30.0,
+      "durationSec": 50.9,
+      "colorTags": [
+        "smpte170m",
+        "bt470bg",
+        "smpte170m",
+        "tv"
+      ],
+      "shotsCount": 11,
+      "cutsPerMin": 11.8,
+      "cuts0_5s": 1,
+      "cutsByAct": {
+        "intro": 2,
+        "body": 4,
+        "climaxOutro": 4
+      },
+      "shotStatsSec": {
+        "min": 0.23,
+        "p25": 2.3,
+        "median": 2.77,
+        "mean": 4.63,
+        "p75": 6.08,
+        "max": 13.63
+      },
+      "audio": {
+        "lufs": -14.1,
+        "lra": 2.0,
+        "truePeakDb": -1.1,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 22.1,
+          "lowMidPct_120_800Hz": 57.3,
+          "vocalPresencePct_1_4kHz": 8.9,
+          "airPct_gt6kHz": 2.3
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 123.8,
+        "darkFrameSharePct": 16.7,
+        "meanSaturation": 0.371,
+        "meanMotionDelta": 43.34,
+        "peakMotionDelta": 116.0,
+        "topColors": [
+          {
+            "hex": "#E4CCB4",
+            "pct": 13.9
+          },
+          {
+            "hex": "#3C2424",
+            "pct": 8.6
+          },
+          {
+            "hex": "#242424",
+            "pct": 5.3
+          },
+          {
+            "hex": "#E4CC9C",
+            "pct": 3.0
+          },
+          {
+            "hex": "#3C3C3C",
+            "pct": 3.0
+          }
+        ]
+      },
+      "sampleFps": 0.707,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V06/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V06/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V07",
+      "hash": "872415d38cf06f34",
+      "filename": "\ud83c\udfac The Boy Who Dreamed of a Palace - Part - 1\ud83c\udff0 He couldn\u2019t even enter the palace\u2026 but one day, he.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/1e4ec54a16cc4bfb/\ud83c\udfac The Boy Who Dreamed of a Palace - Part - 1\ud83c\udff0 He couldn\u2019t even enter the palace\u2026 but one day, he.mp4",
+      "orientation": "vertical_9x16",
+      "width": 720,
+      "height": 1280,
+      "fps": 30.0,
+      "durationSec": 100.84,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 1,
+      "cutsPerMin": 0.0,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 0,
+        "body": 0,
+        "climaxOutro": 0
+      },
+      "shotStatsSec": {
+        "min": 100.84,
+        "p25": 100.84,
+        "median": 100.84,
+        "mean": 100.84,
+        "p75": 100.84,
+        "max": 100.84
+      },
+      "audio": {
+        "lufs": -14.3,
+        "lra": 2.4,
+        "truePeakDb": 1.7,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 21.1,
+          "lowMidPct_120_800Hz": 49.9,
+          "vocalPresencePct_1_4kHz": 11.0,
+          "airPct_gt6kHz": 5.3
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 36.6,
+        "darkFrameSharePct": 100.0,
+        "meanSaturation": 0.123,
+        "meanMotionDelta": 16.52,
+        "peakMotionDelta": 23.0,
+        "topColors": [
+          {
+            "hex": "#0C0C0C",
+            "pct": 66.4
+          },
+          {
+            "hex": "#3C3C3C",
+            "pct": 1.9
+          },
+          {
+            "hex": "#6C543C",
+            "pct": 1.5
+          },
+          {
+            "hex": "#543C24",
+            "pct": 1.4
+          },
+          {
+            "hex": "#242424",
+            "pct": 1.2
+          }
+        ]
+      },
+      "sampleFps": 0.357,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V07/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V07/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V08",
+      "hash": "bcf30f4b56406fec",
+      "filename": "AQPwMujhwaDwBhc6IlEt-iq6wfsNu1UH2FeCSg8a_IMwHW49Zt903TlQez6ynHNfvagoYPrtcQU0X6nXpy0cv2j9cox6Yiq_BxpQ5i0.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/1f56cb7e1ee54894/AQPwMujhwaDwBhc6IlEt-iq6wfsNu1UH2FeCSg8a_IMwHW49Zt903TlQez6ynHNfvagoYPrtcQU0X6nXpy0cv2j9cox6Yiq_BxpQ5i0.mp4",
+      "orientation": "vertical_9x16",
+      "width": 720,
+      "height": 1280,
+      "fps": 30.0,
+      "durationSec": 111.08,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 21,
+      "cutsPerMin": 10.8,
+      "cuts0_5s": 1,
+      "cutsByAct": {
+        "intro": 4,
+        "body": 10,
+        "climaxOutro": 6
+      },
+      "shotStatsSec": {
+        "min": 0.4,
+        "p25": 2.2,
+        "median": 4.83,
+        "mean": 5.29,
+        "p75": 7.53,
+        "max": 18.37
+      },
+      "audio": {
+        "lufs": -14.1,
+        "lra": 2.0,
+        "truePeakDb": -0.1,
+        "silenceDrops": 8,
+        "silenceTotalSec": 3.62,
+        "spectrum": {
+          "subBassPct_lt120Hz": 5.7,
+          "lowMidPct_120_800Hz": 68.1,
+          "vocalPresencePct_1_4kHz": 19.3,
+          "airPct_gt6kHz": 1.2
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 107.2,
+        "darkFrameSharePct": 16.7,
+        "meanSaturation": 0.319,
+        "meanMotionDelta": 47.11,
+        "peakMotionDelta": 82.45,
+        "topColors": [
+          {
+            "hex": "#242424",
+            "pct": 7.3
+          },
+          {
+            "hex": "#0C0C0C",
+            "pct": 4.6
+          },
+          {
+            "hex": "#3C3C3C",
+            "pct": 3.5
+          },
+          {
+            "hex": "#0C2424",
+            "pct": 3.1
+          },
+          {
+            "hex": "#9C9C9C",
+            "pct": 3.0
+          }
+        ]
+      },
+      "sampleFps": 0.324,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V08/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V08/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V09",
+      "hash": "ad7ba120e35e7367",
+      "filename": "sence_22_1080p_202608022046.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/22b314088680468e/sence_22_1080p_202608022046.mp4",
+      "orientation": "landscape_16x9",
+      "width": 1920,
+      "height": 1080,
+      "fps": 24.0,
+      "durationSec": 10.0,
+      "colorTags": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "shotsCount": 1,
+      "cutsPerMin": 0.0,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 0,
+        "body": 0,
+        "climaxOutro": 0
+      },
+      "shotStatsSec": {
+        "min": 10.0,
+        "p25": 10.0,
+        "median": 10.0,
+        "mean": 10.0,
+        "p75": 10.0,
+        "max": 10.0
+      },
+      "audio": {
+        "lufs": -20.6,
+        "lra": 5.3,
+        "truePeakDb": -8.7,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 0.2,
+          "lowMidPct_120_800Hz": 84.1,
+          "vocalPresencePct_1_4kHz": 10.7,
+          "airPct_gt6kHz": 0.1
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 99.5,
+        "darkFrameSharePct": 0.0,
+        "meanSaturation": 0.204,
+        "meanMotionDelta": 21.38,
+        "peakMotionDelta": 30.93,
+        "topColors": [
+          {
+            "hex": "#6C6C6C",
+            "pct": 8.8
+          },
+          {
+            "hex": "#545454",
+            "pct": 8.4
+          },
+          {
+            "hex": "#846C54",
+            "pct": 6.8
+          },
+          {
+            "hex": "#3C3C3C",
+            "pct": 6.6
+          },
+          {
+            "hex": "#848484",
+            "pct": 5.9
+          }
+        ]
+      },
+      "sampleFps": 1.6,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V09/sheets/sheet-01.png"
+      ]
+    },
+    {
+      "id": "V10",
+      "hash": "0a9bdd923db5b8b1",
+      "filename": "AQN0D4AGJPYFMsCFogrfNjXa9CCeJgILvo6ElsAMVGoMF64rl6x_pqtD5feKQ3fmvo0N1WQ0rqQLuLyl6PkIJkpm3-SAzT2NT6csdKk.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/253fbb9e6cbe4591/AQN0D4AGJPYFMsCFogrfNjXa9CCeJgILvo6ElsAMVGoMF64rl6x_pqtD5feKQ3fmvo0N1WQ0rqQLuLyl6PkIJkpm3-SAzT2NT6csdKk.mp4",
+      "orientation": "vertical_9x16",
+      "width": 720,
+      "height": 1280,
+      "fps": 30.0,
+      "durationSec": 108.71,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 27,
+      "cutsPerMin": 14.3,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 4,
+        "body": 14,
+        "climaxOutro": 8
+      },
+      "shotStatsSec": {
+        "min": 0.6,
+        "p25": 2.32,
+        "median": 3.27,
+        "mean": 4.03,
+        "p75": 4.15,
+        "max": 15.8
+      },
+      "audio": {
+        "lufs": -14.4,
+        "lra": 3.2,
+        "truePeakDb": 1.4,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 0.3,
+          "lowMidPct_120_800Hz": 69.1,
+          "vocalPresencePct_1_4kHz": 13.8,
+          "airPct_gt6kHz": 9.2
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 95.0,
+        "darkFrameSharePct": 41.7,
+        "meanSaturation": 0.449,
+        "meanMotionDelta": 48.2,
+        "peakMotionDelta": 106.25,
+        "topColors": [
+          {
+            "hex": "#0C0C0C",
+            "pct": 12.6
+          },
+          {
+            "hex": "#0C0C24",
+            "pct": 9.8
+          },
+          {
+            "hex": "#CCCCCC",
+            "pct": 6.9
+          },
+          {
+            "hex": "#242424",
+            "pct": 2.2
+          },
+          {
+            "hex": "#0C0C3C",
+            "pct": 2.1
+          }
+        ]
+      },
+      "sampleFps": 0.331,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V10/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V10/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V11",
+      "hash": "708a22f323f21660",
+      "filename": "sence_15_1080p_202608022041.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/2792682c1afb4f49/sence_15_1080p_202608022041.mp4",
+      "orientation": "landscape_16x9",
+      "width": 1920,
+      "height": 1080,
+      "fps": 24.0,
+      "durationSec": 10.0,
+      "colorTags": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "shotsCount": 1,
+      "cutsPerMin": 0.0,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 0,
+        "body": 0,
+        "climaxOutro": 0
+      },
+      "shotStatsSec": {
+        "min": 10.0,
+        "p25": 10.0,
+        "median": 10.0,
+        "mean": 10.0,
+        "p75": 10.0,
+        "max": 10.0
+      },
+      "audio": {
+        "lufs": -15.3,
+        "lra": 1.8,
+        "truePeakDb": -1.7,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 6.0,
+          "lowMidPct_120_800Hz": 72.1,
+          "vocalPresencePct_1_4kHz": 12.2,
+          "airPct_gt6kHz": 1.1
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 110.4,
+        "darkFrameSharePct": 0.0,
+        "meanSaturation": 0.113,
+        "meanMotionDelta": 22.11,
+        "peakMotionDelta": 25.75,
+        "topColors": [
+          {
+            "hex": "#9C9C84",
+            "pct": 13.6
+          },
+          {
+            "hex": "#545454",
+            "pct": 12.8
+          },
+          {
+            "hex": "#3C3C3C",
+            "pct": 9.7
+          },
+          {
+            "hex": "#242424",
+            "pct": 8.5
+          },
+          {
+            "hex": "#6C6C6C",
+            "pct": 8.2
+          }
+        ]
+      },
+      "sampleFps": 1.6,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V11/sheets/sheet-01.png"
+      ]
+    },
+    {
+      "id": "V12",
+      "hash": "bd6bb87e7109e625",
+      "filename": "AQM4_sz3g4zKmd9hOto_BnhbpLBHLYjtI89BIQe_9iZNJMHAKXGMV5uU0KmndYUI15FMjBUY37S8Psabsz4GxgqrRNFNFiMXLP6edZE.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/3286ad8b3f1d48db/AQM4_sz3g4zKmd9hOto_BnhbpLBHLYjtI89BIQe_9iZNJMHAKXGMV5uU0KmndYUI15FMjBUY37S8Psabsz4GxgqrRNFNFiMXLP6edZE.mp4",
+      "orientation": "landscape_16x9",
+      "width": 1280,
+      "height": 720,
+      "fps": 30.0,
+      "durationSec": 119.96,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 30,
+      "cutsPerMin": 15.0,
+      "cuts0_5s": 3,
+      "cutsByAct": {
+        "intro": 7,
+        "body": 22,
+        "climaxOutro": 1
+      },
+      "shotStatsSec": {
+        "min": 0.2,
+        "p25": 1.0,
+        "median": 1.9,
+        "mean": 4.0,
+        "p75": 3.71,
+        "max": 23.69
+      },
+      "audio": {
+        "lufs": -14.1,
+        "lra": 2.4,
+        "truePeakDb": -0.4,
+        "silenceDrops": 2,
+        "silenceTotalSec": 1.56,
+        "spectrum": {
+          "subBassPct_lt120Hz": 13.5,
+          "lowMidPct_120_800Hz": 70.7,
+          "vocalPresencePct_1_4kHz": 10.2,
+          "airPct_gt6kHz": 1.1
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 44.2,
+        "darkFrameSharePct": 91.7,
+        "meanSaturation": 0.595,
+        "meanMotionDelta": 39.99,
+        "peakMotionDelta": 70.04,
+        "topColors": [
+          {
+            "hex": "#0C0C0C",
+            "pct": 37.0
+          },
+          {
+            "hex": "#240C0C",
+            "pct": 16.2
+          },
+          {
+            "hex": "#3C0C0C",
+            "pct": 3.2
+          },
+          {
+            "hex": "#242424",
+            "pct": 3.0
+          },
+          {
+            "hex": "#3C2424",
+            "pct": 1.6
+          }
+        ]
+      },
+      "sampleFps": 0.3,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V12/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V12/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V13",
+      "hash": "197238063171ace3",
+      "filename": "AQMwSDg4Mzez5XYnRE58HK8GEky1s9oYa6mxLVJnxXW0ZIyjIX_mxXzifMBwH7Tdu6A_Q3sBfpiWCnuAiHlWoiqYDfumqvqzBEIOuB8.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/45fbac6691a44310/AQMwSDg4Mzez5XYnRE58HK8GEky1s9oYa6mxLVJnxXW0ZIyjIX_mxXzifMBwH7Tdu6A_Q3sBfpiWCnuAiHlWoiqYDfumqvqzBEIOuB8.mp4",
+      "orientation": "vertical_9x16",
+      "width": 720,
+      "height": 1280,
+      "fps": 30.0,
+      "durationSec": 176.82,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 24,
+      "cutsPerMin": 7.8,
+      "cuts0_5s": 1,
+      "cutsByAct": {
+        "intro": 2,
+        "body": 17,
+        "climaxOutro": 4
+      },
+      "shotStatsSec": {
+        "min": 1.67,
+        "p25": 3.42,
+        "median": 4.92,
+        "mean": 7.37,
+        "p75": 7.86,
+        "max": 30.32
+      },
+      "audio": {
+        "lufs": -14.2,
+        "lra": 2.4,
+        "truePeakDb": 2.3,
+        "silenceDrops": 2,
+        "silenceTotalSec": 0.7,
+        "spectrum": {
+          "subBassPct_lt120Hz": 6.9,
+          "lowMidPct_120_800Hz": 80.3,
+          "vocalPresencePct_1_4kHz": 8.5,
+          "airPct_gt6kHz": 1.0
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 118.4,
+        "darkFrameSharePct": 41.7,
+        "meanSaturation": 0.241,
+        "meanMotionDelta": 51.57,
+        "peakMotionDelta": 133.21,
+        "topColors": [
+          {
+            "hex": "#242424",
+            "pct": 15.1
+          },
+          {
+            "hex": "#B49C84",
+            "pct": 12.5
+          },
+          {
+            "hex": "#B49C6C",
+            "pct": 10.0
+          },
+          {
+            "hex": "#9C9C84",
+            "pct": 7.8
+          },
+          {
+            "hex": "#9C846C",
+            "pct": 6.3
+          }
+        ]
+      },
+      "sampleFps": 0.204,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V13/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V13/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V14",
+      "hash": "7391af0b9bf912bb",
+      "filename": "AQNvafawJQMuWHRz8eQ0XOoDsCrPhJr_8eiM_hGPG7xocn4tZBtzHyXK-FT-FiW8OfDmpe-HoOhmsBY6zHvMzzjg7VNf75kx8D5E-oA.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/473e6975d8ad4769/AQNvafawJQMuWHRz8eQ0XOoDsCrPhJr_8eiM_hGPG7xocn4tZBtzHyXK-FT-FiW8OfDmpe-HoOhmsBY6zHvMzzjg7VNf75kx8D5E-oA.mp4",
+      "orientation": "vertical_9x16",
+      "width": 720,
+      "height": 1280,
+      "fps": 30.0,
+      "durationSec": 173.59,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 9,
+      "cutsPerMin": 2.8,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 0,
+        "body": 7,
+        "climaxOutro": 1
+      },
+      "shotStatsSec": {
+        "min": 5.27,
+        "p25": 7.83,
+        "median": 19.17,
+        "mean": 19.29,
+        "p75": 27.5,
+        "max": 38.37
+      },
+      "audio": {
+        "lufs": -14.1,
+        "lra": 3.3,
+        "truePeakDb": -2.0,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 3.1,
+          "lowMidPct_120_800Hz": 84.7,
+          "vocalPresencePct_1_4kHz": 7.7,
+          "airPct_gt6kHz": 1.1
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 142.7,
+        "darkFrameSharePct": 0.0,
+        "meanSaturation": 0.449,
+        "meanMotionDelta": 55.81,
+        "peakMotionDelta": 93.42,
+        "topColors": [
+          {
+            "hex": "#E4E4CC",
+            "pct": 7.0
+          },
+          {
+            "hex": "#3C2424",
+            "pct": 5.3
+          },
+          {
+            "hex": "#543C24",
+            "pct": 4.1
+          },
+          {
+            "hex": "#FCB454",
+            "pct": 3.9
+          },
+          {
+            "hex": "#E48454",
+            "pct": 3.2
+          }
+        ]
+      },
+      "sampleFps": 0.207,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V14/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V14/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V15",
+      "hash": "c3d757bd690e9193",
+      "filename": "AQOdwLL7Fw0gA5Qr1DSXpfTAN3r5ajNJ8OogmXXXQsHUbmIWgsP-LLKOpooMZlEvm4C8-OKkROt55mUhweKgUeMD8xQ5CpJuVfm2ZTk.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/4ca077a9b9ef48b3/AQOdwLL7Fw0gA5Qr1DSXpfTAN3r5ajNJ8OogmXXXQsHUbmIWgsP-LLKOpooMZlEvm4C8-OKkROt55mUhweKgUeMD8xQ5CpJuVfm2ZTk.mp4",
+      "orientation": "vertical_9x16",
+      "width": 720,
+      "height": 1280,
+      "fps": 30.0,
+      "durationSec": 49.92,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 7,
+      "cutsPerMin": 7.2,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 1,
+        "body": 4,
+        "climaxOutro": 1
+      },
+      "shotStatsSec": {
+        "min": 1.1,
+        "p25": 3.28,
+        "median": 7.77,
+        "mean": 7.13,
+        "p75": 10.95,
+        "max": 12.6
+      },
+      "audio": {
+        "lufs": -14.1,
+        "lra": 1.9,
+        "truePeakDb": -2.2,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 4.5,
+          "lowMidPct_120_800Hz": 87.9,
+          "vocalPresencePct_1_4kHz": 3.8,
+          "airPct_gt6kHz": 1.3
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 78.2,
+        "darkFrameSharePct": 50.0,
+        "meanSaturation": 0.485,
+        "meanMotionDelta": 43.83,
+        "peakMotionDelta": 104.95,
+        "topColors": [
+          {
+            "hex": "#0C0C0C",
+            "pct": 9.3
+          },
+          {
+            "hex": "#242424",
+            "pct": 6.9
+          },
+          {
+            "hex": "#240C0C",
+            "pct": 6.5
+          },
+          {
+            "hex": "#24240C",
+            "pct": 6.2
+          },
+          {
+            "hex": "#3C240C",
+            "pct": 5.0
+          }
+        ]
+      },
+      "sampleFps": 0.721,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V15/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V15/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V16",
+      "hash": "fe5b36cfd0c9ba1f",
+      "filename": "AQMeLtQqryNq38XVgU5vqJHRQ0prsOsXJPi8SueebHcJWvNDiykcReklUzNpJpi7MafrjmcPB7C9jLIVFTC5mrLm5310fShN2i1Ncbk.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/5245ff53b8074f56/AQMeLtQqryNq38XVgU5vqJHRQ0prsOsXJPi8SueebHcJWvNDiykcReklUzNpJpi7MafrjmcPB7C9jLIVFTC5mrLm5310fShN2i1Ncbk.mp4",
+      "orientation": "vertical_9x16",
+      "width": 720,
+      "height": 1280,
+      "fps": 30.0,
+      "durationSec": 57.39,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 10,
+      "cutsPerMin": 9.4,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 4,
+        "body": 3,
+        "climaxOutro": 2
+      },
+      "shotStatsSec": {
+        "min": 1.77,
+        "p25": 3.39,
+        "median": 5.75,
+        "mean": 5.74,
+        "p75": 7.23,
+        "max": 12.17
+      },
+      "audio": {
+        "lufs": -14.1,
+        "lra": 2.4,
+        "truePeakDb": -0.9,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 7.0,
+          "lowMidPct_120_800Hz": 85.5,
+          "vocalPresencePct_1_4kHz": 4.2,
+          "airPct_gt6kHz": 0.8
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 80.8,
+        "darkFrameSharePct": 58.3,
+        "meanSaturation": 0.49,
+        "meanMotionDelta": 44.05,
+        "peakMotionDelta": 89.29,
+        "topColors": [
+          {
+            "hex": "#0C2424",
+            "pct": 5.5
+          },
+          {
+            "hex": "#242424",
+            "pct": 4.2
+          },
+          {
+            "hex": "#3C3C24",
+            "pct": 3.5
+          },
+          {
+            "hex": "#0C0C0C",
+            "pct": 3.3
+          },
+          {
+            "hex": "#0C240C",
+            "pct": 2.8
+          }
+        ]
+      },
+      "sampleFps": 0.627,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V16/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V16/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V17",
+      "hash": "77ab1622436467f6",
+      "filename": "AQPSpHABBkHMTbdhflEu4bSWRcpMn0b7HoNVXKXR7n4unh9UBBvO5Mc3w6qULISJZwL_6LXGpF15jXeGlahUit30M5TXPyh5KbljAAY.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/6326fefea5894021/AQPSpHABBkHMTbdhflEu4bSWRcpMn0b7HoNVXKXR7n4unh9UBBvO5Mc3w6qULISJZwL_6LXGpF15jXeGlahUit30M5TXPyh5KbljAAY.mp4",
+      "orientation": "vertical_9x16",
+      "width": 720,
+      "height": 1280,
+      "fps": 30.0,
+      "durationSec": 139.06,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 18,
+      "cutsPerMin": 7.3,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 2,
+        "body": 12,
+        "climaxOutro": 3
+      },
+      "shotStatsSec": {
+        "min": 1.43,
+        "p25": 3.18,
+        "median": 5.57,
+        "mean": 7.73,
+        "p75": 7.61,
+        "max": 28.63
+      },
+      "audio": {
+        "lufs": -14.3,
+        "lra": 1.9,
+        "truePeakDb": 0.3,
+        "silenceDrops": 1,
+        "silenceTotalSec": 0.4,
+        "spectrum": {
+          "subBassPct_lt120Hz": 11.8,
+          "lowMidPct_120_800Hz": 74.5,
+          "vocalPresencePct_1_4kHz": 8.0,
+          "airPct_gt6kHz": 2.1
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 121.3,
+        "darkFrameSharePct": 25.0,
+        "meanSaturation": 0.347,
+        "meanMotionDelta": 38.78,
+        "peakMotionDelta": 111.75,
+        "topColors": [
+          {
+            "hex": "#B49C6C",
+            "pct": 25.2
+          },
+          {
+            "hex": "#9C846C",
+            "pct": 10.0
+          },
+          {
+            "hex": "#242424",
+            "pct": 9.3
+          },
+          {
+            "hex": "#CCB484",
+            "pct": 9.0
+          },
+          {
+            "hex": "#B49C84",
+            "pct": 8.2
+          }
+        ]
+      },
+      "sampleFps": 0.259,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V17/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V17/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V18",
+      "hash": "a7fb184d6ffaa2ae",
+      "filename": "AQMhofdCyrgCLJmJDVXp6OClzZYH_SWyzElH-BlGuBl369hhvA9K7TnoLwx5T511Dxoec57xdGgWV4Z8geNCZ4muOyeslySUWfhOETk.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/7f27e07081a64254/AQMhofdCyrgCLJmJDVXp6OClzZYH_SWyzElH-BlGuBl369hhvA9K7TnoLwx5T511Dxoec57xdGgWV4Z8geNCZ4muOyeslySUWfhOETk.mp4",
+      "orientation": "vertical_9x16",
+      "width": 720,
+      "height": 1280,
+      "fps": 30.0,
+      "durationSec": 162.82,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 7,
+      "cutsPerMin": 2.2,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 0,
+        "body": 4,
+        "climaxOutro": 2
+      },
+      "shotStatsSec": {
+        "min": 1.3,
+        "p25": 7.31,
+        "median": 26.47,
+        "mean": 23.26,
+        "p75": 30.88,
+        "max": 58.67
+      },
+      "audio": {
+        "lufs": -14.1,
+        "lra": 3.2,
+        "truePeakDb": -2.2,
+        "silenceDrops": 1,
+        "silenceTotalSec": 0.83,
+        "spectrum": {
+          "subBassPct_lt120Hz": 0.6,
+          "lowMidPct_120_800Hz": 83.3,
+          "vocalPresencePct_1_4kHz": 9.1,
+          "airPct_gt6kHz": 1.3
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 165.2,
+        "darkFrameSharePct": 0.0,
+        "meanSaturation": 0.357,
+        "meanMotionDelta": 31.11,
+        "peakMotionDelta": 81.62,
+        "topColors": [
+          {
+            "hex": "#9C6C3C",
+            "pct": 6.1
+          },
+          {
+            "hex": "#E4CC9C",
+            "pct": 5.4
+          },
+          {
+            "hex": "#84543C",
+            "pct": 5.2
+          },
+          {
+            "hex": "#B4E4E4",
+            "pct": 4.5
+          },
+          {
+            "hex": "#B4CCE4",
+            "pct": 4.0
+          }
+        ]
+      },
+      "sampleFps": 0.221,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V18/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V18/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V19",
+      "hash": "20d9bef8a1651a5d",
+      "filename": "Quick documentary style edit. Use \ud83c\udfa7 for better experience And let me know hows it  Made in DaVi.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/881932950be74519/Quick documentary style edit. Use \ud83c\udfa7 for better experience And let me know hows it  Made in DaVi.mp4",
+      "orientation": "vertical_9x16",
+      "width": 720,
+      "height": 1280,
+      "fps": 30.0,
+      "durationSec": 11.09,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 1,
+      "cutsPerMin": 5.4,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 0,
+        "body": 0,
+        "climaxOutro": 1
+      },
+      "shotStatsSec": {
+        "min": 11.09,
+        "p25": 11.09,
+        "median": 11.09,
+        "mean": 11.09,
+        "p75": 11.09,
+        "max": 11.09
+      },
+      "audio": {
+        "lufs": -14.8,
+        "lra": 4.5,
+        "truePeakDb": -0.8,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 66.1,
+          "lowMidPct_120_800Hz": 31.2,
+          "vocalPresencePct_1_4kHz": 1.4,
+          "airPct_gt6kHz": 0.1
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 52.7,
+        "darkFrameSharePct": 100.0,
+        "meanSaturation": 0.374,
+        "meanMotionDelta": 5.23,
+        "peakMotionDelta": 18.02,
+        "topColors": [
+          {
+            "hex": "#24240C",
+            "pct": 34.2
+          },
+          {
+            "hex": "#242424",
+            "pct": 20.8
+          },
+          {
+            "hex": "#240C0C",
+            "pct": 8.1
+          },
+          {
+            "hex": "#3C3C24",
+            "pct": 5.0
+          },
+          {
+            "hex": "#3C2424",
+            "pct": 4.8
+          }
+        ]
+      },
+      "sampleFps": 1.442,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V19/sheets/sheet-01.png"
+      ]
+    },
+    {
+      "id": "V20",
+      "hash": "1ec391c69fee08b8",
+      "filename": "Scene_31_1080p_202608101049.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/8fd4920ed0464edc/Scene_31_1080p_202608101049.mp4",
+      "orientation": "landscape_16x9",
+      "width": 1920,
+      "height": 1080,
+      "fps": 24.0,
+      "durationSec": 10.0,
+      "colorTags": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "shotsCount": 1,
+      "cutsPerMin": 0.0,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 0,
+        "body": 0,
+        "climaxOutro": 0
+      },
+      "shotStatsSec": {
+        "min": 10.0,
+        "p25": 10.0,
+        "median": 10.0,
+        "mean": 10.0,
+        "p75": 10.0,
+        "max": 10.0
+      },
+      "audio": {
+        "lufs": -22.3,
+        "lra": 14.4,
+        "truePeakDb": -0.5,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 78.6,
+          "lowMidPct_120_800Hz": 15.3,
+          "vocalPresencePct_1_4kHz": 3.3,
+          "airPct_gt6kHz": 0.5
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 128.1,
+        "darkFrameSharePct": 0.0,
+        "meanSaturation": 0.143,
+        "meanMotionDelta": 18.06,
+        "peakMotionDelta": 34.91,
+        "topColors": [
+          {
+            "hex": "#9C9C84",
+            "pct": 18.8
+          },
+          {
+            "hex": "#848484",
+            "pct": 14.7
+          },
+          {
+            "hex": "#84846C",
+            "pct": 13.9
+          },
+          {
+            "hex": "#9C9C9C",
+            "pct": 11.1
+          },
+          {
+            "hex": "#9C8484",
+            "pct": 9.6
+          }
+        ]
+      },
+      "sampleFps": 1.6,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V20/sheets/sheet-01.png"
+      ]
+    },
+    {
+      "id": "V21",
+      "hash": "63b017ab0221ab3d",
+      "filename": "AQNkR0gBCBtVJ1p0zVmYSNsv5yh1olCXHr-ppuTPrBbfgSfQRK1Mk7Cee_x3UHHq-ha6YNAB35Oo308R4LDLngedOssHDn3fS-y9hpI.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/9a3439a0bc384f04/AQNkR0gBCBtVJ1p0zVmYSNsv5yh1olCXHr-ppuTPrBbfgSfQRK1Mk7Cee_x3UHHq-ha6YNAB35Oo308R4LDLngedOssHDn3fS-y9hpI.mp4",
+      "orientation": "vertical_9x16",
+      "width": 720,
+      "height": 1280,
+      "fps": 30.0,
+      "durationSec": 159.08,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 33,
+      "cutsPerMin": 12.1,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 2,
+        "body": 20,
+        "climaxOutro": 10
+      },
+      "shotStatsSec": {
+        "min": 1.73,
+        "p25": 2.73,
+        "median": 3.53,
+        "mean": 4.82,
+        "p75": 5.2,
+        "max": 24.33
+      },
+      "audio": {
+        "lufs": -14.2,
+        "lra": 2.4,
+        "truePeakDb": -0.4,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 1.8,
+          "lowMidPct_120_800Hz": 84.0,
+          "vocalPresencePct_1_4kHz": 9.7,
+          "airPct_gt6kHz": 1.3
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 92.1,
+        "darkFrameSharePct": 41.7,
+        "meanSaturation": 0.557,
+        "meanMotionDelta": 46.51,
+        "peakMotionDelta": 96.65,
+        "topColors": [
+          {
+            "hex": "#3C0C24",
+            "pct": 6.1
+          },
+          {
+            "hex": "#542424",
+            "pct": 5.6
+          },
+          {
+            "hex": "#240C0C",
+            "pct": 2.6
+          },
+          {
+            "hex": "#3C240C",
+            "pct": 2.5
+          },
+          {
+            "hex": "#B4846C",
+            "pct": 2.0
+          }
+        ]
+      },
+      "sampleFps": 0.226,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V21/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V21/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V22",
+      "hash": "6ee7f7d821a5dbac",
+      "filename": "sence_11_1080p_202608022041.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/a0d93baef14d4b70/sence_11_1080p_202608022041.mp4",
+      "orientation": "landscape_16x9",
+      "width": 1920,
+      "height": 1080,
+      "fps": 24.0,
+      "durationSec": 10.0,
+      "colorTags": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "shotsCount": 1,
+      "cutsPerMin": 0.0,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 0,
+        "body": 0,
+        "climaxOutro": 0
+      },
+      "shotStatsSec": {
+        "min": 10.0,
+        "p25": 10.0,
+        "median": 10.0,
+        "mean": 10.0,
+        "p75": 10.0,
+        "max": 10.0
+      },
+      "audio": {
+        "lufs": -21.1,
+        "lra": 9.0,
+        "truePeakDb": -5.5,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 15.9,
+          "lowMidPct_120_800Hz": 71.4,
+          "vocalPresencePct_1_4kHz": 10.0,
+          "airPct_gt6kHz": 0.5
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 109.8,
+        "darkFrameSharePct": 0.0,
+        "meanSaturation": 0.157,
+        "meanMotionDelta": 10.47,
+        "peakMotionDelta": 16.7,
+        "topColors": [
+          {
+            "hex": "#545454",
+            "pct": 11.0
+          },
+          {
+            "hex": "#84846C",
+            "pct": 9.9
+          },
+          {
+            "hex": "#3C3C3C",
+            "pct": 9.2
+          },
+          {
+            "hex": "#9C9C84",
+            "pct": 9.0
+          },
+          {
+            "hex": "#848484",
+            "pct": 8.0
+          }
+        ]
+      },
+      "sampleFps": 1.6,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V22/sheets/sheet-01.png"
+      ]
+    },
+    {
+      "id": "V23",
+      "hash": "e6a41e5ce742e6a4",
+      "filename": "bill ackman might be the only investor where being completely fucking convinced is both his supe.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/aa7d765724f84d44/bill ackman might be the only investor where being completely fucking convinced is both his supe.mp4",
+      "orientation": "landscape_16x9",
+      "width": 1276,
+      "height": 718,
+      "fps": 25.0,
+      "durationSec": 95.04,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 115,
+      "cutsPerMin": 72.0,
+      "cuts0_5s": 1,
+      "cutsByAct": {
+        "intro": 14,
+        "body": 84,
+        "climaxOutro": 16
+      },
+      "shotStatsSec": {
+        "min": 0.2,
+        "p25": 0.36,
+        "median": 0.64,
+        "mean": 0.83,
+        "p75": 0.96,
+        "max": 6.64
+      },
+      "audio": {
+        "lufs": -14.2,
+        "lra": 3.3,
+        "truePeakDb": -0.0,
+        "silenceDrops": 2,
+        "silenceTotalSec": 0.79,
+        "spectrum": {
+          "subBassPct_lt120Hz": 41.6,
+          "lowMidPct_120_800Hz": 47.0,
+          "vocalPresencePct_1_4kHz": 5.9,
+          "airPct_gt6kHz": 1.7
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 72.8,
+        "darkFrameSharePct": 58.3,
+        "meanSaturation": 0.375,
+        "meanMotionDelta": 67.05,
+        "peakMotionDelta": 129.09,
+        "topColors": [
+          {
+            "hex": "#0C0C0C",
+            "pct": 21.9
+          },
+          {
+            "hex": "#0C0C24",
+            "pct": 6.2
+          },
+          {
+            "hex": "#242424",
+            "pct": 5.7
+          },
+          {
+            "hex": "#3C3C3C",
+            "pct": 3.7
+          },
+          {
+            "hex": "#24243C",
+            "pct": 2.0
+          }
+        ]
+      },
+      "sampleFps": 0.379,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V23/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V23/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V24",
+      "hash": "2fbfd0d1c80e1c6e",
+      "filename": "AQMQmU6JkrtKs0i6-tB0NdCf0h1BeMT7BKcMyGYcc2TvM6ki-yix1LXK_SuJxAUiDIRj-yvWXD_cSZg_Arb9cIA-XPyHJeEfvuLbKsI.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/b3a5532105234101/AQMQmU6JkrtKs0i6-tB0NdCf0h1BeMT7BKcMyGYcc2TvM6ki-yix1LXK_SuJxAUiDIRj-yvWXD_cSZg_Arb9cIA-XPyHJeEfvuLbKsI.mp4",
+      "orientation": "landscape_16x9",
+      "width": 960,
+      "height": 720,
+      "fps": 30.0,
+      "durationSec": 61.48,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 5,
+      "cutsPerMin": 3.9,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 1,
+        "body": 2,
+        "climaxOutro": 1
+      },
+      "shotStatsSec": {
+        "min": 0.83,
+        "p25": 6.97,
+        "median": 13.27,
+        "mean": 12.3,
+        "p75": 14.31,
+        "max": 26.1
+      },
+      "audio": {
+        "lufs": -14.2,
+        "lra": 2.2,
+        "truePeakDb": -3.0,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 13.3,
+          "lowMidPct_120_800Hz": 76.1,
+          "vocalPresencePct_1_4kHz": 7.3,
+          "airPct_gt6kHz": 1.5
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 47.7,
+        "darkFrameSharePct": 100.0,
+        "meanSaturation": 0.34,
+        "meanMotionDelta": 30.65,
+        "peakMotionDelta": 81.67,
+        "topColors": [
+          {
+            "hex": "#0C0C0C",
+            "pct": 36.4
+          },
+          {
+            "hex": "#242424",
+            "pct": 20.1
+          },
+          {
+            "hex": "#0C2424",
+            "pct": 10.1
+          },
+          {
+            "hex": "#3C3C3C",
+            "pct": 3.5
+          },
+          {
+            "hex": "#545454",
+            "pct": 1.8
+          }
+        ]
+      },
+      "sampleFps": 0.586,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V24/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V24/sheets/sheet-02.png"
+      ]
+    },
+    {
+      "id": "V25",
+      "hash": "b118b812a1c6d39b",
+      "filename": "sence_17_1080p_202608022046.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/c92e388897f245a2/sence_17_1080p_202608022046.mp4",
+      "orientation": "landscape_16x9",
+      "width": 1920,
+      "height": 1080,
+      "fps": 24.0,
+      "durationSec": 10.0,
+      "colorTags": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "shotsCount": 1,
+      "cutsPerMin": 0.0,
+      "cuts0_5s": 0,
+      "cutsByAct": {
+        "intro": 0,
+        "body": 0,
+        "climaxOutro": 0
+      },
+      "shotStatsSec": {
+        "min": 10.0,
+        "p25": 10.0,
+        "median": 10.0,
+        "mean": 10.0,
+        "p75": 10.0,
+        "max": 10.0
+      },
+      "audio": {
+        "lufs": -15.8,
+        "lra": 1.6,
+        "truePeakDb": -5.0,
+        "silenceDrops": 0,
+        "silenceTotalSec": 0,
+        "spectrum": {
+          "subBassPct_lt120Hz": 6.6,
+          "lowMidPct_120_800Hz": 73.5,
+          "vocalPresencePct_1_4kHz": 15.5,
+          "airPct_gt6kHz": 0.0
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 101.5,
+        "darkFrameSharePct": 0.0,
+        "meanSaturation": 0.16,
+        "meanMotionDelta": 19.99,
+        "peakMotionDelta": 40.89,
+        "topColors": [
+          {
+            "hex": "#84846C",
+            "pct": 15.0
+          },
+          {
+            "hex": "#242424",
+            "pct": 12.9
+          },
+          {
+            "hex": "#9C9C84",
+            "pct": 9.5
+          },
+          {
+            "hex": "#3C3C3C",
+            "pct": 7.9
+          },
+          {
+            "hex": "#9C8484",
+            "pct": 5.2
+          }
+        ]
+      },
+      "sampleFps": 1.6,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V25/sheets/sheet-01.png"
+      ]
+    },
+    {
+      "id": "V26",
+      "hash": "237f6e492081dcee",
+      "filename": "AQN5kNwObQREcszyijq3TFlAKFHyb8r99ROA5UHwjFq7UsS5Ewd9P1VU6LIQAODk5QPW9cO67sM_GjvxTWTic_SYs8OHIKSlZmi-kx4.mp4",
+      "path": "/data/user/0/ai.antigem/files/home/.antigem/uploads/e0c5c01c9ca041cb/AQN5kNwObQREcszyijq3TFlAKFHyb8r99ROA5UHwjFq7UsS5Ewd9P1VU6LIQAODk5QPW9cO67sM_GjvxTWTic_SYs8OHIKSlZmi-kx4.mp4",
+      "orientation": "vertical_9x16",
+      "width": 720,
+      "height": 1280,
+      "fps": 30.0,
+      "durationSec": 61.48,
+      "colorTags": [
+        "bt709",
+        "bt709",
+        "bt709",
+        "tv"
+      ],
+      "shotsCount": 8,
+      "cutsPerMin": 6.8,
+      "cuts0_5s": 1,
+      "cutsByAct": {
+        "intro": 3,
+        "body": 2,
+        "climaxOutro": 2
+      },
+      "shotStatsSec": {
+        "min": 2.75,
+        "p25": 4.47,
+        "median": 5.82,
+        "mean": 7.69,
+        "p75": 7.43,
+        "max": 22.1
+      },
+      "audio": {
+        "lufs": -14.1,
+        "lra": 2.4,
+        "truePeakDb": -3.0,
+        "silenceDrops": 8,
+        "silenceTotalSec": 3.22,
+        "spectrum": {
+          "subBassPct_lt120Hz": 6.8,
+          "lowMidPct_120_800Hz": 81.9,
+          "vocalPresencePct_1_4kHz": 4.3,
+          "airPct_gt6kHz": 1.9
+        }
+      },
+      "visual": {
+        "meanLuma0_255": 185.8,
+        "darkFrameSharePct": 0.0,
+        "meanSaturation": 0.099,
+        "meanMotionDelta": 37.42,
+        "peakMotionDelta": 131.85,
+        "topColors": [
+          {
+            "hex": "#E4E4E4",
+            "pct": 46.9
+          },
+          {
+            "hex": "#FCE4E4",
+            "pct": 7.7
+          },
+          {
+            "hex": "#242424",
+            "pct": 6.1
+          },
+          {
+            "hex": "#CCCCCC",
+            "pct": 3.0
+          },
+          {
+            "hex": "#846C6C",
+            "pct": 2.0
+          }
+        ]
+      },
+      "sampleFps": 0.586,
+      "sheets": [
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V26/sheets/sheet-01.png",
+        "/data/user/0/ai.antigem/files/home/v8-studio/research/deep26/V26/sheets/sheet-02.png"
+      ]
+    }
+  ]
+}

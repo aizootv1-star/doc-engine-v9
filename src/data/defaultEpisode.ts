@@ -1,0 +1,42 @@
+import type { EpisodeV9 } from "../types/episode.v9";
+
+export const DEFAULT_EPISODE_V9: EpisodeV9 = {
+  schemaVersion: "v9.0",
+  slug: "sample-imec",
+  title: "India Maritime Chokepoints & IMEC",
+  niche: "geopolitics",
+  mode: "pilot",
+  fps: 30,
+  beats: [
+    {
+      id: "b01",
+      durationSec: 4.5,
+      visualModule: "DetectiveDeskHost",
+      motionCurve: "TACTILE_SNAP",
+      enterFrames: 14,
+      hostMode: "DESK_HERO",
+      hostPose: "lean_forward_intense",
+      bgmStem: "bgm_tension.mp3",
+      sfxCues: [{ cue: "stamp_slam", jCutLeadMs: -50, pan: 0.0, gainDb: -8.0 }],
+      claimRefs: ["C01"],
+      narration: "Seaports handle close to 95% of India's trade volume and 70% of value.",
+      typography: { headline: "95% BY SEA", lineHeight: 1.24, letterSpacing: 0 },
+      visualData: { statValue: "95%", statLabel: "INDIA TRADE VOLUME" },
+    },
+    {
+      id: "b02",
+      durationSec: 4.0,
+      visualModule: "GeoLayers3DFlight",
+      motionCurve: "MAP_GLIDE",
+      enterFrames: 18,
+      hostMode: "WORLD_3D_EMBED",
+      hostPose: "point_exhibit",
+      bgmStem: "bgm_ticking.mp3",
+      sfxCues: [{ cue: "radar_ping", jCutLeadMs: -50, pan: 0.15, gainDb: -9.0 }],
+      claimRefs: ["C02"],
+      narration: "When Hormuz stalls, nearly 40% of crude imports face choke risk.",
+      typography: { headline: "HORMUZ CHOKEPOINT", lineHeight: 1.24, letterSpacing: 0 },
+      visualData: { routeCities: ["MUMBAI", "DUBAI", "SINGAPORE"] },
+    },
+  ],
+};

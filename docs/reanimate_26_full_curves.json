@@ -1,0 +1,1652 @@
+{
+  "totalUploadsDeduplicatedFrom": 42,
+  "uniqueVideosAnalyzed": 26,
+  "totalFramesProcessedAt10to25fps": 24797,
+  "videos": [
+    {
+      "id": "V01",
+      "filename": "I Recreated This Viral Vox Style Documentary \ud83c\udfac\ud83c\udfac.......#videoediting #documentary #animation #tre.mp4",
+      "durationSec": 29.42,
+      "width": 720,
+      "height": 1280,
+      "sourceFps": 29.97,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 293,
+      "sheets1fpsCount": 2,
+      "activityStats": {
+        "meanPixelChangePct": 17.57,
+        "p90PixelChangePct": 39.43,
+        "deadStaticHoldPct": 9.6,
+        "longestStaticHoldSec": 0.7,
+        "motionZoneSharePct": {
+          "top25": 15.51,
+          "mid50": 20.64,
+          "bot25": 13.18
+        },
+        "smoothKineticBurstsDetected": 5
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 9.8,
+          "visibleDurationMs": 1500,
+          "declaredDurationMs": 1725,
+          "easing": "cubic-bezier(0.45,0,0.55,1) easeInOutQuad",
+          "rmse": 0.0191,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 21.1,
+          "visibleDurationMs": 2500,
+          "declaredDurationMs": 3000,
+          "easing": "cubic-bezier(0.4,0,0.2,1) material standard",
+          "rmse": 0.0321,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 11.4,
+          "visibleDurationMs": 2100,
+          "declaredDurationMs": 3045,
+          "easing": "ease",
+          "rmse": 0.0456,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 8.6,
+          "visibleDurationMs": 1200,
+          "declaredDurationMs": 1560,
+          "easing": "ease",
+          "rmse": 0.0272,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 23.9,
+          "visibleDurationMs": 800,
+          "declaredDurationMs": 840,
+          "easing": "ease-in-out",
+          "rmse": 0.0373,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 63.5,
+      "avCutToSoundSyncMedianMs": 0.0
+    },
+    {
+      "id": "V02",
+      "filename": "AQOgUeF_FI-kBKyX4JLdOTPlR5HChCJ8tdftutW4qLzzNW4dpU7IBkxpmpXsKJVZo__m_exN7BEPSI3UoQIQS8MlS4kGM6tVIs-B3yo.mp4",
+      "durationSec": 393.58,
+      "width": 1280,
+      "height": 720,
+      "sourceFps": 24,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 3935,
+      "sheets1fpsCount": 17,
+      "activityStats": {
+        "meanPixelChangePct": 3.81,
+        "p90PixelChangePct": 6.44,
+        "deadStaticHoldPct": 75.8,
+        "longestStaticHoldSec": 15.4,
+        "motionZoneSharePct": {
+          "top25": 3.35,
+          "mid50": 4.46,
+          "bot25": 2.89
+        },
+        "smoothKineticBurstsDetected": 91
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 9.2,
+          "visibleDurationMs": 1000,
+          "declaredDurationMs": 1000,
+          "easing": "linear",
+          "rmse": 0.0427,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 13.8,
+          "visibleDurationMs": 900,
+          "declaredDurationMs": 990,
+          "easing": "cubic-bezier(0.4,0,0.2,1) material standard",
+          "rmse": 0.0307,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 5.9,
+          "visibleDurationMs": 900,
+          "declaredDurationMs": 1035,
+          "easing": "cubic-bezier(0.5,1,0.89,1) easeOutQuad",
+          "rmse": 0.0284,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 123.9,
+          "visibleDurationMs": 400,
+          "declaredDurationMs": 500,
+          "easing": "cubic-bezier(0.45,0,0.55,1) easeInOutQuad",
+          "rmse": 0.0383,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 41.0,
+          "visibleDurationMs": 1300,
+          "declaredDurationMs": 1300,
+          "easing": "ease-in-out",
+          "rmse": 0.0164,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 61.1,
+      "avCutToSoundSyncMedianMs": 0.0
+    },
+    {
+      "id": "V03",
+      "filename": "AQPkcFzbR7fOojiYau51ikcxEfEtw1J9QQMvyNskrFMNl4y-tGlZ2xLOQobkftPamDXBoAG31Xj_D2Ygke5e9OOYqig7QwOWCOkVtr4.mp4",
+      "durationSec": 118.42,
+      "width": 720,
+      "height": 1280,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 1183,
+      "sheets1fpsCount": 5,
+      "activityStats": {
+        "meanPixelChangePct": 14.54,
+        "p90PixelChangePct": 40.13,
+        "deadStaticHoldPct": 15.4,
+        "longestStaticHoldSec": 3.9,
+        "motionZoneSharePct": {
+          "top25": 7.53,
+          "mid50": 16.08,
+          "bot25": 18.32
+        },
+        "smoothKineticBurstsDetected": 14
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 87.3,
+          "visibleDurationMs": 1200,
+          "declaredDurationMs": 1200,
+          "easing": "linear",
+          "rmse": 0.0217,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 109.3,
+          "visibleDurationMs": 1100,
+          "declaredDurationMs": 1100,
+          "easing": "linear",
+          "rmse": 0.0316,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 100.9,
+          "visibleDurationMs": 1400,
+          "declaredDurationMs": 1540,
+          "easing": "linear",
+          "rmse": 0.0525,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 112.6,
+          "visibleDurationMs": 1300,
+          "declaredDurationMs": 1755,
+          "easing": "ease",
+          "rmse": 0.0279,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 0.0,
+          "visibleDurationMs": 900,
+          "declaredDurationMs": 900,
+          "easing": "linear",
+          "rmse": 0.0258,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 56.3,
+      "avCutToSoundSyncMedianMs": 100.0
+    },
+    {
+      "id": "V04",
+      "filename": "AQMUwwIICwg8mAanb7P5v8U1SHQg7lC-qSPZhvv9Y00Q-lb98sxUky3tLYNMfsNUuyQco8yLGM2vjCn_PEWvUJjy77760h1GdCb9bck (2).mp4",
+      "durationSec": 98.71,
+      "width": 716,
+      "height": 1274,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 986,
+      "sheets1fpsCount": 5,
+      "activityStats": {
+        "meanPixelChangePct": 13.52,
+        "p90PixelChangePct": 29.22,
+        "deadStaticHoldPct": 27.3,
+        "longestStaticHoldSec": 2.6,
+        "motionZoneSharePct": {
+          "top25": 8.14,
+          "mid50": 15.88,
+          "bot25": 13.96
+        },
+        "smoothKineticBurstsDetected": 27
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 61.3,
+          "visibleDurationMs": 1400,
+          "declaredDurationMs": 1750,
+          "easing": "ease-out",
+          "rmse": 0.0327,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 73.9,
+          "visibleDurationMs": 2200,
+          "declaredDurationMs": 2200,
+          "easing": "ease-in",
+          "rmse": 0.0687,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 55.2,
+          "visibleDurationMs": 2100,
+          "declaredDurationMs": 2310,
+          "easing": "linear",
+          "rmse": 0.0427,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 36.7,
+          "visibleDurationMs": 500,
+          "declaredDurationMs": 850,
+          "easing": "cubic-bezier(0.075,0.82,0.165,1) easeOutCirc",
+          "rmse": 0.0542,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 7.4,
+          "visibleDurationMs": 500,
+          "declaredDurationMs": 775,
+          "easing": "cubic-bezier(0.075,0.82,0.165,1) easeOutCirc",
+          "rmse": 0.0166,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 56.6,
+      "avCutToSoundSyncMedianMs": -100.0
+    },
+    {
+      "id": "V05",
+      "filename": "The Worlds Most Dangerous Human Trafficking Routes \u2014 Mapped & Animated\ud83c\udf0d GeoLayers Map Animation.mp4",
+      "durationSec": 61.25,
+      "width": 960,
+      "height": 720,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 611,
+      "sheets1fpsCount": 3,
+      "activityStats": {
+        "meanPixelChangePct": 14.07,
+        "p90PixelChangePct": 34.99,
+        "deadStaticHoldPct": 13.1,
+        "longestStaticHoldSec": 2.4,
+        "motionZoneSharePct": {
+          "top25": 11.96,
+          "mid50": 15.32,
+          "bot25": 13.56
+        },
+        "smoothKineticBurstsDetected": 5
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 29.3,
+          "visibleDurationMs": 2400,
+          "declaredDurationMs": 3480,
+          "easing": "cubic-bezier(0.2,0,0,1) material emphasized",
+          "rmse": 0.0267,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 20.9,
+          "visibleDurationMs": 2000,
+          "declaredDurationMs": 2000,
+          "easing": "linear",
+          "rmse": 0.0388,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 40.4,
+          "visibleDurationMs": 1500,
+          "declaredDurationMs": 1500,
+          "easing": "linear",
+          "rmse": 0.0363,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 50.9,
+          "visibleDurationMs": 800,
+          "declaredDurationMs": 1120,
+          "easing": "ease",
+          "rmse": 0.0345,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 20.5,
+          "visibleDurationMs": 400,
+          "declaredDurationMs": 480,
+          "easing": "ease",
+          "rmse": 0.0258,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 57.0,
+      "avCutToSoundSyncMedianMs": 0.0
+    },
+    {
+      "id": "V06",
+      "filename": "AQNfCz8pAlbXpnmtJWT0SY9kmO1euuVCP-IN59RLD81nTNHz5cEltmFv4jPV0Fv080HjCI6Q8XhxWpSGY8W0f1ahcutTuIxE0eH9uOY.mp4",
+      "durationSec": 50.9,
+      "width": 720,
+      "height": 1280,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 508,
+      "sheets1fpsCount": 3,
+      "activityStats": {
+        "meanPixelChangePct": 21.88,
+        "p90PixelChangePct": 53.84,
+        "deadStaticHoldPct": 7.5,
+        "longestStaticHoldSec": 0.5,
+        "motionZoneSharePct": {
+          "top25": 16.81,
+          "mid50": 24.0,
+          "bot25": 22.51
+        },
+        "smoothKineticBurstsDetected": 10
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 39.0,
+          "visibleDurationMs": 1700,
+          "declaredDurationMs": 2125,
+          "easing": "ease-out",
+          "rmse": 0.0362,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 23.6,
+          "visibleDurationMs": 1000,
+          "declaredDurationMs": 1400,
+          "easing": "ease",
+          "rmse": 0.0364,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 18.6,
+          "visibleDurationMs": 600,
+          "declaredDurationMs": 600,
+          "easing": "linear",
+          "rmse": 0.0055,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 49.2,
+          "visibleDurationMs": 1400,
+          "declaredDurationMs": 1750,
+          "easing": "ease-out",
+          "rmse": 0.0286,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 30.2,
+          "visibleDurationMs": 2100,
+          "declaredDurationMs": 2415,
+          "easing": "ease",
+          "rmse": 0.0192,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 59.1,
+      "avCutToSoundSyncMedianMs": 0.0
+    },
+    {
+      "id": "V07",
+      "filename": "\ud83c\udfac The Boy Who Dreamed of a Palace - Part - 1\ud83c\udff0 He couldn\u2019t even enter the palace\u2026 but one day, he.mp4",
+      "durationSec": 100.84,
+      "width": 720,
+      "height": 1280,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 1007,
+      "sheets1fpsCount": 5,
+      "activityStats": {
+        "meanPixelChangePct": 4.97,
+        "p90PixelChangePct": 13.69,
+        "deadStaticHoldPct": 34.2,
+        "longestStaticHoldSec": 3.3,
+        "motionZoneSharePct": {
+          "top25": 0.0,
+          "mid50": 9.73,
+          "bot25": 0.0
+        },
+        "smoothKineticBurstsDetected": 22
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 8.2,
+          "visibleDurationMs": 2000,
+          "declaredDurationMs": 2400,
+          "easing": "cubic-bezier(0.4,0,0.2,1) material standard",
+          "rmse": 0.0323,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 41.9,
+          "visibleDurationMs": 1900,
+          "declaredDurationMs": 2090,
+          "easing": "ease",
+          "rmse": 0.0198,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 31.8,
+          "visibleDurationMs": 1900,
+          "declaredDurationMs": 1995,
+          "easing": "cubic-bezier(0.5,1,0.89,1) easeOutQuad",
+          "rmse": 0.0127,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 38.0,
+          "visibleDurationMs": 1900,
+          "declaredDurationMs": 2185,
+          "easing": "cubic-bezier(0.45,0,0.55,1) easeInOutQuad",
+          "rmse": 0.026,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 84.7,
+          "visibleDurationMs": 2700,
+          "declaredDurationMs": 3375,
+          "easing": "ease",
+          "rmse": 0.0079,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 51.8,
+      "avCutToSoundSyncMedianMs": -100.0
+    },
+    {
+      "id": "V08",
+      "filename": "AQPwMujhwaDwBhc6IlEt-iq6wfsNu1UH2FeCSg8a_IMwHW49Zt903TlQez6ynHNfvagoYPrtcQU0X6nXpy0cv2j9cox6Yiq_BxpQ5i0.mp4",
+      "durationSec": 111.08,
+      "width": 720,
+      "height": 1280,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 1110,
+      "sheets1fpsCount": 5,
+      "activityStats": {
+        "meanPixelChangePct": 16.29,
+        "p90PixelChangePct": 45.75,
+        "deadStaticHoldPct": 17.1,
+        "longestStaticHoldSec": 2.4,
+        "motionZoneSharePct": {
+          "top25": 14.89,
+          "mid50": 18.52,
+          "bot25": 13.04
+        },
+        "smoothKineticBurstsDetected": 37
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 95.4,
+          "visibleDurationMs": 2200,
+          "declaredDurationMs": 2420,
+          "easing": "ease-in-out",
+          "rmse": 0.0531,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 19.3,
+          "visibleDurationMs": 1500,
+          "declaredDurationMs": 1500,
+          "easing": "ease-out",
+          "rmse": 0.0237,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 16.5,
+          "visibleDurationMs": 1400,
+          "declaredDurationMs": 1750,
+          "easing": "cubic-bezier(0.33,1,0.68,1) easeOutCubic",
+          "rmse": 0.0415,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 68.2,
+          "visibleDurationMs": 1100,
+          "declaredDurationMs": 1320,
+          "easing": "ease",
+          "rmse": 0.0283,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 77.6,
+          "visibleDurationMs": 1000,
+          "declaredDurationMs": 1100,
+          "easing": "cubic-bezier(0.5,1,0.89,1) easeOutQuad",
+          "rmse": 0.0258,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 65.4,
+      "avCutToSoundSyncMedianMs": 0.0
+    },
+    {
+      "id": "V09",
+      "filename": "sence_22_1080p_202608022046.mp4",
+      "durationSec": 10.0,
+      "width": 1920,
+      "height": 1080,
+      "sourceFps": 24,
+      "reanimateSampleFps": 25,
+      "totalHiResFramesAnalyzed": 250,
+      "sheets1fpsCount": 1,
+      "activityStats": {
+        "meanPixelChangePct": 9.9,
+        "p90PixelChangePct": 14.58,
+        "deadStaticHoldPct": 4.4,
+        "longestStaticHoldSec": 0.04,
+        "motionZoneSharePct": {
+          "top25": 7.53,
+          "mid50": 11.11,
+          "bot25": 9.72
+        },
+        "smoothKineticBurstsDetected": 11
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 1.48,
+          "visibleDurationMs": 960,
+          "declaredDurationMs": 960,
+          "easing": "linear",
+          "rmse": 0.0314,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 2.48,
+          "visibleDurationMs": 960,
+          "declaredDurationMs": 960,
+          "easing": "linear",
+          "rmse": 0.0292,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 3.48,
+          "visibleDurationMs": 960,
+          "declaredDurationMs": 960,
+          "easing": "linear",
+          "rmse": 0.0154,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 0.48,
+          "visibleDurationMs": 960,
+          "declaredDurationMs": 1056,
+          "easing": "ease-in-out",
+          "rmse": 0.0285,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 4.48,
+          "visibleDurationMs": 960,
+          "declaredDurationMs": 1104,
+          "easing": "ease-out",
+          "rmse": 0.014,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 102.0,
+      "avCutToSoundSyncMedianMs": -60.0
+    },
+    {
+      "id": "V10",
+      "filename": "AQN0D4AGJPYFMsCFogrfNjXa9CCeJgILvo6ElsAMVGoMF64rl6x_pqtD5feKQ3fmvo0N1WQ0rqQLuLyl6PkIJkpm3-SAzT2NT6csdKk.mp4",
+      "durationSec": 108.71,
+      "width": 720,
+      "height": 1280,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 1086,
+      "sheets1fpsCount": 5,
+      "activityStats": {
+        "meanPixelChangePct": 10.07,
+        "p90PixelChangePct": 22.53,
+        "deadStaticHoldPct": 28.9,
+        "longestStaticHoldSec": 3.2,
+        "motionZoneSharePct": {
+          "top25": 5.9,
+          "mid50": 12.23,
+          "bot25": 9.7
+        },
+        "smoothKineticBurstsDetected": 17
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 8.9,
+          "visibleDurationMs": 2600,
+          "declaredDurationMs": 3120,
+          "easing": "ease-out",
+          "rmse": 0.0437,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 0.0,
+          "visibleDurationMs": 2500,
+          "declaredDurationMs": 3750,
+          "easing": "cubic-bezier(0.25,1,0.5,1) easeOutQuart",
+          "rmse": 0.0199,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 83.9,
+          "visibleDurationMs": 2800,
+          "declaredDurationMs": 2940,
+          "easing": "ease-out",
+          "rmse": 0.0385,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 71.7,
+          "visibleDurationMs": 2600,
+          "declaredDurationMs": 3900,
+          "easing": "cubic-bezier(0.33,1,0.68,1) easeOutCubic",
+          "rmse": 0.0444,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 77.3,
+          "visibleDurationMs": 2400,
+          "declaredDurationMs": 4800,
+          "easing": "cubic-bezier(0.33,1,0.68,1) easeOutCubic",
+          "rmse": 0.0843,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 63.5,
+      "avCutToSoundSyncMedianMs": 0.0
+    },
+    {
+      "id": "V11",
+      "filename": "sence_15_1080p_202608022041.mp4",
+      "durationSec": 10.0,
+      "width": 1920,
+      "height": 1080,
+      "sourceFps": 24,
+      "reanimateSampleFps": 25,
+      "totalHiResFramesAnalyzed": 250,
+      "sheets1fpsCount": 1,
+      "activityStats": {
+        "meanPixelChangePct": 22.84,
+        "p90PixelChangePct": 26.92,
+        "deadStaticHoldPct": 4.4,
+        "longestStaticHoldSec": 0.04,
+        "motionZoneSharePct": {
+          "top25": 0.79,
+          "mid50": 21.36,
+          "bot25": 48.01
+        },
+        "smoothKineticBurstsDetected": 11
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 1.48,
+          "visibleDurationMs": 960,
+          "declaredDurationMs": 960,
+          "easing": "linear",
+          "rmse": 0.0064,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 0.48,
+          "visibleDurationMs": 960,
+          "declaredDurationMs": 960,
+          "easing": "linear",
+          "rmse": 0.0087,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 2.48,
+          "visibleDurationMs": 960,
+          "declaredDurationMs": 960,
+          "easing": "linear",
+          "rmse": 0.0044,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 3.48,
+          "visibleDurationMs": 960,
+          "declaredDurationMs": 960,
+          "easing": "linear",
+          "rmse": 0.0089,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 6.48,
+          "visibleDurationMs": 960,
+          "declaredDurationMs": 960,
+          "easing": "linear",
+          "rmse": 0.0083,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 144.0,
+      "avCutToSoundSyncMedianMs": 0.0
+    },
+    {
+      "id": "V12",
+      "filename": "AQM4_sz3g4zKmd9hOto_BnhbpLBHLYjtI89BIQe_9iZNJMHAKXGMV5uU0KmndYUI15FMjBUY37S8Psabsz4GxgqrRNFNFiMXLP6edZE.mp4",
+      "durationSec": 119.96,
+      "width": 1280,
+      "height": 720,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 1198,
+      "sheets1fpsCount": 5,
+      "activityStats": {
+        "meanPixelChangePct": 15.96,
+        "p90PixelChangePct": 42.63,
+        "deadStaticHoldPct": 12.5,
+        "longestStaticHoldSec": 4.0,
+        "motionZoneSharePct": {
+          "top25": 12.59,
+          "mid50": 18.82,
+          "bot25": 13.35
+        },
+        "smoothKineticBurstsDetected": 18
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 31.6,
+          "visibleDurationMs": 1100,
+          "declaredDurationMs": 1210,
+          "easing": "cubic-bezier(0.45,0,0.55,1) easeInOutQuad",
+          "rmse": 0.0455,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 42.0,
+          "visibleDurationMs": 1100,
+          "declaredDurationMs": 1155,
+          "easing": "ease-in",
+          "rmse": 0.0704,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 40.6,
+          "visibleDurationMs": 700,
+          "declaredDurationMs": 770,
+          "easing": "cubic-bezier(0.5,1,0.89,1) easeOutQuad",
+          "rmse": 0.0283,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 21.0,
+          "visibleDurationMs": 1600,
+          "declaredDurationMs": 2480,
+          "easing": "cubic-bezier(0.87,0,0.13,1) easeInOutExpo",
+          "rmse": 0.0941,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 19.4,
+          "visibleDurationMs": 1100,
+          "declaredDurationMs": 1705,
+          "easing": "cubic-bezier(0.87,0,0.13,1) easeInOutExpo",
+          "rmse": 0.0836,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 56.6,
+      "avCutToSoundSyncMedianMs": -50.0
+    },
+    {
+      "id": "V13",
+      "filename": "AQMwSDg4Mzez5XYnRE58HK8GEky1s9oYa6mxLVJnxXW0ZIyjIX_mxXzifMBwH7Tdu6A_Q3sBfpiWCnuAiHlWoiqYDfumqvqzBEIOuB8.mp4",
+      "durationSec": 176.82,
+      "width": 720,
+      "height": 1280,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 1767,
+      "sheets1fpsCount": 8,
+      "activityStats": {
+        "meanPixelChangePct": 5.16,
+        "p90PixelChangePct": 14.7,
+        "deadStaticHoldPct": 57.5,
+        "longestStaticHoldSec": 2.7,
+        "motionZoneSharePct": {
+          "top25": 3.36,
+          "mid50": 6.5,
+          "bot25": 4.16
+        },
+        "smoothKineticBurstsDetected": 57
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 65.1,
+          "visibleDurationMs": 2000,
+          "declaredDurationMs": 2800,
+          "easing": "ease",
+          "rmse": 0.0237,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 44.9,
+          "visibleDurationMs": 1600,
+          "declaredDurationMs": 1680,
+          "easing": "ease-in-out",
+          "rmse": 0.0173,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 104.9,
+          "visibleDurationMs": 1600,
+          "declaredDurationMs": 1840,
+          "easing": "ease-out",
+          "rmse": 0.0602,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 67.4,
+          "visibleDurationMs": 1000,
+          "declaredDurationMs": 1000,
+          "easing": "ease-in-out",
+          "rmse": 0.0351,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 55.7,
+          "visibleDurationMs": 1000,
+          "declaredDurationMs": 1100,
+          "easing": "cubic-bezier(0.4,0,0.2,1) material standard",
+          "rmse": 0.0233,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 60.4,
+      "avCutToSoundSyncMedianMs": 0.0
+    },
+    {
+      "id": "V14",
+      "filename": "AQNvafawJQMuWHRz8eQ0XOoDsCrPhJr_8eiM_hGPG7xocn4tZBtzHyXK-FT-FiW8OfDmpe-HoOhmsBY6zHvMzzjg7VNf75kx8D5E-oA.mp4",
+      "durationSec": 173.59,
+      "width": 720,
+      "height": 1280,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 1735,
+      "sheets1fpsCount": 8,
+      "activityStats": {
+        "meanPixelChangePct": 10.89,
+        "p90PixelChangePct": 25.31,
+        "deadStaticHoldPct": 14.1,
+        "longestStaticHoldSec": 1.5,
+        "motionZoneSharePct": {
+          "top25": 6.58,
+          "mid50": 13.12,
+          "bot25": 10.52
+        },
+        "smoothKineticBurstsDetected": 42
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 2.5,
+          "visibleDurationMs": 2500,
+          "declaredDurationMs": 2875,
+          "easing": "ease-out",
+          "rmse": 0.0166,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 123.7,
+          "visibleDurationMs": 2200,
+          "declaredDurationMs": 2310,
+          "easing": "ease-in",
+          "rmse": 0.0734,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 80.2,
+          "visibleDurationMs": 2600,
+          "declaredDurationMs": 2600,
+          "easing": "ease-in",
+          "rmse": 0.0646,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 0.1,
+          "visibleDurationMs": 1200,
+          "declaredDurationMs": 1200,
+          "easing": "linear",
+          "rmse": 0.0348,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 58.5,
+          "visibleDurationMs": 1800,
+          "declaredDurationMs": 3600,
+          "easing": "cubic-bezier(0.16,1,0.3,1) easeOutExpo",
+          "rmse": 0.061,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 58.1,
+      "avCutToSoundSyncMedianMs": 0.0
+    },
+    {
+      "id": "V15",
+      "filename": "AQOdwLL7Fw0gA5Qr1DSXpfTAN3r5ajNJ8OogmXXXQsHUbmIWgsP-LLKOpooMZlEvm4C8-OKkROt55mUhweKgUeMD8xQ5CpJuVfm2ZTk.mp4",
+      "durationSec": 49.92,
+      "width": 720,
+      "height": 1280,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 498,
+      "sheets1fpsCount": 3,
+      "activityStats": {
+        "meanPixelChangePct": 25.61,
+        "p90PixelChangePct": 42.42,
+        "deadStaticHoldPct": 0.6,
+        "longestStaticHoldSec": 0.1,
+        "motionZoneSharePct": {
+          "top25": 16.64,
+          "mid50": 28.91,
+          "bot25": 27.7
+        },
+        "smoothKineticBurstsDetected": 2
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 46.8,
+          "visibleDurationMs": 2900,
+          "declaredDurationMs": 4930,
+          "easing": "cubic-bezier(0.33,1,0.68,1) easeOutCubic",
+          "rmse": 0.0501,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 44.0,
+          "visibleDurationMs": 2500,
+          "declaredDurationMs": 3375,
+          "easing": "cubic-bezier(0.65,0,0.35,1) easeInOutCubic",
+          "rmse": 0.0449,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 60.2,
+      "avCutToSoundSyncMedianMs": 0.0
+    },
+    {
+      "id": "V16",
+      "filename": "AQMeLtQqryNq38XVgU5vqJHRQ0prsOsXJPi8SueebHcJWvNDiykcReklUzNpJpi7MafrjmcPB7C9jLIVFTC5mrLm5310fShN2i1Ncbk.mp4",
+      "durationSec": 57.39,
+      "width": 720,
+      "height": 1280,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 573,
+      "sheets1fpsCount": 3,
+      "activityStats": {
+        "meanPixelChangePct": 38.83,
+        "p90PixelChangePct": 67.24,
+        "deadStaticHoldPct": 1.0,
+        "longestStaticHoldSec": 0.5,
+        "motionZoneSharePct": {
+          "top25": 26.92,
+          "mid50": 40.82,
+          "bot25": 46.57
+        },
+        "smoothKineticBurstsDetected": 0
+      },
+      "reanimateEasingFits": [],
+      "audioOnsetsPerMin": 60.7,
+      "avCutToSoundSyncMedianMs": 100.0
+    },
+    {
+      "id": "V17",
+      "filename": "AQPSpHABBkHMTbdhflEu4bSWRcpMn0b7HoNVXKXR7n4unh9UBBvO5Mc3w6qULISJZwL_6LXGpF15jXeGlahUit30M5TXPyh5KbljAAY.mp4",
+      "durationSec": 139.06,
+      "width": 720,
+      "height": 1280,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 1389,
+      "sheets1fpsCount": 6,
+      "activityStats": {
+        "meanPixelChangePct": 3.57,
+        "p90PixelChangePct": 6.93,
+        "deadStaticHoldPct": 66.2,
+        "longestStaticHoldSec": 3.4,
+        "motionZoneSharePct": {
+          "top25": 2.35,
+          "mid50": 4.91,
+          "bot25": 1.97
+        },
+        "smoothKineticBurstsDetected": 42
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 47.6,
+          "visibleDurationMs": 800,
+          "declaredDurationMs": 1320,
+          "easing": "cubic-bezier(0.25,1,0.5,1) easeOutQuart",
+          "rmse": 0.0826,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 119.7,
+          "visibleDurationMs": 1300,
+          "declaredDurationMs": 2600,
+          "easing": "cubic-bezier(0.075,0.82,0.165,1) easeOutCirc",
+          "rmse": 0.0883,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 90.1,
+          "visibleDurationMs": 1800,
+          "declaredDurationMs": 2160,
+          "easing": "ease-in",
+          "rmse": 0.1325,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 57.7,
+          "visibleDurationMs": 800,
+          "declaredDurationMs": 1600,
+          "easing": "cubic-bezier(0.075,0.82,0.165,1) easeOutCirc",
+          "rmse": 0.0554,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 76.0,
+          "visibleDurationMs": 600,
+          "declaredDurationMs": 630,
+          "easing": "cubic-bezier(0.76,0,0.24,1) easeInOutQuart",
+          "rmse": 0.0231,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 60.5,
+      "avCutToSoundSyncMedianMs": -200.0
+    },
+    {
+      "id": "V18",
+      "filename": "AQMhofdCyrgCLJmJDVXp6OClzZYH_SWyzElH-BlGuBl369hhvA9K7TnoLwx5T511Dxoec57xdGgWV4Z8geNCZ4muOyeslySUWfhOETk.mp4",
+      "durationSec": 162.82,
+      "width": 720,
+      "height": 1280,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 1627,
+      "sheets1fpsCount": 7,
+      "activityStats": {
+        "meanPixelChangePct": 6.32,
+        "p90PixelChangePct": 18.21,
+        "deadStaticHoldPct": 44.0,
+        "longestStaticHoldSec": 2.4,
+        "motionZoneSharePct": {
+          "top25": 5.68,
+          "mid50": 7.48,
+          "bot25": 4.51
+        },
+        "smoothKineticBurstsDetected": 69
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 143.0,
+          "visibleDurationMs": 1600,
+          "declaredDurationMs": 1760,
+          "easing": "ease-in-out",
+          "rmse": 0.0417,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 125.1,
+          "visibleDurationMs": 1300,
+          "declaredDurationMs": 1300,
+          "easing": "ease-in",
+          "rmse": 0.0696,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 80.4,
+          "visibleDurationMs": 2300,
+          "declaredDurationMs": 3335,
+          "easing": "cubic-bezier(0.87,0,0.13,1) easeInOutExpo",
+          "rmse": 0.0717,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 45.0,
+          "visibleDurationMs": 1300,
+          "declaredDurationMs": 1820,
+          "easing": "cubic-bezier(0.83,0,0.17,1) easeInOutQuint",
+          "rmse": 0.0348,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 42.5,
+          "visibleDurationMs": 500,
+          "declaredDurationMs": 550,
+          "easing": "cubic-bezier(0.4,0,0.2,1) material standard",
+          "rmse": 0.0308,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 56.8,
+      "avCutToSoundSyncMedianMs": 0.0
+    },
+    {
+      "id": "V19",
+      "filename": "Quick documentary style edit. Use \ud83c\udfa7 for better experience And let me know hows it  Made in DaVi.mp4",
+      "durationSec": 11.09,
+      "width": 720,
+      "height": 1280,
+      "sourceFps": 30,
+      "reanimateSampleFps": 25,
+      "totalHiResFramesAnalyzed": 274,
+      "sheets1fpsCount": 1,
+      "activityStats": {
+        "meanPixelChangePct": 3.22,
+        "p90PixelChangePct": 4.47,
+        "deadStaticHoldPct": 18.6,
+        "longestStaticHoldSec": 0.56,
+        "motionZoneSharePct": {
+          "top25": 0.86,
+          "mid50": 3.47,
+          "bot25": 5.05
+        },
+        "smoothKineticBurstsDetected": 3
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 0.88,
+          "visibleDurationMs": 2840,
+          "declaredDurationMs": 2840,
+          "easing": "linear",
+          "rmse": 0.0255,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 9.28,
+          "visibleDurationMs": 760,
+          "declaredDurationMs": 950,
+          "easing": "ease-out",
+          "rmse": 0.0293,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 0.08,
+          "visibleDurationMs": 320,
+          "declaredDurationMs": 368,
+          "easing": "ease-out",
+          "rmse": 0.0355,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 109.5,
+      "avCutToSoundSyncMedianMs": null
+    },
+    {
+      "id": "V20",
+      "filename": "Scene_31_1080p_202608101049.mp4",
+      "durationSec": 10.0,
+      "width": 1920,
+      "height": 1080,
+      "sourceFps": 24,
+      "reanimateSampleFps": 25,
+      "totalHiResFramesAnalyzed": 250,
+      "sheets1fpsCount": 1,
+      "activityStats": {
+        "meanPixelChangePct": 8.33,
+        "p90PixelChangePct": 25.69,
+        "deadStaticHoldPct": 50.8,
+        "longestStaticHoldSec": 1.92,
+        "motionZoneSharePct": {
+          "top25": 5.78,
+          "mid50": 9.42,
+          "bot25": 8.61
+        },
+        "smoothKineticBurstsDetected": 11
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 3.6,
+          "visibleDurationMs": 800,
+          "declaredDurationMs": 1000,
+          "easing": "cubic-bezier(0.4,0,0.2,1) material standard",
+          "rmse": 0.028,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 1.48,
+          "visibleDurationMs": 880,
+          "declaredDurationMs": 1100,
+          "easing": "ease",
+          "rmse": 0.0186,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 7.08,
+          "visibleDurationMs": 360,
+          "declaredDurationMs": 360,
+          "easing": "ease-in",
+          "rmse": 0.0283,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 0.0,
+          "visibleDurationMs": 440,
+          "declaredDurationMs": 462,
+          "easing": "linear",
+          "rmse": 0.0188,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 4.8,
+          "visibleDurationMs": 560,
+          "declaredDurationMs": 728,
+          "easing": "cubic-bezier(0.4,0,0.2,1) material standard",
+          "rmse": 0.0331,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 60.0,
+      "avCutToSoundSyncMedianMs": -40.0
+    },
+    {
+      "id": "V21",
+      "filename": "AQNkR0gBCBtVJ1p0zVmYSNsv5yh1olCXHr-ppuTPrBbfgSfQRK1Mk7Cee_x3UHHq-ha6YNAB35Oo308R4LDLngedOssHDn3fS-y9hpI.mp4",
+      "durationSec": 159.08,
+      "width": 720,
+      "height": 1280,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 1589,
+      "sheets1fpsCount": 7,
+      "activityStats": {
+        "meanPixelChangePct": 9.03,
+        "p90PixelChangePct": 23.92,
+        "deadStaticHoldPct": 39.6,
+        "longestStaticHoldSec": 2.2,
+        "motionZoneSharePct": {
+          "top25": 6.85,
+          "mid50": 10.69,
+          "bot25": 7.73
+        },
+        "smoothKineticBurstsDetected": 68
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 11.4,
+          "visibleDurationMs": 2300,
+          "declaredDurationMs": 2645,
+          "easing": "ease-in-out",
+          "rmse": 0.0365,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 46.2,
+          "visibleDurationMs": 2300,
+          "declaredDurationMs": 3220,
+          "easing": "cubic-bezier(0.76,0,0.24,1) easeInOutQuart",
+          "rmse": 0.0311,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 38.7,
+          "visibleDurationMs": 1500,
+          "declaredDurationMs": 1875,
+          "easing": "ease-out",
+          "rmse": 0.0373,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 42.3,
+          "visibleDurationMs": 2100,
+          "declaredDurationMs": 2100,
+          "easing": "ease-in-out",
+          "rmse": 0.0361,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 14.1,
+          "visibleDurationMs": 700,
+          "declaredDurationMs": 735,
+          "easing": "ease-in-out",
+          "rmse": 0.0403,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 61.9,
+      "avCutToSoundSyncMedianMs": 0.0
+    },
+    {
+      "id": "V22",
+      "filename": "sence_11_1080p_202608022041.mp4",
+      "durationSec": 10.0,
+      "width": 1920,
+      "height": 1080,
+      "sourceFps": 24,
+      "reanimateSampleFps": 25,
+      "totalHiResFramesAnalyzed": 250,
+      "sheets1fpsCount": 1,
+      "activityStats": {
+        "meanPixelChangePct": 1.95,
+        "p90PixelChangePct": 3.53,
+        "deadStaticHoldPct": 35.2,
+        "longestStaticHoldSec": 1.24,
+        "motionZoneSharePct": {
+          "top25": 0.97,
+          "mid50": 3.32,
+          "bot25": 0.08
+        },
+        "smoothKineticBurstsDetected": 3
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 1.48,
+          "visibleDurationMs": 720,
+          "declaredDurationMs": 792,
+          "easing": "ease-out",
+          "rmse": 0.0075,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 3.88,
+          "visibleDurationMs": 560,
+          "declaredDurationMs": 616,
+          "easing": "ease-out",
+          "rmse": 0.0232,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 1.24,
+          "visibleDurationMs": 200,
+          "declaredDurationMs": 240,
+          "easing": "ease-in-out",
+          "rmse": 0.049,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 96.0,
+      "avCutToSoundSyncMedianMs": null
+    },
+    {
+      "id": "V23",
+      "filename": "bill ackman might be the only investor where being completely fucking convinced is both his supe.mp4",
+      "durationSec": 95.04,
+      "width": 1276,
+      "height": 718,
+      "sourceFps": 25,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 950,
+      "sheets1fpsCount": 4,
+      "activityStats": {
+        "meanPixelChangePct": 23.01,
+        "p90PixelChangePct": 83.8,
+        "deadStaticHoldPct": 22.5,
+        "longestStaticHoldSec": 2.2,
+        "motionZoneSharePct": {
+          "top25": 21.26,
+          "mid50": 23.8,
+          "bot25": 23.12
+        },
+        "smoothKineticBurstsDetected": 32
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 16.5,
+          "visibleDurationMs": 2400,
+          "declaredDurationMs": 2880,
+          "easing": "cubic-bezier(0.5,1,0.89,1) easeOutQuad",
+          "rmse": 0.0365,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 43.9,
+          "visibleDurationMs": 1800,
+          "declaredDurationMs": 2340,
+          "easing": "cubic-bezier(0.5,1,0.89,1) easeOutQuad",
+          "rmse": 0.0279,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 36.8,
+          "visibleDurationMs": 1100,
+          "declaredDurationMs": 1155,
+          "easing": "linear",
+          "rmse": 0.0513,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 0.0,
+          "visibleDurationMs": 1000,
+          "declaredDurationMs": 1000,
+          "easing": "linear",
+          "rmse": 0.0404,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 12.6,
+          "visibleDurationMs": 1600,
+          "declaredDurationMs": 1680,
+          "easing": "linear",
+          "rmse": 0.0436,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 54.3,
+      "avCutToSoundSyncMedianMs": 0.0
+    },
+    {
+      "id": "V24",
+      "filename": "AQMQmU6JkrtKs0i6-tB0NdCf0h1BeMT7BKcMyGYcc2TvM6ki-yix1LXK_SuJxAUiDIRj-yvWXD_cSZg_Arb9cIA-XPyHJeEfvuLbKsI.mp4",
+      "durationSec": 61.48,
+      "width": 960,
+      "height": 720,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 614,
+      "sheets1fpsCount": 3,
+      "activityStats": {
+        "meanPixelChangePct": 11.93,
+        "p90PixelChangePct": 31.6,
+        "deadStaticHoldPct": 33.2,
+        "longestStaticHoldSec": 3.4,
+        "motionZoneSharePct": {
+          "top25": 7.88,
+          "mid50": 15.65,
+          "bot25": 8.22
+        },
+        "smoothKineticBurstsDetected": 19
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 2.2,
+          "visibleDurationMs": 2600,
+          "declaredDurationMs": 2600,
+          "easing": "linear",
+          "rmse": 0.031,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 19.8,
+          "visibleDurationMs": 1700,
+          "declaredDurationMs": 2465,
+          "easing": "cubic-bezier(0.2,0,0,1) material emphasized",
+          "rmse": 0.045,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 46.5,
+          "visibleDurationMs": 800,
+          "declaredDurationMs": 800,
+          "easing": "cubic-bezier(0.32,0,0.67,0) easeInCubic",
+          "rmse": 0.0417,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 0.3,
+          "visibleDurationMs": 1700,
+          "declaredDurationMs": 1955,
+          "easing": "ease",
+          "rmse": 0.0231,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 35.5,
+          "visibleDurationMs": 700,
+          "declaredDurationMs": 700,
+          "easing": "ease-in",
+          "rmse": 0.0685,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 60.6,
+      "avCutToSoundSyncMedianMs": 100.0
+    },
+    {
+      "id": "V25",
+      "filename": "sence_17_1080p_202608022046.mp4",
+      "durationSec": 10.0,
+      "width": 1920,
+      "height": 1080,
+      "sourceFps": 24,
+      "reanimateSampleFps": 25,
+      "totalHiResFramesAnalyzed": 250,
+      "sheets1fpsCount": 1,
+      "activityStats": {
+        "meanPixelChangePct": 5.24,
+        "p90PixelChangePct": 16.97,
+        "deadStaticHoldPct": 38.0,
+        "longestStaticHoldSec": 1.16,
+        "motionZoneSharePct": {
+          "top25": 2.2,
+          "mid50": 4.43,
+          "bot25": 9.97
+        },
+        "smoothKineticBurstsDetected": 8
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 7.48,
+          "visibleDurationMs": 960,
+          "declaredDurationMs": 1344,
+          "easing": "ease",
+          "rmse": 0.0297,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 1.48,
+          "visibleDurationMs": 920,
+          "declaredDurationMs": 966,
+          "easing": "ease-out",
+          "rmse": 0.0162,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 1.04,
+          "visibleDurationMs": 400,
+          "declaredDurationMs": 400,
+          "easing": "ease-in",
+          "rmse": 0.0321,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 7.08,
+          "visibleDurationMs": 360,
+          "declaredDurationMs": 360,
+          "easing": "ease-in",
+          "rmse": 0.0132,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 2.64,
+          "visibleDurationMs": 800,
+          "declaredDurationMs": 800,
+          "easing": "linear",
+          "rmse": 0.0158,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 156.0,
+      "avCutToSoundSyncMedianMs": -60.0
+    },
+    {
+      "id": "V26",
+      "filename": "AQN5kNwObQREcszyijq3TFlAKFHyb8r99ROA5UHwjFq7UsS5Ewd9P1VU6LIQAODk5QPW9cO67sM_GjvxTWTic_SYs8OHIKSlZmi-kx4.mp4",
+      "durationSec": 61.48,
+      "width": 720,
+      "height": 1280,
+      "sourceFps": 30,
+      "reanimateSampleFps": 10,
+      "totalHiResFramesAnalyzed": 614,
+      "sheets1fpsCount": 3,
+      "activityStats": {
+        "meanPixelChangePct": 13.83,
+        "p90PixelChangePct": 25.79,
+        "deadStaticHoldPct": 3.9,
+        "longestStaticHoldSec": 0.3,
+        "motionZoneSharePct": {
+          "top25": 3.81,
+          "mid50": 17.52,
+          "bot25": 16.14
+        },
+        "smoothKineticBurstsDetected": 15
+      },
+      "reanimateEasingFits": [
+        {
+          "startSec": 51.0,
+          "visibleDurationMs": 2600,
+          "declaredDurationMs": 3250,
+          "easing": "cubic-bezier(0.4,0,0.2,1) material standard",
+          "rmse": 0.0386,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 12.2,
+          "visibleDurationMs": 1600,
+          "declaredDurationMs": 2000,
+          "easing": "ease-out",
+          "rmse": 0.0411,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 9.8,
+          "visibleDurationMs": 2200,
+          "declaredDurationMs": 2310,
+          "easing": "linear",
+          "rmse": 0.0457,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 25.3,
+          "visibleDurationMs": 1400,
+          "declaredDurationMs": 1540,
+          "easing": "ease-in-out",
+          "rmse": 0.037,
+          "overshootPct": 0
+        },
+        {
+          "startSec": 23.7,
+          "visibleDurationMs": 1000,
+          "declaredDurationMs": 1000,
+          "easing": "ease-out",
+          "rmse": 0.0276,
+          "overshootPct": 0
+        }
+      ],
+      "audioOnsetsPerMin": 57.7,
+      "avCutToSoundSyncMedianMs": 0.0
+    }
+  ]
+}

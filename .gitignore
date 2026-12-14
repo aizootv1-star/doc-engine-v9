@@ -1,0 +1,18 @@
+# Private & Ephemeral Data (Never pollute git main)
+.env
+backups/*.env.bak
+backups/*.bundle
+models/*.onnx
+node_modules/
+cache/
+tmp/
+episodes/
+output/
+dist/
+assets/episodes/
+*.mp4
+*.wav
+*.tmp.*
+__pycache__/
+*.pyc
+.venv/
