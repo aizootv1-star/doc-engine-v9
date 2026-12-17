@@ -1,0 +1,6 @@
+vault_body = box(2.4, 1.4, 2.4) | bevel("all", 0.08) | mat("obsidian", color=(0.11, 0.13, 0.17), metallic=0.88, roughness=0.24)
+gold_dial = cyl(0.66, 0.24) | rot(90, 0, 0) | bevel("all", 0.04) | move(0, -0.74, 0.15) | mat("rupee_gold", color=(0.95, 0.76, 0.18), metallic=0.96, roughness=0.16)
+tax_seal = box(0.95, 0.24, 0.34) | bevel("all", 0.03) | move(0, -0.74, -0.72) | mat("vermilion_seal", color=(0.82, 0.20, 0.12), metallic=0.25, roughness=0.40)
+vault_body
+gold_dial
+tax_seal

@@ -20,11 +20,17 @@ def sanitize_slug(raw: str) -> str:
     return slug
 
 
-def create_episode(slug: str, niche: str, mode: str, title: str | None = None) -> Path:
+def create_episode(
+    slug: str,
+    niche: str,
+    mode: str,
+    title: str | None = None,
+    render_mode: str = "auto",
+) -> Path:
     slug = sanitize_slug(slug)
     channel = load_channel_config(niche)  # validates niche
     ep_dir = EPISODES_DIR / slug
-    for sub in ("audio", "assets_raw", "assets_cutout", "assets_depth", "stills", "output", "tmp"):
+    for sub in ("audio", "assets_raw", "assets_cutout", "assets_depth", "blender_shots", "engine_shots", "thumbnails", "stills", "output", "tmp"):
         (ep_dir / sub).mkdir(parents=True, exist_ok=True)
 
     today = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
@@ -66,6 +72,7 @@ def create_episode(slug: str, niche: str, mode: str, title: str | None = None) -
                 "title": title or slug.replace("-", " ").title(),
                 "niche": channel["id"],
                 "mode": mode,
+                "renderMode": render_mode,
                 "fps": 30,
                 "beats": [
                     {
@@ -101,13 +108,14 @@ def main(argv: list[str] | None = None) -> int:
     p_new.add_argument("slug")
     p_new.add_argument("--niche", default="geopolitics")
     p_new.add_argument("--mode", default="pilot", choices=["full", "pilot", "shorts-9x16"])
+    p_new.add_argument("--render-mode", default="auto", choices=["auto", "mix", "hybrid", "full-blender"])
     p_new.add_argument("--title", default=None)
 
     sub.add_parser("list")
     args = parser.parse_args(argv)
 
     if args.cmd == "new":
-        d = create_episode(args.slug, args.niche, args.mode, args.title)
+        d = create_episode(args.slug, args.niche, args.mode, args.title, render_mode=args.render_mode)
         print(f"Created V9 workspace: {d}")
     elif args.cmd == "list":
         eps = sorted(p.name for p in EPISODES_DIR.iterdir() if p.is_dir() and not p.name.startswith("."))

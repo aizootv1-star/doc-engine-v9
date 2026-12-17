@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import sys
@@ -153,13 +154,32 @@ def extract_word_timestamps(wav_path: Path, out_json: Path, model_size: str = "s
     audio_f32 = np.frombuffer(raw_16k, dtype=np.float32)
 
     try:
-        model = WhisperModel(model_size, device="cpu", compute_type="int8")
-    except ValueError:
-        model = WhisperModel(model_size, device="cpu", compute_type="float32")
-    segments, info = model.transcribe(audio_f32, word_timestamps=True, beam_size=3)
+        import ctranslate2  # type: ignore
+
+        has_cuda = ctranslate2.get_cuda_device_count() > 0
+    except Exception:
+        has_cuda = False
+
+    if has_cuda:
+        try:
+            model = WhisperModel(model_size, device="cuda", compute_type="float16")
+            segments, info = model.transcribe(audio_f32, word_timestamps=True, beam_size=3)
+            seg_list = list(segments)
+        except Exception as exc:
+            print(f"WARN: CUDA Whisper failed ({exc}); falling back cleanly to CPU int8")
+            has_cuda = False
+
+    if not has_cuda:
+        try:
+            model = WhisperModel(model_size, device="cpu", compute_type="int8")
+        except ValueError:
+            model = WhisperModel(model_size, device="cpu", compute_type="float32")
+        segments, info = model.transcribe(audio_f32, word_timestamps=True, beam_size=3)
+        seg_list = list(segments)
+
     words: list[dict[str, Any]] = []
     segs_out: list[dict[str, Any]] = []
-    for seg in segments:
+    for seg in seg_list:
         segs_out.append({"start": round(seg.start, 3), "end": round(seg.end, 3), "text": seg.text.strip()})
         for w in seg.words or []:
             words.append(
@@ -175,6 +195,33 @@ def extract_word_timestamps(wav_path: Path, out_json: Path, model_size: str = "s
         "segments": segs_out,
         "words": words,
     }
+    atomic_write_json(out_json, payload)
+    return payload
+
+
+def fast_duration_align(wav_path: Path, episode: dict[str, Any], out_json: Path) -> dict[str, Any]:
+    """Instant 0%-CPU fallback alignment on Android phone (Cloud GPU upgrades with Whisper CUDA later)."""
+    import re
+
+    with wave.open(str(wav_path), "rb") as wf:
+        audio_dur = wf.getnframes() / float(wf.getframerate())
+    beats = episode.get("beats", [])
+    old_total = max(0.1, sum(float(b.get("durationSec", 3.5)) for b in beats))
+    scale = audio_dur / old_total
+    cursor = 0.0
+    words: list[dict[str, Any]] = []
+    segs: list[dict[str, Any]] = []
+    for idx, b in enumerate(beats):
+        dur = max(1.5, audio_dur - cursor) if idx == len(beats) - 1 else max(1.2, float(b.get("durationSec", 3.5)) * scale)
+        txt = re.sub(r"\[CLAIM:[A-Za-z0-9_-]+\]", "", str(b.get("displayText") or b.get("narration") or "")).strip()
+        toks = [t for t in txt.split() if t]
+        segs.append({"start": round(cursor, 3), "end": round(cursor + dur, 3), "text": txt})
+        if toks:
+            step = dur / len(toks)
+            for wi, tok in enumerate(toks):
+                words.append({"word": tok, "start": round(cursor + wi * step, 3), "end": round(cursor + (wi + 1) * step, 3)})
+        cursor += dur
+    payload = {"language": "hi", "durationSec": round(audio_dur, 3), "segments": segs, "words": words, "mode": "fast_phone_align"}
     atomic_write_json(out_json, payload)
     return payload
 
@@ -218,14 +265,43 @@ def align_episode_beats_to_audio(episode_json: Path, timestamps_json: Path, min_
     return ep
 
 
-def main(argv: list[str] | None = None) -> int:
+def plan_tts_chunks(beats: list[dict[str, Any]], max_words_per_chunk: int = 360) -> list[dict[str, Any]]:
+    """Group beats cleanly on chapterReset / natural boundaries for reliable 15-20 min chunked TTS."""
     import re
 
+    chunks: list[dict[str, Any]] = []
+    cur_indices: list[int] = []
+    cur_lines: list[str] = []
+    cur_words = 0
+
+    for idx, b in enumerate(beats):
+        clean = re.sub(r"\[CLAIM:[A-Za-z0-9_-]+\]", "", str(b.get("ttsPhoneticText") or b.get("narration") or "")).strip()
+        if not clean:
+            continue
+        w_cnt = len(clean.split())
+        if cur_lines and (cur_words + w_cnt > max_words_per_chunk or (bool(b.get("chapterReset")) and cur_words >= 180)):
+            chunks.append({"beatIndices": cur_indices, "text": " ".join(cur_lines), "words": cur_words})
+            cur_indices = []
+            cur_lines = []
+            cur_words = 0
+        cur_indices.append(idx)
+        cur_lines.append(clean)
+        cur_words += w_cnt
+
+    if cur_lines:
+        chunks.append({"beatIndices": cur_indices, "text": " ".join(cur_lines), "words": cur_words})
+    return chunks
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Synthesize Gemini 3.8 Flash TTS + align word timestamps.")
     parser.add_argument("--episode", required=True, type=Path)
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--align-only", action="store_true", help="Skip TTS if audio/vo_raw.wav already exists.")
     parser.add_argument("--whisper-model", default=None, help="Override faster-whisper model size (e.g. tiny, small).")
+    parser.add_argument("--fast-align", action="store_true", help="Zero-CPU instant proportional alignment (default on Android phone).")
+    parser.add_argument("--whisper", action="store_true", help="Force Whisper neural alignment even on Android phone.")
+    parser.add_argument("--max-words-per-chunk", type=int, default=360, help="Chapter-chunk size for 15-20 min episodes.")
     args = parser.parse_args(argv)
 
     ep_dir = args.episode.parent
@@ -237,33 +313,108 @@ def main(argv: list[str] | None = None) -> int:
 
     raw_wav = ep_dir / "audio" / "vo_raw.wav"
     ts_json = ep_dir / "audio" / "word_timestamps.json"
-
-    clean_lines = [re.sub(r"\[CLAIM:[A-Za-z0-9_-]+\]", "", b.get("narration", "")).strip() for b in ep.get("beats", [])]
-    full_script = " ".join(x for x in clean_lines if x)
+    chunks = plan_tts_chunks(ep.get("beats", []), max_words_per_chunk=max(120, args.max_words_per_chunk))
+    full_script = " ".join(c["text"] for c in chunks)
 
     dag = V9DagRunner(ep_dir)
     if not args.align_only:
+        def _synth_and_trim() -> dict[str, Any]:
+            import subprocess
+            audio_dir = ep_dir / "audio"
+            audio_dir.mkdir(parents=True, exist_ok=True)
+            trim_af = "silenceremove=stop_periods=-1:stop_duration=0.26:stop_threshold=-42dB:stop_silence=0.17"
+
+            if len(chunks) <= 1:
+                raw_tmp = audio_dir / "vo_raw_untrimmed.wav"
+                res = call_gemini_tts(full_script, raw_tmp, model_id=model_id, voice_name=voice_id)
+                subprocess.run(
+                    ["ffmpeg", "-y", "-v", "error", "-i", str(raw_tmp), "-af", trim_af, "-c:a", "pcm_s16le", "-ar", "24000", str(raw_wav)],
+                    check=True,
+                )
+                if raw_tmp.exists():
+                    raw_tmp.unlink()
+                return res
+
+            # Multi-chunk 15-20 min synthesis (resumable per chunk, zero lost quota on interruption)
+            chunk_files: list[Path] = []
+            chunk_meta: list[dict[str, Any]] = []
+            pad_wav = audio_dir / "_pause_500ms.wav"
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", "0.50", "-c:a", "pcm_s16le", str(pad_wav)],
+                check=True,
+            )
+            chunk_hashes_path = audio_dir / ".chunk_hashes.json"
+            chunk_hashes: dict[str, str] = (
+                load_json(chunk_hashes_path) if chunk_hashes_path.is_file() else {}
+            )
+            for idx, ch in enumerate(chunks):
+                ch_raw = audio_dir / f"vo_chunk_{idx:02d}_raw.wav"
+                ch_clean = audio_dir / f"vo_chunk_{idx:02d}.wav"
+                ch_hash = hashlib.sha256(ch["text"].encode("utf-8")).hexdigest()[:12]
+                if args.force or not ch_clean.exists() or chunk_hashes.get(ch_clean.name) != ch_hash:
+                    call_gemini_tts(ch["text"], ch_raw, model_id=model_id, voice_name=voice_id)
+                    subprocess.run(
+                        ["ffmpeg", "-y", "-v", "error", "-i", str(ch_raw), "-af", trim_af, "-c:a", "pcm_s16le", "-ar", "24000", str(ch_clean)],
+                        check=True,
+                    )
+                    if ch_raw.exists():
+                        ch_raw.unlink()
+                    chunk_hashes[ch_clean.name] = ch_hash
+                    atomic_write_json(chunk_hashes_path, chunk_hashes)
+                with wave.open(str(ch_clean), "rb") as wf:
+                    ch_dur = wf.getnframes() / float(wf.getframerate())
+                chunk_meta.append({"chunk": idx, "beats": ch["beatIndices"], "durationSec": round(ch_dur, 3), "wav": ch_clean.name})
+                chunk_files.append(ch_clean)
+                if idx < len(chunks) - 1:
+                    chunk_files.append(pad_wav)
+
+            concat_txt = audio_dir / "_vo_concat.txt"
+            concat_txt.write_text("".join(f"file '{p.resolve()}'\n" for p in chunk_files), encoding="utf-8")
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(concat_txt), "-c:a", "pcm_s16le", "-ar", "24000", str(raw_wav)],
+                check=True,
+            )
+            concat_txt.unlink(missing_ok=True)
+            pad_wav.unlink(missing_ok=True)
+            atomic_write_json(audio_dir / "tts_chunks.json", {"chunks": chunk_meta})
+            with wave.open(str(raw_wav), "rb") as wf:
+                tot_dur = wf.getnframes() / float(wf.getframerate())
+            return {"wavPath": str(raw_wav), "model": model_id, "voice": voice_id, "chunks": len(chunks), "durationSec": round(tot_dur, 3)}
+
         res_tts = dag.run_stage(
             "tts_synthesize",
             inputs=[full_script],
             outputs=[raw_wav],
-            fn=lambda: call_gemini_tts(full_script, raw_wav, model_id=model_id, voice_name=voice_id),
+            fn=_synth_and_trim,
             params={"model": model_id, "voice": voice_id},
             force=args.force,
         )
         print("TTS stage:", res_tts)
 
+    is_android = "ANDROID_ROOT" in os.environ or "com.termux" in os.environ.get("PREFIX", "")
+    use_fast = (args.fast_align or is_android) and not args.whisper
+
     res_align = dag.run_stage(
         "whisper_align",
-        inputs=[raw_wav],
+        inputs=[raw_wav, full_script, "fast" if use_fast else "whisper"],
         outputs=[ts_json],
-        fn=lambda: extract_word_timestamps(raw_wav, ts_json, model_size=whisper_model),
-        params={"whisper_model": whisper_model},
+        fn=lambda: (
+            fast_duration_align(raw_wav, ep, ts_json)
+            if use_fast
+            else extract_word_timestamps(raw_wav, ts_json, model_size=whisper_model)
+        ),
+        params={"whisper_model": "fast_phone" if use_fast else whisper_model},
         force=args.force,
     )
-    print("Whisper align stage:", res_align)
-    align_episode_beats_to_audio(args.episode, ts_json)
-    print(f"Aligned {args.episode} beats cleanly to audio duration.")
+    print("Align stage:", res_align)
+    needs_ep_sync = args.force or res_align["status"] == "executed" or any(
+        "wordTimings" not in b for b in ep.get("beats", [])
+    )
+    if needs_ep_sync:
+        align_episode_beats_to_audio(args.episode, ts_json)
+        print(f"Aligned {args.episode} beats cleanly to audio duration.")
+    else:
+        print(f"Alignment cached ({args.episode} unchanged).")
     return 0
 
 

@@ -4,12 +4,46 @@
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 from typing import Any
 
 from ad_safety_gate import validate_midroll_breaks
 from v9_common import atomic_write_json, load_json
+
+
+def _fmt_srt_time(sec: float) -> str:
+    ms_total = max(0, int(round(sec * 1000)))
+    h, rem = divmod(ms_total, 3_600_000)
+    m, rem = divmod(rem, 60_000)
+    s, ms = divmod(rem, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def export_bilingual_srts(episode: dict[str, Any], out_dir: Path) -> dict[str, str]:
+    """Emit verified `hi-Latn.srt` (formatted display copy) and `en-US.srt` (clean cue subtitles)."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    hi_lines: list[str] = []
+    en_lines: list[str] = []
+    cursor = 0.0
+    idx = 1
+    for b in episode.get("beats", []):
+        dur = float(b.get("durationSec", 0.0))
+        start_ts = _fmt_srt_time(cursor)
+        end_ts = _fmt_srt_time(cursor + dur)
+        raw_hi = re.sub(r"\[CLAIM:[A-Za-z0-9_-]+\]", "", str(b.get("displayText") or b.get("narration") or "")).strip()
+        raw_en = re.sub(r"\[CLAIM:[A-Za-z0-9_-]+\]", "", str((b.get("typography") or {}).get("headline") or raw_hi)).strip()
+        hi_lines.append(f"{idx}\n{start_ts} --> {end_ts}\n{raw_hi}\n")
+        en_lines.append(f"{idx}\n{start_ts} --> {end_ts}\n{raw_en}\n")
+        cursor += dur
+        idx += 1
+
+    hi_path = out_dir / "hi-Latn.srt"
+    en_path = out_dir / "en-US.srt"
+    hi_path.write_text("\n".join(hi_lines), encoding="utf-8")
+    en_path.write_text("\n".join(en_lines), encoding="utf-8")
+    return {"hiLatnSrt": str(hi_path), "enUsSrt": str(en_path)}
 
 
 def _fmt_ts(sec: float) -> str:
@@ -118,6 +152,19 @@ def build_packaging(episode: dict[str, Any], ledger: dict[str, Any] | None = Non
         f"VERIFIED SOURCES:\n" + ("\n".join(sources_block) if sources_block else "- Primary public archives cited on screen.")
     )
 
+    echo_bridge = str(episode.get("nextEpisodeBridge") or "").strip()
+    if not echo_bridge:
+        for b in reversed(beats):
+            if b.get("storyBeatType") == "ECHO_OUTRO":
+                echo_bridge = re.sub(r"\[CLAIM:[A-Za-z0-9_-]+\]", "", str(b.get("narration") or "")).strip()[:140]
+                break
+
+    pinned = (
+        f"Next Investigation Open Loop: {echo_bridge} — What should we audit first?"
+        if echo_bridge
+        else "Which piece of evidence surprised you most? Let us know below."
+    )
+
     return {
         "schemaVersion": "v9.0",
         "episodeSlug": episode.get("slug"),
@@ -127,7 +174,8 @@ def build_packaging(episode: dict[str, Any], ledger: dict[str, Any] | None = Non
         "midRollBreaksSec": midrolls,
         "valetSafetyStatus": "PASS_HYBRID_AUTO_MANUAL",
         "description": description,
-        "pinnedComment": "Which piece of evidence surprised you most? Let us know below.",
+        "nextVideoBridge": echo_bridge or None,
+        "pinnedComment": pinned,
     }
 
 
@@ -144,8 +192,10 @@ def main(argv: list[str] | None = None) -> int:
     out_path = args.out or (args.episode.parent / "packaging.json")
 
     pkg = build_packaging(ep, ledger)
+    srts = export_bilingual_srts(ep, out_path.parent)
+    pkg["subtitles"] = srts
     atomic_write_json(out_path, pkg)
-    print(f"Wrote {out_path} ({len(pkg['variants'])} variants, {len(pkg['midRollBreaksSec'])} mid-roll breaks)")
+    print(f"Wrote {out_path} ({len(pkg['variants'])} variants, {len(pkg['midRollBreaksSec'])} mid-roll breaks, 2 SRT files)")
     return 0
 
 

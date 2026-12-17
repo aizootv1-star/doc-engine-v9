@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { CapsulePill, ImpactTitle3D } from "../core/HanzlaPills";
 import { HinglishText } from "../core/HinglishTypography";
+import { DymoTapeSticker } from "../core/MotionPrimitives13";
 import { getCurveProgress } from "../core/motionCurves.v9";
 import type { SceneModuleProps } from "./sceneTypes";
 
@@ -20,24 +21,26 @@ export const ThermalReceiptPrinter: React.FC<SceneModuleProps> = ({ beat, palett
   const items = beat.visualData?.items?.length
     ? beat.visualData.items
     : [
-        { label: "EAST HORMUZ (FEB)", value: "127", highlight: false },
-        { label: "EAST HORMUZ (APR)", value: "257", highlight: true },
+        { label: "ITEMIZED ENTRY A", value: "127", highlight: false },
+        { label: "ITEMIZED ENTRY B", value: "257", highlight: true },
       ];
 
-  const surgeVal = Math.round(
-    interpolate(frame, [4, Math.max(24, beatFrames * 0.72)], [127, 257], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-      easing: Easing.out(Easing.cubic),
-    }),
-  );
+  const surgeP = interpolate(frame, [4, Math.max(24, beatFrames * 0.72)], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+  const bgPath = beat.visualData?.bgImagePath || "assets/host/detective_corkboard_bg.jpg";
+  const heroCutout = beat.visualData?.cutoutPath;
+  const cardTag = beat.visualData?.statLabel || beat.typography?.headline || "LEDGER BREAKDOWN";
+  const cardStat = beat.visualData?.statValue || "VERIFIED SLIP";
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#1E1812", overflow: "hidden" }}>
-      {/* Warm wooden & Red Sea chart table backdrop */}
+      {/* Warm archival chart/desk table backdrop */}
       <AbsoluteFill style={{ opacity: 0.28 }}>
         <Img
-          src={staticFile("episodes/chokepoint-60s/assets_raw/001_sc_red_sea_chart.jpg")}
+          src={staticFile(bgPath)}
           style={{ width: "100%", height: "100%", objectFit: "cover", filter: "sepia(0.45) contrast(1.1)" }}
         />
       </AbsoluteFill>
@@ -53,7 +56,7 @@ export const ThermalReceiptPrinter: React.FC<SceneModuleProps> = ({ beat, palett
           gap: 32,
         }}
       >
-        {/* Left: Dark Maritime Surge Card + Hero Vessel Cutout */}
+        {/* Left: Dark Telemetry Card + Optional Cutout or Crisp Vector Surge Waveform */}
         <div
           style={{
             flex: isVertical ? "0 0 auto" : "0 0 38%",
@@ -68,19 +71,37 @@ export const ThermalReceiptPrinter: React.FC<SceneModuleProps> = ({ beat, palett
             gap: 10,
           }}
         >
-          <CapsulePill text="FREIGHT SURGE" color="green" sizePx={18} startFrame={4} />
-          <ImpactTitle3D text={`${surgeVal} LINES`} sizePx={68} color="#FACC15" startFrame={6} />
-          <div style={{ height: isVertical ? 140 : 185, display: "flex", justifyContent: "center", marginTop: 8 }}>
-            <Img
-              src={staticFile("episodes/chokepoint-60s/assets_cutout/ship_hero.png")}
-              style={{
-                height: "100%",
-                width: "auto",
-                objectFit: "contain",
-                transform: `translate3d(${Math.round(-10 + ((surgeVal - 127) / 130) * 20)}px, ${Math.sin(frame * 0.14) * 3}px, 0)`,
-                filter: "drop-shadow(0 0 2px #FFFFFF) drop-shadow(0 12px 24px rgba(0,0,0,0.6))",
-              }}
-            />
+          <CapsulePill text={cardTag} color="green" sizePx={18} startFrame={4} />
+          <ImpactTitle3D text={cardStat} sizePx={isVertical ? 60 : 54} color="#FACC15" startFrame={6} />
+          <div style={{ height: isVertical ? 140 : 185, display: "flex", justifyContent: "center", alignItems: "center", marginTop: 8 }}>
+            {heroCutout ? (
+              <Img
+                src={staticFile(heroCutout)}
+                style={{
+                  height: "100%",
+                  width: "auto",
+                  objectFit: "contain",
+                  transform: `translate3d(${Math.round(-10 + surgeP * 20)}px, ${Math.sin(frame * 0.14) * 3}px, 0)`,
+                  filter: "drop-shadow(0 0 2px #FFFFFF) drop-shadow(0 12px 24px rgba(0,0,0,0.6))",
+                }}
+              />
+            ) : (
+              <svg viewBox="0 0 320 140" style={{ width: "100%", height: "100%" }}>
+                <line x1="16" y1="120" x2="304" y2="120" stroke="#334155" strokeWidth="2" />
+                <line x1="16" y1="80" x2="304" y2="80" stroke="#1E293B" strokeWidth="1" strokeDasharray="4 4" />
+                <line x1="16" y1="40" x2="304" y2="40" stroke="#1E293B" strokeWidth="1" strokeDasharray="4 4" />
+                <path
+                  d="M 20 112 L 90 100 L 160 88 L 225 48 L 298 22"
+                  fill="none"
+                  stroke="#FACC15"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  strokeDasharray={360}
+                  strokeDashoffset={Math.round(360 * (1 - surgeP))}
+                />
+                <circle cx="298" cy="22" r={5 + Math.sin(frame * 0.25) * 2} fill="#EF4444" opacity={surgeP > 0.85 ? 1 : 0} />
+              </svg>
+            )}
           </div>
         </div>
 
@@ -127,6 +148,14 @@ export const ThermalReceiptPrinter: React.FC<SceneModuleProps> = ({ beat, palett
                 </div>
               ))}
             </div>
+
+            {beat.visualData?.dymoTags?.length ? (
+              <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {beat.visualData.dymoTags.map((d, i) => (
+                  <DymoTapeSticker key={i} label={d.label} tone={d.tone} startFrame={12 + i * 4} />
+                ))}
+              </div>
+            ) : null}
           </div>
         </div>
       </AbsoluteFill>

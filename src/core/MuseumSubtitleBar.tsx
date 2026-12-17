@@ -13,12 +13,48 @@ export interface MuseumSubtitleBarProps {
 
 const CLAIM_TAG_STRIP_RE = /\[CLAIM:[A-Za-z0-9_-]+\]/g;
 const DEVANAGARI_TEST_RE = /[\u0900-\u097F]/;
+const NUMERIC_EMPHASIS_RE = /^[$₹€]?\d+(?:[.,]\d+)?(?:[%BMKT]|cr|k)?$/i;
+
+function resolveActiveWordIndex(
+  cleanWords: string[],
+  validTimings: WordTiming[] | null,
+  currentSec: number,
+  totalSec: number,
+): number {
+  const n = cleanWords.length;
+  if (n <= 1) return 0;
+
+  if (validTimings && validTimings.length > 0) {
+    // True Whisper word-boundary lookup so spoken pauses & emphasis lock tightly to voice
+    let matchedPos = -1;
+    for (let i = 0; i < validTimings.length; i += 1) {
+      const w = validTimings[i];
+      if (currentSec >= w.startSec && currentSec <= w.endSec) {
+        matchedPos = i;
+        break;
+      }
+      if (currentSec > w.endSec) {
+        matchedPos = i;
+      }
+    }
+    if (matchedPos >= 0) {
+      if (validTimings.length === n) return Math.min(n - 1, matchedPos);
+      const ratio = matchedPos / Math.max(1, validTimings.length - 1);
+      return Math.min(n - 1, Math.round(ratio * (n - 1)));
+    }
+  }
+
+  const spanStart = validTimings ? validTimings[0].startSec : 0;
+  const spanEnd = validTimings ? Math.max(spanStart + 0.5, validTimings[validTimings.length - 1].endSec) : totalSec;
+  const progress = Math.max(0, Math.min(0.9999, (currentSec - spanStart) / Math.max(0.25, spanEnd - spanStart)));
+  return Math.min(n - 1, Math.floor(progress * n));
+}
 
 /**
  * Museum Plaque Subtitle Caption Bar:
  * - Strips `[CLAIM:id]` metadata tags automatically.
- * - Uses deterministic Whisper `wordTimings` for crisp active-word highlight (chunks of <= 9 words).
- * - Reserves >= 260px bottom clear margin on 9:16 vertical Shorts.
+ * - Uses exact Whisper `wordTimings` lookup for millsecond-tight active-word highlight.
+ * - Emphasizes numbers/currency & preserves >= 260px bottom clear zone on 9:16 vertical Shorts.
  */
 export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
   narration,
@@ -34,16 +70,13 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
   const p = getCurveProgress(frame, fps, "TACTILE_SNAP", 10, 0);
   const currentSec = frame / fps;
 
-  // Use clean spelled words from beat narration paired with real Whisper start/end pacing envelope
+  // Use clean spelled words from beat narration paired with real Whisper word boundaries when present
   const cleanWords = cleanText.split(/\s+/).filter(Boolean);
   const validTimings = wordTimings && wordTimings.length > 0 ? wordTimings : null;
-  const spanStart = validTimings ? validTimings[0].startSec : 0;
-  const spanEnd = validTimings ? Math.max(spanStart + 0.5, validTimings[validTimings.length - 1].endSec) : durationInFrames / fps;
 
   let content: React.ReactNode;
   if (cleanWords.length > 0) {
-    const progress = Math.max(0, Math.min(0.9999, (currentSec - spanStart) / Math.max(0.25, spanEnd - spanStart)));
-    const activeIdx = Math.min(cleanWords.length - 1, Math.floor(progress * cleanWords.length));
+    const activeIdx = resolveActiveWordIndex(cleanWords, validTimings, currentSec, durationInFrames / fps);
 
     const chunkSize = isVertical ? 6 : 9;
     const chunkIdx = Math.floor(Math.max(0, activeIdx) / chunkSize);
@@ -70,17 +103,20 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
           const globalIdx = chunkIdx * chunkSize + idx;
           const isActive = globalIdx === activeIdx;
           const isDevaWord = DEVANAGARI_TEST_RE.test(wordStr);
+          const isNumeric = !isDevaWord && NUMERIC_EMPHASIS_RE.test(wordStr.replace(/[,.;:!?]/g, ""));
           return (
             <span
               key={`${globalIdx}-${wordStr}`}
               style={{
-                color: isActive ? "#FBF8F0" : "#14110E",
+                display: "inline-block",
+                color: isActive ? "#FBF8F0" : isNumeric ? accentColor : "#14110E",
                 backgroundColor: isActive ? "#C8321A" : "transparent",
                 padding: isActive ? "1px 8px" : "1px 2px",
                 borderRadius: 4,
                 fontFamily: isDevaWord ? V9_FONTS.devanagari : V9_FONTS.sans,
                 fontSize: isDevaWord ? "0.90em" : "1em",
                 letterSpacing: 0,
+                transform: isActive ? "scale(1.05)" : "scale(1)",
               }}
             >
               {wordStr}

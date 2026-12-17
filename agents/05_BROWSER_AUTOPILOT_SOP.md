@@ -38,7 +38,7 @@
 2. Download images into `episodes/<slug>/assets_raw/` -> ingest & run local quality + depth/matting pipeline:
    ```bash
    python3 pipeline/flow_manifest.py ingest episodes/<slug>/assets_raw --episode episodes/<slug>/episode.v9.json
-   python3 pipeline/cutout_gate.py --episode episodes/<slug>/episode.v9.json
+   python3 pipeline/cutout_gate.py --episode episodes/<slug>/episode.v9.json --despill
    python3 pipeline/cutout_depth_prep.py --episode episodes/<slug>/episode.v9.json
    ```
 

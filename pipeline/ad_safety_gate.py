@@ -23,6 +23,96 @@ HIGH_RISK_WORDS = (
 
 RISK_REGEX = re.compile("|".join(HIGH_RISK_WORDS), re.I)
 
+ADVERTISER_SENSITIVE_MAP = {
+    r"\bwar\b": "maritime corridor disruption",
+    r"\bbombing\b": "infrastructure shock",
+    r"\bmurder\b": "fatal incident",
+    r"\bscam\b": "off-ledger arbitrage",
+    r"\bsmuggling\b": "shadow logistics",
+    r"\bmafia\b": "illicit syndicate",
+}
+SENSITIVE_REGEX = re.compile("|".join(ADVERTISER_SENSITIVE_MAP.keys()), re.I)
+
+HIGH_CPM_FINANCE_TERMS = (
+    "supply chain",
+    "customs",
+    "tariff",
+    "crude",
+    "freight",
+    "insurance",
+    "trade",
+    "shipping",
+    "oil",
+    "dollar",
+    "rupee",
+    "billion",
+    "crore",
+    "market",
+    "chokepoint",
+    "economy",
+    "export",
+    "import",
+)
+
+
+def sanitize_for_ypp(text: str) -> str:
+    """Replace yellow-dollar documentary words with advertiser-safe high-CPM equivalents."""
+    out = text
+    for pat, repl in ADVERTISER_SENSITIVE_MAP.items():
+        out = re.sub(pat, repl, out, flags=re.I)
+    return out
+
+
+def validate_ad_safety_detailed(
+    episode: dict[str, Any], packaging: dict[str, Any] | None = None
+) -> tuple[list[str], list[str]]:
+    errors: list[str] = []
+    warnings: list[str] = []
+    text_blobs: list[tuple[str, str]] = [
+        ("episode.title", str(episode.get("title", ""))),
+    ]
+    t_acc = 0.0
+    for b in episode.get("beats", []):
+        nar = str(b.get("narration", ""))
+        text_blobs.append((f"beat.{b.get('id')}", nar))
+        if t_acc <= 45.0:
+            if m := SENSITIVE_REGEX.search(nar):
+                warnings.append(
+                    f"beat.{b.get('id')} (0-45s hook): yellow-dollar word '{m.group(0)}' — consider '{sanitize_for_ypp(m.group(0))}'"
+                )
+        t_acc += float(b.get("durationSec", 0.0))
+
+    if packaging:
+        for idx, v in enumerate(packaging.get("variants", [])):
+            v_title = str(v.get("title", ""))
+            v_thumb = str(v.get("thumbText", ""))
+            text_blobs.append((f"packaging.variant[{idx}].title", v_title))
+            text_blobs.append((f"packaging.variant[{idx}].thumbText", v_thumb))
+            for field_name, val in (("title", v_title), ("thumbText", v_thumb)):
+                if m := SENSITIVE_REGEX.search(val):
+                    warnings.append(
+                        f"packaging.variant[{idx}].{field_name}: sensitive trigger '{m.group(0)}'"
+                    )
+
+    for label, text in text_blobs:
+        if m := RISK_REGEX.search(text):
+            errors.append(f"{label}: high-risk YPP phrase '{m.group(0)}' detected")
+
+    # High-CPM Finance/Business keyword density check on Title + Description
+    meta_text = str(episode.get("title", "")).lower()
+    if packaging:
+        meta_text += " " + str(packaging.get("description", ""))[:240].lower()
+    cpm_hits = sum(1 for term in HIGH_CPM_FINANCE_TERMS if term in meta_text)
+    if cpm_hits < 2:
+        warnings.append(
+            f"Low high-CPM finance/supply-chain keyword density in Title+Description ({cpm_hits} < 2 recommended)."
+        )
+
+    if packaging and "midRollBreaksSec" in packaging:
+        errors.extend(validate_midroll_breaks(episode, packaging["midRollBreaksSec"]))
+
+    return errors, warnings
+
 
 def validate_midroll_breaks(
     episode: dict[str, Any],
@@ -80,24 +170,7 @@ def validate_midroll_breaks(
 
 
 def validate_ad_safety(episode: dict[str, Any], packaging: dict[str, Any] | None = None) -> list[str]:
-    errors: list[str] = []
-    text_blobs: list[tuple[str, str]] = [
-        ("episode.title", str(episode.get("title", ""))),
-    ]
-    for b in episode.get("beats", []):
-        text_blobs.append((f"beat.{b.get('id')}", str(b.get("narration", ""))))
-    if packaging:
-        for idx, v in enumerate(packaging.get("variants", [])):
-            text_blobs.append((f"packaging.variant[{idx}].title", str(v.get("title", ""))))
-            text_blobs.append((f"packaging.variant[{idx}].thumbText", str(v.get("thumbText", ""))))
-
-    for label, text in text_blobs:
-        if m := RISK_REGEX.search(text):
-            errors.append(f"{label}: high-risk YPP phrase '{m.group(0)}' detected")
-
-    if packaging and "midRollBreaksSec" in packaging:
-        errors.extend(validate_midroll_breaks(episode, packaging["midRollBreaksSec"]))
-
+    errors, _ = validate_ad_safety_detailed(episode, packaging)
     return errors
 
 

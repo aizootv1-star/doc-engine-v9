@@ -1,7 +1,13 @@
 # Private & Ephemeral Data (Never pollute git main)
 .env
+.env.*
+backups/
 backups/*.env.bak
 backups/*.bundle
+kaggle.json
+*.pem
+*.key
+*secret*.json
 models/*.onnx
 node_modules/
 cache/

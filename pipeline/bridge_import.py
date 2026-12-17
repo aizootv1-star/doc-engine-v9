@@ -12,9 +12,12 @@ from typing import Any
 
 from claim_gate import validate_episode_claims
 from v9_common import (
+    CAMERA_MODES,
     HOST_MODES,
     HOST_POSES,
+    LIGHTING_MODES,
     MOTION_CURVES,
+    TRANSITION_TYPES,
     VISUAL_MODULES,
     atomic_write_json,
     load_json,
@@ -54,6 +57,18 @@ def normalize_episode_payload(raw: dict[str, Any], slug: str | None = None, nich
             beat["hostMode"] = "NONE"
         if beat.get("hostPose") not in HOST_POSES:
             beat["hostPose"] = "neutral_explain"
+        if beat.get("cameraMode") not in CAMERA_MODES:
+            beat["cameraMode"] = "tip_follow" if beat["visualModule"] == "GeoLayers3DFlight" else "static_drift"
+        if beat.get("lightingMode") not in LIGHTING_MODES:
+            beat["lightingMode"] = (
+                "gobo_blinds"
+                if beat["visualModule"] == "GoboDarkDesk"
+                else "tungsten_cone"
+                if beat["visualModule"] == "DetectiveDeskHost"
+                else "clean_daylight"
+            )
+        if beat.get("transitionType") not in TRANSITION_TYPES:
+            beat["transitionType"] = "light_leak_flash" if beat["visualModule"] == "GeoLayers3DFlight" else "whip_blur"
         beat["enterFrames"] = min(42, max(6, int(beat.get("enterFrames", 14))))
         beat.setdefault("bgmStem", "bgm_tension.mp3")
         normalized_beats.append(beat)

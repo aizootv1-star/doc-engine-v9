@@ -11,12 +11,19 @@ from typing import Any
 
 from v9_common import (
     BGM_STEMS,
+    CAMERA_MODES,
     DARK_POLARITY_MODULES,
     FOLEY_CUES,
     HOST_MODES,
     HOST_POSES,
+    LIGHTING_MODES,
     MOTION_CURVES,
+    NARRATIVE_ACTS,
+    RENDER_ENGINES,
+    RENDER_MODES,
     SNAPPY_CURVES,
+    STORY_BEAT_TYPES,
+    TRANSITION_TYPES,
     VISUAL_MODULES,
     load_channel_config,
     load_json,
@@ -46,6 +53,10 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
     fps = int(episode.get("fps", 30))
     if fps not in (24, 30, 60):
         errors.append(f"Unsupported fps={fps} (expected 24|30|60)")
+
+    render_mode = episode.get("renderMode")
+    if render_mode is not None and str(render_mode) not in RENDER_MODES:
+        errors.append(f"Invalid top-level renderMode '{render_mode}' (expected auto|mix|hybrid|full-blender)")
 
     beats = episode.get("beats")
     if not isinstance(beats, list) or not beats:
@@ -96,6 +107,18 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
         if host_pose not in HOST_POSES:
             errors.append(f"{bid}: invalid hostPose '{host_pose}'")
 
+        cam_mode = beat.get("cameraMode")
+        if cam_mode is not None and str(cam_mode) not in CAMERA_MODES:
+            errors.append(f"{bid}: invalid cameraMode '{cam_mode}'")
+
+        light_mode = beat.get("lightingMode")
+        if light_mode is not None and str(light_mode) not in LIGHTING_MODES:
+            errors.append(f"{bid}: invalid lightingMode '{light_mode}'")
+
+        trans_type = beat.get("transitionType")
+        if trans_type is not None and str(trans_type) not in TRANSITION_TYPES:
+            errors.append(f"{bid}: invalid transitionType '{trans_type}'")
+
         narration = str(beat.get("narration", "")).strip()
         if not narration:
             errors.append(f"{bid}: missing narration text")
@@ -134,6 +157,24 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
             lh = float(typo.get("lineHeight", 1.38))
             if lh < 1.22:
                 errors.append(f"{bid}: Devanagari lineHeight={lh} must be >= 1.22 (body >= 1.38)")
+
+        vd = beat.get("visualData") or {}
+        re_eng = vd.get("renderEngine")
+        if re_eng is not None and str(re_eng) not in RENDER_ENGINES:
+            errors.append(f"{bid}: invalid visualData.renderEngine '{re_eng}'")
+
+        n_act = beat.get("narrativeAct")
+        if n_act is not None and str(n_act) not in NARRATIVE_ACTS:
+            errors.append(f"{bid}: invalid narrativeAct '{n_act}'")
+
+        sb_type = beat.get("storyBeatType")
+        if sb_type is not None and str(sb_type) not in STORY_BEAT_TYPES:
+            errors.append(f"{bid}: invalid storyBeatType '{sb_type}'")
+
+        if beat.get("bgmDropMs") is not None:
+            drop_ms = int(beat["bgmDropMs"])
+            if drop_ms < 0 or drop_ms > 1500:
+                errors.append(f"{bid}: bgmDropMs={drop_ms} must stay within [0, 1500]ms (use room tone, never >1.5s dead air)")
 
     # Polarity budget: 80% Mineral Paper / 20% Dark (allow 0%..30% tolerance for short pilots)
     if total_dur > 0:

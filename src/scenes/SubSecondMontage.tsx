@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { HinglishText } from "../core/HinglishTypography";
+import { ChromaticWordSlam, FocusRadarRings } from "../core/MotionPrimitives13";
 import { getCurveProgress } from "../core/motionCurves.v9";
 import type { SceneModuleProps } from "./sceneTypes";
 
@@ -8,6 +9,38 @@ export const SubSecondMontage: React.FC<SceneModuleProps> = ({ beat, palette }) 
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const isVertical = height > width;
+  const gridWords = beat.visualData?.gridWords;
+  const isGridMode = beat.visualData?.actionPreset === "grid_word_montage" || Boolean(gridWords?.length);
+
+  if (isGridMode) {
+    const words = gridWords?.length ? gridWords : (beat.typography?.headline || "EVERY INVESTOR FEARS").split(" ");
+    return (
+      <AbsoluteFill
+        style={{
+          backgroundColor: palette.carbonBg,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: isVertical ? "140px 64px 290px" : "70px 100px",
+          overflow: "hidden",
+        }}
+      >
+        {/* Video 8 (`V23`): Thin 3x3 Structural Grid Lines */}
+        <AbsoluteFill
+          style={{
+            backgroundImage:
+              "linear-gradient(90deg, rgba(251,248,240,0.16) 1.5px, transparent 1.5px), linear-gradient(0deg, rgba(251,248,240,0.16) 1.5px, transparent 1.5px)",
+            backgroundSize: "33.33% 33.33%",
+            pointerEvents: "none",
+          }}
+        />
+        <div style={{ position: "absolute", top: isVertical ? 140 : 60, right: isVertical ? 60 : 80, opacity: 0.75 }}>
+          <FocusRadarRings sizePx={110} color={palette.danger} />
+        </div>
+        <ChromaticWordSlam words={words} stepFrames={13} sizePx={isVertical ? 104 : 96} baseColor="#FDE047" />
+      </AbsoluteFill>
+    );
+  }
 
   const cards = beat.visualData?.subFrames?.length
     ? beat.visualData.subFrames
@@ -49,12 +82,11 @@ export const SubSecondMontage: React.FC<SceneModuleProps> = ({ beat, palette }) 
           color={palette.danger}
         />
         <div style={{ marginTop: 14 }}>
-          <HinglishText
-            text={cards[activeIdx]}
+          <ChromaticWordSlam
+            words={[cards[activeIdx]]}
+            stepFrames={sliceFrames}
             sizePx={isVertical ? 88 : 76}
-            variant="display"
-            align="center"
-            color={darkInvert ? "#FBF8F0" : palette.ink}
+            baseColor={darkInvert ? "#FBF8F0" : palette.ink}
           />
         </div>
       </div>

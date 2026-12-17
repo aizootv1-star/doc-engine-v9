@@ -1,72 +1,21 @@
 # Agent 03: Director & Cinematographer (`V9-ULTIMATE`)
 
-> **Role:** Visual storytelling architect, camera choreographic planner, depth-parallax & lighting director, and Remotion scene router.
-> **Target Hub:** `/data/user/0/ai.antigem/files/home/doc-engine-v9`
-> **Rule:** ZERO static slide decks (`<= 2.20s` max static hold, `>= 10%` mid-frame kinetic motion). All motion strictly deterministic (`useCurrentFrame()`, `spring()`, `interpolate()`). Never render full MP4 locally when working on architecture/drafts — verify with stills (`1080p` / `1440p` preview frames) only when visually auditing.
+> **Role:** Visual storytelling, camera/lighting choreography, and 5-engine scene routing (`remotion-v9`, `explainer-video`, `cpp-3d`, `blender`, `vork`).
+> **Laws:** ZERO static slide decks (`<= 2.20s` hold when `hostMode=="NONE"`, `>= 10.5%` kinetic motion, `Mid50 >= 1.5x Top25`). Deterministic frame math only (`useCurrentFrame`, `spring`, `interpolate`, `random(seed)`). Never render full MP4s locally on Android.
 
----
+## 1. Visual Modules (`src/scenes/`) — Never stack >=3 identical modules
+- **9 Canonical Editorial/Evidence:** `TornStripUnroll` (paper collage + stamp), `ThermalReceiptPrinter` (`V8Mono` `tabular-nums` ledger), `DetectiveDeskHost` (`DESK_HERO` `4.5s` cap), `PolarityFlipXRay` (`<= 20%` dark twist blueprint), `SplitEvidencePresenter` (host + exhibit card, `6px 6px 0` hard shadow, zero glassmorphism), `GoboDarkDesk` (Venetian blinds + tungsten cone), `ZOcclusionCounterHero` (`BiRefNet+ViTMatte` + `da2s.onnx` `|∇Z|>0.14` depth-occluded `SplitFlapOdometer`), `GeoLayers3DFlight` (`worldLandPaths.ts` + animated spline + `WORLD_3D_EMBED`), `SubSecondMontage` (`0.35–0.90s` flashes + 2 CSS ghost clones, zero `<feGaussianBlur>`).
+- **6 Pure-Code 3D/Vector (`$0` API) + GSAP:** `GlobeChokepoint3D`, `IsometricDiorama3D`, `CityScaleCubes3D`, `CutawayMatrix3D`, `PaperDoodleStage`, `GsapMotionStage` (`@remotion/gsap@4.0.548` `useGsapTimeline` only — MorphSVG single-`M`, DrawSVG, MotionPath, CustomEase, CustomWiggle, `deterministicDecryptText`; ban `.play()`, `.reverse()`, callbacks, `Math.random()`).
 
-## 1. Visual Architecture: 9 Canonical Visual Modules (`src/scenes/`)
-Every beat MUST select exactly one canonical module based on narrative function (no repetitive card spam; max `2` consecutive similar cards forbidden):
+## 2. Camera, Host Rig & Typography Guardrails
+- **Viewport-Clamped `MasterCameraWorld.tsx`:** Keep DOM layers within `1920×1080` / `1080×1920` (no `12k` layers or `<feGaussianBlur>`); 4 planes (`0.25, 0.65, 1.00, 1.15`); whip-pan `<= 14f` (`TACTILE_SNAP` + 2 ghosts + `-50ms` `whip_air_04s`).
+- **`TalkingHostRig.tsx` (`22–28%` runtime):** `DESK_HERO`, `SPLIT_EVIDENCE`, `CORNER_PIP` (`y <= 890px`), `WORLD_3D_EMBED`; poses: `neutral_explain`, `lean_forward_intense`, `point_exhibit`, `skeptical_hands`; `M0..M4` visemes (`vo_rig_track.json`), seeded blinks, `12fps` sway, `6px` `22% Screen` `sceneAmbientHex` wrap.
+- **Typography & Aspect (`isVertical = height > width`):** `0.90em` Devanagari auto-scale, `letterSpacing: 0`, `textTransform: "none"`, `lineHeight >= 1.38` (`>= 1.24` display), `tabular-nums`. `9:16` (`1080×1920`): stacked zones, margins `>= 72px`, headline `>= 84px`, stat `>= 44px`, bottom safe zone `>= 260px` (NO black letterbox bars).
+- **Color Budget:** `80%` Mineral Paper (`#F3EDE0`/`#FBF8F0`, `1.5–2px solid #14110E`) + `20%` Matte Jet-Carbon (`#111215`) + `#C8321A` Vermilion + niche ink (`config/channels/<niche>.json`). Ban dark `brightness(0.38)` full-frame crushes.
 
-1. **`TornStripUnroll`** (`TornStripUnroll.tsx`) — *Newspaper & Paper Evidence Hook / Archive Unroll*
-   - Tactile mineral-paper collage (`#F3EDE0`), torn paper edges, highlighter streak (`25%`), red ink stamp slam (`stamp_slam` SFX), 2.5D parallax background photo strip.
-   - Curve: `SPRING_SLAM` / `TACTILE_SNAP` (`<= 42f`).
-2. **`ThermalReceiptPrinter`** (`ThermalReceiptPrinter.tsx`) — *Money Trail, Financial Ledger & Cost Breakdown*
-   - Monospace (`V8Mono` `tabular-nums`) itemized receipt rolling out with `typewriter_tick` / `splitflap_clack` SFX, perforated top tear, red audit stamp, animated subtotal odometer.
-3. **`DetectiveDeskHost`** (`DetectiveDeskHost.tsx`) — *Permanent Talking Host at Evidence Desk (Cold Open / Chapter Anchors)*
-   - Uses `TalkingHostRig` in `DESK_HERO` mode over warm corkboard / map desk (`#2C1E14` / `#F3EDE0`), `12fps` tactile sway + continuous breathing (`1.0 -> 1.03`), audio-driven `M0..M4` visemes from `vo_rig_track.json`, automatic blinks, `6px` `22% Screen` warm edge light-wrap.
-4. **`PolarityFlipXRay`** (`PolarityFlipXRay.tsx`) — *Sudden Reveal / Hidden Mechanism / System Shock*
-   - Guillotine vertical wipe transitioning from `80% Daylight Mineral Paper` (`#F3EDE0`) -> `20% Matte Jet-Carbon` (`#111215`) X-Ray blueprint with `#C8321A` vermilion causal vector + crisp `white-ink` annotations. Max `20%` of total episode runtime.
-5. **`SplitEvidencePresenter`** (`SplitEvidencePresenter.tsx`) — *Side-by-Side Host + Exhibit Comparison*
-   - `16:9` side-by-side (`9:16` vertical top/bottom stacked) pairing `TalkingHostRig` (`SPLIT_EVIDENCE`) with a primary exhibit sheet (`1.5px solid #14110E`, `6px 6px 0` hard litho shadow, NO blur/glassmorphism).
-6. **`GoboDarkDesk`** (`GoboDarkDesk.tsx`) — *Conspiracy, Secrecy & High-Stakes Interrogation*
-   - Directional Venetian-blind gobo shadow mask over deep desk plane, warm tungsten key spotlight, sharp document callout with red string / loupe zoom.
-7. **`ZOcclusionCounterHero`** (`ZOcclusionCounterHero.tsx`) — *Hero Figure / Subject Cutout + Huge Kinetic Stat Behind Subject*
-   - Uses `BiRefNet + ViTMatte` PNG cutout + `models/da2s.onnx` depth map (`cutout_depth_prep.py`) with `|∇Z| > 0.14` 18px-dilated LaMa inpainted background so hero figure cleanly occludes giant background typography & `SplitFlapOdometer` counters. Includes crisp `white` keyline + `#D62E1F` offset drop stroke.
-8. **`GeoLayers3DFlight`** (`GeoLayers3DFlight.tsx`) — *Geopolitics, Trade Corridors, Borders & Route Animations*
-   - Uses `src/data/worldLandPaths.ts` + viewport-clamped `MasterCameraWorld` pan/zoom + animated dashed vermilion route spline, pulsing radar nodes, coordinate grid (`tabular-nums`), and optional `WORLD_3D_EMBED` host badge.
-9. **`SubSecondMontage`** (`SubSecondMontage.tsx`) — *Rapid Cold-Open Escalation / Climax Barrage*
-   - `0.35s – 0.90s` high-velocity evidence flashes (`TACTILE_SNAP` + `shutter_snap` / `page_flip_fast`), ghost-trail whip pans (`2` opacity-decayed clones, ZERO `<feGaussianBlur>`), strict luminance safety.
-
----
-
-## 2. Master Camera & Viewport-Clamped World (`MasterCameraWorld.tsx`)
-- **NO `12,000 × 6,000` DOM layer!** Browser software rasterization (`swangle`) crashes or lags on oversized DOM planes.
-- All scenes live in logical world space `(wx, wy, wz)` projected per frame into exact viewport bounds (`1920×1080` or `1080×1920`) via `projectWorldToScreen()`.
-- **4 Parallax Depth Planes:**
-  1. `bg_backdrop` (`depthFactor = 0.25`) — archival texture / atmospheric gradient / map
-  2. `mid_architecture` (`depthFactor = 0.65`) — charts, receipts, routes, red strings, giant typographic numbers
-  3. `fg_hero` (`depthFactor = 1.00`) — `TalkingHostRig`, hero subject cutouts, active evidence cards
-  4. `overlay_hud` (`depthFactor = 1.15`) — foreground loupe, torn corner tape, subtle dust/grain plate, `HinglishTypography`
-- **Whip-Pan Transition Spec:** Duration `<= 14 frames` (`~0.47s`), `TACTILE_SNAP` (`cubicBezier(0.16, 1, 0.3, 1)`), 2 CSS directional ghost clones (`opacity 0.28 / 0.12`, `translateX` offset), paired with `whip_air_04s.mp3` J-cut lead (`-50ms`).
-
----
-
-## 3. Talking Host Rig Rules (`TalkingHostRig.tsx`)
-- **4 Placement Modes:** `DESK_HERO`, `SPLIT_EVIDENCE`, `CORNER_PIP` (strictly clamped `y <= 890px` on 1080p so subtitles are NEVER covered), `WORLD_3D_EMBED`.
-- **4 Poses:** `neutral_explain`, `lean_forward_intense`, `point_exhibit`, `skeptical_hands`.
-- **Lip-Sync & Motion:** Driven deterministically by `vo_rig_track.json` (`M0` closed -> `M4` wide open from RMS envelope + ZCR fricative detection), eye blink every `~3.2s..4.5s` via seeded pseudo-random (`random(seed)`), subtle `1.5%` breathing scale + `12fps` stepped hand/head micro-sway, `6px` `22% Screen` ambient light-wrap so the host never looks pasted on.
-
----
-
-## 4. Typography, Color & Aspect-Ratio Guardrails
-- **Devanagari / Hinglish (`HinglishTypography.tsx`):**
-  - Devanagari text auto-scaled to `0.90em` relative to Latin neighbors so cap-height and *shirorekha* balance visually.
-  - **FORBIDDEN:** `letterSpacing > 0` or `textTransform: "uppercase"` on Devanagari script (breaks conjunct matras!).
-  - **REQUIRED:** `lineHeight >= 1.38` on body/subtitles (`>= 1.24` display), `fontVariantNumeric: "tabular-nums"` on all stats/timestamps/currency.
-- **Responsive Multi-Format Branching (`isVertical = height > width`):**
-  - Never hardcode `1920`, `1080`, `960px`, or `540px`.
-  - `9:16` (`1080×1920`): stacked top/bottom zones, side margins `>= 72px`, headline `>= 84px`, key stat `>= 44px`, bottom safe zone `>= 260px` clear above subtitles/YouTube UI.
-- **Color & Contrast Budget:**
-  - `80%` Daylight Mineral Paper (`#F3EDE0` / `#FBF8F0` sheet, `1.5px solid #14110E`, `6px 6px 0 #14110E` hard offset shadow)
-  - `20%` Matte Jet-Carbon (`#111215`) on dramatic twists (`PolarityFlipXRay`, `GoboDarkDesk`)
-  - Primary Invariant Accent: Vermilion `#C8321A`; Secondary signal ink read dynamically from `config/channels/<niche>.json`.
-  - NO dark crushing washes (`brightness(0.38)` banned; use localized directional gradient scrims only behind text).
-
----
-
-## 5. Audio-Visual Sync & Asset Sourcing Policy
-- **Image Model (`config/models.toml`):** `gemini-nano-banana-2.1` (or `gemini-3-pro-image` for dense typography/diagrams). Generate clean studio backgrounds/subjects on solid neutral backdrop -> run `cutout_gate.py` (`BiRefNet + ViTMatte + 4px despill + edge/occupancy checks`) -> run `cutout_depth_prep.py` (`da2s.onnx` depth + `|∇Z| > 0.14` 18px-dilated inpaint).
-- **AI Video Limit:** `0` (`--max-hero-videos 0` default) — `2.5D` depth-separated cutouts + procedural Remotion motion beat AI video morphing while saving 95% quota.
-- **SFX & J-Cut Timing:** Transition audio leads visual cut by `-40ms` to `-60ms` (2 frames @ 30fps). Max `3` `sub_pulse_tight` hits per 60s; stereo pan `[-0.35, +0.35]` matching on-screen exhibit X-position.
+## 3. Motion, Lighting, Transitions & Primitives
+- **14 Curves (`motionCurves.v9.ts`):** `TACTILE_SNAP`, `WHIP_PAN`, `SPRING_SLAM`, `MAP_GLIDE`, `EDITORIAL_EASE`, `LINEAR_TICK`, `BREATH_FLOAT`, `STAMP_DECEL`, `MAP_FLY`, `EASE_OUT_QUAD`, `EASE_IN_OUT_QUAD`, `EASE_IN_OUT_EXPO`, `EASE_OUT_QUART`, `EASE_OUT_CIRC` (`<= 42f` snappy cap). Plus `anticipationProgress()` (`pull` wind-up), `followPendulumLag()` (secondary spring settle), `smoothWander()`, `linearOrbitalDrift()` (`>= 0.9%/s` anti-freeze), `analyticalSpring()`, `beatCameraPunch()`.
+- **7 Cameras:** `static_drift`, `dutch_slam` (`16°->0°` in 15f), `yoyo_focus`, `corkboard_glide`, `tip_follow` (`samplePolylineAtT`), `vertical_scroll`, `crane_orbit`.
+- **6 Lighting Modes:** `clean_daylight`, `daylight_kraft`, `tungsten_cone`, `gobo_blinds`, `polar_crimson_dark`, `rack_focus_dof`.
+- **7 Transitions:** `whip_blur`, `light_leak_flash`, `halftone_dot`, `mosaic_glitch`, `silhouette_wipe`, `book_page_turn`, `polaroid_morph`.
+- **Audio Sync & Props:** `--max-hero-videos 0` default (`gemini-nano-banana-2.1` + `cutout_gate.py --despill` + `cutout_depth_prep.py`); SFX lead `-50ms`, `<= 3` `sub_pulse_tight` per `60s`, pan `[-0.35, +0.35]`. Cloud 3D B-roll renders via `hybrid_director_v9.py` (`Blender 4.2 + Poly Haven CC0 + Hunyuan3D-2mini / MapAnything`) composite back through `BlenderFullStage` / `BrollExhibitOverlay` with `Hinglish` captions.

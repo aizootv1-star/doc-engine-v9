@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { AbsoluteFill, Easing, Img, interpolate, random, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { ArticulatedCharacter } from "../characters/ArticulatedCharacter";
 import { CapsulePill, ImpactTitle3D } from "../core/HanzlaPills";
@@ -12,12 +12,96 @@ import type { SceneModuleProps } from "./sceneTypes";
  * - `duty_stamper`: Sunlit Macro Gazette Newspaper + sweeping yellow highlighter + 3D Wooden Rubber Stamp descending onto `"0% DUTY"` (`sheet-04 #75..#91` & `sheet-05 #116`)!
  */
 export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palette, globalFrame, voRig }) => {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const gradId = `hanzlaGoldGrad_${uid}`;
+  const clipId = `freightClip_${uid}`;
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
   const isVertical = height > width;
   const preset = beat.visualData?.actionPreset;
   const p = getCurveProgress(frame, fps, beat.motionCurve, beat.enterFrames, 0);
+
+  if (preset === "vertical_packet_scroll") {
+    const scrollP = interpolate(frame, [4, Math.max(24, beatFrames - 6)], [0, 1], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+      easing: Easing.bezier(0.25, 1, 0.5, 1),
+    });
+    const panY = Math.round((1 - scrollP) * (isVertical ? 260 : 190));
+
+    return (
+      <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 30%, #0F2744 0%, #060D1A 80%)", overflow: "hidden" }}>
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 24,
+            transform: `translate3d(0, ${panY}px, 0)`,
+          }}
+        >
+          {/* Top Destination: 3D Isometric Server / Hub Stack */}
+          <div
+            style={{
+              width: isVertical ? 420 : 480,
+              padding: "20px 26px",
+              backgroundColor: "#0B192C",
+              border: "3px solid #38BDF8",
+              boxShadow: "0 18px 40px rgba(56,189,248,0.28)",
+              borderRadius: 14,
+              textAlign: "center",
+            }}
+          >
+            <CapsulePill text={beat.visualData?.statValue || "CORE INFRASTRUCTURE"} color="blue" sizePx={20} startFrame={6} />
+            <div style={{ marginTop: 10 }}>
+              <HinglishText text={beat.typography?.headline || "CLOUD SERVER STACK"} sizePx={isVertical ? 42 : 36} variant="display" align="center" color="#F8FAFC" />
+            </div>
+          </div>
+
+          {/* Rising Neon Pink/Cyan Data Packets (`Video 7 V10` motif) */}
+          <div style={{ position: "relative", width: 120, height: 150, overflow: "hidden", display: "flex", justifyContent: "center" }}>
+            <div style={{ position: "absolute", width: 6, height: "100%", backgroundColor: "rgba(236,72,153,0.35)" }} />
+            {[0, 1, 2].map((i) => {
+              const yShift = 140 - ((frame * 5.2 + i * 50) % 160);
+              return (
+                <div
+                  key={i}
+                  style={{
+                    position: "absolute",
+                    top: yShift,
+                    width: 44,
+                    height: 22,
+                    borderRadius: 6,
+                    backgroundColor: "#EC4899",
+                    border: "2px solid #FBCFE8",
+                    boxShadow: "0 0 14px rgba(236,72,153,0.75)",
+                  }}
+                />
+              );
+            })}
+          </div>
+
+          {/* Source Device Node */}
+          <div
+            style={{
+              width: isVertical ? 320 : 360,
+              padding: "16px 22px",
+              backgroundColor: "#1E293B",
+              border: "3px solid #EC4899",
+              borderRadius: 20,
+              textAlign: "center",
+            }}
+          >
+            <HinglishText text={beat.visualData?.caption || "USER REQUEST SIGNAL"} sizePx={22} variant="mono" weight={800} align="center" color="#F9A8D4" />
+          </div>
+        </div>
+      </AbsoluteFill>
+    );
+  }
 
   if (preset === "shock_freight_chart") {
     const spikeP = interpolate(frame, [4, Math.max(24, beatFrames * 0.72)], [0, 1], {
@@ -76,7 +160,13 @@ export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palet
             zIndex: 20,
           }}
         >
-          <ArticulatedCharacter action="shocked_reaction" globalFrame={globalFrame} voRig={voRig} accentColor={palette.danger} />
+          <ArticulatedCharacter
+            action="shocked_reaction"
+            globalFrame={globalFrame}
+            voRig={voRig}
+            accentColor={palette.danger}
+            sceneAmbientHex="#FACC15"
+          />
         </div>
 
         {/* Right: Glowing Black-and-Gold Digital Rate Counter + Area Chart (`sheet-07 #158`) */}
@@ -102,16 +192,16 @@ export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palet
 
           <svg viewBox="0 0 560 200" preserveAspectRatio="none" style={{ width: "100%", height: isVertical ? 180 : 210, marginTop: 14, display: "block" }}>
             <defs>
-              <linearGradient id="hanzlaGoldGrad" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#FACC15" stopOpacity="0.4" />
                 <stop offset="100%" stopColor="#FACC15" stopOpacity="0.02" />
               </linearGradient>
-              <clipPath id="freightClip2">
+              <clipPath id={clipId}>
                 <rect x="0" y="0" width={Math.round(560 * spikeP)} height="200" />
               </clipPath>
             </defs>
-            <path d="M20 175 L145 170 L245 162 L345 138 L425 84 L520 18 L520 180 L20 180 Z" fill="url(#hanzlaGoldGrad)" clipPath="url(#freightClip2)" />
-            <path d="M20 175 L145 170 L245 162 L345 138 L425 84 L520 18" fill="none" stroke="#FACC15" strokeWidth="7" strokeLinecap="round" clipPath="url(#freightClip2)" />
+            <path d="M20 175 L145 170 L245 162 L345 138 L425 84 L520 18 L520 180 L20 180 Z" fill={`url(#${gradId})`} clipPath={`url(#${clipId})`} />
+            <path d="M20 175 L145 170 L245 162 L345 138 L425 84 L520 18" fill="none" stroke="#FACC15" strokeWidth="7" strokeLinecap="round" clipPath={`url(#${clipId})`} />
           </svg>
         </div>
       </AbsoluteFill>

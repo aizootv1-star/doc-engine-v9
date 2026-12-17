@@ -12,6 +12,7 @@ export interface TalkingHostRigProps {
   pipYpx?: number;
   cutoutPath?: string;
   accentColor?: string;
+  sceneAmbientHex?: string;
   fillParent?: boolean;
 }
 
@@ -27,6 +28,7 @@ export const TalkingHostRig: React.FC<TalkingHostRigProps> = ({
   voRig,
   pipYpx = 840,
   accentColor = "#C8321A",
+  sceneAmbientHex = "#F5F0E5",
   fillParent = false,
 }) => {
   const localFrame = useCurrentFrame();
@@ -108,6 +110,7 @@ export const TalkingHostRig: React.FC<TalkingHostRigProps> = ({
             globalFrame={globalFrame}
             voRig={voRig}
             accentColor={accentColor}
+            sceneAmbientHex={sceneAmbientHex}
           />
         </div>
       </div>

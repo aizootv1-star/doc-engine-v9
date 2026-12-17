@@ -1,3 +1,5 @@
+import type { WorldPresetId } from "../core/PhysicalWorld3D";
+
 export type VisualModuleId =
   | "TornStripUnroll"
   | "ThermalReceiptPrinter"
@@ -7,7 +9,13 @@ export type VisualModuleId =
   | "GoboDarkDesk"
   | "ZOcclusionCounterHero"
   | "GeoLayers3DFlight"
-  | "SubSecondMontage";
+  | "SubSecondMontage"
+  | "GlobeChokepoint3D"
+  | "IsometricDiorama3D"
+  | "CityScaleCubes3D"
+  | "CutawayMatrix3D"
+  | "PaperDoodleStage"
+  | "GsapMotionStage";
 
 export type MotionCurveId =
   | "TACTILE_SNAP"
@@ -17,7 +25,39 @@ export type MotionCurveId =
   | "EDITORIAL_EASE"
   | "LINEAR_TICK"
   | "BREATH_FLOAT"
-  | "STAMP_DECEL";
+  | "STAMP_DECEL"
+  | "MAP_FLY"
+  | "EASE_OUT_QUAD"
+  | "EASE_IN_OUT_QUAD"
+  | "EASE_IN_OUT_EXPO"
+  | "EASE_OUT_QUART"
+  | "EASE_OUT_CIRC";
+
+export type CameraChoreography =
+  | "static_drift"
+  | "dutch_slam"
+  | "yoyo_focus"
+  | "corkboard_glide"
+  | "tip_follow"
+  | "vertical_scroll"
+  | "crane_orbit";
+
+export type LightingMode =
+  | "clean_daylight"
+  | "daylight_kraft"
+  | "tungsten_cone"
+  | "gobo_blinds"
+  | "polar_crimson_dark"
+  | "rack_focus_dof";
+
+export type TransitionType =
+  | "whip_blur"
+  | "light_leak_flash"
+  | "halftone_dot"
+  | "mosaic_glitch"
+  | "silhouette_wipe"
+  | "book_page_turn"
+  | "polaroid_morph";
 
 export type HostMode =
   | "NONE"
@@ -31,6 +71,25 @@ export type HostPose =
   | "lean_forward_intense"
   | "point_exhibit"
   | "skeptical_hands";
+
+export type NarrativeAct =
+  | "ACT1_HOOK"
+  | "ACT2_STAKES"
+  | "ACT3_LOOP"
+  | "ACT4_CLIMAX"
+  | "ACT5_ECHO";
+
+export type StoryBeatType =
+  | "HOOK_IN_MEDIAS_RES"
+  | "HUMAN_ANCHOR"
+  | "CHEKHOV_PLANT"
+  | "SYSTEMIC_MYTH"
+  | "MICRO_PAYOFF"
+  | "REHOOK_BUT"
+  | "CALM_BEFORE_STORM"
+  | "FALSE_RESOLUTION"
+  | "CHEKHOV_PAYOFF"
+  | "ECHO_OUTRO";
 
 export type VisemeShape = "M0" | "M1" | "M2" | "M3" | "M4";
 
@@ -68,7 +127,28 @@ export type ActionPresetId =
   | "cape_detour_calendar"
   | "duty_stamper"
   | "imec_corridor_map"
-  | "host_outro";
+  | "host_outro"
+  | "polarity_flip_slam"
+  | "vertical_packet_scroll"
+  | "envelope_flowchart"
+  | "corkboard_cover_reveal"
+  | "grid_word_montage";
+
+export interface RevealCoverSpec {
+  coverLabel: string;
+  hiddenName: string;
+  hiddenSub?: string;
+  photoPath?: string;
+  revealAtRatio?: number;
+}
+
+export interface RedYarnLinkSpec {
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  label?: string;
+}
 
 export interface VisualDataSpec {
   actionPreset?: ActionPresetId;
@@ -83,6 +163,38 @@ export interface VisualDataSpec {
   stampText?: string;
   accentHighlight?: string;
   subFrames?: string[];
+  breakOutCutout?: boolean;
+  dymoTags?: Array<{ label: string; tone?: "dark" | "red" }>;
+  revealCover?: RevealCoverSpec;
+  redYarnLinks?: RedYarnLinkSpec[];
+  envelopeSteps?: Array<{ step: string; title: string }>;
+  gridWords?: string[];
+  cloudPart?: boolean;
+  hudCard?: { tag: string; title: string; stat: string };
+  highlighterText?: string;
+  binderIndex?: string;
+  focusTargets?: {
+    aX?: number;
+    aY?: number;
+    bX?: number;
+    bY?: number;
+  };
+  glbPropPath?: string;
+  videoBrollPath?: string;
+  worldPreset?: WorldPresetId;
+  renderEngine?: "remotion" | "remotion-v9" | "three" | "blender" | "explainer-video" | "cpp-3d" | "vork";
+  engineStyleId?: string;
+  computeTarget?: "github_cpu" | "kaggle_gpu" | "colab_gpu" | "local";
+  gsapMorphPair?: "barrel_to_coin" | "chip_to_globe" | "lock_to_shield" | "vault_to_key" | "factory_to_spark";
+  blenderArchetype?:
+    | "cutaway_housing"
+    | "exploded_assembly"
+    | "flow_network"
+    | "city_monolith"
+    | "dossier_tower"
+    | "hero_glb"
+    | "custom_bpy";
+  blenderPresentation?: "full_stage" | "pip_exhibit";
 }
 
 export interface BeatV9 {
@@ -95,6 +207,9 @@ export interface BeatV9 {
   hostPose: HostPose;
   hostCutoutPath?: string;
   pipYpx?: number;
+  cameraMode?: CameraChoreography;
+  lightingMode?: LightingMode;
+  transitionType?: TransitionType;
   bgmStem?: string;
   sfxCues?: SfxCue[];
   claimRefs?: string[];
@@ -102,8 +217,14 @@ export interface BeatV9 {
   chapterReset?: boolean;
   tensionPeak?: boolean;
   voPauseAfterMs?: number;
+  bgmDropMs?: number;
+  narrativeAct?: NarrativeAct;
+  storyBeatType?: StoryBeatType;
+  chekhovRef?: string;
   maxStaticHoldSec?: number;
   narration: string;
+  displayText?: string;
+  ttsPhoneticText?: string;
   wordTimings?: WordTiming[];
   typography?: TypographySpec;
   visualData?: VisualDataSpec;
@@ -115,6 +236,9 @@ export interface EpisodeV9 {
   title: string;
   niche: "business" | "geopolitics" | "mystery" | "postmortem" | "science" | "wealth";
   mode?: "full" | "pilot" | "shorts-9x16";
+  renderMode?: "auto" | "mix" | "hybrid" | "full-blender";
+  coreStory?: string;
+  nextEpisodeBridge?: string;
   fps: number;
   beats: BeatV9[];
 }

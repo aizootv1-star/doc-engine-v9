@@ -188,13 +188,10 @@ importers:
       '@remotion/cli':
         specifier: ^4.0.548
         version: 4.0.548(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
-      '@remotion/effects':
+      '@remotion/gsap':
         specifier: 4.0.548
-        version: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 4.0.548(gsap@3.15.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/media-utils':
-        specifier: 4.0.548
-        version: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@remotion/rough-notation':
         specifier: 4.0.548
         version: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/shapes':
@@ -206,6 +203,9 @@ importers:
       '@remotion/transitions':
         specifier: ^4.0.548
         version: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      gsap:
+        specifier: ^3.15.1
+        version: 3.15.1
       lucide-react:
         specifier: ^1.87.0
         version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
@@ -621,6 +621,13 @@ packages:
   '@remotion/elevenlabs@4.0.548':
     resolution: {integrity: sha512-V7NQE9Hl6hY8+o7YNMApoAmMpcgubaEKXg5Ek8aIg8x3SO6EV+AF8iJi+obrQ+ZCioyuntHe+VrMDOPHzdcbyg==}
 
+  '@remotion/gsap@4.0.548':
+    resolution: {integrity: sha512-IEZQjhoXYJH59Pr/euXbjGcyJov5UmBxF2z3y3Px6SM+8NiSU6rmGpFaHSnJcMNIUGP3QcAE5muvkGhfEOOedw==}
+    peerDependencies:
+      gsap: '>=3.12.0 <4'
+      react: '>=16.8.0'
+      react-dom: '>=16.8.0'
+
   '@remotion/licensing@4.0.548':
     resolution: {integrity: sha512-aVaEnz74SmCrNiUhvkpJfqNsJOCWrcq6owiBcwIvUFmBKkT0+fTFAnf8kxVViDOuO86ovKvrDX49UYCnMaTXLA==}
 
@@ -656,12 +663,6 @@ packages:
 
   '@remotion/renderer@4.0.548':
     resolution: {integrity: sha512-vyajuOSKIzMET1yRRbEz5yvi082A9gIfNO4KW0oNzjB5SQbG4MjwcOoZ/NEcKSodGIbGHsnBrxgy2ApQTWM6Dw==}
-    peerDependencies:
-      react: '>=16.8.0'
-      react-dom: '>=16.8.0'
-
-  '@remotion/rough-notation@4.0.548':
-    resolution: {integrity: sha512-NJaK4XUYSBm45AZan6m+Yg5tKi4HVaKwhYZkNr9ND9s2H6m3QtAHwYF+IUEc74ceKhkYacNpTa0aMuzkIgMzaA==}
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
@@ -1213,6 +1214,9 @@ packages:
 
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
+
+  gsap@3.15.1:
+    resolution: {integrity: sha512-63yjWRFWj3QRP1UOuD8kcidCcy3nxb1mMRpwHr/xJRvPfm9GtWOXFAYUiL0ro1fgPq2nY53LR+98pAgy9BumBg==}
 
   hachure-fill@0.5.2:
     resolution: {integrity: sha512-3GKBOn+m2LX9iq+JC1064cSFprJY4jL1jCXTcpnfER5HYE2l/4EfWSGzkPa/ZDBmYI0ZOEj5VHV/eKnPGkHuOg==}
@@ -2124,6 +2128,13 @@ snapshots:
       '@remotion/captions': 4.0.548
       zod: 4.6.7
 
+  '@remotion/gsap@4.0.548(gsap@3.15.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      gsap: 3.15.1
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      remotion: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+
   '@remotion/licensing@4.0.548': {}
 
   '@remotion/media-utils@4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
@@ -2186,14 +2197,6 @@ snapshots:
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
-
-  '@remotion/rough-notation@4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@remotion/paths': 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-      remotion: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      roughjs: 4.6.6
 
   '@remotion/sdk@4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -2826,6 +2829,8 @@ snapshots:
   glob-to-regexp@0.4.1: {}
 
   graceful-fs@4.2.12: {}
+
+  gsap@3.15.1: {}
 
   hachure-fill@0.5.2: {}
 

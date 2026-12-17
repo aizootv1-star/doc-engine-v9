@@ -2,13 +2,20 @@ import React from "react";
 import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { CapsulePill, ImpactTitle3D } from "../core/HanzlaPills";
 import { HinglishText } from "../core/HinglishTypography";
+import {
+  AnimatedHighlighterStreak,
+  BreakOutPolaroid,
+  DymoTapeSticker,
+  EnvelopeFlowchartBurst,
+} from "../core/MotionPrimitives13";
 import { getCurveProgress } from "../core/motionCurves.v9";
 import type { SceneModuleProps } from "./sceneTypes";
 
 /**
- * Cape of Good Hope Emerald-Gold Laser Arc + Horizontal Port/Corridor Pan (`sheet-04 #95` + `sheet-09 #194..#204`):
- * - `cape_detour_calendar`: Shaded dark Africa satellite map + animated gold/emerald laser beads curving past Cape + red radar eye (`✕ SUEZ`) + Split-Flap board!
- * - Default (`Beat 12`): Horizontal pan across `scene_imec_port_corridor.jpg` + hanging `INSURANCE ?` tag + green `STRATEGIC INSURANCE` pill!
+ * Cape of Good Hope Emerald-Gold Laser Arc + Envelope Flowchart + Break-Out Polaroid (`V04, V08, V26, Video 10`):
+ * - `cape_detour_calendar`: Shaded dark Africa satellite map + animated gold/emerald laser beads + Split-Flap board!
+ * - `envelope_flowchart` / `envelopeSteps`: Wax-sealed kraft envelope ripping open into connected SVG flowchart cards!
+ * - Default: Horizontal port pan + optional Break-Out Polaroid, Dymo tape tags & animated yellow highlighter sweep!
  */
 export const TornStripUnroll: React.FC<SceneModuleProps> = ({ beat }) => {
   const frame = useCurrentFrame();
@@ -17,6 +24,29 @@ export const TornStripUnroll: React.FC<SceneModuleProps> = ({ beat }) => {
   const isVertical = height > width;
   const preset = beat.visualData?.actionPreset;
   const enter = getCurveProgress(frame, fps, beat.motionCurve, beat.enterFrames, 0);
+
+  if (preset === "envelope_flowchart" || beat.visualData?.envelopeSteps?.length) {
+    const steps = beat.visualData?.envelopeSteps || [
+      { step: "STEP 01", title: beat.typography?.headline || "TRIGGER SIGNAL" },
+      { step: "STEP 02", title: "ROUTE DISRUPTION" },
+      { step: "STEP 03", title: "FREIGHT SURGE" },
+      { step: "STEP 04", title: beat.visualData?.statValue || "COST SPIKE" },
+    ];
+    return (
+      <AbsoluteFill
+        style={{
+          padding: isVertical ? "110px 54px 280px" : "58px 86px 110px",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          gap: 20,
+        }}
+      >
+        <CapsulePill text="CAUSAL BREAKDOWN" color="red" sizePx={20} startFrame={2} />
+        <EnvelopeFlowchartBurst steps={steps} totalBeatFrames={beatFrames} />
+      </AbsoluteFill>
+    );
+  }
 
   if (preset === "cape_detour_calendar") {
     const shipP = interpolate(frame, [4, Math.max(24, beatFrames - 6)], [0, 1], {
@@ -66,7 +96,6 @@ export const TornStripUnroll: React.FC<SceneModuleProps> = ({ beat }) => {
     );
   }
 
-  // Beat 12 (`IMEC CORRIDOR` / `STRATEGIC INSURANCE`): Smooth pan across futuristic port + rail corridor + hanging tag + Green Pill!
   const panX = interpolate(frame, [0, beatFrames], [0, -width * 0.06], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
@@ -82,7 +111,7 @@ export const TornStripUnroll: React.FC<SceneModuleProps> = ({ beat }) => {
         <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(11,25,44,0.45) 0%, rgba(11,25,44,0.12) 55%, rgba(11,25,44,0.68) 100%)" }} />
       </AbsoluteFill>
 
-      {/* Center Glossy Strategic Insurance Banner + Hanging Yellow Tag (`sheet-04 #95`) */}
+      {/* Center Glossy Strategic Insurance Banner + Highlighter + Dymo */}
       <div
         style={{
           position: "absolute",
@@ -93,35 +122,58 @@ export const TornStripUnroll: React.FC<SceneModuleProps> = ({ beat }) => {
           alignItems: "flex-start",
           gap: 12,
           opacity: enter,
+          zIndex: 18,
         }}
       >
         <CapsulePill text="STRATEGIC INSURANCE" color="green" sizePx={22} startFrame={4} />
         <ImpactTitle3D text={beat.typography?.headline || "IMEC CORRIDOR"} sizePx={isVertical ? 72 : 68} startFrame={6} />
+        {beat.visualData?.highlighterText && (
+          <AnimatedHighlighterStreak text={beat.visualData.highlighterText} sizePx={20} startFrame={8} />
+        )}
         {beat.visualData?.caption && (
           <div style={{ backgroundColor: "rgba(15, 23, 42, 0.85)", padding: "8px 20px", borderRadius: 999 }}>
             <HinglishText text={beat.visualData.caption} sizePx={22} variant="body" color="#F8FAFC" />
           </div>
         )}
+        {beat.visualData?.dymoTags?.length ? (
+          <div style={{ display: "flex", gap: 8 }}>
+            {beat.visualData.dymoTags.map((d, i) => (
+              <DymoTapeSticker key={i} label={d.label} tone={d.tone} startFrame={10 + i * 4} />
+            ))}
+          </div>
+        ) : null}
       </div>
 
-      {/* Hanging Yellow Luggage/Risk Tag (`sheet-04 #95` detail!) */}
-      <div
-        style={{
-          position: "absolute",
-          right: isVertical ? 60 : 88,
-          top: isVertical ? 140 : 48,
-          backgroundColor: "#FACC15",
-          border: "3px solid #14110E",
-          borderRadius: 10,
-          padding: "16px 22px",
-          boxShadow: "0 18px 40px rgba(0,0,0,0.45)",
-          transform: `rotate(${Math.sin(frame * 0.1) * 4}deg)`,
-          textAlign: "center",
-        }}
-      >
-        <HinglishText text="RESILIENCE" sizePx={16} variant="mono" weight={900} color="#14110E" align="center" />
-        <HinglishText text="2X LANES" sizePx={26} variant="display" color="#DC2626" align="center" />
-      </div>
+      {beat.visualData?.breakOutCutout && (
+        <div style={{ position: "absolute", right: isVertical ? 56 : 90, bottom: isVertical ? 428 : 132, zIndex: 22 }}>
+          <BreakOutPolaroid
+            photoPath={beat.visualData.bgImagePath || "assets/host/scene_imec_port_corridor.jpg"}
+            cutoutPath={beat.visualData.cutoutPath}
+            caption={beat.typography?.headline || "RECORD"}
+            breakOut
+          />
+        </div>
+      )}
+
+      {!beat.visualData?.breakOutCutout && (
+        <div
+          style={{
+            position: "absolute",
+            right: isVertical ? 60 : 88,
+            top: isVertical ? 140 : 48,
+            backgroundColor: "#FACC15",
+            border: "3px solid #14110E",
+            borderRadius: 10,
+            padding: "16px 22px",
+            boxShadow: "0 18px 40px rgba(0,0,0,0.45)",
+            transform: `rotate(${Math.sin(frame * 0.1) * 4}deg)`,
+            textAlign: "center",
+          }}
+        >
+          <HinglishText text="RESILIENCE" sizePx={16} variant="mono" weight={900} color="#14110E" align="center" />
+          <HinglishText text="2X LANES" sizePx={26} variant="display" color="#DC2626" align="center" />
+        </div>
+      )}
     </AbsoluteFill>
   );
 };

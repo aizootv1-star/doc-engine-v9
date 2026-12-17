@@ -2,13 +2,12 @@
 
 > Grounded 100% in our 26-video `reanimate` telemetry (`24,797` frames, `98` curve fits) + Gemini `Neon High` + Google AI Mode `Hydrogen/Carbon` + Live Official API Docs & 2026 Web Search (`docs/ULTIMATE_CROSS_VERIFIED_TRUTH_MATRIX.md`).
 
-## 1. Zero-Split Control vs. Compute Topology
-- **Local Phone (`Termux ARM64` — Control Plane ONLY):** Research, `claim_gate.py`, `ad_safety_gate.py`, `validate_schema.py`, `quota_guard.py`, `episode.v9.json` drafting, `v9_dag.py` SHA-256 diffing, immutable GitHub release trigger (`stage-<slug>-<sha12>` + `dispatch_uuid`). **NEVER** run full Remotion renders, headless WebGL, `<Audio>` sequences, `LaMa`, or final FFmpeg encodes on phone.
-- **Cloud (`GitHub Actions ubuntu-latest x64` — Compute Plane):** Private repo limits = `2 vCPU / 8 GB RAM / 14 GB SSD`.
-  - Installs Chromium WebGL libs (`libegl1 libgl1 libgbm1 libxkbcommon0 fonts-noto-core fonts-noto-extra fontconfig`).
-  - Runs 1s SwANGLE WebGL preflight (`--gl=swangle` + `enable-unsafe-swiftshader`) + `fc-list` Hindi check.
-  - Renders shards as **`libx264 -crf 14 -preset fast -g 30`** (`< 5 GB` SSD peak, NEVER FFV1/PNG shards).
-  - Final master conform: **`2560×1440` (`lanczos`)** to unlock YouTube **`VP9`/`AV1`**, explicit `RGB -> BT.709` pixel matrix conversion (`scale=...:in_range=full:out_color_matrix=bt709:out_range=tv`), temporal luma-only grain (`noise=c0s=3:c0f=t+u:c1s=0:c2s=0:all_seed=42`), AND `libx264` VUI flags (`-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv`), `-preset medium -crf 17`, strict frame-duration lock (`<= 0.034s`, **never `-shortest`**).
+## 1. Zero-Split Control vs. Multi-Cloud Compute Topology (`A-to-Z Doctor`: `pnpm doctor`)
+- **Local Phone (`Termux ARM64` — Control Plane ONLY):** 2-pass Web-Search research & verification (`claim_gate.py --strict`), `ad_safety_gate.py`, `validate_schema.py`, `quota_guard.py`, `episode.v9.json` drafting, `hybrid_director_v9.py` (`render_plan.json` + `blender_shots.json`), `v9_dag.py` caching, and `doctor_v9.py`. **NEVER** run heavy full Remotion/Blender renders on phone.
+- **5 Visual Engines (Unified Remotion `MainV9` Post-Composite):** `remotion-v9` (9 Canonical + 5 3D/Vector), `doorlessai/explainer-video` (`132` styles), `petergpt/cpp-3d-styles` (`630` C++20 pure-CPU styles), `Blender 4.2 Cycles` (`OPTIX`/`AgX`/Compositor + `blender-skills`), and conditional `vork` (L4+; T4 auto-falls back to Blender).
+- **Cloud Compute Split:**
+  - **Public GitHub Actions (`4 vCPU / 16 GB RAM`, 20 shards, ephemeral `stage-*` auto-cleaned):** `pre-render-cpu-engines` (`cpp-3d` C++20 + `explainer-video` Chromium), 20-shard Remotion (`--gl=swangle` / `-crf 14`), SwANGLE WebGL preflight, and `2560×1440` explicit `bt709 tv` conform (`lanczos`, `noise=c0s=3:c0f=t+u:c1s=0:c2s=0`, strict duration lock, never `-shortest`).
+  - **Kaggle `2x T4` (`30 GB RAM`, `30 GPU hrs/wk`) & Colab `T4` Overflow:** Blender Cycles `OPTIX` multi-shot hero renders (`.film-cache/` SHA-256 cached), `faster-whisper`, and `watchdog_v9.py` self-healing.
 
 ## 2. Hard Visual, Camera & Host Laws (Anti-Slop)
 1. **Viewport-Clamped `MasterCameraWorld`:** Keep DOM layers at strict `1920×1080` / `1080×1920` (zero `12,000px` GPU texture OOM) and project `(wx, wy, wz)` inside React across 4 depth planes (`0.25x, 0.65x, 1.00x, 1.20x`). Whip-pan uses `140ms` `TACTILE_SNAP` + 2 CSS ghost clones (zero SVG `<feGaussianBlur>`).

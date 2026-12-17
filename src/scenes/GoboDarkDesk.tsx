@@ -45,6 +45,16 @@ export const GoboDarkDesk: React.FC<SceneModuleProps> = ({ beat }) => {
           }}
         />
         <AbsoluteFill style={{ background: "linear-gradient(90deg, rgba(11,14,20,0.45) 0%, rgba(11,14,20,0.75) 100%)" }} />
+        {/* Drifting Venetian-Blind Gobo Light Slats + Warm Tungsten Edge */}
+        <AbsoluteFill
+          style={{
+            pointerEvents: "none",
+            opacity: 0.35,
+            backgroundImage:
+              "repeating-linear-gradient(120deg, rgba(0,0,0,0.82) 0px, rgba(0,0,0,0.82) 34px, rgba(255,179,107,0.18) 34px, rgba(255,179,107,0.18) 78px)",
+            transform: `translate3d(${((frame * 1.1) % 84).toFixed(1)}px, 0, 0) scale(1.12)`,
+          }}
+        />
       </AbsoluteFill>
 
       {/* Left: 3D Frosted Glass Cylinder Gauge (`sheet-06 #127..#136` liquid fill tube) */}

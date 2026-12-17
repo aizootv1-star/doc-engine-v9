@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useId } from "react";
 import { staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { clampCombinedRigOffset } from "../core/motionCurves.v9";
 import type { HostPose, VisemeShape, VoRigTrack } from "../types/episode.v9";
 
 export type CharacterAction =
@@ -13,6 +14,7 @@ export interface ArticulatedCharacterProps {
   globalFrame: number;
   voRig?: VoRigTrack | null;
   accentColor?: string;
+  sceneAmbientHex?: string;
   scale?: number;
 }
 
@@ -55,22 +57,42 @@ export const ArticulatedCharacter: React.FC<ArticulatedCharacterProps> = ({
   pose = "neutral_explain",
   globalFrame,
   voRig,
+  sceneAmbientHex = "#F5F0E5",
   scale = 1,
 }) => {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const pointGradId = `pointLipPatch_${uid}`;
+  const hostGradId = `hostLipPatch_${uid}`;
   const localFrame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const rig = resolveVoRigAtFrame(globalFrame, fps, voRig);
+  const rawRig = resolveVoRigAtFrame(globalFrame, fps, voRig);
+  // Staggered Eye (0f) -> Head (-4f) -> Torso (-8f) follow-through (`motion.md`)
+  const eyeFrame = localFrame;
+  const headFrame = Math.max(0, localFrame - 4);
+  const torsoFrame = Math.max(0, localFrame - 8);
+  // Eyes lead first: saccade-linked natural blink on pose changes (frames 1..3)
+  const saccadeBlink = pose !== "neutral_explain" && eyeFrame >= 1 && eyeFrame <= 3;
+  const rig = saccadeBlink ? { ...rawRig, blink: true } : rawRig;
   const mouth = VISEME_SHAPES[rig.viseme];
 
-  const breatheScale = 1 + Math.sin(localFrame * 0.065) * 0.012;
-  const emphasisTilt =
-    (pose === "lean_forward_intense" ? 1.2 : pose === "skeptical_hands" ? -1.4 : pose === "point_exhibit" ? 1.0 : 0) +
-    Math.sin(localFrame * 0.11) * (0.4 + rig.rms * 0.9);
-  const subtleLift = Math.sin(localFrame * 0.14) * (rig.rms * 4.5);
+  const breatheScale = 1 + Math.sin(torsoFrame * 0.065) * 0.012;
+  const poseBaseTilt =
+    pose === "lean_forward_intense" ? 1.2 : pose === "skeptical_hands" ? -1.4 : pose === "point_exhibit" ? 1.0 : 0;
+  const emphasisTilt = clampCombinedRigOffset(
+    poseBaseTilt,
+    Math.sin(headFrame * 0.11) * (0.4 + rig.rms * 0.85),
+    2.4,
+  );
+  const subtleLift = clampCombinedRigOffset(
+    0,
+    Math.sin(torsoFrame * 0.14) * (rig.rms * 4.2),
+    4.8,
+  );
+  const rimFilter = `drop-shadow(0 0 6px ${sceneAmbientHex}88) drop-shadow(0 0 1.5px #FFFFFF) drop-shadow(6px 10px 16px rgba(14,15,18,0.55))`;
 
   if (action === "shocked_reaction") {
-    const reactZoom = 1 + Math.sin(localFrame * 0.08) * 0.016;
-    const tilt = Math.sin(localFrame * 0.14) * (0.4 + rig.rms * 0.8);
+    const reactZoom = 1 + Math.sin(torsoFrame * 0.08) * 0.016;
+    const tilt = clampCombinedRigOffset(0, Math.sin(headFrame * 0.14) * (0.4 + rig.rms * 0.8), 2.2);
     return (
       <svg
         viewBox="0 0 1024 1024"
@@ -81,7 +103,7 @@ export const ArticulatedCharacter: React.FC<ArticulatedCharacterProps> = ({
           overflow: "visible",
           transformOrigin: "50% 96%",
           transform: `scale(${(scale * reactZoom).toFixed(4)}) rotate(${tilt.toFixed(2)}deg) translate3d(0, ${subtleLift.toFixed(1)}px, 0)`,
-          filter: "drop-shadow(0 0 2px #FFFFFF) drop-shadow(6px 6px 0 #C8321A)",
+          filter: rimFilter,
         }}
       >
         <image href={staticFile("assets/host/char_shocked.png")} x="0" y="0" width="1024" height="1024" />
@@ -101,11 +123,11 @@ export const ArticulatedCharacter: React.FC<ArticulatedCharacterProps> = ({
           overflow: "visible",
           transformOrigin: "50% 95%",
           transform: `scale(${(scale * breatheScale).toFixed(4)}) rotate(${emphasisTilt.toFixed(2)}deg) translate3d(0, ${subtleLift.toFixed(1)}px, 0)`,
-          filter: "drop-shadow(0 0 2px #FFFFFF) drop-shadow(5px 5px 0 #C8321A)",
+          filter: rimFilter,
         }}
       >
         <defs>
-          <linearGradient id="pointLipPatchGrad" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={pointGradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#E6A883" />
             <stop offset="50%" stopColor="#E7AC85" />
             <stop offset="100%" stopColor="#E9AF87" />
@@ -115,7 +137,7 @@ export const ArticulatedCharacter: React.FC<ArticulatedCharacterProps> = ({
         <image href={staticFile("assets/host/char_pointing_side.png")} x="0" y="0" width="864" height="1152" />
 
         {/* Feathered skin patch over static smile (`x=340..418, y=366..388`) */}
-        <rect x="340" y="366" width="78" height="22" rx="11" fill="url(#pointLipPatchGrad)" />
+        <rect x="340" y="366" width="78" height="22" rx="11" fill={`url(#${pointGradId})`} />
 
         {/* Calibrated M0..M4 lip-sync mouth centered at `(380, 377)` */}
         {rig.viseme === "M0" ? (
@@ -177,11 +199,11 @@ export const ArticulatedCharacter: React.FC<ArticulatedCharacterProps> = ({
         overflow: "visible",
         transformOrigin: "50% 95%",
         transform: `scale(${(scale * breatheScale).toFixed(4)}) rotate(${emphasisTilt.toFixed(2)}deg) translate3d(0, ${subtleLift.toFixed(1)}px, 0)`,
-        filter: "drop-shadow(0 0 2px #FFFFFF) drop-shadow(5px 5px 0 #C8321A)",
+        filter: rimFilter,
       }}
     >
       <defs>
-        <linearGradient id="hostLipPatchGrad" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={hostGradId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#F8C19A" />
           <stop offset="55%" stopColor="#F6C29B" />
           <stop offset="100%" stopColor="#F2BE96" />
@@ -192,7 +214,7 @@ export const ArticulatedCharacter: React.FC<ArticulatedCharacterProps> = ({
       <image href={staticFile("assets/host/host_anchor.png")} x="0" y="0" width="864" height="1152" />
 
       {/* Feathered skin patch over static mouth smile (`x=384..478, y=393..421`) */}
-      <rect x="385" y="394" width="92" height="26" rx="12" fill="url(#hostLipPatchGrad)" />
+      <rect x="385" y="394" width="92" height="26" rx="12" fill={`url(#${hostGradId})`} />
 
       {/* Calibrated M0..M4 Audio-Driven Lip-Sync Mouth at `(431, 405)` */}
       {rig.viseme === "M0" ? (

@@ -1,7 +1,7 @@
 import { TransitionSeries, type TransitionPresentation, linearTiming, springTiming } from "@remotion/transitions";
 import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { whipBlur } from "./utils/whipBlurTransition";
+import { styled13Transition } from "./utils/whipBlurTransition";
 import { MuseumSubtitleBar } from "./core/MuseumSubtitleBar";
 import { ensureV9Fonts } from "./core/fonts";
 import { TalkingHostRig } from "./host/TalkingHostRig";
@@ -10,7 +10,10 @@ import { DARK_POLARITY_CHECK } from "./utils/polarity";
 import {
   NICHE_PALETTES,
   type BeatV9,
+  type CameraChoreography,
   type EpisodeV9,
+  type LightingMode,
+  type TransitionType,
   type VoRigTrack,
 } from "./types/episode.v9";
 import { MasterCameraWorld } from "./world/MasterCameraWorld";
@@ -23,6 +26,46 @@ export interface MainV9Props {
 
 const TRANSITION_FRAMES = 8;
 
+function resolveCameraMode(beat: BeatV9): CameraChoreography {
+  if (beat.cameraMode) return beat.cameraMode;
+  if (beat.visualModule === "GeoLayers3DFlight") return "tip_follow";
+  if (beat.visualModule === "IsometricDiorama3D" || beat.visualModule === "CityScaleCubes3D") return "crane_orbit";
+  if (beat.visualData?.redYarnLinks?.length || beat.visualData?.revealCover) return "corkboard_glide";
+  if (beat.visualData?.actionPreset === "vertical_packet_scroll") return "vertical_scroll";
+  return "static_drift";
+}
+
+function resolveLightingMode(beat: BeatV9): LightingMode {
+  if (beat.lightingMode) return beat.lightingMode;
+  if (beat.visualModule === "GoboDarkDesk") return "gobo_blinds";
+  if (beat.visualModule === "PolarityFlipXRay") return "polar_crimson_dark";
+  if (beat.visualModule === "DetectiveDeskHost") return "tungsten_cone";
+  if (beat.visualData?.binderIndex) return "daylight_kraft";
+  return "clean_daylight";
+}
+
+function resolveTransitionVariant(beat: BeatV9): TransitionType {
+  if (beat.transitionType) return beat.transitionType;
+  switch (beat.visualModule) {
+    case "GeoLayers3DFlight":
+    case "GlobeChokepoint3D":
+      return "light_leak_flash";
+    case "PolarityFlipXRay":
+    case "CutawayMatrix3D":
+      return "mosaic_glitch";
+    case "DetectiveDeskHost":
+    case "GoboDarkDesk":
+    case "IsometricDiorama3D":
+      return "silhouette_wipe";
+    case "ThermalReceiptPrinter":
+      return "halftone_dot";
+    case "TornStripUnroll":
+      return "book_page_turn";
+    default:
+      return "whip_blur";
+  }
+}
+
 const BeatFrameWrapper: React.FC<{
   beat: BeatV9;
   startFrame: number;
@@ -30,9 +73,11 @@ const BeatFrameWrapper: React.FC<{
   voRig?: VoRigTrack | null;
 }> = ({ beat, startFrame, niche, voRig }) => {
   const localFrame = useCurrentFrame();
+  const { fps } = useVideoConfig();
   const palette = NICHE_PALETTES[niche];
   const globalFrame = startFrame + localFrame;
   const isDark = DARK_POLARITY_CHECK(beat.visualModule);
+  const lightingMode = resolveLightingMode(beat);
   const preset = beat.visualData?.actionPreset;
   // Narrative self-hosted scenes (`tv_news_lock`, `shock_freight_chart`, `phone_to_petrol`, `petrol_to_port`)
   // already render their own interactive ArticulatedCharacter directly inside the scene!
@@ -46,11 +91,14 @@ const BeatFrameWrapper: React.FC<{
     <MasterCameraWorld
       curve={beat.motionCurve}
       enterFrames={beat.enterFrames}
-      beatDurationFrames={Math.max(15, Math.round(beat.durationSec * 30))}
+      beatDurationFrames={Math.max(15, Math.round(beat.durationSec * fps))}
       darkPolarity={isDark}
       bgColor={palette.bg}
       carbonColor={palette.carbonBg}
       whipGhostActive={beat.motionCurve === "WHIP_PAN"}
+      cameraMode={resolveCameraMode(beat)}
+      lightingMode={resolveLightingMode(beat)}
+      binderIndex={beat.visualData?.binderIndex}
     >
       <SceneRouter beat={beat} palette={palette} globalFrame={globalFrame} voRig={voRig} />
       {!hideOuterHost && (
@@ -62,10 +110,19 @@ const BeatFrameWrapper: React.FC<{
           pipYpx={beat.pipYpx}
           cutoutPath={beat.hostCutoutPath || beat.visualData?.cutoutPath}
           accentColor={palette.danger}
+          sceneAmbientHex={
+            isDark || beat.visualModule === "IsometricDiorama3D" || beat.visualModule === "CutawayMatrix3D"
+              ? "#88DCFF"
+              : beat.visualModule === "GlobeChokepoint3D"
+                ? "#71E9ED"
+                : lightingMode === "tungsten_cone"
+                  ? "#FFB36B"
+                  : palette.bg
+          }
         />
       )}
       <MuseumSubtitleBar
-        narration={beat.narration}
+        narration={beat.displayText || beat.narration}
         accentColor={palette.accent}
         wordTimings={beat.wordTimings}
       />
@@ -105,7 +162,8 @@ export const MainV9: React.FC<MainV9Props> = ({ episode, voRig, masterAudioPath 
             {item.hasNext && (
               <TransitionSeries.Transition
                 presentation={
-                  whipBlur({
+                  styled13Transition({
+                    variant: resolveTransitionVariant(item.beat),
                     direction: item.idx % 3 === 1 ? "up" : item.idx % 2 === 0 ? "left" : "right",
                   }) as unknown as TransitionPresentation<Record<string, unknown>>
                 }

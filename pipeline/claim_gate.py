@@ -15,8 +15,10 @@ CLAIM_TAG_RE = re.compile(r"\[CLAIM:([A-Za-z0-9_-]+)\]")
 STAT_TEXT_RE = re.compile(r"(\d+(?:\.\d+)?\s*%|\$|₹|\b\d{4}\b|\bcrore\b|\blakh\b|\bbillion\b|\bmillion\b)", re.I)
 
 
-def validate_claim_ledger(ledger: dict[str, Any]) -> list[str]:
+def validate_claim_ledger(ledger: dict[str, Any], strict: bool = False) -> list[str]:
     errors: list[str] = []
+    if strict and not bool(ledger.get("crossVerified", False)):
+        errors.append("strict mode: ledger missing top-level 'crossVerified': true after second-pass web check")
     claims = ledger.get("claims")
     if not isinstance(claims, list) or not claims:
         return ["Claim ledger must contain a non-empty 'claims' list."]
@@ -55,6 +57,11 @@ def validate_claim_ledger(ledger: dict[str, Any]) -> list[str]:
         ]
         if not valid_sources:
             errors.append(f"{cid}: sources must contain 'title' and valid http(s) 'url'")
+        if strict:
+            if any("example.org" in str(s.get("url", "")).lower() for s in valid_sources):
+                errors.append(f"{cid}: strict mode rejects placeholder example.org URL")
+            if not any(re.match(r"^\d{4}-\d{2}-\d{2}$", str(s.get("retrieved", ""))) for s in valid_sources):
+                errors.append(f"{cid}: strict mode requires 'retrieved' ISO date (YYYY-MM-DD)")
 
         sensitive = bool(claim.get("sensitive", False))
         if sensitive and len(valid_sources) < 2:
@@ -63,8 +70,8 @@ def validate_claim_ledger(ledger: dict[str, Any]) -> list[str]:
     return errors
 
 
-def validate_episode_claims(episode: dict[str, Any], ledger: dict[str, Any]) -> list[str]:
-    errors = validate_claim_ledger(ledger)
+def validate_episode_claims(episode: dict[str, Any], ledger: dict[str, Any], strict: bool = False) -> list[str]:
+    errors = validate_claim_ledger(ledger, strict=strict)
     valid_ids = {str(c.get("id", "")).strip() for c in ledger.get("claims", [])}
     low_conf_ids = {
         str(c.get("id", "")).strip()
@@ -104,14 +111,15 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Verify claim_ledger.json and optional episode.v9.json citations.")
     parser.add_argument("--ledger", required=True, type=Path)
     parser.add_argument("--episode", type=Path, default=None)
+    parser.add_argument("--strict", action="store_true", help="Enforce crossVerified=true, ISO retrieved dates, and non-example.org URLs.")
     args = parser.parse_args(argv)
 
     ledger = load_json(args.ledger)
     if args.episode:
         episode = load_json(args.episode)
-        errors = validate_episode_claims(episode, ledger)
+        errors = validate_episode_claims(episode, ledger, strict=args.strict)
     else:
-        errors = validate_claim_ledger(ledger)
+        errors = validate_claim_ledger(ledger, strict=args.strict)
 
     if errors:
         print("QA-FAC-01 FAIL:")

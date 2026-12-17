@@ -93,13 +93,19 @@ def gate_subtitles_and_hinglish(episode: dict[str, Any]) -> dict[str, Any]:
 
 def gate_layout_and_polarity(episode: dict[str, Any]) -> dict[str, Any]:
     errs, warns = validate_episode_schema(episode)
-    # Also enforce polarity ratio summary explicitly
+    # Enforce polarity ratio summary + Vork subject-light & contact/framing coherence
     total = sum(float(b.get("durationSec", 0)) for b in episode.get("beats", []))
     dark = sum(
         float(b.get("durationSec", 0))
         for b in episode.get("beats", [])
         if b.get("visualModule") in DARK_POLARITY_MODULES
     )
+    for idx, b in enumerate(episode.get("beats", [])):
+        bid = b.get("id", f"beat[{idx}]")
+        if b.get("visualModule") in DARK_POLARITY_MODULES and b.get("lightingMode") == "daylight_paper":
+            errs.append(f"{bid}: dark module conflicts with daylight_paper lightingMode")
+        if b.get("hostMode") == "CORNER_PIP" and int(b.get("pipYpx", 840)) < 120:
+            errs.append(f"{bid}: CORNER_PIP pipYpx < 120px clips top frame margin")
     ratio = (dark / total) if total > 0 else 0.0
     return {
         "gate": "QA-LAY-01",
@@ -165,6 +171,166 @@ def gate_color_and_duration(master_mp4: Path | None, expected_dur: float | None 
     }
 
 
+def gate_visual_frames(frames_dir: Path | None) -> dict[str, Any]:
+    """Detect blank/black renders (`std < 4.5`) & frozen slideshows (`maxDiff < 1.2`) across sampled PNG/JPG frames."""
+    if not frames_dir or not frames_dir.exists():
+        return {"gate": "QA-VIS-01", "status": "SKIP", "detail": "No sampled frames dir yet (Cloud/post-render check)"}
+    imgs = sorted([p for p in frames_dir.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}])
+    if not imgs:
+        return {"gate": "QA-VIS-01", "status": "SKIP", "detail": "0 visual still frames found"}
+    import numpy as np
+    from PIL import Image
+
+    arrs = [np.asarray(Image.open(p).convert("RGB").resize((192, 108)), dtype=np.float32) for p in imgs[:12]]
+    min_std = min(float(np.std(a)) for a in arrs)
+    max_diff = 0.0
+    for i in range(1, len(arrs)):
+        diff = float(np.mean(np.abs(arrs[i] - arrs[i - 1])))
+        if diff > max_diff:
+            max_diff = diff
+    errs: list[str] = []
+    if min_std < 4.5:
+        errs.append(f"Blank/black frame detected (minStd={min_std:.2f} < 4.5)")
+    if len(arrs) >= 2 and max_diff < 1.2:
+        errs.append(f"Frozen slideshow detected across stills (maxDiff={max_diff:.2f} < 1.2)")
+    return {
+        "gate": "QA-VIS-01",
+        "status": "PASS" if not errs else "FAIL",
+        "detail": f"{len(arrs)} frames minStd={min_std:.1f}, maxDiff={max_diff:.1f}" if not errs else "; ".join(errs),
+    }
+
+
+def gate_stream_verify(master_mp4: Path | None, expected_frames: int | None = None) -> dict[str, Any]:
+    """Full-stream `print_film.py --verify` check: blackdetect, freezedetect, and monotonic PTS."""
+    if not master_mp4 or not master_mp4.exists():
+        return {"gate": "QA-STR-01", "status": "SKIP", "detail": "Pre-cloud mode (no master MP4 yet)"}
+    pts_raw = subprocess.check_output(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "packet=pts",
+            "-of",
+            "csv=p=0",
+            str(master_mp4),
+        ],
+        text=True,
+    )
+    pts = sorted(int(ln.split(",")[0]) for ln in pts_raw.splitlines() if ln.strip() and ln.split(",")[0].lstrip("-").isdigit())
+    errs: list[str] = []
+    if not pts or any(pts[i] >= pts[i + 1] for i in range(len(pts) - 1)):
+        errs.append("Duplicate or empty video PTS stream")
+    if expected_frames is not None and len(pts) != expected_frames:
+        errs.append(f"Packet count {len(pts)} != expected {expected_frames}")
+    res = subprocess.run(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-hide_banner",
+            "-nostats",
+            "-xerror",
+            "-i",
+            str(master_mp4),
+            "-vf",
+            "blackdetect=d=0:pix_th=0.03:pic_th=0.985,freezedetect=n=-58dB:d=0.5",
+            "-f",
+            "null",
+            "-",
+        ],
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    blacks = [ln.strip() for ln in res.stderr.splitlines() if "black_start:" in ln]
+    freezes = [ln.strip() for ln in res.stderr.splitlines() if "freeze_start:" in ln]
+    if res.returncode != 0:
+        errs.append("ffmpeg full-stream decode failed")
+    if blacks:
+        errs.append(f"{len(blacks)} black frame segment(s) detected")
+    if freezes:
+        errs.append(f"{len(freezes)} freeze segment(s) detected")
+    return {
+        "gate": "QA-STR-01",
+        "status": "PASS" if not errs else "FAIL",
+        "detail": f"{len(pts)} monotonic packets, 0 black, 0 freeze" if not errs else "; ".join(errs[:3]),
+    }
+
+
+def gate_readcheck_budget(episode: dict[str, Any], readcheck_path: Path | None = None) -> dict[str, Any]:
+    """Enforce type-budget & subtitle clear-zone safety offline, plus Cloud readcheck_report.json when present."""
+    errs: list[str] = []
+    for idx, b in enumerate(episode.get("beats", [])):
+        bid = b.get("id", f"beat[{idx}]")
+        typo = b.get("typography") or {}
+        headline = str(typo.get("headline", "")).strip()
+        if len(headline.split()) > 10:
+            errs.append(f"{bid}: headline exceeds 10-word sculptural type budget ({len(headline.split())}w)")
+        if b.get("hostMode") == "CORNER_PIP" and int(b.get("pipYpx", 840)) > 890:
+            errs.append(f"{bid}: CORNER_PIP collides with bottom subtitle zone")
+
+    if readcheck_path and readcheck_path.exists():
+        rep = load_json(readcheck_path)
+        if not rep.get("passed", False):
+            errs.append(f"readcheck_report failed: {rep.get('aspects')}")
+
+    return {
+        "gate": "QA-READ-01",
+        "status": "PASS" if not errs else "FAIL",
+        "detail": (
+            "Type budget & dual-aspect clear-zone verified"
+            + (" (+ readcheck_report)" if (readcheck_path and readcheck_path.exists()) else "")
+            if not errs
+            else "; ".join(errs[:3])
+        ),
+    }
+
+
+def gate_thumbnails_v9(
+    episode: dict[str, Any],
+    packaging: dict[str, Any] | None = None,
+    thumb_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Verify Title vs Thumbnail Jaccard overlap <= 0.35 + rendered 1280x720 < 900KB + 168x94 contrast."""
+    errs: list[str] = []
+    if packaging:
+        for idx, v in enumerate(packaging.get("variants", [])):
+            t_words = {w for w in re.findall(r"[a-z0-9]+", str(v.get("title", "")).lower()) if len(w) > 2}
+            h_words = {w for w in re.findall(r"[a-z0-9]+", str(v.get("thumbText", "")).lower()) if len(w) > 2}
+            if t_words and h_words:
+                jacc = len(t_words & h_words) / float(max(1, len(t_words | h_words)))
+                if jacc > 0.35:
+                    errs.append(f"variant[{idx}] Title/Thumb Jaccard={jacc:.2f} > 0.35 (duplicate copy!)")
+
+    pngs = sorted(thumb_dir.glob("*.png")) if (thumb_dir and thumb_dir.exists()) else []
+    if pngs:
+        import numpy as np
+        from PIL import Image
+
+        for p in pngs:
+            size_kb = p.stat().st_size / 1024.0
+            if size_kb > 900.0:
+                errs.append(f"{p.name}: {size_kb:.0f}KB exceeds 900KB thumbnail cap")
+            with Image.open(p) as im:
+                if im.size != (1280, 720):
+                    errs.append(f"{p.name}: size={im.size} expected (1280, 720)")
+                small = np.asarray(im.convert("L").resize((168, 94), Image.Resampling.BILINEAR), dtype=np.float32)
+                p5, p95 = float(np.percentile(small, 5)), float(np.percentile(small, 95))
+                if p95 - p5 < 110.0:
+                    errs.append(f"{p.name}: low 168x94 luminance dynamic range ({p95 - p5:.1f} < 110)")
+
+    return {
+        "gate": "QA-THM-01",
+        "status": "PASS" if not errs else "FAIL",
+        "detail": (
+            f"Jaccard <= 0.35 verified ({len(pngs)} PNG thumbnails checked at 168x94)"
+            if not errs
+            else "; ".join(errs[:3])
+        ),
+    }
+
+
 def run_qa_suite(
     episode_path: Path,
     ledger_path: Path | None = None,
@@ -172,12 +338,17 @@ def run_qa_suite(
     master_wav: Path | None = None,
     cutout_dir: Path | None = None,
     master_mp4: Path | None = None,
+    thumb_dir: Path | None = None,
+    frames_dir: Path | None = None,
 ) -> dict[str, Any]:
     episode = load_json(episode_path)
     ledger = load_json(ledger_path) if ledger_path and ledger_path.exists() else None
     packaging = load_json(packaging_path) if packaging_path and packaging_path.exists() else None
 
     expected_dur = sum(float(b.get("durationSec", 0)) for b in episode.get("beats", []))
+    fps = int(episode.get("fps", 30))
+    expected_frames = max(30, sum(max(15, int(round(float(b.get("durationSec", 0)) * fps))) for b in episode.get("beats", [])))
+    readcheck_path = episode_path.parent / "readcheck_report.json"
 
     results: list[dict[str, Any]] = [
         gate_audio_loudness(master_wav),
@@ -186,7 +357,11 @@ def run_qa_suite(
         gate_layout_and_polarity(episode),
         gate_motion_curves(episode),
         gate_cutouts(cutout_dir),
+        gate_thumbnails_v9(episode, packaging=packaging, thumb_dir=thumb_dir),
         gate_color_and_duration(master_mp4, expected_dur=expected_dur),
+        gate_visual_frames(frames_dir),
+        gate_stream_verify(master_mp4, expected_frames=expected_frames),
+        gate_readcheck_budget(episode, readcheck_path=readcheck_path),
     ]
 
     if ledger:
@@ -221,8 +396,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--packaging", type=Path, default=None)
     parser.add_argument("--audio", type=Path, default=None)
     parser.add_argument("--cutouts", type=Path, default=None)
+    parser.add_argument("--thumbs", type=Path, default=None)
+    parser.add_argument("--frames-dir", type=Path, default=None)
     parser.add_argument("--mp4", type=Path, default=None)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--compact", action="store_true", help="Single-line low-token QA summary for agents.")
     args = parser.parse_args(argv)
 
     ep_dir = args.episode.parent
@@ -230,6 +408,8 @@ def main(argv: list[str] | None = None) -> int:
     packaging = args.packaging or (ep_dir / "packaging.json")
     master_wav = args.audio or (ep_dir / "audio" / "master_v9.wav")
     cutouts = args.cutouts or (ep_dir / "assets_cutout")
+    thumbs = args.thumbs or (ep_dir / "thumbnails")
+    frames_dir = args.frames_dir or (ep_dir / "qa_frames")
 
     report = run_qa_suite(
         episode_path=args.episode,
@@ -238,8 +418,16 @@ def main(argv: list[str] | None = None) -> int:
         master_wav=master_wav if master_wav.exists() else None,
         cutout_dir=cutouts if cutouts.exists() else None,
         master_mp4=args.mp4,
+        thumb_dir=thumbs if thumbs.exists() else None,
+        frames_dir=frames_dir if frames_dir.exists() else None,
     )
-    if args.json:
+    if args.compact:
+        fails = [g["gate"] for g in report["gates"] if g["status"] == "FAIL"]
+        n_pass = sum(1 for g in report["gates"] if g["status"] == "PASS")
+        n_skip = sum(1 for g in report["gates"] if g["status"] == "SKIP")
+        tail = f" FAIL={','.join(fails)}" if fails else ""
+        print(f"OVERALL: {'PASS' if report['passed'] else 'FAIL'} ({n_pass}P/{n_skip}S/{len(fails)}F){tail}")
+    elif args.json:
         print(json.dumps(report, indent=2))
     else:
         for g in report["gates"]:

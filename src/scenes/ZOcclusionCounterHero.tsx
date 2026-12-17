@@ -1,12 +1,15 @@
 import React from "react";
-import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Easing, Img, OffthreadVideo, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { CapsulePill, ImpactTitle3D, RadialHudBackdrop } from "../core/HanzlaPills";
+import { BreakOutPolaroid, FocusRadarRings } from "../core/MotionPrimitives13";
+import { ScultaProp3D } from "../core/ScultaProp3D";
 import { getCurveProgress, stepped12FpsWave } from "../core/motionCurves.v9";
 import type { SceneModuleProps } from "./sceneTypes";
 
 /**
- * Radial HUD Sea Trade Hero (`ZOcclusionCounterHero` — `sheet-01 #17..#23` + `sheet-03 #58`):
- * - Rotating cobalt radial HUD sphere backdrop (`RadialHudBackdrop`) + 3D skewed white display stat (`95%`) behind `ship_hero.png`!
+ * Radial HUD Sea Trade Hero (`ZOcclusionCounterHero` — `V08, V16, V23`):
+ * - Rotating cobalt radial HUD sphere backdrop (`RadialHudBackdrop`) + 3D skewed white display stat (`95%`) behind hero subject!
+ * - Video 3/6/8 upgrade: optional BreakOutPolaroid (`breakOutCutout`) + concentric FocusRadarRings around target point.
  */
 export const ZOcclusionCounterHero: React.FC<SceneModuleProps> = ({ beat }) => {
   const frame = useCurrentFrame();
@@ -29,12 +32,31 @@ export const ZOcclusionCounterHero: React.FC<SceneModuleProps> = ({ beat }) => {
 
   const waveShift = -(frame * 3.6) % 320;
   const fgScale = 1.0 + frame * 0.0024;
+  const showBreakOut = Boolean(beat.visualData?.breakOutCutout);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#050C1F", overflow: "hidden" }}>
       <RadialHudBackdrop accent="#38BDF8" />
 
-      {/* Mid-Plane: Giant 3D Skewed White Stat + Glossy Pill Behind Ship */}
+      {/* Optional Pre-Rendered Blender Cycles GPU Hero B-Roll Clip (`videoBrollPath`) */}
+      {beat.visualData?.videoBrollPath && (
+        <AbsoluteFill style={{ opacity: 0.72, zIndex: 2 }}>
+          <OffthreadVideo
+            src={staticFile(beat.visualData.videoBrollPath)}
+            muted
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: "linear-gradient(180deg, rgba(5,12,31,0.58) 0%, rgba(5,12,31,0.18) 55%, rgba(5,12,31,0.72) 100%)",
+            }}
+          />
+        </AbsoluteFill>
+      )}
+
+      {/* Mid-Plane: Giant 3D Skewed White Stat + Glossy Pill Behind Subject (Z-Occlusion!) */}
       <AbsoluteFill
         style={{
           display: "flex",
@@ -44,14 +66,20 @@ export const ZOcclusionCounterHero: React.FC<SceneModuleProps> = ({ beat }) => {
           paddingTop: isVertical ? 130 : 38,
           opacity: p,
           gap: 10,
+          zIndex: 8,
         }}
       >
-        <CapsulePill text="9 OUT OF 10 CONTAINERS" color="blue" sizePx={22} startFrame={4} />
+        <CapsulePill text={beat.visualData?.statLabel || "9 OUT OF 10 CONTAINERS"} color="blue" sizePx={22} startFrame={4} />
         <ImpactTitle3D text={displayStat} sizePx={isVertical ? 180 : 240} color="#FFFFFF" shadowColor="#1D4ED8" startFrame={2} />
       </AbsoluteFill>
 
-      {/* Foreground Hero Plane: Ship cutout sailing gently across waves */}
-      {beat.visualData?.cutoutPath && (
+      {/* Video 6 & 9: Pulsing radar lock ring on key hero plane */}
+      <div style={{ position: "absolute", right: isVertical ? 60 : 120, top: isVertical ? 260 : 90, zIndex: 12, opacity: 0.78 }}>
+        <FocusRadarRings sizePx={110} color="#EF4444" />
+      </div>
+
+      {/* Foreground Hero Plane: Ship/Subject cutout breaking in front of giant counter */}
+      {beat.visualData?.cutoutPath && !showBreakOut && (
         <div
           style={{
             position: "absolute",
@@ -75,6 +103,40 @@ export const ZOcclusionCounterHero: React.FC<SceneModuleProps> = ({ beat }) => {
               filter: "drop-shadow(0 0 2px #FFFFFF) drop-shadow(0 18px 34px rgba(0,0,0,0.65))",
             }}
           />
+        </div>
+      )}
+
+      {showBreakOut && (
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            bottom: isVertical ? 428 : 134,
+            transform: "translateX(-50%)",
+            zIndex: 19,
+          }}
+        >
+          <BreakOutPolaroid
+            photoPath={beat.visualData?.bgImagePath}
+            cutoutPath={beat.visualData?.cutoutPath}
+            caption={beat.typography?.headline || "KEY EXHIBIT"}
+            breakOut
+          />
+        </div>
+      )}
+
+      {/* Optional sculta-3d .glb Hero Prop inside @remotion/three (`visualData.glbPropPath`) */}
+      {beat.visualData?.glbPropPath && (
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            bottom: isVertical ? 428 : 132,
+            transform: "translateX(-50%)",
+            zIndex: 19,
+          }}
+        >
+          <ScultaProp3D glbPath={beat.visualData.glbPropPath} widthPx={isVertical ? 540 : 620} heightPx={isVertical ? 400 : 440} />
         </div>
       )}
 

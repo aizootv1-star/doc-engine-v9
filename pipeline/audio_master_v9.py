@@ -20,12 +20,14 @@ import os
 import subprocess
 import sys
 import wave
+import zlib
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from v9_common import AUDIO_VAULT_DIR, atomic_write_json, load_json
+from sfx_synth_v9 import is_supported_synth_cue, normalize_synth_cue, synth_sfx_48k_stereo
 
 
 def _probe_duration_sec(media_path: Path) -> float:
@@ -69,6 +71,7 @@ def measure_loudness(wav_path: Path) -> dict[str, float]:
         "input_tp": float(raw["input_tp"]),
         "input_lra": float(raw["input_lra"]),
         "input_thresh": float(raw["input_thresh"]),
+        "target_offset": float(raw.get("target_offset", 0.0)),
     }
 
 
@@ -116,8 +119,13 @@ def extract_vo_rig_track(
     norm_denom = max(peak_rms, 1e-4)
 
     frames_out: list[dict[str, Any]] = []
+    smoothed_rms = 0.0
     for f_idx in range(total_video_frames):
-        norm_e = min(1.0, rms_list[f_idx] / norm_denom)
+        raw_norm_e = min(1.0, rms_list[f_idx] / norm_denom)
+        # Asymmetric attack (0.65) / release (0.35) smoothing so visemes never chatter between adjacent frames
+        alpha = 0.65 if raw_norm_e >= smoothed_rms else 0.35
+        smoothed_rms = alpha * raw_norm_e + (1.0 - alpha) * smoothed_rms
+        norm_e = smoothed_rms
         zcr = zcr_list[f_idx]
         if norm_e < 0.04:
             viseme = "M0"  # Closed rest
@@ -136,8 +144,8 @@ def extract_vo_rig_track(
         frames_out.append(
             {
                 "f": f_idx,
-                "rms": round(norm_e, 4),
-                "zcr": round(zcr, 4),
+                "rms": round(norm_e, 5),
+                "zcr": round(zcr, 5),
                 "viseme": viseme,
                 "blink": blink,
             }
@@ -165,6 +173,57 @@ def _decode_sfx_to_48k_stereo(sfx_path: Path, apply_hpf_35: bool = False) -> np.
     return arr.reshape(-1, 2)
 
 
+def shape_sfx_instance(
+    clip: np.ndarray,
+    cue: str,
+    occurrence_idx: int,
+    perspective: str = "close",
+) -> tuple[np.ndarray, float]:
+    """Vary consecutive SFX hits (`±3%` rate, `±1.5dB` gain) + acoustic perspective (`sound.md`)."""
+    if len(clip) < 4:
+        return clip, 0.0
+    seed = (zlib.crc32(cue.encode("utf-8")) + occurrence_idx) & 0xFFFFFFFF
+    # Strictly non-zero alternating cycle for repeats so consecutive hits never match
+    rate_cycle = (-1.0, 0.75, -0.5, 1.0, -0.75, 0.5)
+    gain_cycle = (0.8, -0.9, 0.4, -0.6, 1.0, -0.4)
+    if occurrence_idx == 0:
+        rate_norm = 0.0
+        gain_norm = 0.0
+    else:
+        rate_norm = rate_cycle[(occurrence_idx + (seed % 6)) % len(rate_cycle)]
+        gain_norm = gain_cycle[(occurrence_idx + ((seed >> 4) % 6)) % len(gain_cycle)]
+    rate = 1.0 + rate_norm * 0.03  # +-3.0% pitch/speed
+    gain_delta_db = gain_norm * 1.5  # +-1.5 dB
+
+    if abs(rate - 1.0) > 1e-4:
+        src_n = len(clip)
+        dst_n = max(4, int(round(src_n / rate)))
+        src_x = np.linspace(0.0, float(src_n - 1), num=src_n, dtype=np.float32)
+        dst_x = np.linspace(0.0, float(src_n - 1), num=dst_n, dtype=np.float32)
+        ch0 = np.interp(dst_x, src_x, clip[:, 0]).astype(np.float32)
+        ch1 = np.interp(dst_x, src_x, clip[:, 1]).astype(np.float32)
+        shaped = np.column_stack((ch0, ch1))
+    else:
+        shaped = clip
+
+    persp = str(perspective or "close").lower()
+    if persp == "obstructed" and len(shaped) >= 5:
+        # Soften high transients cleanly via 5-tap zero-phase moving average
+        k = np.full(5, 0.2, dtype=np.float32)
+        shaped = np.column_stack(
+            (np.convolve(shaped[:, 0], k, mode="same"), np.convolve(shaped[:, 1], k, mode="same"))
+        ).astype(np.float32)
+        gain_delta_db -= 2.5
+    elif persp == "distant" and len(shaped) >= 3:
+        k = np.full(3, 1.0 / 3.0, dtype=np.float32)
+        shaped = np.column_stack(
+            (np.convolve(shaped[:, 0], k, mode="same"), np.convolve(shaped[:, 1], k, mode="same"))
+        ).astype(np.float32)
+        gain_delta_db -= 3.5
+
+    return shaped, gain_delta_db
+
+
 def build_audio_master(
     vo_raw: Path,
     out_dir: Path,
@@ -181,16 +240,17 @@ def build_audio_master(
     master_wav = out_dir / "master_v9.wav"
     vo_rig_json = out_dir / "vo_rig_track.json"
 
-    # 1. Clean TTS DSP (NO afftdn!), upfront 48kHz resample (avoid Termux ARM64 libsoxr SIGSEGV), stereo output
+    # 1. Clean TTS DSP (NO afftdn!): highpass -> boxy mud cut -> deesser BEFORE comp -> comp -> presence/air AFTER comp
     is_android = "ANDROID_ROOT" in os.environ or "com.termux" in os.environ.get("PREFIX", "") or "ai.antigem" in str(AUDIO_VAULT_DIR)
     resample_filter = "aresample=48000" if is_android else "aresample=48000:resampler=soxr:precision=28"
     vo_filter = (
         f"{resample_filter},"
-        "highpass=f=85:p=2,"
-        "equalizer=f=220:t=q:w=1.4:g=-1.8,"
-        "equalizer=f=3200:t=q:w=1.1:g=2.0,"
-        "deesser=i=0.35:m=0.5:f=0.5:s=o,"
-        "acompressor=threshold=-20dB:ratio=2.8:attack=12:release=140:makeup=2.0,"
+        "highpass=f=80:p=2,"
+        "equalizer=f=230:t=q:w=1.5:g=-2.5,"
+        "deesser=i=0.38:m=0.5:f=0.5:s=o,"
+        "acompressor=threshold=-18dB:ratio=3.0:attack=18:release=130:makeup=3.0,"
+        "equalizer=f=3200:t=q:w=1.2:g=2.0,"
+        "highshelf=f=9500:g=1.5,"
         "pan=stereo|c0=c0|c1=c0"
     )
     subprocess.run(
@@ -215,7 +275,7 @@ def build_audio_master(
     dur_sec = _probe_duration_sec(vo_clean)
     total_samples = max(1, int(round(dur_sec * 48000)))
 
-    # 2. Generate subtle brown-pink -52 LUFS warm room tone floor
+    # 2. Generate calibrated -52.0 LUFS (post-filter) warm 60-450Hz room tone floor
     subprocess.run(
         [
             "ffmpeg",
@@ -225,43 +285,96 @@ def build_audio_master(
             "-f",
             "lavfi",
             "-i",
-            f"anoisesrc=color=brown:r=48000:a=0.0025:d={dur_sec:.4f}",
+            f"anoisesrc=color=pink:r=48000:a=0.1:d={dur_sec:.4f}",
             "-af",
-            "lowpass=f=450,highpass=f=60,pan=stereo|c0=c0|c1=c0,volume=-14dB",
+            "lowpass=f=450,highpass=f=60,pan=stereo|c0=c0|c1=c0",
             "-c:a",
             "pcm_s16le",
             str(room_tone),
         ],
         check=True,
     )
+    with wave.open(str(room_tone), "rb") as wf:
+        rt_arr = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+    rt_rms = float(np.sqrt(np.mean(rt_arr * rt_arr))) if len(rt_arr) else 1e-6
+    target_rt_rms = 10.0 ** (-52.0 / 20.0)
+    if rt_rms > 1e-9:
+        rt_arr = np.clip(rt_arr * (target_rt_rms / rt_rms), -0.99, 0.99)
+        with wave.open(str(room_tone), "wb") as wf:
+            wf.setnchannels(2)
+            wf.setsampwidth(2)
+            wf.setframerate(48000)
+            wf.writeframes((rt_arr * 32767.0).astype(np.int16).tobytes())
 
-    # 3. Prepare ducked BGM stem cleanly (loop to 48kHz WAV first, then sidechaincompress)
-    bgm_path = (AUDIO_VAULT_DIR / bgm_stem) if bgm_stem else None
+    # 3. Prepare Beat-Aware Multi-Act BGM Bus with 2.0kHz vocal pocket & VO sidechain compression
     bgm_raw_48k = out_dir / "bgm_raw_48k.wav"
-    has_bgm = bgm_path is not None and bgm_path.exists()
-    if has_bgm and bgm_path is not None:
-        subprocess.run(
-            [
-                "ffmpeg",
-                "-y",
-                "-v",
-                "error",
-                "-stream_loop",
-                "-1",
-                "-i",
-                str(bgm_path),
-                "-t",
-                f"{dur_sec:.4f}",
-                "-c:a",
-                "pcm_s16le",
-                "-ar",
-                "48000",
-                "-ac",
-                "2",
-                str(bgm_raw_48k),
-            ],
-            check=True,
-        )
+    ep_loaded = load_json(episode_json) if (episode_json and episode_json.exists()) else None
+    bgm_segments: list[tuple[Path, float, float]] = []
+    bgm_drops: list[tuple[float, float]] = []
+    if ep_loaded and ep_loaded.get("beats"):
+        t_cur = 0.0
+        for b in ep_loaded["beats"]:
+            bd = float(b.get("durationSec", 0.0))
+            stem_name = str(b.get("bgmStem") or bgm_stem or "")
+            cand = (AUDIO_VAULT_DIR / stem_name) if stem_name else None
+            if cand and cand.exists() and bd > 0:
+                if bgm_segments and bgm_segments[-1][0] == cand:
+                    prev_p, prev_s, prev_d = bgm_segments[-1]
+                    bgm_segments[-1] = (prev_p, prev_s, prev_d + bd)
+                else:
+                    bgm_segments.append((cand, t_cur, bd))
+            drop_ms = int(b.get("bgmDropMs") or 0)
+            if drop_ms > 0 and bd > 0.3:
+                drop_sec = min(1.2, max(0.3, drop_ms / 1000.0), max(0.25, bd * 0.65))
+                bgm_drops.append((t_cur, min(dur_sec, t_cur + drop_sec)))
+            t_cur += bd
+    elif bgm_stem and (AUDIO_VAULT_DIR / bgm_stem).exists():
+        bgm_segments.append((AUDIO_VAULT_DIR / bgm_stem, 0.0, dur_sec))
+
+    has_bgm = bool(bgm_segments)
+    if has_bgm:
+        bgm_canvas = np.zeros((total_samples, 2), dtype=np.float32)
+        bgm_cache: dict[Path, np.ndarray] = {}
+        fade_samples = int(0.8 * 48000)
+        for seg_path, seg_start_sec, seg_dur_sec in bgm_segments:
+            if seg_path not in bgm_cache:
+                bgm_cache[seg_path] = _decode_sfx_to_48k_stereo(seg_path, apply_hpf_35=False)
+            loop_src = bgm_cache[seg_path]
+            if len(loop_src) == 0:
+                continue
+            s0 = int(round(seg_start_sec * 48000))
+            s1 = min(total_samples, int(round((seg_start_sec + seg_dur_sec) * 48000)))
+            need = max(0, s1 - s0)
+            if need <= 0:
+                continue
+            tiled = np.resize(loop_src, (need, 2)).astype(np.float32)
+            fi = min(fade_samples, need // 3)
+            if fi > 1 and s0 > 0:
+                ramp = np.linspace(0.0, 1.0, fi, dtype=np.float32)[:, None]
+                tiled[:fi] *= ramp
+                tiled[-fi:] *= ramp[::-1]
+            bgm_canvas[s0:s1] += tiled
+
+        # Apply intentional BGM dropouts to room tone (`<=1.2s`) while keeping -52 LUFS room tone alive (`QA-AUD-02`)
+        drop_fade = int(0.08 * 48000)
+        for d_start_sec, d_end_sec in bgm_drops:
+            ds = max(0, min(total_samples, int(round(d_start_sec * 48000))))
+            de = max(ds, min(total_samples, int(round(d_end_sec * 48000))))
+            if de > ds:
+                pre0 = max(0, ds - drop_fade)
+                if ds > pre0:
+                    bgm_canvas[pre0:ds] *= np.linspace(1.0, 0.0, ds - pre0, dtype=np.float32)[:, None]
+                bgm_canvas[ds:de] = 0.0
+                post1 = min(total_samples, de + drop_fade)
+                if post1 > de:
+                    bgm_canvas[de:post1] *= np.linspace(0.0, 1.0, post1 - de, dtype=np.float32)[:, None]
+
+        with wave.open(str(bgm_raw_48k), "wb") as wf:
+            wf.setnchannels(2)
+            wf.setsampwidth(2)
+            wf.setframerate(48000)
+            wf.writeframes((np.clip(bgm_canvas, -0.99, 0.99) * 32767.0).astype(np.int16).tobytes())
+
         subprocess.run(
             [
                 "ffmpeg",
@@ -273,7 +386,7 @@ def build_audio_master(
                 "-i",
                 str(vo_clean),
                 "-filter_complex",
-                "[0:a]volume=-18.5dB[bgm];[bgm][1:a]sidechaincompress=threshold=0.022:ratio=4.5:attack=25:release=360:makeup=1[out]",
+                "[0:a]volume=-18.5dB,equalizer=f=2000:t=q:w=1.0:g=-3.5[bgm];[bgm][1:a]sidechaincompress=threshold=0.025:ratio=6.0:attack=18:release=360:makeup=1[out]",
                 "-map",
                 "[out]",
                 "-c:a",
@@ -285,9 +398,10 @@ def build_audio_master(
             check=True,
         )
 
-    # 4. Sample-accurate NumPy SFX bus with J-cut lead (-50ms), stereo pan, & sub-pulse clamp
+    # 4. Sample-accurate NumPy SFX bus with J-cut lead (-50ms), non-repeat variation, & sub-pulse clamp
     sfx_canvas = np.zeros((total_samples, 2), dtype=np.float32)
     sfx_cache: dict[tuple[str, bool], np.ndarray] = {}
+    cue_counts: dict[str, int] = {}
     if episode_json and episode_json.exists():
         ep = load_json(episode_json)
         t_cursor = 0.0
@@ -296,13 +410,26 @@ def build_audio_master(
             for sfx in beat.get("sfxCues") or []:
                 cue = str(sfx.get("cue", ""))
                 sfx_file = AUDIO_VAULT_DIR / f"{cue}.mp3"
-                if not sfx_file.exists():
+                use_synth = cue.startswith("synth:") or (not sfx_file.exists() and is_supported_synth_cue(cue))
+                if not use_synth and not sfx_file.exists():
                     continue
-                is_sub = cue == "sub_pulse_tight"
-                key = (cue, is_sub)
-                if key not in sfx_cache:
-                    sfx_cache[key] = _decode_sfx_to_48k_stereo(sfx_file, apply_hpf_35=is_sub)
-                clip = sfx_cache[key]
+                is_sub = cue in ("sub_pulse_tight", "sub_drop", "synth:sub_drop")
+                occ = cue_counts.get(cue, 0)
+                cue_counts[cue] = occ + 1
+                if use_synth:
+                    seed = (zlib.crc32(normalize_synth_cue(cue).encode("utf-8")) + occ * 17) & 0xFFFFFFFF
+                    raw_clip = synth_sfx_48k_stereo(cue, seed=seed, pan=0.0)
+                else:
+                    key = (cue, is_sub)
+                    if key not in sfx_cache:
+                        sfx_cache[key] = _decode_sfx_to_48k_stereo(sfx_file, apply_hpf_35=is_sub)
+                    raw_clip = sfx_cache[key]
+                clip, delta_db = shape_sfx_instance(
+                    raw_clip,
+                    cue=cue,
+                    occurrence_idx=occ,
+                    perspective=str(sfx.get("perspective", "close")),
+                )
 
                 jcut_ms = int(sfx.get("jCutLeadMs", -50))
                 start_sec = max(0.0, t_cursor + (jcut_ms / 1000.0))
@@ -310,7 +437,7 @@ def build_audio_master(
                 if s0 >= total_samples:
                     continue
 
-                vol_db = float(sfx.get("gainDb", -10.0))
+                vol_db = float(sfx.get("gainDb", -10.0)) + delta_db
                 if is_sub:
                     vol_db = min(vol_db, -4.5)
                 gain = 10.0 ** (vol_db / 20.0)
@@ -357,6 +484,19 @@ def build_audio_master(
             wf.setframerate(48000)
             wf.writeframes((np.clip(sfx_canvas, -0.99, 0.99) * 32767.0).astype(np.int16).tobytes())
 
+    # Two-Pass Linear Loudness Master (`I=-14.2 LUFS, TP=-1.0 dBTP, LRA<=3.3 LU`) + brickwall `-1.0dB` limiter
+    pass1 = measure_loudness(pre_master)
+    if -70.0 <= pass1["input_i"] <= -1.0:
+        af_master = (
+            f"loudnorm=I=-14.2:TP=-1.0:LRA=3.2:linear=true:"
+            f"measured_I={pass1['input_i']:.2f}:measured_TP={pass1['input_tp']:.2f}:"
+            f"measured_LRA={pass1['input_lra']:.2f}:measured_thresh={pass1['input_thresh']:.2f}:"
+            f"offset={pass1['target_offset']:.2f},"
+            "alimiter=limit=0.891:level=0"
+        )
+    else:
+        af_master = "loudnorm=I=-14.2:TP=-1.0:LRA=3.2,alimiter=limit=0.891:level=0"
+
     subprocess.run(
         [
             "ffmpeg",
@@ -366,7 +506,7 @@ def build_audio_master(
             "-i",
             str(pre_master),
             "-af",
-            "loudnorm=I=-14.2:TP=-1.0:LRA=7.0",
+            af_master,
             "-c:a",
             "pcm_s16le",
             "-ar",

@@ -58,6 +58,7 @@ const BreakingNewsStudioContent: React.FC<{
           globalFrame={globalFrame}
           voRig={voRig}
           accentColor="#C8321A"
+          sceneAmbientHex="#93C5FD"
         />
       </div>
 

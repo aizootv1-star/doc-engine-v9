@@ -2,19 +2,52 @@ import React from "react";
 import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { CapsulePill, ImpactTitle3D } from "../core/HanzlaPills";
 import { HinglishText } from "../core/HinglishTypography";
+import { ChromaticWordSlam, FocusRadarRings } from "../core/MotionPrimitives13";
 import { getCurveProgress } from "../core/motionCurves.v9";
 import type { SceneModuleProps } from "./sceneTypes";
 
 /**
- * Maritime Security Gate & LED Ticker Lockdown (`sheet-03 #62..#73` Craft):
- * - Chained container gate backdrop behind descending vertical metallic security gate bars + LED amber header!
+ * Maritime Security Gate & Vertical Guillotine Polarity Flip (`V04`, `V13`, `V23`):
+ * - Supports `polarity_flip_slam` (kraft -> dark crimson X-Ray guillotine wipe + 2px ChromaticWordSlam!)
+ * - Preserves Maritime Lockdown Gate & LED Ticker (`hormuz_lock_map` / default).
  */
 export const PolarityFlipXRay: React.FC<SceneModuleProps> = ({ beat }) => {
   const frame = useCurrentFrame();
   const { fps, height, width } = useVideoConfig();
   const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
   const isVertical = height > width;
+  const preset = beat.visualData?.actionPreset;
   const wipe = getCurveProgress(frame, fps, "WHIP_PAN", Math.min(14, beat.enterFrames), 0);
+
+  if (preset === "polarity_flip_slam") {
+    const words = beat.visualData?.gridWords?.length
+      ? beat.visualData.gridWords
+      : (beat.typography?.headline || "HIDDEN RISK EXPOSED").split(" ");
+    return (
+      <AbsoluteFill
+        style={{
+          backgroundColor: "#111215",
+          clipPath: `inset(0 0 ${Math.round((1 - wipe) * 100)}% 0)`,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: isVertical ? "140px 60px 280px" : "80px 100px",
+          gap: 22,
+          overflow: "hidden",
+        }}
+      >
+        <div style={{ position: "absolute", left: "50%", top: "48%", transform: "translate(-50%, -50%)", opacity: 0.45 }}>
+          <FocusRadarRings sizePx={isVertical ? 360 : 440} color="#C8321A" />
+        </div>
+        <CapsulePill text="SYSTEM POLARITY FLIP" color="red" sizePx={22} startFrame={4} />
+        <ChromaticWordSlam words={words} stepFrames={13} sizePx={isVertical ? 96 : 92} baseColor="#FBF8F0" />
+        {beat.visualData?.caption && (
+          <HinglishText text={beat.visualData.caption} sizePx={isVertical ? 32 : 24} variant="body" align="center" color="#E2E8F0" />
+        )}
+      </AbsoluteFill>
+    );
+  }
 
   const jamFrame = Math.round(beatFrames * 0.36);
   const gateDrop = getCurveProgress(frame, fps, "SPRING_SLAM", 12, 4);

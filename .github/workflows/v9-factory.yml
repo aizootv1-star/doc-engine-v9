@@ -17,9 +17,12 @@ on:
         description: "Unique immutable dispatch ID"
         required: true
       shard_count:
-        description: "Number of parallel render shards (5-12)"
+        description: "Number of parallel render shards (5-20)"
         required: true
         default: "6"
+
+permissions:
+  contents: write
 
 concurrency:
   group: v9-render-${{ inputs.episode_slug }}-${{ inputs.dispatch_uuid }}
@@ -32,6 +35,7 @@ jobs:
       total_frames: ${{ steps.meta.outputs.total_frames }}
       duration_sec: ${{ steps.meta.outputs.duration_sec }}
       shard_matrix: ${{ steps.meta.outputs.shard_matrix }}
+      has_cpu_engines: ${{ steps.meta.outputs.has_cpu_engines }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,37 +52,50 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install FFmpeg & Noto Devanagari
+      - name: Install FFmpeg & Noto Devanagari + Verify QA-WGL-01
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-noto-core
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-extra fontconfig libegl1 libgl1 libgbm1 libxkbcommon0
+          fc-cache -f
+          fc-list :lang=hi | grep -qi Noto
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
 
       - name: Install dependencies (frozen)
         run: |
           pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true || pnpm install --no-frozen-lockfile
-          python3 -m pip install -q numpy pillow
+          python3 -m pip install -q numpy pillow scipy
           mkdir -p public
           ln -sfn ../assets public/assets
           ln -sfn ../episodes public/episodes
+          npx remotion browser ensure
+          npx remotion still src/index.ts ThumbV9-Still /tmp/wgl_preflight.png --gl=swangle
+          test -s /tmp/wgl_preflight.png
 
-      - name: Pre-Cloud 9-Gate Check & Audio Mastering
+      - name: Pre-Cloud Serial 10-Gate Check & Audio Mastering
         id: meta
         run: |
           EP_DIR="episodes/${{ inputs.episode_slug }}"
           python3 pipeline/validate_schema.py "$EP_DIR/episode.v9.json"
           python3 pipeline/claim_gate.py --ledger "$EP_DIR/claim_ledger.json" --episode "$EP_DIR/episode.v9.json"
+          python3 pipeline/ad_safety_gate.py --episode "$EP_DIR/episode.v9.json"
           python3 pipeline/package_youtube_v9.py --episode "$EP_DIR/episode.v9.json" --ledger "$EP_DIR/claim_ledger.json"
           if [ -f "$EP_DIR/audio/vo_raw.wav" ]; then
             python3 pipeline/audio_master_v9.py --vo-raw "$EP_DIR/audio/vo_raw.wav" --out-dir "$EP_DIR/audio" --episode "$EP_DIR/episode.v9.json"
           fi
           python3 pipeline/qa_suite_v9.py --episode "$EP_DIR/episode.v9.json"
           python3 - << 'PY'
-          import json, math, os
+          import json, math, os, pathlib
           ep = json.load(open(f"episodes/${{ inputs.episode_slug }}/episode.v9.json"))
           fps = int(ep.get("fps", 30))
-          dur = sum(float(b["durationSec"]) for b in ep["beats"])
-          total_frames = max(30, int(round(dur * fps)))
-          shards = max(1, min(12, int("${{ inputs.shard_count }}")))
+          total_frames = max(30, sum(max(15, int(round(float(b["durationSec"]) * fps))) for b in ep["beats"]))
+          dur = total_frames / float(fps)
+          shards = max(1, min(20, int("${{ inputs.shard_count }}")))
           step = math.ceil(total_frames / shards)
           matrix = []
           for i in range(shards):
@@ -90,6 +107,12 @@ jobs:
               f.write(f"total_frames={total_frames}\n")
               f.write(f"duration_sec={dur:.4f}\n")
               f.write(f"shard_matrix={json.dumps(matrix)}\n")
+              rp = pathlib.Path(f"episodes/${{ inputs.episode_slug }}/render_plan.json")
+              has_cpu = False
+              if rp.exists():
+                  shots = json.loads(rp.read_text()).get("workloads", {}).get("github_cpu_shots", [])
+                  has_cpu = any(s.get("video_broll_rel") and not pathlib.Path(s["video_broll_rel"]).exists() for s in shots)
+              f.write(f"has_cpu_engines={'true' if has_cpu else 'false'}\n")
           PY
 
       - name: Upload prepared audio & props
@@ -98,8 +121,85 @@ jobs:
           name: prep-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}
 
-  render-shard:
+  pre-render-cpu-engines:
     needs: precheck-and-audio
+    if: needs.precheck-and-audio.outputs.has_cpu_engines == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.stage_ref }}
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: prep-${{ inputs.dispatch_uuid }}
+          path: episodes/${{ inputs.episode_slug }}
+
+      - name: Render pure-CPU cpp-3d & explainer-video shots
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg g++ fonts-noto-core libnss3 libatk1.0-0 libcups2 libdrm2 libxkbcommon0 libgbm1 || true
+          EP_DIR="episodes/${{ inputs.episode_slug }}"
+          mkdir -p "$HOME/.cache/petergpt" "$HOME/.cache/doorlessai"
+          if grep -q '"cpp-3d"' "$EP_DIR/render_plan.json"; then
+            git clone --depth 1 https://github.com/petergpt/cpp-3d-styles.git "$HOME/.cache/petergpt/cpp-3d-styles"
+          fi
+          if grep -q '"explainer-video"' "$EP_DIR/render_plan.json"; then
+            git clone --depth 1 https://github.com/doorlessai/explainer-video.git "$HOME/.cache/doorlessai/explainer-video"
+            npm --prefix "$HOME/.cache/doorlessai/explainer-video" install --no-audit --no-fund
+            npx --prefix "$HOME/.cache/doorlessai/explainer-video" playwright-core install chromium || true
+          fi
+          python3 - << 'PY'
+          import json, pathlib, subprocess
+          plan = json.load(open("episodes/${{ inputs.episode_slug }}/render_plan.json"))
+          for s in plan.get("workloads", {}).get("github_cpu_shots", []):
+              out_rel = s.get("video_broll_rel")
+              if not out_rel or pathlib.Path(out_rel).exists():
+                  continue
+              eng = s.get("render_engine")
+              if eng == "cpp-3d":
+                  cmd = [
+                      "python3", "cloud/cpp3d_runner.py",
+                      "--out", out_rel,
+                      "--seconds", str(s.get("renderSeconds", s.get("durationSec", 4.5))),
+                      "--fps", str(s.get("fps", 30)),
+                      "--width", str(s.get("width", 1920)),
+                      "--height", str(s.get("height", 1080)),
+                  ]
+                  if s.get("source_file") and pathlib.Path(s["source_file"]).exists():
+                      cmd.extend(["--cpp-file", s["source_file"]])
+                  else:
+                      cmd.extend(["--style-id", str(s.get("engine_style_id", "503"))])
+                  subprocess.run(cmd, check=True)
+              elif eng == "explainer-video":
+                  target = s.get("source_file") or s.get("engine_style_id") or "vox-halftone"
+                  subprocess.run([
+                      "node", "cloud/explainer_beat_runner.mjs",
+                      "--target", str(target),
+                      "--aspect", str(s.get("aspect", "16:9")),
+                      "--fps", str(s.get("fps", 30)),
+                      "--duration", str(s.get("renderSeconds", s.get("durationSec", 4.5))),
+                      "--out", out_rel,
+                  ], check=True)
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpu-shots-${{ inputs.dispatch_uuid }}
+          path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots/
+
+  render-shard:
+    needs: [precheck-and-audio, pre-render-cpu-engines]
+    if: always() && needs.precheck-and-audio.result == 'success' && (needs.pre-render-cpu-engines.result == 'success' || needs.pre-render-cpu-engines.result == 'skipped')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
@@ -132,13 +232,39 @@ jobs:
           name: prep-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}
 
+      - uses: actions/download-artifact@v4
+        if: needs.precheck-and-audio.outputs.has_cpu_engines == 'true'
+        continue-on-error: true
+        with:
+          name: cpu-shots-${{ inputs.dispatch_uuid }}
+          path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots
+
       - name: Render Remotion Shard (CRF 14 lossless-near h264)
         run: |
           EP_DIR="episodes/${{ inputs.episode_slug }}"
           python3 - << 'PY'
           import json, pathlib
-          ep = json.load(open("episodes/${{ inputs.episode_slug }}/episode.v9.json"))
-          rig_p = pathlib.Path("episodes/${{ inputs.episode_slug }}/audio/vo_rig_track.json")
+          ep_dir = pathlib.Path("episodes/${{ inputs.episode_slug }}")
+          ep = json.load(open(ep_dir / "episode.v9.json"))
+          by_id = {str(b.get("id")): b for b in ep.get("beats", [])}
+          for plan_name, field_key in (("render_plan.json", "beats"), ("blender_shots.json", "shots")):
+              plan_p = ep_dir / plan_name
+              if not plan_p.exists():
+                  continue
+              plan = json.load(open(plan_p))
+              for s in plan.get(field_key, []):
+                  rel = str(s.get("video_broll_rel") or "")
+                  if rel and pathlib.Path(rel).exists() and str(s.get("beat_id")) in by_id:
+                      vd = by_id[str(s["beat_id"])].setdefault("visualData", {})
+                      vd["videoBrollPath"] = rel
+                      vd["blenderPresentation"] = s.get("presentation", "full_stage")
+                      if s.get("render_engine"):
+                          vd["renderEngine"] = s["render_engine"]
+                      elif plan_name == "blender_shots.json":
+                          vd["renderEngine"] = "blender"
+                      if s.get("engine_style_id"):
+                          vd["engineStyleId"] = s["engine_style_id"]
+          rig_p = ep_dir / "audio" / "vo_rig_track.json"
           rig = json.load(open(rig_p)) if rig_p.exists() else None
           pathlib.Path("tmp_props.json").write_text(json.dumps({"episode": ep, "voRig": rig}))
           PY
@@ -174,7 +300,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
-          python3 -m pip install -q numpy pillow
+          python3 -m pip install -q numpy pillow scipy
 
       - uses: actions/download-artifact@v4
         with:
@@ -197,17 +323,40 @@ jobs:
             ffmpeg -y -v error -f lavfi -i anullsrc=r=48000:cl=stereo -t "${{ needs.precheck-and-audio.outputs.duration_sec }}" "$MASTER_WAV"
           fi
           mkdir -p out_master
+          CONF_W=2560
+          CONF_H=1440
+          if [ "${{ inputs.composition_id }}" = "ShortsV9-9x16" ]; then
+            CONF_W=1080
+            CONF_H=1920
+          fi
           python3 pipeline/color_conform_v9.py \
             --video raw_concat.mp4 \
             --audio "$MASTER_WAV" \
-            --out "out_master/${{ inputs.episode_slug }}_1440p.mp4" \
+            --width "$CONF_W" \
+            --height "$CONF_H" \
+            --out "out_master/${{ inputs.episode_slug }}_master.mp4" \
             --duration "${{ needs.precheck-and-audio.outputs.duration_sec }}"
+          mkdir -p qa_frames
+          ffmpeg -y -v error -i "out_master/${{ inputs.episode_slug }}_master.mp4" -vf "fps=0.2,scale=320:-1" -frames:v 4 "qa_frames/f_%02d.png"
           python3 pipeline/qa_suite_v9.py \
             --episode "$EP_DIR/episode.v9.json" \
-            --mp4 "out_master/${{ inputs.episode_slug }}_1440p.mp4"
+            --mp4 "out_master/${{ inputs.episode_slug }}_master.mp4" \
+            --frames-dir qa_frames
 
       - name: Upload Verified 1440p Master
         uses: actions/upload-artifact@v4
         with:
           name: master-${{ inputs.episode_slug }}-${{ inputs.dispatch_uuid }}
           path: out_master/
+
+  cleanup-stage-branch:
+    needs: stitch-and-conform
+    if: always() && startsWith(inputs.stage_ref, 'stage-')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Remove ephemeral staging branch cleanly
+        run: |
+          git push origin --delete "${{ inputs.stage_ref }}" || true

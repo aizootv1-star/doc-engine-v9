@@ -18,3 +18,23 @@
 6. **High-CPM + Yellow-Dollar Safety:** Pass `pipeline/ad_safety_gate.py` (`0` demonetization words in Title/Thumbnail/`0:00–0:45`; `>= 2` high-CPM Business/Supply-Chain terms).
 7. **Mid-Roll Break Planning:** Engineer natural chapter/scene transitions (`>= 500ms` clean pause) around `2:30`, `5:30`, and `8:45` so YouTube Studio Hybrid Mid-Roll Quality Feedback approves ads instead of flagging "Interruptive".
 8. **Host Screen Budget:** Allocate `22%–28%` runtime to `TalkingHostRig` (`DESK_HERO` 8–10%, `SPLIT_EVIDENCE` 10–12%, `CORNER_PIP` 4–6% with `>=20s` cooldown).
+9. **Mandatory Script Research & Post-Draft Audit:** Never deliver or ship a final script without (a) initial `search_web` grounding in Agent 01, (b) retention beat drafting, and (c) post-draft adversarial cross-verification (`claim_gate.py --strict` + Devanagari/TTS phonetic verification) so every word is both engaging AND 100% factually verified.
+
+## Step 0: Pre-Writing Blueprint (Before Line 1)
+1. **One Core Story (`coreStory`):** Pick ONE central mystery or structural conflict (never cram 10 disconnected topics).
+2. **Backward Scripting:** Lock the Act 4 Climax (`CHEKHOV_PAYOFF`) first -> build 3–4 escalating `"Lekin / Isliye"` (`"But / Therefore"`) turns -> write the `In Medias Res` Cold Open last.
+3. **Verifiable Chekhov's Gun (`chekhovRef`):** Plant ONE real, small document detail (a specific filing date, clause number, or shell address) in Act 1 (`[CHEKHOV_PLANT]`) that flips the entire story in Act 4 (`[CHEKHOV_PAYOFF]`).
+
+## Dual-Format Narrative Blueprint (Cross-Verified for V9)
+- **Mode A — `10–15 min` 5-Act Documentary:**
+  - `ACT1_HOOK` (`0:00–0:45`): `In Medias Res` opening scene + Thumbnail/Title Click Confirmation + Sensory Grounding + Zeigarnik Open Loop (zero backstory before `1:00`).
+  - `ACT2_STAKES` (`0:45–2:00`): Contrarian Bridge + **Human/Wallet Anchor BEFORE giant stats** + Dramatic Irony (Hitchcock's Bomb — reveal hidden risk first) + 3-Point Visual Roadmap + plant `Chekhov's Gun`.
+  - `ACT3_LOOP` (`20%–72%`): 3–4 Chapters running 4-step **Dopamine Loops** (`Trigger -> Tension+Clock -> 60–90s Micro-Payoff -> Re-Hook "Lekin..."`). Enforce `"But / Therefore"` (`"Lekin / Isliye"` — ban `"Aur phir..."`), **Escalating Stakes Ladder** (`Person -> Company -> Entire System`), and **Systemic Myth vs. Primary Proof** (challenge popular headlines/myths; NEVER invent defamatory suspicion about real individuals).
+  - `ACT4_CLIMAX` (`72%–90%`): `[CALM]` (`Gravity` camera + `rack_focus_dof`) -> `False Resolution` -> `[CLIMAX]` + `[CHEKHOV_PAYOFF]` + `[BGM_DROP_MS:900]` (fade music to `-52 LUFS` room tone for `0.6–1.2s`; **NEVER** insert `2s` `-inf` dead air that breaks `QA-AUD-02`).
+  - `ACT5_ECHO` (`90%–100%`): `[ECHO_OUTRO]` Full-circle callback to Act 1 clue + bitter systemic takeaway + `nextEpisodeBridge` Open Loop (zero "please like & subscribe" begging).
+- **Mode B — `<= 60s` Shorts Arc (`ShortsV9-9x16`):**
+  - `0–3s` In Medias Res interrupt -> `3–12s` Wallet Anchor -> `12–42s` 2x Rapid `"Lekin"` Escalations -> `42–55s` `[CLIMAX]` Payoff -> `55–60s` `[ECHO_OUTRO]` Loop.
+
+## Supported Raw Script Tags (Auto-Parsed by `style_director_v9.py` & `audio_master_v9.py`)
+Write beats cleanly in `episode.v9.json` OR tag raw `.txt`/`.md` scripts (no 3-column Markdown tables) using `[CLAIM:C01]` plus optional narrative tags:
+`[ACT:1..5]`, `[HOOK]`, `[ANCHOR]`, `[CHEKHOV_PLANT]`, `[SYSTEMIC_MYTH]`, `[MICRO_PAYOFF]`, `[REHOOK_BUT]`, `[CALM]`, `[FALSE_RES]`, `[CLIMAX]`, `[CHEKHOV_PAYOFF]`, `[ECHO_OUTRO]`, `[BGM_DROP_MS:900]`.

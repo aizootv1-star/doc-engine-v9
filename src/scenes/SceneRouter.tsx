@@ -1,4 +1,7 @@
 import React from "react";
+import { AbsoluteFill, Easing, OffthreadVideo, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { HinglishText } from "../core/HinglishTypography";
+import { anticipationProgress, followPendulumLag, getCurveProgress } from "../core/motionCurves.v9";
 import { DetectiveDeskHost } from "./DetectiveDeskHost";
 import { GeoLayers3DFlight } from "./GeoLayers3DFlight";
 import { GoboDarkDesk } from "./GoboDarkDesk";
@@ -11,8 +14,77 @@ import { SubSecondMontage } from "./SubSecondMontage";
 import { ThermalReceiptPrinter } from "./ThermalReceiptPrinter";
 import { TornStripUnroll } from "./TornStripUnroll";
 import { ZOcclusionCounterHero } from "./ZOcclusionCounterHero";
+import { PaperDoodleStage } from "./PaperDoodleStage";
+import { GsapMotionStage } from "./GsapMotionStage";
+import { CityScaleCubes3D } from "./three/CityScaleCubes3D";
+import { CutawayMatrix3D } from "./three/CutawayMatrix3D";
+import { GlobeChokepoint3D } from "./three/GlobeChokepoint3D";
+import { IsometricDiorama3D } from "./three/IsometricDiorama3D";
 
-export const SceneRouter: React.FC<SceneModuleProps> = (props) => {
+const BrollExhibitOverlay: React.FC<{ videoPath: string; borderInk: string; badgeText?: string }> = ({
+  videoPath,
+  borderInk,
+  badgeText = "3D CYCLES EXHIBIT",
+}) => {
+  const frame = useCurrentFrame();
+  const { width, height, fps } = useVideoConfig();
+  const isVertical = height > width;
+  const cardW = isVertical ? 360 : 420;
+  const cardH = Math.round(cardW * (9 / 16));
+  const enterP = anticipationProgress(frame, fps, 18, 1, 0.08, 0.3);
+  const tagSwingDeg = followPendulumLag(
+    (f) => anticipationProgress(f, fps, 18, 1, 0.08, 0.3),
+    frame,
+    fps,
+    { swingHz: 2.1, damp: 0.24, gain: 5.5 },
+  );
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        right: isVertical ? 48 : 56,
+        top: isVertical ? 148 : 48,
+        width: cardW,
+        height: cardH,
+        border: `2px solid ${borderInk}`,
+        boxShadow: `6px 6px 0px ${borderInk}`,
+        backgroundColor: "#111215",
+        overflow: "hidden",
+        opacity: Math.max(0, Math.min(1, enterP * 1.4)),
+        transform: `translate3d(${((1 - enterP) * 28).toFixed(1)}px, 0, 0) scale(${(0.94 + Math.min(1, enterP) * 0.06).toFixed(4)})`,
+        zIndex: 18,
+        pointerEvents: "none",
+      }}
+    >
+      <OffthreadVideo
+        src={staticFile(videoPath)}
+        muted
+        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          left: 8,
+          top: 8,
+          padding: "3px 8px",
+          backgroundColor: "#C8321A",
+          color: "#FBF8F0",
+          fontSize: 11,
+          fontWeight: 800,
+          letterSpacing: "0.06em",
+          border: "1px solid #14110E",
+          transformOrigin: "left top",
+          transform: `rotate(${Math.max(-3.5, Math.min(3.5, tagSwingDeg)).toFixed(2)}deg)`,
+        }}
+      >
+        {badgeText}
+      </div>
+    </div>
+  );
+};
+
+function renderPrimaryScene(props: SceneModuleProps): React.ReactNode {
   const actionPreset = props.beat.visualData?.actionPreset;
   if (actionPreset === "phone_to_petrol" || actionPreset === "petrol_to_port") {
     return <PhoneToPetrolHook {...props} />;
@@ -40,7 +112,228 @@ export const SceneRouter: React.FC<SceneModuleProps> = (props) => {
       return <GeoLayers3DFlight {...props} />;
     case "SubSecondMontage":
       return <SubSecondMontage {...props} />;
+    case "GlobeChokepoint3D":
+      return <GlobeChokepoint3D {...props} />;
+    case "IsometricDiorama3D":
+      return <IsometricDiorama3D {...props} />;
+    case "CityScaleCubes3D":
+      return <CityScaleCubes3D {...props} />;
+    case "CutawayMatrix3D":
+      return <CutawayMatrix3D {...props} />;
+    case "PaperDoodleStage":
+      return <PaperDoodleStage {...props} />;
+    case "GsapMotionStage":
+      return <GsapMotionStage {...props} />;
     default:
       return <TornStripUnroll {...props} />;
   }
+}
+
+function animateStatText(rawStat: string | undefined, progress: number): string | undefined {
+  if (!rawStat) return rawStat;
+  const m = rawStat.match(/^([^0-9-]*)(-?\d+(?:\.\d+)?)(.*)$/);
+  if (!m) return rawStat;
+  const target = parseFloat(m[2]);
+  if (!Number.isFinite(target)) return rawStat;
+  const hasDecimal = m[2].includes(".");
+  const val = target * progress;
+  const formatted = hasDecimal ? val.toFixed(1) : String(Math.round(val));
+  return `${m[1]}${formatted}${m[3]}`;
+}
+
+const BlenderFullStage: React.FC<{
+  videoPath: string;
+  beat: SceneModuleProps["beat"];
+  palette: SceneModuleProps["palette"];
+  badgeText: string;
+}> = ({ videoPath, beat, palette, badgeText }) => {
+  const frame = useCurrentFrame();
+  const { width, height, fps } = useVideoConfig();
+  const isVertical = height > width;
+  const headline = beat.typography?.headline || beat.visualData?.caption;
+  const statRaw = beat.visualData?.statValue;
+  const statLabel = beat.visualData?.statLabel || beat.visualData?.blenderArchetype?.replace(/_/g, " ").toUpperCase();
+
+  const enterDur = Math.min(24, beat.enterFrames || 16);
+  const cardEnter = getCurveProgress(frame, fps, beat.motionCurve, enterDur, 2);
+  const cardFollowDeg = followPendulumLag(
+    (f) => getCurveProgress(f, fps, beat.motionCurve, enterDur, 2),
+    frame,
+    fps,
+    { swingHz: 1.8, damp: 0.25, gain: 2.0 },
+  );
+  const countP = interpolate(frame, [4, 28], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+  const underlineW = interpolate(frame, [10, 32], [0, 100], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+  const statVal = animateStatText(statRaw, countP);
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#0B0E14", overflow: "hidden" }}>
+      <OffthreadVideo
+        src={staticFile(videoPath)}
+        muted
+        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+      />
+      {/* Localized edge scrims only (keeps center 3D render crisp & uncrushed) */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background:
+            "linear-gradient(180deg, rgba(11,14,20,0.68) 0%, rgba(11,14,20,0.0) 32%, rgba(11,14,20,0.0) 64%, rgba(11,14,20,0.78) 100%)",
+        }}
+      />
+      {/* Subtle archival viewfinder registration marks (`L` corner ticks) */}
+      {[
+        { top: 24, left: 24, bt: true, bl: true },
+        { top: 24, right: 24, bt: true, br: true },
+        { bottom: isVertical ? 268 : 24, left: 24, bb: true, bl: true },
+        { bottom: isVertical ? 268 : 24, right: 24, bb: true, br: true },
+      ].map((c, idx) => (
+        <div
+          key={idx}
+          style={{
+            position: "absolute",
+            ...c,
+            width: 18,
+            height: 18,
+            opacity: 0.42 * cardEnter,
+            pointerEvents: "none",
+            borderTop: c.bt ? "2px solid #FBF8F0" : undefined,
+            borderBottom: c.bb ? "2px solid #FBF8F0" : undefined,
+            borderLeft: c.bl ? "2px solid #FBF8F0" : undefined,
+            borderRight: c.br ? "2px solid #FBF8F0" : undefined,
+            zIndex: 14,
+          }}
+        />
+      ))}
+
+      {/* Top-right engine & chapter indicator pill */}
+      <div
+        style={{
+          position: "absolute",
+          top: isVertical ? 38 : 34,
+          right: isVertical ? 48 : 48,
+          display: "flex",
+          gap: 8,
+          alignItems: "center",
+          opacity: cardEnter,
+          transform: `translate3d(0, ${Math.round((1 - cardEnter) * -12)}px, 0)`,
+          zIndex: 16,
+          pointerEvents: "none",
+        }}
+      >
+        {beat.chapterTitle && (
+          <div
+            style={{
+              backgroundColor: "#111215",
+              color: "#FBF8F0",
+              border: "1.5px solid #FBF8F0",
+              padding: "4px 10px",
+              fontSize: 12,
+              fontWeight: 800,
+              letterSpacing: "0.06em",
+            }}
+          >
+            {beat.chapterTitle.toUpperCase()}
+          </div>
+        )}
+        <div
+          style={{
+            backgroundColor: "#C8321A",
+            color: "#FBF8F0",
+            border: "1.5px solid #14110E",
+            boxShadow: "3px 3px 0 #14110E",
+            padding: "4px 10px",
+            fontSize: 12,
+            fontWeight: 800,
+            letterSpacing: "0.06em",
+          }}
+        >
+          {badgeText}
+        </div>
+      </div>
+
+      {(headline || statVal) && (
+        <div
+          style={{
+            position: "absolute",
+            top: isVertical ? 88 : 42,
+            left: isVertical ? 48 : 56,
+            maxWidth: isVertical ? width - 96 : Math.round(width * 0.44),
+            backgroundColor: palette.sheet,
+            border: `2px solid ${palette.ink}`,
+            boxShadow: `6px 6px 0px ${palette.ink}`,
+            padding: isVertical ? "14px 20px" : "12px 18px",
+            opacity: cardEnter,
+            transform: `translate3d(${Math.round((1 - cardEnter) * -22)}px, 0, 0) scale(${(0.95 + cardEnter * 0.05).toFixed(4)}) rotate(${Math.max(-2.2, Math.min(2.2, cardFollowDeg)).toFixed(2)}deg)`,
+            zIndex: 16,
+            pointerEvents: "none",
+          }}
+        >
+          {statLabel && (
+            <HinglishText text={statLabel} sizePx={isVertical ? 18 : 14} variant="mono" weight={800} color={palette.danger} />
+          )}
+          {statVal && (
+            <div style={{ marginTop: 2 }}>
+              <HinglishText text={statVal} sizePx={isVertical ? 52 : 42} variant="display" weight={900} color={palette.ink} />
+            </div>
+          )}
+          {headline && headline !== statVal && (
+            <div style={{ marginTop: 4 }}>
+              <HinglishText text={headline} sizePx={isVertical ? 28 : 22} variant="body" weight={700} color={palette.accent} />
+              <div
+                style={{
+                  marginTop: 6,
+                  height: 3,
+                  width: `${underlineW.toFixed(1)}%`,
+                  backgroundColor: palette.danger,
+                }}
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </AbsoluteFill>
+  );
+};
+
+function resolveEngineBadge(beat: SceneModuleProps["beat"]): string {
+  const eng = beat.visualData?.renderEngine;
+  if (eng === "cpp-3d") return "C++20 RAY OPTICS";
+  if (eng === "explainer-video") return "EXPLAINER 3D STAGE";
+  if (eng === "vork") return "VORK PATH-TRACE";
+  return "3D CYCLES EXHIBIT";
+}
+
+export const SceneRouter: React.FC<SceneModuleProps> = (props) => {
+  const videoBroll = props.beat.visualData?.videoBrollPath;
+  const isFullStageBroll = props.beat.visualData?.blenderPresentation === "full_stage";
+  const badgeText = resolveEngineBadge(props.beat);
+  const handledInsideModule =
+    props.beat.visualModule === "ZOcclusionCounterHero" &&
+    props.beat.visualData?.actionPreset !== "phone_to_petrol" &&
+    props.beat.visualData?.actionPreset !== "petrol_to_port" &&
+    props.beat.visualData?.actionPreset !== "tv_news_lock";
+
+  if (videoBroll && isFullStageBroll && !handledInsideModule) {
+    return <BlenderFullStage videoPath={videoBroll} beat={props.beat} palette={props.palette} badgeText={badgeText} />;
+  }
+
+  return (
+    <AbsoluteFill>
+      {renderPrimaryScene(props)}
+      {videoBroll && !handledInsideModule && (
+        <BrollExhibitOverlay videoPath={videoBroll} borderInk={props.palette.ink} badgeText={badgeText} />
+      )}
+    </AbsoluteFill>
+  );
 };

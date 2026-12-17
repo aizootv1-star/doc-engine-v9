@@ -8,9 +8,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from collections import deque
 import numpy as np
 from PIL import Image
+from scipy import ndimage as ndi
 
 
 def extract_studio_cutout(src_path: Path, out_png: Path, tolerance: float = 28.0) -> dict[str, Any]:
@@ -37,61 +37,51 @@ def extract_studio_cutout(src_path: Path, out_png: Path, tolerance: float = 28.0
     bg_color = np.median(corners, axis=0)
     dist = np.linalg.norm(rgb - bg_color, axis=2)
 
-    bg_mask = np.zeros((h, w), dtype=bool)
-    visited = np.zeros((h, w), dtype=bool)
-    q: deque[tuple[int, int]] = deque()
     # Seed ONLY top (y=0) and side edges (x=0, x=w-1) — never bottom edge (y=h-1)
     # so white shirts/clothing clipped by the bottom border are never eroded!
-    for x in range(w):
-        if dist[0, x] <= tolerance:
-            visited[0, x] = True
-            q.append((0, x))
-    for y in range(h):
-        for x in (0, w - 1):
-            if not visited[y, x] and dist[y, x] <= tolerance:
-                visited[y, x] = True
-                q.append((y, x))
-
-    while q:
-        cy, cx = q.popleft()
-        bg_mask[cy, cx] = True
-        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            ny, nx = cy + dy, cx + dx
-            if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx]:
-                visited[ny, nx] = True
-                if dist[ny, nx] <= tolerance:
-                    q.append((ny, nx))
+    # C-accelerated 4-connected components (`scipy.ndimage.label`) -> ~100x faster than Python BFS
+    candidate = dist <= tolerance
+    labeled, _ = ndi.label(candidate)
+    edge_ids = np.unique(np.concatenate([labeled[0, :], labeled[:, 0], labeled[:, -1]]))
+    edge_ids = edge_ids[edge_ids != 0]
+    bg_mask = np.isin(labeled, edge_ids)
 
     alpha = np.where(bg_mask, 0, 255).astype(np.uint8)
     # Feather 1px rim softly based on color distance near boundary
     edge = (dist > tolerance) & (dist <= tolerance * 1.35)
     soft_a = np.clip((dist - tolerance) / max(1.0, tolerance * 0.35) * 255.0, 0, 255).astype(np.uint8)
-    # Only apply soft edge adjacent to bg_mask
-    bg_dil = np.zeros_like(bg_mask)
-    for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)):
-        bg_dil |= np.roll(np.roll(bg_mask, dy, axis=0), dx, axis=1)
+    bg_dil = ndi.binary_dilation(bg_mask, structure=np.ones((3, 3), dtype=bool))
     alpha = np.where(edge & bg_dil, soft_a, alpha)
 
     rgba = np.dstack([rgb.astype(np.uint8), alpha])
-    rgba = despill_alpha_edges(rgba, radius_px=4, spill_suppress=0.65)
+    rgba = despill_alpha_edges(rgba, radius_px=4, spill_suppress=0.65, choke_1px=True)
     out_png.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(rgba, mode="RGBA").save(out_png)
     return audit_cutout_png(out_png, apply_despill=False)
 
 
-def despill_alpha_edges(rgba: np.ndarray, radius_px: int = 4, spill_suppress: float = 0.65) -> np.ndarray:
-    """Suppress neutral/green backdrop color spill inside the 4px boundary band."""
+def despill_alpha_edges(
+    rgba: np.ndarray,
+    radius_px: int = 4,
+    spill_suppress: float = 0.65,
+    choke_1px: bool = True,
+) -> np.ndarray:
+    """Apply optional 1px edge choke + suppress backdrop spill inside the 4px boundary band."""
     out = rgba.copy()
     alpha = out[..., 3]
+    if choke_1px:
+        zero_mask = alpha <= 8
+        neighbor_zero = ndi.binary_dilation(zero_mask)
+        alpha = np.where(neighbor_zero & (alpha < 252), (alpha.astype(np.float32) * 0.45).astype(np.uint8), alpha)
+        out[..., 3] = alpha
+
     semi = (alpha > 8) & (alpha < 245)
-    # Dilate semitransparent mask cleanly by 4px using simple numpy shifts
-    band = semi.copy()
-    for dy in range(-radius_px, radius_px + 1):
-        for dx in range(-radius_px, radius_px + 1):
-            if dx * dx + dy * dy > radius_px * radius_px:
-                continue
-            shifted = np.roll(np.roll(semi, dy, axis=0), dx, axis=1)
-            band |= shifted
+    if radius_px > 0 and np.any(semi):
+        yy, xx = np.ogrid[-radius_px : radius_px + 1, -radius_px : radius_px + 1]
+        disk = (xx * xx + yy * yy) <= (radius_px * radius_px)
+        band = ndi.binary_dilation(semi, structure=disk)
+    else:
+        band = semi.copy()
     edge_only = band & (alpha > 8) & (alpha < 250)
     if np.any(edge_only):
         r = out[..., 0].astype(np.float32)
@@ -151,6 +141,7 @@ def audit_cutout_png(png_path: Path, apply_despill: bool = False) -> dict[str, A
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Extract/audit PNG cutouts (`QA-CUT-01`) and apply 4px despill.")
     parser.add_argument("paths", nargs="*", type=Path)
+    parser.add_argument("--episode", type=Path, default=None, help="Resolve assets_cutout/ from episode.v9.json or episode dir.")
     parser.add_argument("--despill", action="store_true")
     parser.add_argument("--extract", nargs=2, metavar=("SRC", "OUT_PNG"), type=Path, default=None)
     parser.add_argument("--tolerance", type=float, default=28.0)
@@ -164,13 +155,23 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if res["passed"] else 1
 
     files: list[Path] = []
-    for p in args.paths:
+    scan_paths = list(args.paths)
+    if args.episode is not None:
+        ep_dir = args.episode.parent if args.episode.is_file() or args.episode.suffix == ".json" else args.episode
+        cut_dir = ep_dir / "assets_cutout"
+        if cut_dir.is_dir():
+            scan_paths.append(cut_dir)
+
+    for p in scan_paths:
         if p.is_dir():
             files.extend(sorted(p.glob("*.png")))
         elif p.exists():
             files.append(p)
 
     if not files:
+        if args.episode is not None:
+            print("QA-CUT-01 SKIP: 0 PNG cutouts in assets_cutout/")
+            return 0
         print("QA-CUT-01 FAIL: no PNG files provided")
         return 1
 

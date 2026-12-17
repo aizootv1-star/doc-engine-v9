@@ -28,6 +28,12 @@ VISUAL_MODULES = (
     "ZOcclusionCounterHero",
     "GeoLayers3DFlight",
     "SubSecondMontage",
+    "GlobeChokepoint3D",
+    "IsometricDiorama3D",
+    "CityScaleCubes3D",
+    "CutawayMatrix3D",
+    "PaperDoodleStage",
+    "GsapMotionStage",
 )
 
 DARK_POLARITY_MODULES = frozenset({"PolarityFlipXRay", "GoboDarkDesk"})
@@ -41,12 +47,69 @@ MOTION_CURVES = (
     "LINEAR_TICK",
     "BREATH_FLOAT",
     "STAMP_DECEL",
+    "MAP_FLY",
+    "EASE_OUT_QUAD",
+    "EASE_IN_OUT_QUAD",
+    "EASE_IN_OUT_EXPO",
+    "EASE_OUT_QUART",
+    "EASE_OUT_CIRC",
 )
 
-SNAPPY_CURVES = frozenset({"TACTILE_SNAP", "WHIP_PAN", "SPRING_SLAM", "STAMP_DECEL"})
+SNAPPY_CURVES = frozenset({
+    "TACTILE_SNAP",
+    "WHIP_PAN",
+    "SPRING_SLAM",
+    "STAMP_DECEL",
+    "EASE_OUT_CIRC",
+    "EASE_IN_OUT_EXPO",
+})
+
+CAMERA_MODES = (
+    "static_drift",
+    "dutch_slam",
+    "yoyo_focus",
+    "corkboard_glide",
+    "tip_follow",
+    "vertical_scroll",
+    "crane_orbit",
+)
+
+LIGHTING_MODES = (
+    "clean_daylight",
+    "daylight_kraft",
+    "tungsten_cone",
+    "gobo_blinds",
+    "polar_crimson_dark",
+    "rack_focus_dof",
+)
+
+TRANSITION_TYPES = (
+    "whip_blur",
+    "light_leak_flash",
+    "halftone_dot",
+    "mosaic_glitch",
+    "silhouette_wipe",
+    "book_page_turn",
+    "polaroid_morph",
+)
 
 HOST_MODES = ("NONE", "DESK_HERO", "SPLIT_EVIDENCE", "CORNER_PIP", "WORLD_3D_EMBED")
 HOST_POSES = ("neutral_explain", "lean_forward_intense", "point_exhibit", "skeptical_hands")
+RENDER_MODES = ("auto", "mix", "hybrid", "full-blender")
+RENDER_ENGINES = ("remotion", "remotion-v9", "three", "blender", "explainer-video", "cpp-3d", "vork")
+NARRATIVE_ACTS = ("ACT1_HOOK", "ACT2_STAKES", "ACT3_LOOP", "ACT4_CLIMAX", "ACT5_ECHO")
+STORY_BEAT_TYPES = (
+    "HOOK_IN_MEDIAS_RES",
+    "HUMAN_ANCHOR",
+    "CHEKHOV_PLANT",
+    "SYSTEMIC_MYTH",
+    "MICRO_PAYOFF",
+    "REHOOK_BUT",
+    "CALM_BEFORE_STORM",
+    "FALSE_RESOLUTION",
+    "CHEKHOV_PAYOFF",
+    "ECHO_OUTRO",
+)
 
 BGM_STEMS = (
     "bgm_ticking.mp3",

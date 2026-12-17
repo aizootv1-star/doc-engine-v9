@@ -1,7 +1,9 @@
 import React from "react";
 import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { CapsulePill, ImpactTitle3D } from "../core/HanzlaPills";
-import { getCurveProgress } from "../core/motionCurves.v9";
+import { HinglishText } from "../core/HinglishTypography";
+import { FocusRadarRings, VolumetricCloudPart } from "../core/MotionPrimitives13";
+import { getCurveProgress, linearOrbitalDrift, samplePolylineAtT } from "../core/motionCurves.v9";
 import type { SceneModuleProps } from "./sceneTypes";
 
 const HORMUZ_WAYPOINTS: Record<string, [number, number]> = {
@@ -14,18 +16,27 @@ const HORMUZ_WAYPOINTS: Record<string, [number, number]> = {
   OMAN_SEA: [548, 206],
   MUMBAI: [825, 307],
   SINGAPORE: [965, 472],
+  UAE: [452, 198],
+  HONG_KONG: [915, 290],
+  GANGA_START: [790, 210],
+  GANGA_DELTA: [868, 282],
 };
 
 /**
- * Glowing Laser-Bead GeoLayers 3D Map (`sheet-02 #30..#47` + `sheet-09 #194`):
- * - Shaded dark satellite relief + animated laser beads pulsing down the corridor + red radar eye at Hormuz + glossy capsules!
+ * Glowing Laser-Bead GeoLayers 3D Map (`Video 5 V24`, `Video 6 V16`, `Video 13 Ganga`):
+ * - Shaded dark satellite relief + Volumetric Cloud-Parting entry (`VolumetricCloudPart`)
+ * - Smooth tip-tracking camera (`samplePolylineAtT`) + guaranteed non-zero post-trace `linearOrbitalDrift` (fixes Video-13 end freeze!)
+ * - Optional tilted drifting `hudCard` (`CUSTOMS DATA` / red corner-bracket HUD)
  */
 export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
   const isVertical = height > width;
-  const routeP = getCurveProgress(frame, fps, "MAP_GLIDE", Math.max(24, beatFrames - 8), 2);
+  // Use MAP_FLY ([0.2, 0, 0, 1]) by default unless beat overrides curve
+  const activeCurve = beat.motionCurve === "MAP_GLIDE" ? "MAP_GLIDE" : "MAP_FLY";
+  const routeP = getCurveProgress(frame, fps, activeCurve, Math.max(24, beatFrames - 10), 2);
+  const orbital = linearOrbitalDrift(frame, fps, 0.011);
   const isHormuzLock = beat.visualData?.actionPreset === "hormuz_lock_map";
 
   const cityKeys = beat.visualData?.routeCities?.length
@@ -48,29 +59,28 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat }) => {
     { name: "MUMBAI", x: 825, y: 307 },
   ];
 
-  const segCount = Math.max(1, safePts.length - 1);
-  const scaled = routeP * segCount;
-  const segIdx = Math.min(segCount - 1, Math.floor(scaled));
-  const segT = scaled - segIdx;
-  const p0 = safePts[segIdx];
-  const p1 = safePts[Math.min(safePts.length - 1, segIdx + 1)];
-  const camFocusX = p0.x + (p1.x - p0.x) * segT;
-  const camFocusY = p0.y + (p1.y - p0.y) * segT;
+  // Tip-following coordinate tracker (`Video 13` + `Video 5`)
+  const sampled = samplePolylineAtT(safePts, routeP);
+  const p0 = safePts[sampled.segIndex];
+  const p1 = safePts[Math.min(safePts.length - 1, sampled.segIndex + 1)];
 
-  const zoom = interpolate(frame, [0, beatFrames], [1.22, 1.62], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-    easing: Easing.inOut(Easing.cubic),
-  });
-  const panShiftX = ((500 - camFocusX) / 1000) * width * 0.42;
-  const panShiftY = ((281 - camFocusY) / 562.5) * height * 0.42;
+  const zoom =
+    interpolate(frame, [0, beatFrames], [1.22, 1.56], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+      easing: Easing.inOut(Easing.cubic),
+    }) *
+    (1 + (orbital.scale - 1) * 0.45);
+  const panShiftX = ((500 - sampled.x) / 1000) * width * 0.42 + orbital.panXpx;
+  const panShiftY = ((281 - sampled.y) / 562.5) * height * 0.42 + orbital.panYpx;
 
-  const activePts = safePts.slice(0, segIdx + 1).concat([{ name: "VESSEL", x: camFocusX, y: camFocusY }]);
-  const activePathD = activePts.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
+  const activePathD = sampled.activePoints.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
   const fullPathD = safePts.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
 
   const beamColor = isHormuzLock ? "#EF4444" : "#22C55E";
   const beadColor = isHormuzLock ? "#FDE047" : "#38BDF8";
+  const showClouds = beat.visualData?.cloudPart ?? true;
+  const hudCard = beat.visualData?.hudCard;
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#04101A", overflow: "hidden" }}>
@@ -83,7 +93,7 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat }) => {
         }}
       >
         <Img
-          src={staticFile("assets/host/sat_hormuz_dark.jpg")}
+          src={staticFile(beat.visualData?.bgImagePath || "assets/host/sat_hormuz_dark.jpg")}
           style={{ width: "100%", height: "100%", objectFit: "cover", filter: "contrast(1.15) saturate(1.2)" }}
         />
 
@@ -101,6 +111,8 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat }) => {
             strokeDasharray="10 14"
             strokeDashoffset={-(frame * 3.5)}
           />
+          {/* Leading tip tracker pulse */}
+          <circle cx={sampled.x} cy={sampled.y} r="7" fill="#FFFFFF" stroke={beamColor} strokeWidth="3" />
 
           {safePts.map((pt, idx) => (
             <g key={pt.name}>
@@ -123,7 +135,10 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat }) => {
         </svg>
       </div>
 
-      {/* Glossy Top-Left Title + Top-Right Pill (`sheet-02 #42..#47` look) */}
+      {/* Video 13: Volumetric Cloud-Parting Entry Reveal */}
+      {showClouds && <VolumetricCloudPart splitFrames={32} />}
+
+      {/* Glossy Top-Left Title + Top-Right Pill */}
       <div style={{ position: "absolute", top: isVertical ? 105 : 42, left: isVertical ? 54 : 56, zIndex: 25, display: "flex", flexDirection: "column", gap: 10 }}>
         <CapsulePill text={isHormuzLock ? "REGISTERED CHOKEPOINT" : "NEW CORRIDOR ROUTE"} color={isHormuzLock ? "red" : "green"} sizePx={19} startFrame={4} />
         <ImpactTitle3D text={beat.typography?.headline || cityKeys.join(" → ")} sizePx={isVertical ? 56 : 48} startFrame={6} />
@@ -137,6 +152,33 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat }) => {
           startFrame={10}
         />
       </div>
+
+      {/* Video 5 (`V24`) Tilted Drifting 3D HUD Data Card — strictly above bottom subtitle zone */}
+      {hudCard && (
+        <div
+          style={{
+            position: "absolute",
+            right: isVertical ? 48 : 56,
+            bottom: isVertical ? 430 : 136,
+            width: isVertical ? 340 : 320,
+            backgroundColor: "#FBF8F0",
+            border: "2px solid #14110E",
+            boxShadow: "8px 10px 0 #C8321A",
+            padding: "16px 20px",
+            transform: `perspective(900px) rotateY(-8deg) rotateX(4deg) translate3d(${(orbital.panXpx * 0.45).toFixed(1)}px, 0, 0)`,
+            zIndex: 26,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+            <HinglishText text={hudCard.tag} sizePx={14} variant="mono" weight={900} color="#C8321A" />
+            <FocusRadarRings sizePx={28} color="#C8321A" />
+          </div>
+          <HinglishText text={hudCard.title} sizePx={22} variant="body" weight={800} color="#14110E" />
+          <div style={{ marginTop: 6 }}>
+            <HinglishText text={hudCard.stat} sizePx={36} variant="display" color="#1546C0" />
+          </div>
+        </div>
+      )}
     </AbsoluteFill>
   );
 };
