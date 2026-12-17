@@ -254,6 +254,28 @@ jobs:
                           "--fps", str(s.get("fps", 30)),
                           "--out", out_rel,
                       ], check=True)
+              elif eng in {"claude-draw", "codefilm-webgl", "effectcraft"}:
+                  if eng == "effectcraft":
+                      probe_ec = subprocess.run(["python3", "cloud/effectcraft_runner.py", "--probe"], text=True, capture_output=True)
+                      if '"available": true' in probe_ec.stdout and s.get("source_file"):
+                          subprocess.run(["python3", "cloud/effectcraft_runner.py", "--project", s["source_file"], "--out", out_rel], check=True)
+                          return
+                  # Pure CPU procedural NumPy+PIL art plate -> smooth Ken Burns MP4 fallback
+                  png_tmp = pathlib.Path(out_rel).with_suffix(".png")
+                  subprocess.run([
+                      "python3", "pipeline/cpu_art_bridge.py",
+                      "--style", str(s.get("engine_style_id", "blueprint") if eng == "claude-draw" else "blueprint"),
+                      "--title", str(s.get("beat_id", "SCENE")),
+                      "--width", str(s.get("width", 1920)),
+                      "--height", str(s.get("height", 1080)),
+                      "--out", str(png_tmp),
+                  ], check=True)
+                  subprocess.run([
+                      "ffmpeg", "-y", "-v", "error", "-loop", "1", "-i", str(png_tmp),
+                      "-t", str(s.get("renderSeconds", s.get("durationSec", 3.5))),
+                      "-vf", f"scale={s.get('width',1920)}:{s.get('height',1080)},format=yuv420p",
+                      "-c:v", "libx264", "-pix_fmt", "yuv420p", out_rel,
+                  ], check=True)
           if shots:
               with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
                   list(pool.map(_run_cpu_shot, shots))

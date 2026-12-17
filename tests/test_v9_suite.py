@@ -1258,6 +1258,45 @@ class V9UltimateSuiteTests(unittest.TestCase):
             ok_bad, _ = verify_done_manifest_against_files(done, td_p, expected_dispatch_uuid="wrong-uuid")
             self.assertFalse(ok_bad)
 
+    def test_37_medical_zach_anatomy_and_24_modules(self) -> None:
+        from omni_director_v9 import omni_direct_episode  # type: ignore
+        from v9_common import VISUAL_MODULES, load_channel_config  # type: ignore
+        from validate_schema import validate_episode_schema  # type: ignore
+
+        self.assertEqual(len(VISUAL_MODULES), 24)
+        cfg = load_channel_config("medical_zach_3d")
+        self.assertEqual(cfg["id"], "medical_zach_3d")
+        script = (
+            "[ACT:1][HOOK] What happens if a clot hits your heart and lungs on X-ray. [CLAIM:C01]\n"
+            "[ACT:2][ANCHOR] Compare top 10 bar chart growth rate across organs and function refactor code. [CLAIM:C01]\n"
+        )
+        res = omni_direct_episode(script_text=script, slug="medical-xray-test", niche="auto")
+        self.assertEqual(res["episode"]["niche"], "medical_zach_3d")
+        errs, _ = validate_episode_schema(res["episode"])
+        self.assertEqual(errs, [], f"Medical schema errors: {errs}")
+        mods = [b["visualModule"] for b in res["episode"]["beats"]]
+        self.assertIn("AnatomyXRay3D", mods)
+
+    def test_38_cpu_art_earshot_fcpxml_and_anatomy_fetcher(self) -> None:
+        from auto_nle_v9 import build_nle_episode, export_fcpxml  # type: ignore
+        from cpu_art_bridge import render_procedural_illustration  # type: ignore
+        from earshot_bridge import make_sfx  # type: ignore
+        sys.path.insert(0, str(ROOT_DIR / "cloud"))
+        from anatomy_fetcher import probe_anatomy_cache  # type: ignore
+        from effectcraft_runner import probe_effectcraft  # type: ignore
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            png = render_procedural_illustration("blueprint", "OPTICS STAGE", td_p / "bp.png", width=640, height=360)
+            self.assertTrue(png.is_file() and png.stat().st_size > 1000)
+            wav = make_sfx("shutter snap", td_p / "snap.wav", fallback_cue="shutter_snap")
+            self.assertTrue(wav.is_file() and wav.stat().st_size > 1000)
+            ep = build_nle_episode("fcpxml-demo", [{"path": "clip.mp4", "durationSec": 2.5}])
+            xml_p = export_fcpxml(ep, td_p / "timeline.fcpxml")
+            self.assertIn('<fcpxml version="1.9">', xml_p.read_text(encoding="utf-8"))
+            self.assertIn("hubmap_mit_ready", probe_anatomy_cache(td_p))
+            self.assertIn("available", probe_effectcraft())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

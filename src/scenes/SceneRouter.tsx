@@ -23,7 +23,10 @@ import { GlobeChokepoint3D } from "./three/GlobeChokepoint3D";
 import { IsometricDiorama3D } from "./three/IsometricDiorama3D";
 import { StudioHero3D } from "./three/StudioHero3D";
 import { TerrainMap3D } from "./three/TerrainMap3D";
+import { AnatomyXRay3D } from "./three/AnatomyXRay3D";
 import { CanvasGenerativeStage } from "./CanvasGenerativeStage";
+import { ChartDataRaceStage } from "./ChartDataRaceStage";
+import { CodeIdeStage } from "./CodeIdeStage";
 import { SplitTalkingHead } from "./SplitTalkingHead";
 import { LottieRiveStage } from "./LottieRiveStage";
 
@@ -142,6 +145,12 @@ function renderPrimaryScene(props: SceneModuleProps): React.ReactNode {
       return <SplitTalkingHead {...props} />;
     case "LottieRiveStage":
       return <LottieRiveStage {...props} />;
+    case "AnatomyXRay3D":
+      return <AnatomyXRay3D {...props} />;
+    case "ChartDataRaceStage":
+      return <ChartDataRaceStage {...props} />;
+    case "CodeIdeStage":
+      return <CodeIdeStage {...props} />;
     default:
       return <TornStripUnroll {...props} />;
   }
@@ -334,6 +343,9 @@ function resolveEngineBadge(beat: SceneModuleProps["beat"]): string {
   if (eng === "jolteon" || eng === "sculta-bonedry") return "SCULPTED / RIGGED 3D";
   if (eng === "ltx-video") return "LTX DIFFUSION CLIP";
   if (eng === "raw-edl") return "FOOTAGE NLE";
+  if (eng === "claude-draw") return "PROCEDURAL ART CPU";
+  if (eng === "codefilm-webgl") return "WEBGL2 60FPS";
+  if (eng === "effectcraft") return "RUST EFFECTCRAFT";
   return "3D EXHIBIT";
 }
 

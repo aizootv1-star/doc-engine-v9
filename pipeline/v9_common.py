@@ -42,6 +42,9 @@ VISUAL_MODULES = (
     "CanvasGenerativeStage",
     "SplitTalkingHead",
     "LottieRiveStage",
+    "AnatomyXRay3D",
+    "ChartDataRaceStage",
+    "CodeIdeStage",
 )
 
 DARK_POLARITY_MODULES = frozenset({"PolarityFlipXRay", "GoboDarkDesk"})
@@ -130,6 +133,10 @@ RENDER_ENGINES = (
     "sculta-bonedry",
     "ltx-video",
     "raw-edl",
+    "earshot",
+    "claude-draw",
+    "codefilm-webgl",
+    "effectcraft",
 )
 NARRATIVE_ACTS = ("ACT1_HOOK", "ACT2_STAKES", "ACT3_LOOP", "ACT4_CLIMAX", "ACT5_ECHO")
 STORY_BEAT_TYPES = (

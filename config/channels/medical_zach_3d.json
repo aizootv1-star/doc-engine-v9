@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "dna.v2",
+  "id": "medical_zach_3d",
+  "name": "3D Medical X-Ray & What-If Explainers (Zack-D Style)",
+  "houseStyle": "studio-xray",
+  "formatPack": "medical-xray-3d",
+  "palette": { "bg": "#0B162C", "sheet": "#132240", "accent": "#38BDF8", "danger": "#EF4444", "ink": "#F8FAFC", "carbonBg": "#060D1A" },
+  "fonts": { "hammer": "Anton", "editorial": "Inter", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
+  "bgmMood": "hook_mystery",
+  "brollCap": 0.65,
+  "lutPreset": "teal_orange",
+  "halationOpacity": 0.12,
+  "grainStrength": 2,
+  "crtScanlines": false,
+  "captionPreset": "hormozi_pop",
+  "fps": 30,
+  "ttsPreferred": "gemini-3.8-flash-tts",
+  "cutPaceMedianSec": 2.3,
+  "darkRatioCap": 0.65,
+  "preferredFamilies": ["Miniature3D", "LightSignal", "MotionPoster"],
+  "defaultStyles": ["anatomy-xray-3d", "studio-hero-3d", "zach-3d-films", "breakdown", "depth-parallax"],
+  "creditsRequired": "3D anatomical meshes adapted from BodyParts3D (DBCLS, CC BY 4.0) & HuBMAP Human Reference Atlas (CC BY 4.0)."
+}

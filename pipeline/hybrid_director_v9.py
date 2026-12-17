@@ -137,6 +137,10 @@ def _classify_beat_hybrid(
         "sculta-bonedry",
         "ltx-video",
         "raw-edl",
+        "earshot",
+        "claude-draw",
+        "codefilm-webgl",
+        "effectcraft",
     }:
         colab_engines = {"vork", "mitsuba-3", "three-pathtracer", "ltx-video"}
         compute = "colab_gpu" if explicit_engine in colab_engines else ("remotion_composite" if explicit_engine == "raw-edl" else "github_cpu")

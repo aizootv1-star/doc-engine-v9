@@ -54,6 +54,14 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
             "threejs-shaders",
             "lottie-motion-design",
             "genjutsu-motion",
+            "claude-animation-skills-zach",
+            "earshot",
+            "claude-drawing-skill",
+            "video-shotcraft",
+            "codefilm-studio",
+            "iart-chart-animation",
+            "line-art-animation",
+            "screenwriting-chekhov",
         )
     }
 
@@ -129,6 +137,10 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
             "auto_nle": (PROJECT_ROOT / "pipeline" / "auto_nle_v9.py").is_file(),
             "design_dna": (PROJECT_ROOT / "pipeline" / "design_dna.py").is_file(),
             "look_qa": (PROJECT_ROOT / "pipeline" / "look_qa_v9.py").is_file(),
+            "cpu_art_bridge": (PROJECT_ROOT / "pipeline" / "cpu_art_bridge.py").is_file(),
+            "earshot_bridge": (PROJECT_ROOT / "pipeline" / "earshot_bridge.py").is_file(),
+            "anatomy_fetcher": (PROJECT_ROOT / "cloud" / "anatomy_fetcher.py").is_file(),
+            "effectcraft_runner": (PROJECT_ROOT / "cloud" / "effectcraft_runner.py").is_file(),
             "vork_cloud_runner": (PROJECT_ROOT / "cloud" / "vork_broll_runner.py").is_file(),
         },
         "cloud_auth": {"kaggle_configured": kaggle_auth, "gh_cli": bins["gh"]},

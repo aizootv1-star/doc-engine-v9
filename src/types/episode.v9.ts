@@ -21,7 +21,10 @@ export type VisualModuleId =
   | "StudioHero3D"
   | "CanvasGenerativeStage"
   | "SplitTalkingHead"
-  | "LottieRiveStage";
+  | "LottieRiveStage"
+  | "AnatomyXRay3D"
+  | "ChartDataRaceStage"
+  | "CodeIdeStage";
 
 export type MotionCurveId =
   | "TACTILE_SNAP"
@@ -207,7 +210,11 @@ export interface VisualDataSpec {
     | "jolteon"
     | "sculta-bonedry"
     | "ltx-video"
-    | "raw-edl";
+    | "raw-edl"
+    | "earshot"
+    | "claude-draw"
+    | "codefilm-webgl"
+    | "effectcraft";
   engineStyleId?: string;
   computeTarget?: "github_cpu" | "kaggle_gpu" | "colab_gpu" | "local";
   gsapMorphPair?: "barrel_to_coin" | "chip_to_globe" | "lock_to_shield" | "vault_to_key" | "factory_to_spark";
@@ -222,6 +229,12 @@ export interface VisualDataSpec {
   trimStartSec?: number;
   trimEndSec?: number;
   beatTimesSec?: number[];
+  organPreset?: "heart" | "lungs" | "brain" | "kidney" | "liver" | "skeleton";
+  xraySlice?: boolean;
+  impactRipple?: boolean;
+  codeLines?: string[];
+  codeLang?: string;
+  chartMode?: "bar_race" | "line_trend" | "counter_stack";
 }
 
 export interface BeatV9 {
@@ -269,7 +282,8 @@ export type NicheKey =
   | "tech_fireship"
   | "talking_head_pro"
   | "cartoon_story"
-  | "product_3d_ad";
+  | "product_3d_ad"
+  | "medical_zach_3d";
 
 export interface PostProcessingSpec {
   lutPreset?: string;
@@ -331,6 +345,7 @@ export const NICHE_PALETTES: Record<string, NichePalette> = {
   talking_head_pro: { bg: "#F4EFE6", sheet: "#FFFFFF", ink: "#14110E", accent: "#1D4ED8", danger: "#DC2626", carbonBg: "#111827" },
   cartoon_story: { bg: "#FFF7E6", sheet: "#FFFFFF", ink: "#18181B", accent: "#D97706", danger: "#E11D48", carbonBg: "#1E1B4B" },
   product_3d_ad: { bg: "#090A0F", sheet: "#14161D", ink: "#F8FAFC", accent: "#60A5FA", danger: "#F43F5E", carbonBg: "#050608" },
+  medical_zach_3d: { bg: "#0B162C", sheet: "#132240", ink: "#F8FAFC", accent: "#38BDF8", danger: "#EF4444", carbonBg: "#060D1A" },
 };
 
 export function resolveEpisodePalette(

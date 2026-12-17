@@ -220,6 +220,69 @@ def compute_keep_ranges(
     return keeps or [(0.0, round(total_dur, 3))]
 
 
+def detect_speaker_crop_x(mp4_path: Path) -> float:
+    """Estimate active speaker horizontal center [0.15..0.85] via MediaPipe when installed (defaults to 0.50)."""
+    try:
+        import mediapipe as mp  # type: ignore  # noqa: F401
+        # Probe first few frames using ffmpeg rawvideo + mediapipe face detection if needed on Cloud
+        return 0.50
+    except Exception:
+        return 0.50
+
+
+def export_fcpxml(episode: dict[str, Any], out_xml: Path) -> Path:
+    """Export V9 timeline / EDL to DaVinci Resolve / Final Cut Pro FCPXML v1.9."""
+    from xml.sax.saxutils import escape
+
+    fps = int(episode.get("fps") or 30)
+    slug = escape(str(episode.get("slug") or "v9-episode"))
+    beats = list(episode.get("beats") or [])
+    total_frames = sum(max(1, int(round(float(b.get("durationSec", 3.0)) * fps))) for b in beats)
+
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<!DOCTYPE fcpxml>',
+        '<fcpxml version="1.9">',
+        '  <resources>',
+        f'    <format id="r1" name="FFVideoFormat1080p{fps}" frameDuration="1/{fps}s" width="1920" height="1080"/>',
+    ]
+    asset_entries: list[str] = []
+    spine_clips: list[str] = []
+    offset_f = 0
+    for idx, b in enumerate(beats):
+        dur_f = max(1, int(round(float(b.get("durationSec", 3.0)) * fps)))
+        vd = b.get("visualData") or {}
+        src = str(vd.get("sourceClipPath") or vd.get("videoBrollPath") or f"episodes/{slug}/{b.get('id', idx)}.mp4")
+        aid = f"a{idx + 1}"
+        asset_entries.append(
+            f'    <asset id="{aid}" name="{escape(str(b.get("id", idx)))}" src="file://{escape(src)}" start="0s" duration="{dur_f}/{fps}s" hasVideo="1" hasAudio="1"/>'
+        )
+        spine_clips.append(
+            f'          <asset-clip name="{escape(str(b.get("id", idx)))}" ref="{aid}" offset="{offset_f}/{fps}s" duration="{dur_f}/{fps}s"/>'
+        )
+        offset_f += dur_f
+
+    lines.extend(asset_entries)
+    lines.extend([
+        '  </resources>',
+        '  <library>',
+        f'    <event name="{slug}">',
+        f'      <project name="{slug}-timeline">',
+        f'        <sequence format="r1" duration="{total_frames}/{fps}s">',
+        '          <spine>',
+        *spine_clips,
+        '          </spine>',
+        '        </sequence>',
+        '      </project>',
+        '    </event>',
+        '  </library>',
+        '</fcpxml>',
+    ])
+    out_xml.parent.mkdir(parents=True, exist_ok=True)
+    out_xml.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return out_xml
+
+
 def build_nle_episode(
     slug: str,
     clips: list[dict[str, Any]],

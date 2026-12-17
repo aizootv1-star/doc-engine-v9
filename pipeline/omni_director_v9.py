@@ -29,6 +29,7 @@ from style_director_v9 import auto_direct_episode, build_from_raw_script
 from v9_common import CHANNELS_DIR, LUTS_DIR, atomic_write_json, load_channel_config, load_json
 
 CHANNEL_KEYWORD_SCORES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("medical_zach_3d", ("heart", "lung", "lungs", "brain", "kidney", "liver", "organ", "anatomy", "x-ray", "xray", "what happens if", "inside the body", "skeleton", "artery", "vein", "zack", "medical")),
     ("tech_fireship", ("javascript", "python", "rust", "react", "api", "benchmark", "framework", "dev", "fireship", "github", "docker", "llm", "agent", "bug", "latency", "code", "terminal", "typescript")),
     ("product_3d_ad", ("unbox", "product", "hardware", "gpu", "shader", "pathtrace", "render", "chipset", "camera", "chassis", "launch", "3d ad", "commercial", "specular", "studio")),
     ("talking_head_pro", ("podcast", "interview", "my take", "talking head", "b-roll", "footage", "raw clip", "creator", "opinion", "vlog", "reaction")),
@@ -43,10 +44,13 @@ CHANNEL_KEYWORD_SCORES: tuple[tuple[str, tuple[str, ...]], ...] = (
 
 MANIM_KWS = ("equation", "formula", "theorem", "proof", "matrix", "integral", "fourier", "graph", "eigen", "logarithm", "geometry", "calculus", "vector", "derivative")
 PATH_TRACE_KWS = ("mitsuba", "caustic", "glass", "lens", "optics", "euv", "refraction", "pathtrace", "studio product", "studio prism", "prism", "metallic", "mirror")
-SCULPT_RIG_KWS = ("character rig", "mascot", "creature", "anatomy", "statue", "sculpt", "avatar", "biped", "skeleton")
+SCULPT_RIG_KWS = ("character rig", "mascot", "creature", "statue", "sculpt", "avatar", "biped", "skeleton")
 LTX_VIDEO_KWS = ("cinematic diffusion", "photoreal drone", "ocean storm", "lava", "clouds flying", "slow motion explosion")
 
 OMNI_UPGRADE_MODULES: tuple[tuple[tuple[str, ...], str, str], ...] = (
+    (("heart", "lung", "lungs", "brain", "kidney", "liver", "organ", "anatomy", "x-ray", "blood", "ribcage", "body"), "AnatomyXRay3D", "POP_OVER"),
+    (("bar chart", "ranking", "top 10", "leaderboard", "growth rate", "chart race", "vs ", "comparison"), "ChartDataRaceStage", "SNAP_SETTLE"),
+    (("function ", "typescript", "python", "commit", "terminal", "ide", "syntax", "snippet", "refactor"), "CodeIdeStage", "CRASH_IN"),
     (("terrain", "relief", "mountain", "elevation", "topography", "corridor", "altitude", "ridge"), "TerrainMap3D", "GLIDE"),
     (("depth", "parallax", "foreground", "background layer", "2.5d", "photo zoom"), "DepthParallaxMesh3D", "SNAP_SETTLE"),
     (("wafer", "product", "hardware", "device", "lens", "prism", "chassis", "monolith"), "StudioHero3D", "POP_OVER"),
@@ -166,8 +170,15 @@ def omni_direct_episode(
         elif resolved_niche == "product_3d_ad" and idx % 2 == 0:
             chosen_mod = "StudioHero3D"
             chosen_curve = "POP_OVER"
+        elif resolved_niche == "medical_zach_3d" and idx % 2 == 0:
+            chosen_mod = "AnatomyXRay3D"
+            chosen_curve = "POP_OVER"
+            for org in ("lungs", "brain", "kidney", "liver", "heart"):
+                if org.rstrip("s") in blob:
+                    vd["organPreset"] = org
+                    break
         elif resolved_niche == "tech_fireship" and idx % 3 == 1:
-            chosen_mod = "SplitTalkingHead"
+            chosen_mod = "CodeIdeStage" if any(k in blob for k in ("code", "function", "commit", "ts", "py")) else "SplitTalkingHead"
             chosen_curve = "CRASH_IN"
         else:
             for kws, cand_mod, cand_curve in OMNI_UPGRADE_MODULES:
@@ -175,6 +186,11 @@ def omni_direct_episode(
                     if not (len(prev_mods) >= 2 and prev_mods[-1] == cand_mod and prev_mods[-2] == cand_mod):
                         chosen_mod = cand_mod
                         chosen_curve = cand_curve
+                        if cand_mod == "AnatomyXRay3D" and "organPreset" not in vd:
+                            for org in ("lungs", "brain", "kidney", "liver", "heart"):
+                                if org.rstrip("s") in blob:
+                                    vd["organPreset"] = org
+                                    break
                     break
 
         if len(prev_mods) >= 2 and prev_mods[-1] == chosen_mod and prev_mods[-2] == chosen_mod:
