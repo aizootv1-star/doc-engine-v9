@@ -240,6 +240,7 @@ def run_serial_pipeline(
             atomic_write_json(dag.state_path, dag.state)
         elif not compact:
             print(f"  (cached tsc {tsc_fp[:12]})")
+        _run(["python3", "pipeline/preflight_v9.py", "--episode", str(ep_json), "--strict"], compact=True)
         _run(["python3", "pipeline/ad_safety_gate.py", "--episode", str(ep_json), "--packaging", str(ep_dir / "packaging.json")], compact=compact)
         qa_cmd = ["python3", "pipeline/qa_suite_v9.py", "--episode", str(ep_json)]
         if compact:

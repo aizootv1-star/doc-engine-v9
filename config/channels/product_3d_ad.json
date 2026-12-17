@@ -4,8 +4,20 @@
   "name": "3D Studio Commercial, SaaS & Physical Tech",
   "houseStyle": "studio-pathtrace",
   "formatPack": "studio-3d-hero",
-  "palette": { "bg": "#090A0F", "sheet": "#14161D", "accent": "#60A5FA", "danger": "#F43F5E", "ink": "#F8FAFC", "carbonBg": "#050608" },
-  "fonts": { "hammer": "Space Grotesk", "editorial": "Inter", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
+  "palette": {
+    "bg": "#090A0F",
+    "sheet": "#14161D",
+    "accent": "#60A5FA",
+    "danger": "#F43F5E",
+    "ink": "#F8FAFC",
+    "carbonBg": "#050608"
+  },
+  "fonts": {
+    "hammer": "Space Grotesk",
+    "editorial": "Inter",
+    "mono": "JetBrains Mono",
+    "devanagari": "Noto Sans Devanagari"
+  },
   "bgmMood": "climax_outro",
   "brollCap": 0.85,
   "lutPreset": "teal_orange",
@@ -16,6 +28,49 @@
   "fps": 30,
   "ttsPreferred": "gemini-3.8-flash-tts",
   "cutPaceMedianSec": 2.4,
-  "preferredFamilies": ["Miniature3D", "LightSignal", "MotionPoster"],
-  "defaultStyles": ["studio-hero-3d", "depth-parallax", "mitsuba-3", "three-pathtracer", "ltx-video", "cpp-3d"]
+  "preferredFamilies": [
+    "Miniature3D",
+    "LightSignal",
+    "MotionPoster"
+  ],
+  "defaultStyles": [
+    "studio-hero-3d",
+    "depth-parallax",
+    "mitsuba-3",
+    "three-pathtracer",
+    "ltx-video",
+    "cpp-3d"
+  ],
+  "darkRatioCap": 0.9,
+  "ffmpegGrade": "kodachrome",
+  "defaultFallbackModule": "StudioHero3D",
+  "allowedModules": [
+    "StudioHero3D",
+    "DepthParallaxMesh3D",
+    "CutawayMatrix3D",
+    "GsapMotionStage",
+    "CanvasGenerativeStage",
+    "ZOcclusionCounterHero",
+    "PolarityFlipXRay",
+    "SubSecondMontage",
+    "CodeIdeStage"
+  ],
+  "bannedModules": [
+    "PaperDoodleStage",
+    "TornStripUnroll",
+    "DetectiveDeskHost",
+    "ThermalReceiptPrinter",
+    "AnatomyXRay3D",
+    "LottieRiveStage"
+  ],
+  "allowedEngines": [
+    "remotion-v9",
+    "codefilm-webgl",
+    "three-pathtracer",
+    "mitsuba-3",
+    "vork",
+    "cpp-3d",
+    "effectcraft",
+    "ltx-video"
+  ]
 }

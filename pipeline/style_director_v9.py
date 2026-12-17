@@ -298,33 +298,51 @@ def choose_visual_for_text(
     dark_sec: float,
     total_sec: float,
     est_dur: float,
+    channel_cfg: dict[str, Any] | None = None,
 ) -> tuple[str, str, str, str, str, str, str, str | None, str]:
-    """Select the exact visualModule & styling from script semantics while preserving variety & 80/20 polarity."""
+    """Select the exact visualModule & styling from script semantics while preserving channel DNA, variety & polarity."""
     lower = narration.lower()
+    allowed = set((channel_cfg or {}).get("allowedModules") or [])
+    banned = set((channel_cfg or {}).get("bannedModules") or [])
+    dark_cap = float((channel_cfg or {}).get("darkRatioCap", 0.32))
     best_score = 0
     chosen: tuple[str, str, str, str, str, str, str, str | None, str] | None = None
 
+    def _permitted(mod_name: str) -> bool:
+        if mod_name in banned:
+            return False
+        if allowed and mod_name not in allowed:
+            return False
+        return True
+
     for keywords, *spec in SEMANTIC_RULES:
+        if not _permitted(spec[0]):
+            continue
         sc = _score_keywords(lower, keywords)
         if sc > best_score:
             best_score = sc
             chosen = tuple(spec)  # type: ignore[assignment]
 
-    if chosen is None:
-        chosen = DAYLIGHT_FALLBACKS[beat_idx % len(DAYLIGHT_FALLBACKS)]
+    eligible_fallbacks = [c for c in DAYLIGHT_FALLBACKS if _permitted(c[0])]
+    if not eligible_fallbacks:
+        fb_mod = str((channel_cfg or {}).get("defaultFallbackModule") or "TornStripUnroll")
+        eligible_fallbacks = [(fb_mod, "TACTILE_SNAP", "NONE", "neutral_explain", "static_drift", "clean_daylight", "whip_blur", None, "marker_brush")]
+
+    if chosen is None or not _permitted(chosen[0]):
+        chosen = eligible_fallbacks[beat_idx % len(eligible_fallbacks)]
 
     vmod = chosen[0]
     projected_total = max(1.0, total_sec + est_dur)
     projected_dark_ratio = (dark_sec + (est_dur if vmod in DARK_POLARITY_MODULES else 0.0)) / projected_total
 
-    # Prevent dark polarity blowup (>26% while allowing twist beats) OR back-to-back monotony
+    # Prevent dark polarity blowup above channel cap OR back-to-back monotony
     is_repeat = bool(prev_modules) and prev_modules[-1] == vmod
-    too_dark = (vmod in DARK_POLARITY_MODULES) and projected_dark_ratio > 0.26
+    too_dark = (vmod in DARK_POLARITY_MODULES) and projected_dark_ratio > dark_cap
 
     if is_repeat or too_dark:
-        for offset in range(len(DAYLIGHT_FALLBACKS)):
-            cand = DAYLIGHT_FALLBACKS[(beat_idx + offset) % len(DAYLIGHT_FALLBACKS)]
-            if not prev_modules or cand[0] != prev_modules[-1]:
+        for offset in range(len(eligible_fallbacks)):
+            cand = eligible_fallbacks[(beat_idx + offset) % len(eligible_fallbacks)]
+            if (not prev_modules or cand[0] != prev_modules[-1]) and (cand[0] not in DARK_POLARITY_MODULES or dark_cap >= 0.45):
                 chosen = cand
                 break
 
@@ -332,7 +350,17 @@ def choose_visual_for_text(
 
 
 def auto_direct_episode(episode: dict[str, Any], sub_pulse_budget: bool = True) -> dict[str, Any]:
-    """Upgrade an existing V9 episode dict in-place with script-aware 3D/Vector visuals, 5-Act pacing & Valet mid-roll gaps."""
+    """Upgrade an existing V9 episode dict in-place with channel-locked 3D/Vector visuals, 5-Act pacing & Valet mid-roll gaps."""
+    niche = str(episode.get("niche") or "")
+    channel_cfg: dict[str, Any] = {}
+    if niche:
+        try:
+            channel_cfg = load_channel_config(niche)
+        except FileNotFoundError:
+            channel_cfg = {}
+    allowed_mods = set(channel_cfg.get("allowedModules") or [])
+    banned_mods = set(channel_cfg.get("bannedModules") or [])
+    dark_cap = float(channel_cfg.get("darkRatioCap", 0.32))
     beats = episode.get("beats", [])
     prev_modules: list[str] = []
     total_sec = 0.0
@@ -376,9 +404,10 @@ def auto_direct_episode(episode: dict[str, Any], sub_pulse_budget: bool = True) 
             dark_sec=dark_sec,
             total_sec=total_sec,
             est_dur=dur,
+            channel_cfg=channel_cfg,
         )
 
-        # Narrative arc choreography overrides while honoring anti-monotony & 80/20 polarity
+        # Narrative arc choreography overrides while honoring anti-monotony, channel DNA & polarity cap
         if story_kind == "CALM_BEFORE_STORM":
             cam_mode = "static_drift"
             light_mode = "rack_focus_dof"
@@ -386,9 +415,9 @@ def auto_direct_episode(episode: dict[str, Any], sub_pulse_budget: bool = True) 
             bgm_drop_ms = max(bgm_drop_ms, 800)
         elif story_kind == "CHEKHOV_PAYOFF":
             proj_dark = (dark_sec + dur) / max(1.0, total_sec + dur)
-            if vmod not in DARK_POLARITY_MODULES and proj_dark <= 0.28:
+            if vmod not in DARK_POLARITY_MODULES and proj_dark <= dark_cap:
                 cand_dark = "PolarityFlipXRay" if (not prev_modules or prev_modules[-1] != "PolarityFlipXRay") else "GoboDarkDesk"
-                if not prev_modules or prev_modules[-1] != cand_dark:
+                if cand_dark not in banned_mods and (not allowed_mods or cand_dark in allowed_mods) and (not prev_modules or prev_modules[-1] != cand_dark):
                     vmod = cand_dark
                     light_mode = "polar_crimson_dark" if vmod == "PolarityFlipXRay" else "gobo_blinds"
                     curve = "EASE_IN_OUT_EXPO"
@@ -398,11 +427,12 @@ def auto_direct_episode(episode: dict[str, Any], sub_pulse_budget: bool = True) 
                 sfx_cue = "sub_pulse_tight"
                 sub_pulses_used += 1
         elif story_kind == "ECHO_OUTRO" and (not prev_modules or prev_modules[-1] != "DetectiveDeskHost"):
-            vmod = "DetectiveDeskHost"
-            hmode = "DESK_HERO"
-            hpose = "lean_forward_intense"
-            cam_mode = "corkboard_glide"
-            light_mode = "tungsten_cone"
+            if "DetectiveDeskHost" not in banned_mods and (not allowed_mods or "DetectiveDeskHost" in allowed_mods):
+                vmod = "DetectiveDeskHost"
+                hmode = "DESK_HERO"
+                hpose = "lean_forward_intense"
+                cam_mode = "corkboard_glide"
+                light_mode = "tungsten_cone"
 
         is_host = hmode in {"DESK_HERO", "SPLIT_EVIDENCE"} or vmod == "DetectiveDeskHost"
         words = len(narration.split())

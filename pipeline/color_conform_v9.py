@@ -17,6 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from ffmpeg_grade_presets import resolve_grade_filter
 from v9_common import LUTS_DIR
 
 
@@ -77,6 +78,7 @@ def build_conform_command(
     crf: int = 17,
     preset: str = "medium",
     lut_cube: Path | None = None,
+    grade_look: str | None = None,
     halation_opacity: float = 0.0,
     crt_scanlines: bool = False,
     use_libplacebo: bool = False,
@@ -90,6 +92,10 @@ def build_conform_command(
     if lut_cube is not None and lut_cube.is_file():
         lut_escaped = lut_cube.resolve().as_posix().replace("'", "\\'")
         vf_steps.append(f"lut3d=file='{lut_escaped}':interp=tetrahedral")
+    else:
+        grade_vf = resolve_grade_filter(grade_look)
+        if grade_vf:
+            vf_steps.append(grade_vf)
 
     if crt_scanlines:
         vf_steps.append("drawgrid=w=iw:h=4:t=1:c=black@0.12")
@@ -246,6 +252,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--height", type=int, default=1440)
     parser.add_argument("--grain", type=int, default=3)
     parser.add_argument("--lut", default=None, help="LUT preset name in assets/luts/ or .cube path")
+    parser.add_argument("--grade", default=None, help="Optional FFmpeg 16-look film grade from ffmpeg_grade_presets.py")
     parser.add_argument("--halation", type=float, default=0.0)
     parser.add_argument("--crt-scanlines", action="store_true")
     parser.add_argument("--dub-only", action="store_true", help="Zero-reencode -c:v copy audio swap")
@@ -265,6 +272,7 @@ def main(argv: list[str] | None = None) -> int:
             target_height=args.height,
             grain_strength=args.grain,
             lut_cube=lut_path,
+            grade_look=args.grade,
             halation_opacity=args.halation,
             crt_scanlines=args.crt_scanlines,
         )

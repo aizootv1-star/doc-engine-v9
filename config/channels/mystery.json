@@ -4,10 +4,22 @@
   "name": "True Crime & Investigative Mystery",
   "houseStyle": "praman-rekha",
   "formatPack": "mystery-noir-16x9",
-  "palette": { "bg": "#F2EDE2", "sheet": "#FBF8F0", "accent": "#8C6A2B", "danger": "#C8321A", "ink": "#14110E", "carbonBg": "#111215" },
-  "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
+  "palette": {
+    "bg": "#F2EDE2",
+    "sheet": "#FBF8F0",
+    "accent": "#8C6A2B",
+    "danger": "#C8321A",
+    "ink": "#14110E",
+    "carbonBg": "#111215"
+  },
+  "fonts": {
+    "hammer": "Anton",
+    "editorial": "Playfair Display",
+    "mono": "JetBrains Mono",
+    "devanagari": "Noto Sans Devanagari"
+  },
   "bgmMood": "suspense_crime_tension",
-  "brollCap": 0.30,
+  "brollCap": 0.3,
   "lutPreset": "noir_silver",
   "halationOpacity": 0.16,
   "grainStrength": 4,
@@ -16,6 +28,50 @@
   "fps": 30,
   "ttsPreferred": "gemini-3.8-flash-tts",
   "cutPaceMedianSec": 3.8,
-  "preferredFamilies": ["PramanRekha", "PrintCraft", "InstrumentScan", "RetroTape"],
-  "defaultStyles": ["praman-rekha", "evidence", "visual-investigation", "halftone-dossier", "ascii-crt", "security-xray", "thermal-camera", "backrooms"]
+  "preferredFamilies": [
+    "PramanRekha",
+    "PrintCraft",
+    "InstrumentScan",
+    "RetroTape"
+  ],
+  "defaultStyles": [
+    "praman-rekha",
+    "evidence",
+    "visual-investigation",
+    "halftone-dossier",
+    "ascii-crt",
+    "security-xray",
+    "thermal-camera",
+    "backrooms"
+  ],
+  "darkRatioCap": 0.6,
+  "ffmpegGrade": "bleach-bypass",
+  "defaultFallbackModule": "GoboDarkDesk",
+  "allowedModules": [
+    "DetectiveDeskHost",
+    "TornStripUnroll",
+    "ThermalReceiptPrinter",
+    "PolarityFlipXRay",
+    "SplitEvidencePresenter",
+    "GoboDarkDesk",
+    "ZOcclusionCounterHero",
+    "SubSecondMontage",
+    "IsometricDiorama3D",
+    "DepthParallaxMesh3D",
+    "TerrainMap3D",
+    "GsapMotionStage",
+    "CanvasGenerativeStage"
+  ],
+  "bannedModules": [
+    "LottieRiveStage",
+    "CodeIdeStage",
+    "AnatomyXRay3D",
+    "PaperDoodleStage"
+  ],
+  "allowedEngines": [
+    "remotion-v9",
+    "explainer-video",
+    "cpp-3d",
+    "claude-draw"
+  ]
 }

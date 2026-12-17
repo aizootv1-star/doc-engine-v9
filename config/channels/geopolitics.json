@@ -4,18 +4,81 @@
   "name": "Geopolitics & Corridor Intelligence",
   "houseStyle": "praman-rekha",
   "formatPack": "geo-investigative-16x9",
-  "palette": { "bg": "#EFE9DA", "sheet": "#FBF8F0", "accent": "#1546C0", "danger": "#C8321A", "ink": "#14110E", "carbonBg": "#111215" },
-  "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
+  "palette": {
+    "bg": "#EFE9DA",
+    "sheet": "#FBF8F0",
+    "accent": "#1546C0",
+    "danger": "#C8321A",
+    "ink": "#14110E",
+    "carbonBg": "#111215"
+  },
+  "fonts": {
+    "hammer": "Anton",
+    "editorial": "Playfair Display",
+    "mono": "JetBrains Mono",
+    "devanagari": "Noto Sans Devanagari"
+  },
   "bgmMood": "suspense_crime_tension",
   "brollCap": 0.28,
   "lutPreset": "kodak_2383",
-  "halationOpacity": 0.10,
+  "halationOpacity": 0.1,
   "grainStrength": 3,
   "crtScanlines": false,
   "captionPreset": "museum_bar",
   "fps": 30,
   "ttsPreferred": "gemini-3.8-flash-tts",
   "cutPaceMedianSec": 3.6,
-  "preferredFamilies": ["PramanRekha", "InstrumentScan", "Miniature3D", "MotionPoster", "TechnicalDiagram"],
-  "defaultStyles": ["praman-rekha", "geomap", "satellite-briefing", "map-explainer", "transit-map", "dark-documentary", "briefing-board", "archival"]
+  "preferredFamilies": [
+    "PramanRekha",
+    "InstrumentScan",
+    "Miniature3D",
+    "MotionPoster",
+    "TechnicalDiagram"
+  ],
+  "defaultStyles": [
+    "praman-rekha",
+    "geomap",
+    "satellite-briefing",
+    "map-explainer",
+    "transit-map",
+    "dark-documentary",
+    "briefing-board",
+    "archival"
+  ],
+  "darkRatioCap": 0.32,
+  "ffmpegGrade": "teal-orange",
+  "defaultFallbackModule": "TornStripUnroll",
+  "allowedModules": [
+    "DetectiveDeskHost",
+    "TornStripUnroll",
+    "GeoLayers3DFlight",
+    "ThermalReceiptPrinter",
+    "PolarityFlipXRay",
+    "SplitEvidencePresenter",
+    "GoboDarkDesk",
+    "ZOcclusionCounterHero",
+    "SubSecondMontage",
+    "GlobeChokepoint3D",
+    "IsometricDiorama3D",
+    "TerrainMap3D",
+    "CityScaleCubes3D",
+    "CutawayMatrix3D",
+    "PaperDoodleStage",
+    "GsapMotionStage",
+    "DepthParallaxMesh3D",
+    "ChartDataRaceStage"
+  ],
+  "bannedModules": [
+    "CodeIdeStage",
+    "AnatomyXRay3D",
+    "LottieRiveStage",
+    "StudioHero3D"
+  ],
+  "allowedEngines": [
+    "remotion-v9",
+    "explainer-video",
+    "cpp-3d",
+    "claude-draw",
+    "codefilm-webgl"
+  ]
 }

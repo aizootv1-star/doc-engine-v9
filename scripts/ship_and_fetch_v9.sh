@@ -28,6 +28,7 @@ python3 pipeline/ad_safety_gate.py --episode "$EP_DIR/episode.v9.json"
 python3 pipeline/package_youtube_v9.py --episode "$EP_DIR/episode.v9.json" --ledger "$EP_DIR/claim_ledger.json"
 if [ "$COMP_ID" = "ShortsV9-9x16" ]; then EP_MODE="shorts-9x16"; else EP_MODE="pilot"; fi
 python3 pipeline/omni_director_v9.py --episode "$EP_DIR/episode.v9.json" --render-mode "$RENDER_MODE" --mode "$EP_MODE" --out-dir "$EP_DIR"
+python3 pipeline/preflight_v9.py --episode "$EP_DIR/episode.v9.json" --plan "$EP_DIR/render_plan.json" --strict
 python3 pipeline/qa_suite_v9.py --episode "$EP_DIR/episode.v9.json"
 
 NEEDS_GPU=$(python3 -c 'import json,pathlib; p=pathlib.Path("'"$EP_DIR"'/render_plan.json"); print("true" if p.exists() and json.loads(p.read_text()).get("requires_gpu_barrier") else "false")')

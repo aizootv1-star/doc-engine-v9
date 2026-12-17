@@ -23,12 +23,15 @@ def build_offline_scaffold(
     ledger: dict[str, Any],
     zero_credit_3d: bool = False,
 ) -> dict[str, Any]:
-    """Generate a deterministic, schema-valid V9 beat sequence directly from verified claims (0 API calls)."""
-    load_channel_config(niche)
+    """Generate a deterministic, channel-locked V9 beat sequence directly from verified claims (0 API calls)."""
+    ch_cfg = load_channel_config(niche)
+    allowed_mods = set(ch_cfg.get("allowedModules") or [])
+    banned_mods = set(ch_cfg.get("bannedModules") or [])
+    fallback_mod = str(ch_cfg.get("defaultFallbackModule") or "TornStripUnroll")
     claims = ledger.get("claims", [])
     beats: list[dict[str, Any]] = []
 
-    cycle = (
+    raw_cycle = (
         [
             ("DetectiveDeskHost", "TACTILE_SNAP", "DESK_HERO", "lean_forward_intense", "corkboard_glide", "tungsten_cone", "silhouette_wipe"),
             ("GlobeChokepoint3D", "MAP_FLY", "WORLD_3D_EMBED", "point_exhibit", "tip_follow", "clean_daylight", "light_leak_flash"),
@@ -53,6 +56,16 @@ def build_offline_scaffold(
             ("SubSecondMontage", "WHIP_PAN", "NONE", "neutral_explain", "static_drift", "polar_crimson_dark", "whip_blur"),
         ]
     )
+    cycle = [
+        row for row in raw_cycle
+        if row[0] not in banned_mods and (not allowed_mods or row[0] in allowed_mods)
+    ]
+    if not cycle:
+        pool = [m for m in (ch_cfg.get("allowedModules") or [fallback_mod]) if m not in banned_mods] or [fallback_mod]
+        cycle = [
+            (mod, "POP_OVER" if i % 2 == 0 else "SNAP_SETTLE", "NONE", "neutral_explain", "static_drift", "clean_daylight", "whip_blur")
+            for i, mod in enumerate(pool)
+        ]
 
     for idx, c in enumerate(claims[:9]):
         vmod, curve, hmode, hpose, cam_mode, light_mode, trans_type = cycle[idx % len(cycle)]

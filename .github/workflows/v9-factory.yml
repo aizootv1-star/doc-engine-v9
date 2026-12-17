@@ -89,6 +89,7 @@ jobs:
           python3 pipeline/claim_gate.py --ledger "$EP_DIR/claim_ledger.json" --episode "$EP_DIR/episode.v9.json"
           python3 pipeline/ad_safety_gate.py --episode "$EP_DIR/episode.v9.json"
           python3 pipeline/package_youtube_v9.py --episode "$EP_DIR/episode.v9.json" --ledger "$EP_DIR/claim_ledger.json"
+          python3 pipeline/preflight_v9.py --episode "$EP_DIR/episode.v9.json" --strict
           if [ -f "$EP_DIR/audio/vo_raw.wav" ]; then
             python3 pipeline/audio_master_v9.py --vo-raw "$EP_DIR/audio/vo_raw.wav" --out-dir "$EP_DIR/audio" --episode "$EP_DIR/episode.v9.json"
           fi
@@ -260,7 +261,10 @@ jobs:
                       if '"available": true' in probe_ec.stdout and s.get("source_file"):
                           subprocess.run(["python3", "cloud/effectcraft_runner.py", "--project", s["source_file"], "--out", out_rel], check=True)
                           return
-                  # Pure CPU procedural NumPy+PIL art plate -> smooth Ken Burns MP4 fallback
+                  elif eng == "codefilm-webgl":
+                      manifest_tmp = pathlib.Path(out_rel).with_suffix(".webgpu.json")
+                      subprocess.run(["node", "cloud/webgpu_three_runner.mjs", "--manifest", str(manifest_tmp)], check=False)
+                  # Pure CPU procedural NumPy+PIL art plate -> smooth MP4 fallback
                   png_tmp = pathlib.Path(out_rel).with_suffix(".png")
                   subprocess.run([
                       "python3", "pipeline/cpu_art_bridge.py",
@@ -422,6 +426,8 @@ jobs:
           args = []
           if pp.get("lutPreset"):
               args.extend(["--lut", str(pp["lutPreset"])])
+          if pp.get("ffmpegGrade"):
+              args.extend(["--grade", str(pp["ffmpegGrade"])])
           if pp.get("halationOpacity"):
               args.extend(["--halation", str(pp["halationOpacity"])])
           if pp.get("grainStrength") is not None:

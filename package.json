@@ -4,6 +4,10 @@
   "description": "Zero-Slop Continuous Camera + Permanent Host Documentary Engine (V9-ULTIMATE)",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
   "packageManager": "pnpm@12.26.0",
   "pnpm": {
     "onlyBuiltDependencies": [

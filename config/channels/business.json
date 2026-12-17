@@ -4,8 +4,20 @@
   "name": "Business & Corporate Forensics",
   "houseStyle": "praman-rekha",
   "formatPack": "doc-forensic-16x9",
-  "palette": { "bg": "#F2EDE2", "sheet": "#FBF8F0", "accent": "#1D4E5F", "danger": "#C8321A", "ink": "#14110E", "carbonBg": "#111215" },
-  "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
+  "palette": {
+    "bg": "#F2EDE2",
+    "sheet": "#FBF8F0",
+    "accent": "#1D4E5F",
+    "danger": "#C8321A",
+    "ink": "#14110E",
+    "carbonBg": "#111215"
+  },
+  "fonts": {
+    "hammer": "Anton",
+    "editorial": "Playfair Display",
+    "mono": "JetBrains Mono",
+    "devanagari": "Noto Sans Devanagari"
+  },
   "bgmMood": "rise_corporate",
   "brollCap": 0.25,
   "lutPreset": "clean_daylight",
@@ -16,6 +28,56 @@
   "fps": 30,
   "ttsPreferred": "gemini-3.8-flash-tts",
   "cutPaceMedianSec": 3.4,
-  "preferredFamilies": ["PramanRekha", "MotionPoster", "TechnicalDiagram", "PrintCraft", "Miniature3D"],
-  "defaultStyles": ["praman-rekha", "2.5d", "dossier", "spreadsheet", "candlestick", "rivalry", "unitecon", "newswall", "swiss-motion"]
+  "preferredFamilies": [
+    "PramanRekha",
+    "MotionPoster",
+    "TechnicalDiagram",
+    "PrintCraft",
+    "Miniature3D"
+  ],
+  "defaultStyles": [
+    "praman-rekha",
+    "2.5d",
+    "dossier",
+    "spreadsheet",
+    "candlestick",
+    "rivalry",
+    "unitecon",
+    "newswall",
+    "swiss-motion"
+  ],
+  "darkRatioCap": 0.32,
+  "ffmpegGrade": "portra",
+  "defaultFallbackModule": "TornStripUnroll",
+  "allowedModules": [
+    "DetectiveDeskHost",
+    "TornStripUnroll",
+    "ThermalReceiptPrinter",
+    "PolarityFlipXRay",
+    "SplitEvidencePresenter",
+    "GoboDarkDesk",
+    "ZOcclusionCounterHero",
+    "SubSecondMontage",
+    "CityScaleCubes3D",
+    "CutawayMatrix3D",
+    "IsometricDiorama3D",
+    "PaperDoodleStage",
+    "GsapMotionStage",
+    "DepthParallaxMesh3D",
+    "ChartDataRaceStage",
+    "GeoLayers3DFlight",
+    "GlobeChokepoint3D"
+  ],
+  "bannedModules": [
+    "AnatomyXRay3D",
+    "LottieRiveStage",
+    "CodeIdeStage"
+  ],
+  "allowedEngines": [
+    "remotion-v9",
+    "explainer-video",
+    "cpp-3d",
+    "manim-ce",
+    "claude-draw"
+  ]
 }

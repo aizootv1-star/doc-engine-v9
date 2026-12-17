@@ -19,14 +19,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import re
+import shutil
 import sys
 import uuid
 from pathlib import Path
 from typing import Any
 
-from hybrid_director_v9 import build_hybrid_render_plan
+from hybrid_director_v9 import NATIVE_FIRST_MODULES, build_hybrid_render_plan
 from style_director_v9 import auto_direct_episode, build_from_raw_script
-from v9_common import CHANNELS_DIR, LUTS_DIR, atomic_write_json, load_channel_config, load_json
+from v9_common import CHANNELS_DIR, DARK_POLARITY_MODULES, LUTS_DIR, atomic_write_json, load_channel_config, load_json
 
 CHANNEL_KEYWORD_SCORES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("medical_zach_3d", ("heart", "lung", "lungs", "brain", "kidney", "liver", "organ", "anatomy", "x-ray", "xray", "what happens if", "inside the body", "skeleton", "artery", "vein", "zack", "medical")),
@@ -49,8 +50,8 @@ LTX_VIDEO_KWS = ("cinematic diffusion", "photoreal drone", "ocean storm", "lava"
 
 OMNI_UPGRADE_MODULES: tuple[tuple[tuple[str, ...], str, str], ...] = (
     (("heart", "lung", "lungs", "brain", "kidney", "liver", "organ", "anatomy", "x-ray", "blood", "ribcage", "body"), "AnatomyXRay3D", "POP_OVER"),
-    (("bar chart", "ranking", "top 10", "leaderboard", "growth rate", "chart race", "vs ", "comparison"), "ChartDataRaceStage", "SNAP_SETTLE"),
-    (("function ", "typescript", "python", "commit", "terminal", "ide", "syntax", "snippet", "refactor"), "CodeIdeStage", "CRASH_IN"),
+    (("bar chart", "ranking", "top 10", "leaderboard", "growth rate", "chart race", "vs", "comparison"), "ChartDataRaceStage", "SNAP_SETTLE"),
+    (("function", "typescript", "python", "commit", "terminal", "ide", "syntax", "snippet", "refactor"), "CodeIdeStage", "CRASH_IN"),
     (("terrain", "relief", "mountain", "elevation", "topography", "corridor", "altitude", "ridge"), "TerrainMap3D", "GLIDE"),
     (("depth", "parallax", "foreground", "background layer", "2.5d", "photo zoom"), "DepthParallaxMesh3D", "SNAP_SETTLE"),
     (("wafer", "product", "hardware", "device", "lens", "prism", "chassis", "monolith"), "StudioHero3D", "POP_OVER"),
@@ -60,12 +61,53 @@ OMNI_UPGRADE_MODULES: tuple[tuple[tuple[str, ...], str, str], ...] = (
 )
 
 
+def _kw_hits(text_lower: str, kws: tuple[str, ...]) -> int:
+    """Strict word-boundary keyword hit counter (prevents 'ide' matching 'inside')."""
+    score = 0
+    for raw_kw in kws:
+        kw = raw_kw.strip().lower()
+        if not kw:
+            continue
+        if kw == "%":
+            if "%" in text_lower:
+                score += 1
+        elif re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", text_lower):
+            score += 1
+    return score
+
+
+def _has_kw(text_lower: str, kws: tuple[str, ...]) -> bool:
+    return _kw_hits(text_lower, kws) > 0
+
+
+def _stage_external_asset(val: Any, episode_dir: Path | None, slug: str) -> Any:
+    if not isinstance(val, str) or not val.strip() or episode_dir is None:
+        return val
+    p = Path(val.strip())
+    if not p.is_file():
+        return val
+    ep_resolved = episode_dir.resolve()
+    p_resolved = p.resolve()
+    if ep_resolved in p_resolved.parents:
+        try:
+            rel = p_resolved.relative_to(ep_resolved).as_posix()
+            return f"episodes/{slug}/{rel}"
+        except ValueError:
+            return val
+    dest_dir = ep_resolved / "assets_raw"
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / p.name
+    if not dest.exists() or dest.stat().st_size != p.stat().st_size:
+        shutil.copy2(p, dest)
+    return f"episodes/{slug}/assets_raw/{p.name}"
+
+
 def detect_channel_from_text(script_text: str, default_niche: str = "business") -> str:
     lower = script_text.lower()
     best_niche = default_niche
     best_score = 0
     for channel_id, kws in CHANNEL_KEYWORD_SCORES:
-        hits = sum(1 for kw in kws if kw in lower)
+        hits = _kw_hits(lower, kws)
         if hits > best_score:
             best_score = hits
             best_niche = channel_id
@@ -145,25 +187,50 @@ def omni_direct_episode(
     ep["channelPalette"] = channel_cfg.get("palette")
     ep["postProcessing"] = {
         "lutPreset": str(channel_cfg.get("lutPreset") or "clean_daylight"),
+        "ffmpegGrade": str(channel_cfg.get("ffmpegGrade") or ""),
         "halationOpacity": float(channel_cfg.get("halationOpacity") or 0.08),
         "grainStrength": int(channel_cfg.get("grainStrength") or 3),
         "crtScanlines": bool(channel_cfg.get("crtScanlines", False)),
     }
 
-    # Inject Omni Modules + Advanced Engines deterministically without violating 3-in-a-row monotony
+    allowed_mods = set(channel_cfg.get("allowedModules") or [])
+    banned_mods = set(channel_cfg.get("bannedModules") or [])
+    allowed_engines = set(channel_cfg.get("allowedEngines") or [])
+    fallback_mod = str(channel_cfg.get("defaultFallbackModule") or "TornStripUnroll")
+    dark_cap = float(channel_cfg.get("darkRatioCap", 0.32))
+    eligible_pool = [
+        m for m in (channel_cfg.get("allowedModules") or [fallback_mod])
+        if m not in banned_mods
+    ] or [fallback_mod]
+
+    def _mod_ok(mod_name: str | None) -> bool:
+        if not mod_name or mod_name in banned_mods:
+            return False
+        return (not allowed_mods) or (mod_name in allowed_mods)
+
+    def _eng_ok(eng_name: str) -> bool:
+        return (not allowed_engines) or (eng_name in allowed_engines)
+
+    # Inject Omni Modules + Advanced Engines deterministically under strict Channel DNA & stage exclusivity
     prev_mods: list[str] = []
+    running_total = 0.0
+    running_dark = 0.0
     for idx, beat in enumerate(ep.get("beats", [])):
         blob = f"{beat.get('narration', '')} {(beat.get('typography') or {}).get('headline', '')}".lower()
         vd = dict(beat.get("visualData") or {})
+        dur = float(beat.get("durationSec") or 4.0)
 
-        # Assign Omni Remotion visual modules when keywords strongly match and monotony rule holds
+        for key in ("sourceClipPath", "glbPropPath", "imageAssetPath"):
+            if vd.get(key):
+                vd[key] = _stage_external_asset(vd[key], episode_dir, ep["slug"])
+
         chosen_mod = beat.get("visualModule")
         chosen_curve = beat.get("motionCurve")
         if resolved_niche == "talking_head_pro" and (idx % 2 == 0 or footage_paths):
             chosen_mod = "SplitTalkingHead"
             chosen_curve = "SOFT_LAND"
             if footage_paths:
-                vd["sourceClipPath"] = footage_paths[idx % len(footage_paths)]
+                vd["sourceClipPath"] = _stage_external_asset(footage_paths[idx % len(footage_paths)], episode_dir, ep["slug"])
         elif resolved_niche == "cartoon_story" and idx % 2 == 0:
             chosen_mod = "LottieRiveStage"
             chosen_curve = "POP_OVER"
@@ -174,53 +241,76 @@ def omni_direct_episode(
             chosen_mod = "AnatomyXRay3D"
             chosen_curve = "POP_OVER"
             for org in ("lungs", "brain", "kidney", "liver", "heart"):
-                if org.rstrip("s") in blob:
+                if _has_kw(blob, (org, org.rstrip("s"))):
                     vd["organPreset"] = org
                     break
         elif resolved_niche == "tech_fireship" and idx % 3 == 1:
-            chosen_mod = "CodeIdeStage" if any(k in blob for k in ("code", "function", "commit", "ts", "py")) else "SplitTalkingHead"
+            chosen_mod = "CodeIdeStage" if _has_kw(blob, ("code", "function", "commit", "typescript", "python", "ts", "py")) else "SplitTalkingHead"
             chosen_curve = "CRASH_IN"
         else:
             for kws, cand_mod, cand_curve in OMNI_UPGRADE_MODULES:
-                if any(kw in blob for kw in kws):
+                if not _mod_ok(cand_mod):
+                    continue
+                if _has_kw(blob, kws):
                     if not (len(prev_mods) >= 2 and prev_mods[-1] == cand_mod and prev_mods[-2] == cand_mod):
                         chosen_mod = cand_mod
                         chosen_curve = cand_curve
                         if cand_mod == "AnatomyXRay3D" and "organPreset" not in vd:
                             for org in ("lungs", "brain", "kidney", "liver", "heart"):
-                                if org.rstrip("s") in blob:
+                                if _has_kw(blob, (org, org.rstrip("s"))):
                                     vd["organPreset"] = org
                                     break
                     break
 
+        if not _mod_ok(chosen_mod):
+            chosen_mod = next((m for m in eligible_pool if m not in DARK_POLARITY_MODULES and m != (prev_mods[-1] if prev_mods else "")), fallback_mod)
+
+        # Enforce dark ratio cap cleanly within eligible channel pool
+        proj_dark = (running_dark + (dur if chosen_mod in DARK_POLARITY_MODULES else 0.0)) / max(1.0, running_total + dur)
+        if chosen_mod in DARK_POLARITY_MODULES and proj_dark > dark_cap:
+            non_dark = [m for m in eligible_pool if m not in DARK_POLARITY_MODULES]
+            if non_dark:
+                chosen_mod = non_dark[idx % len(non_dark)]
+
         if len(prev_mods) >= 2 and prev_mods[-1] == chosen_mod and prev_mods[-2] == chosen_mod:
-            chosen_mod = "CanvasGenerativeStage" if chosen_mod != "CanvasGenerativeStage" else "TornStripUnroll"
+            alt = [m for m in eligible_pool if m != chosen_mod and (m not in DARK_POLARITY_MODULES or dark_cap >= 0.45)]
+            chosen_mod = alt[idx % len(alt)] if alt else fallback_mod
+
         beat["visualModule"] = chosen_mod
         beat["motionCurve"] = chosen_curve
         prev_mods.append(str(chosen_mod))
+        running_total += dur
+        if chosen_mod in DARK_POLARITY_MODULES:
+            running_dark += dur
 
-        # Route advanced CPU/GPU specialized engines when keywords or flags clearly win
+        # Route advanced CPU/GPU specialized engines when keywords + allowedEngines agree & prevent full_stage clobber
+        default_pres = "pip_exhibit" if str(chosen_mod) in NATIVE_FIRST_MODULES else "full_stage"
         if not vd.get("renderEngine"):
-            if any(k in blob for k in MANIM_KWS):
+            if _eng_ok("manim-ce") and _has_kw(blob, MANIM_KWS):
                 vd["renderEngine"] = "manim-ce"
                 vd["engineStyleId"] = "manim-equation"
                 vd["computeTarget"] = "github_cpu"
-                vd["brollPresentation"] = "full_stage"
-            elif prefer_gpu_3d and any(k in blob for k in PATH_TRACE_KWS):
-                vd["renderEngine"] = "mitsuba-3" if "optics" in blob or "caustic" in blob else "three-pathtracer"
-                vd["engineStyleId"] = "pathtrace-studio"
-                vd["computeTarget"] = "colab_gpu"
-                vd["brollPresentation"] = "full_stage"
-            elif any(k in blob for k in SCULPT_RIG_KWS):
+                vd["brollPresentation"] = default_pres
+            elif prefer_gpu_3d and _has_kw(blob, PATH_TRACE_KWS):
+                gpu_eng = "mitsuba-3" if _has_kw(blob, ("optics", "caustic")) else "three-pathtracer"
+                if _eng_ok(gpu_eng):
+                    vd["renderEngine"] = gpu_eng
+                    vd["engineStyleId"] = "pathtrace-studio"
+                    vd["computeTarget"] = "colab_gpu"
+                    vd["brollPresentation"] = default_pres
+            elif _eng_ok("sculta-bonedry") and _has_kw(blob, SCULPT_RIG_KWS):
                 vd["renderEngine"] = "sculta-bonedry"
                 vd["engineStyleId"] = "procedural-rig"
                 vd["computeTarget"] = "github_cpu"
                 vd["brollPresentation"] = "pip_exhibit"
-            elif allow_ltx and any(k in blob for k in LTX_VIDEO_KWS):
+            elif allow_ltx and _eng_ok("ltx-video") and _has_kw(blob, LTX_VIDEO_KWS):
                 vd["renderEngine"] = "ltx-video"
                 vd["engineStyleId"] = "ltx-t2v"
                 vd["computeTarget"] = "colab_gpu"
-                vd["brollPresentation"] = "full_stage"
+                vd["brollPresentation"] = default_pres
+        elif vd.get("renderEngine") not in {"remotion", "remotion-v9", "three"} and str(chosen_mod) in NATIVE_FIRST_MODULES:
+            if vd.get("brollPresentation") == "full_stage":
+                vd["brollPresentation"] = "pip_exhibit"
 
         beat["visualData"] = vd
 

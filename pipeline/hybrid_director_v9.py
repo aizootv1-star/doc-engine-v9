@@ -24,7 +24,23 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from v9_common import atomic_write_json, load_json
+from v9_common import atomic_write_json, load_channel_config, load_json
+
+NATIVE_FIRST_MODULES = frozenset({
+    "DetectiveDeskHost",
+    "ThermalReceiptPrinter",
+    "TornStripUnroll",
+    "SplitEvidencePresenter",
+    "AnatomyXRay3D",
+    "ChartDataRaceStage",
+    "CodeIdeStage",
+    "GsapMotionStage",
+    "LottieRiveStage",
+    "CanvasGenerativeStage",
+    "PaperDoodleStage",
+    "SplitTalkingHead",
+    "DepthParallaxMesh3D",
+})
 
 # Curated verified IDs from `$HOME/.cache/doorlessai/explainer-video/styles/`
 EXPLAINER_STYLE_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
@@ -72,6 +88,7 @@ def _classify_beat_hybrid(
     episode_dir: Path | None,
     verified_explainer: set[str],
     prefer_vork: bool,
+    allowed_engines: set[str] | None = None,
 ) -> dict[str, Any]:
     bid = str(beat.get("id") or f"b{beat_idx + 1:03d}")
     vmod = str(beat.get("visualModule") or "TornStripUnroll")
@@ -190,8 +207,8 @@ def _classify_beat_hybrid(
 
     vork_score = _kw_hits(blob, VORK_KEYWORDS) + (1 if prefer_vork else 0)
 
-    # Prefer fast Editorial Remotion when beat is primarily host/receipt/newsstrip without strong 3D signals
-    if vmod in {"DetectiveDeskHost", "ThermalReceiptPrinter", "TornStripUnroll", "SplitEvidencePresenter"} and max(cpp_score, exp_score) < 2:
+    # Prefer fast Editorial / Bespoke Remotion when beat uses a dedicated native Remotion module (zero clobber!)
+    if vmod in NATIVE_FIRST_MODULES:
         return {
             "beat_id": bid,
             "durationSec": dur_sec,
@@ -202,10 +219,13 @@ def _classify_beat_hybrid(
             "presentation": "native",
             "video_broll_rel": "",
             "recommended_skills": ["documentary-master-26", "v9-ultimate-studio", "remotion-best-practices"],
-            "reason": f"Fast native V9 editorial ({vmod})",
+            "reason": f"Native Remotion V9 owns stage ({vmod})",
         }
 
-    if prefer_vork and vork_score >= 2:
+    def _eng_allowed(name: str) -> bool:
+        return not allowed_engines or name in allowed_engines
+
+    if prefer_vork and _eng_allowed("vork") and vork_score >= 2:
         return {
             "beat_id": bid,
             "durationSec": dur_sec,
@@ -220,7 +240,7 @@ def _classify_beat_hybrid(
             "reason": f"Path-traced VFX/physics signals (score={vork_score}; falls back to Remotion V9)",
         }
 
-    if cpp_score >= 1 and cpp_score >= exp_score:
+    if _eng_allowed("cpp-3d") and cpp_score >= 1 and cpp_score >= exp_score:
         return {
             "beat_id": bid,
             "durationSec": dur_sec,
@@ -234,7 +254,7 @@ def _classify_beat_hybrid(
             "reason": f"Pure-CPU C++20 optics/atmosphere match -> #{cpp_best_id} (score={cpp_score})",
         }
 
-    if exp_score >= 1 and exp_best_id:
+    if _eng_allowed("explainer-video") and exp_score >= 1 and exp_best_id:
         return {
             "beat_id": bid,
             "durationSec": dur_sec,
@@ -282,6 +302,13 @@ def build_hybrid_render_plan(
         raw_mode = "hybrid"
 
     verified_explainer = _load_verified_explainer_styles()
+    allowed_engines: set[str] | None = None
+    try:
+        ch_cfg = load_channel_config(niche)
+        if ch_cfg.get("allowedEngines"):
+            allowed_engines = set(ch_cfg["allowedEngines"])
+    except FileNotFoundError:
+        allowed_engines = None
     beats = list(episode.get("beats") or [])
     if not beats:
         raise ValueError("Episode has zero beats")
@@ -296,6 +323,7 @@ def build_hybrid_render_plan(
             episode_dir=episode_dir,
             verified_explainer=verified_explainer,
             prefer_vork=prefer_vork,
+            allowed_engines=allowed_engines,
         )
         for idx, b in enumerate(beats)
     ]

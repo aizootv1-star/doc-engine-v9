@@ -76,6 +76,18 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
     sub_pulse_count = 0
     seen_ids: set[str] = set()
     prev_modules: list[str] = []
+    allowed_mods = set(channel_cfg.get("allowedModules") or [])
+    banned_mods = set(channel_cfg.get("bannedModules") or [])
+    dedicated_native_mods = {
+        "AnatomyXRay3D",
+        "ChartDataRaceStage",
+        "CodeIdeStage",
+        "GsapMotionStage",
+        "LottieRiveStage",
+        "CanvasGenerativeStage",
+        "PaperDoodleStage",
+        "SplitTalkingHead",
+    }
 
     for idx, beat in enumerate(beats):
         bid = str(beat.get("id", f"beat[{idx}]"))
@@ -91,6 +103,8 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
         vmod = str(beat.get("visualModule", ""))
         if vmod not in VISUAL_MODULES:
             errors.append(f"{bid}: invalid visualModule '{vmod}'")
+        if vmod in banned_mods or (allowed_mods and vmod not in allowed_mods):
+            errors.append(f"{bid}: visualModule '{vmod}' is forbidden/disallowed for channel niche '{niche}'")
         if vmod in DARK_POLARITY_MODULES:
             dark_dur += dur
 
@@ -170,6 +184,10 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
         re_eng = vd.get("renderEngine")
         if re_eng is not None and str(re_eng) not in RENDER_ENGINES:
             errors.append(f"{bid}: invalid visualData.renderEngine '{re_eng}'")
+        if re_eng is not None and str(re_eng) not in {"remotion", "remotion-v9", "three"}:
+            pres = str(vd.get("brollPresentation") or "full_stage")
+            if pres == "full_stage" and vmod in dedicated_native_mods:
+                errors.append(f"{bid}: external engine '{re_eng}' with brollPresentation='full_stage' clashes with native module '{vmod}' (use 'pip_exhibit')")
 
         n_act = beat.get("narrativeAct")
         if n_act is not None and str(n_act) not in NARRATIVE_ACTS:

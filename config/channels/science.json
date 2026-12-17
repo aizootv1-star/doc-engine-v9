@@ -4,18 +4,79 @@
   "name": "Science, Engineering & Deep Explain",
   "houseStyle": "praman-rekha",
   "formatPack": "science-manim-3d",
-  "palette": { "bg": "#F3F4EC", "sheet": "#FBF8F0", "accent": "#0B6B58", "danger": "#C8321A", "ink": "#14110E", "carbonBg": "#111215" },
-  "fonts": { "hammer": "Space Grotesk", "editorial": "Playfair Display", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
+  "palette": {
+    "bg": "#F3F4EC",
+    "sheet": "#FBF8F0",
+    "accent": "#0B6B58",
+    "danger": "#C8321A",
+    "ink": "#14110E",
+    "carbonBg": "#111215"
+  },
+  "fonts": {
+    "hammer": "Space Grotesk",
+    "editorial": "Playfair Display",
+    "mono": "JetBrains Mono",
+    "devanagari": "Noto Sans Devanagari"
+  },
   "bgmMood": "hook_mystery",
   "brollCap": 0.35,
   "lutPreset": "clean_daylight",
-  "halationOpacity": 0.10,
+  "halationOpacity": 0.1,
   "grainStrength": 2,
   "crtScanlines": false,
   "captionPreset": "minimal_doc",
   "fps": 30,
   "ttsPreferred": "gemini-3.8-flash-tts",
   "cutPaceMedianSec": 3.5,
-  "preferredFamilies": ["PramanRekha", "TechnicalDiagram", "LightSignal", "InstrumentScan", "Miniature3D"],
-  "defaultStyles": ["praman-rekha", "blueprint", "teardown", "hardcore-info", "oscilloscope-math", "flow-field", "microscope", "lidar-survey"]
+  "preferredFamilies": [
+    "PramanRekha",
+    "TechnicalDiagram",
+    "LightSignal",
+    "InstrumentScan",
+    "Miniature3D"
+  ],
+  "defaultStyles": [
+    "praman-rekha",
+    "blueprint",
+    "teardown",
+    "hardcore-info",
+    "oscilloscope-math",
+    "flow-field",
+    "microscope",
+    "lidar-survey"
+  ],
+  "darkRatioCap": 0.35,
+  "ffmpegGrade": "cold",
+  "defaultFallbackModule": "CutawayMatrix3D",
+  "allowedModules": [
+    "DetectiveDeskHost",
+    "TornStripUnroll",
+    "PolarityFlipXRay",
+    "SplitEvidencePresenter",
+    "ZOcclusionCounterHero",
+    "SubSecondMontage",
+    "CutawayMatrix3D",
+    "PaperDoodleStage",
+    "GsapMotionStage",
+    "DepthParallaxMesh3D",
+    "TerrainMap3D",
+    "StudioHero3D",
+    "CanvasGenerativeStage",
+    "ChartDataRaceStage",
+    "AnatomyXRay3D",
+    "GeoLayers3DFlight",
+    "GlobeChokepoint3D"
+  ],
+  "bannedModules": [
+    "LottieRiveStage",
+    "ThermalReceiptPrinter"
+  ],
+  "allowedEngines": [
+    "remotion-v9",
+    "manim-ce",
+    "explainer-video",
+    "cpp-3d",
+    "codefilm-webgl",
+    "vork"
+  ]
 }

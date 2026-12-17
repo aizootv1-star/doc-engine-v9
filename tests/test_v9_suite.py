@@ -1297,6 +1297,123 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertIn("hubmap_mit_ready", probe_anatomy_cache(td_p))
             self.assertIn("available", probe_effectcraft())
 
+    def test_39_anti_clash_channel_dna_and_regex_traps(self) -> None:
+        from omni_director_v9 import omni_direct_episode  # type: ignore
+        from preflight_v9 import run_preflight  # type: ignore
+        from v9_common import load_channel_config  # type: ignore
+        from validate_schema import validate_episode_schema  # type: ignore
+
+        traps = [
+            (
+                "cartoon_trap",
+                "auto",
+                "cartoon_story",
+                "Story of a tiny mascot character who built a 3D factory inside a toy box. [CLAIM:C01]\n"
+                "He painted a puppet house inside the room with animation magic. [CLAIM:C01]",
+            ),
+            (
+                "medical_trap",
+                "medical_zach_3d",
+                "medical_zach_3d",
+                "What happens inside human lungs and heart on X-ray during a clot? [CLAIM:C01]\n"
+                "Look at this map of organ arteries and paper doodle notes. [CLAIM:C01]",
+            ),
+            (
+                "tech_trap",
+                "tech_fireship",
+                "tech_fireship",
+                "Benchmarking TypeScript vs Python function API latency in Docker. [CLAIM:C01]\n"
+                "See the terminal code refactor and paper doodle diagram. [CLAIM:C01]",
+            ),
+            (
+                "geo_trap",
+                "geopolitics",
+                "geopolitics",
+                "Strait of Hormuz corridor vs Cape route bar chart ranking top 10 ports. [CLAIM:C01]\n"
+                "Compare growth rate telemetry along the border ridge. [CLAIM:C01]",
+            ),
+        ]
+
+        native_protected = {"AnatomyXRay3D", "ChartDataRaceStage", "CodeIdeStage", "LottieRiveStage", "GsapMotionStage", "PaperDoodleStage", "SplitTalkingHead", "CanvasGenerativeStage"}
+
+        for slug, req_niche, exp_niche, script in traps:
+            res = omni_direct_episode(script_text=script, slug=slug, niche=req_niche)
+            ep = res["episode"]
+            plan = res["render_plan"]
+            self.assertEqual(ep["niche"], exp_niche, f"{slug} routed to wrong niche: {ep['niche']}")
+            cfg = load_channel_config(exp_niche)
+            banned = set(cfg.get("bannedModules") or [])
+            allowed = set(cfg.get("allowedModules") or [])
+            errs, _ = validate_episode_schema(ep)
+            self.assertEqual(errs, [], f"{slug} schema errors: {errs}")
+            pf = run_preflight(ep, plan)
+            self.assertNotEqual(pf["verdict"], "fail", f"{slug} preflight failed: {pf}")
+
+            by_id = {str(d["beat_id"]): d for d in plan["beats"]}
+            for b in ep["beats"]:
+                vm = b["visualModule"]
+                self.assertNotIn(vm, banned, f"{slug} leaked banned module {vm}")
+                if allowed:
+                    self.assertIn(vm, allowed, f"{slug} leaked disallowed module {vm}")
+                dec = by_id[str(b["id"])]
+                if vm in native_protected and dec["render_engine"] not in {"remotion-v9", "remotion", "three"}:
+                    self.assertNotEqual(dec.get("presentation"), "full_stage", f"{slug} {vm} clobbered by full_stage")
+
+        # Confirm validator actively blocks banned module leakage & full_stage clobbers
+        bad_ep = copy.deepcopy(build_offline_scaffold("bad-leak", "cartoon_story", self.ledger))
+        bad_ep["beats"][0]["visualModule"] = "CodeIdeStage"
+        bad_errs, _ = validate_episode_schema(bad_ep)
+        self.assertTrue(any("forbidden/disallowed" in e for e in bad_errs), f"Expected leak error: {bad_errs}")
+
+    def test_40_skill_vault_ffmpeg_grades_and_preflight_gates(self) -> None:
+        from color_conform_v9 import build_conform_command  # type: ignore
+        from ffmpeg_grade_presets import FFMPEG_GRADE_PRESETS, resolve_grade_filter  # type: ignore
+        from preflight_v9 import run_preflight  # type: ignore
+        from skill_vault_v9 import audit_pinned_tokens, discover_skills, get_skill_body, route_skills  # type: ignore
+
+        skills = discover_skills(write_index=False)
+        self.assertGreaterEqual(len(skills), 20)
+        pin_rep = audit_pinned_tokens()
+        self.assertLessEqual(pin_rep["estimatedTokensPerTurn"], 2500)
+        routed = route_skills("sound effects foley audio", limit=5)
+        self.assertTrue(any(r.get("name") == "earshot" for r in routed), f"Unexpected route: {routed}")
+        body = get_skill_body("earshot", max_chars=800)
+        self.assertTrue(len(body["body"]) > 100)
+
+        self.assertEqual(len(FFMPEG_GRADE_PRESETS), 16)
+        self.assertIsNotNone(resolve_grade_filter("teal-orange"))
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            raw_mp4 = td_p / "raw.mp4"
+            aud_wav = td_p / "aud.wav"
+            out_mp4 = td_p / "graded.mp4"
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=24:d=0.6", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(raw_mp4)],
+                check=True,
+            )
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo:d=0.6", str(aud_wav)],
+                check=True,
+            )
+            cmd = build_conform_command(
+                raw_video=raw_mp4,
+                master_audio=aud_wav,
+                out_mp4=out_mp4,
+                exact_duration_sec=0.6,
+                target_width=320,
+                target_height=180,
+                grade_look="cyber",
+                preset="ultrafast",
+            )
+            subprocess.run(cmd, check=True)
+            self.assertTrue(out_mp4.is_file() and out_mp4.stat().st_size > 1000)
+
+        bad_ip_ep = copy.deepcopy(build_offline_scaffold("ip-test", "geopolitics", self.ledger))
+        bad_ip_ep["beats"][0]["narration"] = "Play Hans Zimmer score behind this clip [CLAIM:C01]"
+        pf_ip = run_preflight(bad_ip_ep)
+        self.assertEqual(pf_ip["verdict"], "review")
+        self.assertTrue(len(pf_ip["gates"]["rights"]["notes"]) >= 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

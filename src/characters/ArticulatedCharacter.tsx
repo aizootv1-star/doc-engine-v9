@@ -1,5 +1,6 @@
 import React, { useId } from "react";
 import { staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { clampJointDeg } from "../core/jointRomClamp";
 import { clampCombinedRigOffset } from "../core/motionCurves.v9";
 import type { HostPose, VisemeShape, VoRigTrack } from "../types/episode.v9";
 
@@ -78,10 +79,13 @@ export const ArticulatedCharacter: React.FC<ArticulatedCharacterProps> = ({
   const breatheScale = 1 + Math.sin(torsoFrame * 0.065) * 0.012;
   const poseBaseTilt =
     pose === "lean_forward_intense" ? 1.2 : pose === "skeptical_hands" ? -1.4 : pose === "point_exhibit" ? 1.0 : 0;
-  const emphasisTilt = clampCombinedRigOffset(
-    poseBaseTilt,
-    Math.sin(headFrame * 0.11) * (0.4 + rig.rms * 0.85),
-    2.4,
+  const emphasisTilt = clampJointDeg(
+    "headTilt",
+    clampCombinedRigOffset(
+      poseBaseTilt,
+      Math.sin(headFrame * 0.11) * (0.4 + rig.rms * 0.85),
+      2.4,
+    ),
   );
   const subtleLift = clampCombinedRigOffset(
     0,
@@ -92,7 +96,7 @@ export const ArticulatedCharacter: React.FC<ArticulatedCharacterProps> = ({
 
   if (action === "shocked_reaction") {
     const reactZoom = 1 + Math.sin(torsoFrame * 0.08) * 0.016;
-    const tilt = clampCombinedRigOffset(0, Math.sin(headFrame * 0.14) * (0.4 + rig.rms * 0.8), 2.2);
+    const tilt = clampJointDeg("headTilt", clampCombinedRigOffset(0, Math.sin(headFrame * 0.14) * (0.4 + rig.rms * 0.8), 2.2));
     return (
       <svg
         viewBox="0 0 1024 1024"

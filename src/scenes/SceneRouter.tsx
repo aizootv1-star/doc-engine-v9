@@ -349,6 +349,16 @@ function resolveEngineBadge(beat: SceneModuleProps["beat"]): string {
   return "3D EXHIBIT";
 }
 
+const DEDICATED_NATIVE_STAGES = new Set([
+  "AnatomyXRay3D",
+  "ChartDataRaceStage",
+  "CodeIdeStage",
+  "GsapMotionStage",
+  "LottieRiveStage",
+  "CanvasGenerativeStage",
+  "PaperDoodleStage",
+]);
+
 export const SceneRouter: React.FC<SceneModuleProps> = (props) => {
   const videoBroll = props.beat.visualData?.videoBrollPath;
   const isFullStageBroll = props.beat.visualData?.brollPresentation === "full_stage";
@@ -359,8 +369,9 @@ export const SceneRouter: React.FC<SceneModuleProps> = (props) => {
       props.beat.visualData?.actionPreset !== "phone_to_petrol" &&
       props.beat.visualData?.actionPreset !== "petrol_to_port" &&
       props.beat.visualData?.actionPreset !== "tv_news_lock");
+  const protectDedicatedStage = DEDICATED_NATIVE_STAGES.has(props.beat.visualModule);
 
-  if (videoBroll && isFullStageBroll && !handledInsideModule) {
+  if (videoBroll && isFullStageBroll && !handledInsideModule && !protectDedicatedStage) {
     return <EngineFullStage videoPath={videoBroll} beat={props.beat} palette={props.palette} badgeText={badgeText} />;
   }
 

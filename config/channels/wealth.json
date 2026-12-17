@@ -4,8 +4,20 @@
   "name": "Macro Economics, Markets & Wealth",
   "houseStyle": "praman-rekha",
   "formatPack": "wealth-dataviz-16x9",
-  "palette": { "bg": "#F5F0E5", "sheet": "#FBF8F0", "accent": "#165B33", "danger": "#C8321A", "ink": "#14110E", "carbonBg": "#111215" },
-  "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
+  "palette": {
+    "bg": "#F5F0E5",
+    "sheet": "#FBF8F0",
+    "accent": "#165B33",
+    "danger": "#C8321A",
+    "ink": "#14110E",
+    "carbonBg": "#111215"
+  },
+  "fonts": {
+    "hammer": "Anton",
+    "editorial": "Playfair Display",
+    "mono": "JetBrains Mono",
+    "devanagari": "Noto Sans Devanagari"
+  },
   "bgmMood": "climax_outro",
   "brollCap": 0.25,
   "lutPreset": "clean_daylight",
@@ -16,6 +28,52 @@
   "fps": 30,
   "ttsPreferred": "gemini-3.8-flash-tts",
   "cutPaceMedianSec": 3.4,
-  "preferredFamilies": ["PramanRekha", "MotionPoster", "Miniature3D", "PrintCraft"],
-  "defaultStyles": ["praman-rekha", "dataviz", "candlestick", "unitecon", "data-physical", "pip-simulation", "timeline", "art-deco", "risograph"]
+  "preferredFamilies": [
+    "PramanRekha",
+    "MotionPoster",
+    "Miniature3D",
+    "PrintCraft"
+  ],
+  "defaultStyles": [
+    "praman-rekha",
+    "dataviz",
+    "candlestick",
+    "unitecon",
+    "data-physical",
+    "pip-simulation",
+    "timeline",
+    "art-deco",
+    "risograph"
+  ],
+  "darkRatioCap": 0.32,
+  "ffmpegGrade": "color-negative",
+  "defaultFallbackModule": "ChartDataRaceStage",
+  "allowedModules": [
+    "DetectiveDeskHost",
+    "TornStripUnroll",
+    "ThermalReceiptPrinter",
+    "PolarityFlipXRay",
+    "SplitEvidencePresenter",
+    "GoboDarkDesk",
+    "ZOcclusionCounterHero",
+    "SubSecondMontage",
+    "CityScaleCubes3D",
+    "PaperDoodleStage",
+    "GsapMotionStage",
+    "DepthParallaxMesh3D",
+    "ChartDataRaceStage",
+    "CanvasGenerativeStage"
+  ],
+  "bannedModules": [
+    "AnatomyXRay3D",
+    "LottieRiveStage",
+    "CodeIdeStage",
+    "TerrainMap3D"
+  ],
+  "allowedEngines": [
+    "remotion-v9",
+    "explainer-video",
+    "manim-ce",
+    "claude-draw"
+  ]
 }

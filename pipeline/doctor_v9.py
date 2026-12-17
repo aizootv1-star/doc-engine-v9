@@ -35,33 +35,29 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
     gsap_ok = (PROJECT_ROOT / "node_modules" / "@remotion" / "gsap").exists() and (PROJECT_ROOT / "node_modules" / "gsap").exists()
     ts_ok = (PROJECT_ROOT / "node_modules" / ".bin" / "tsc").exists()
 
+    from skill_vault_v9 import CORE_PIN_SLUGS, audit_pinned_tokens, discover_skills  # type: ignore
+
     skills_dir = Path.home() / ".agents" / "skills"
+    vault_entries = discover_skills(write_index=False)
+    vault_ids = {s["id"].lower(): True for s in vault_entries}
+    vault_names = {s["name"].lower(): True for s in vault_entries}
+    pin_audit = audit_pinned_tokens()
     repo_skills = {
-        s: (skills_dir / s / "SKILL.md").exists()
+        s: (skills_dir / s / "SKILL.md").exists() or vault_ids.get(s.lower(), False) or vault_names.get(s.lower(), False)
         for s in (
-            "code-to-video-cpp",
-            "explainer-video",
-            "vork",
-            "documentary-master-26",
-            "v9-ultimate-studio",
-            "remotion-best-practices",
+            *CORE_PIN_SLUGS,
             "motionmaxxing",
-            "open-edits-fireship",
+            "fireship-style-edit",
             "video-use",
             "manim-video",
             "design-dna",
-            "gsap-core",
-            "threejs-shaders",
-            "lottie-motion-design",
-            "genjutsu-motion",
-            "claude-animation-skills-zach",
+            "threejs-lighting",
+            "motion-design",
             "earshot",
-            "claude-drawing-skill",
-            "video-shotcraft",
-            "codefilm-studio",
-            "iart-chart-animation",
+            "cloveric-claude-drawing-skill",
+            "chart-animation",
             "line-art-animation",
-            "screenwriting-chekhov",
+            "chekhov-dramaturgy",
         )
     }
 
@@ -119,8 +115,10 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
     return {
         "ok": len(issues) == 0,
         "binaries": bins,
+        "versions": {"python": sys.version.split()[0], "python_min_ok": sys.version_info >= (3, 11)},
         "remotion_ready": node_mods_ok and ts_ok,
         "skills": repo_skills,
+        "skill_vault": {"indexed": len(vault_entries), **pin_audit},
         "channels_count": channels_count,
         "luts_count": luts_count,
         "engines": {
@@ -170,6 +168,8 @@ def main(argv: list[str] | None = None) -> int:
             "luts": rep["luts_count"],
             "explainer": rep["engines"]["explainer_video_styles"],
             "skills_ok": sum(1 for v in rep["skills"].values() if v),
+            "vault": rep["skill_vault"]["indexed"],
+            "pin_tokens": rep["skill_vault"]["estimatedTokensPerTurn"],
             "auth": rep["cloud_auth"],
         }
         if rep["episode"]:
