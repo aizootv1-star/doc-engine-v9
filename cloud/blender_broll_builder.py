@@ -100,6 +100,9 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("--qa-stills", type=Path, default=None, help="Optional dir to save 3/4, side, and top QA PNGs.")
     p.add_argument("--qa-only", action="store_true", help="Only render QA stills without full animation MP4.")
     p.add_argument("--export-glb", type=Path, default=None, help="Optional path to export normalized hero GLB.")
+    p.add_argument("--res-pct", type=int, default=0, help="Optional resolution percentage override (e.g. 67 or 75).")
+    p.add_argument("--frame-start", type=int, default=0, help="Optional start frame for multi-runner sharding.")
+    p.add_argument("--frame-end", type=int, default=0, help="Optional end frame (inclusive) for multi-runner sharding.")
     return p.parse_args(argv)
 
 
@@ -377,6 +380,14 @@ def main() -> int:
             continue
     if gpu_count == 0:
         scene.cycles.device = "CPU"
+        scene.cycles.samples = min(16, int(spec_data.get("samples", args.samples)))
+        scene.cycles.max_bounces = 3
+        scene.cycles.adaptive_threshold = 0.04
+        try:
+            scene.cycles.denoiser = "OPENIMAGEDENOISE"
+            scene.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
+        except Exception:
+            pass
     print(f"[CYCLES_DEVICE] device={scene.cycles.device} backend={chosen_backend} gpus={gpu_count} samples={scene.cycles.samples}", flush=True)
 
     # AgX Color Management (`blender-skills/references/reference-image-match.md`)
@@ -389,7 +400,8 @@ def main() -> int:
 
     scene.render.resolution_x = int(spec_data.get("width", args.width))
     scene.render.resolution_y = int(spec_data.get("height", args.height))
-    scene.render.resolution_percentage = int(spec_data.get("res_pct", 75))
+    default_pct = 67 if gpu_count == 0 else 75
+    scene.render.resolution_percentage = args.res_pct if args.res_pct > 0 else int(spec_data.get("res_pct", default_pct))
     scene.render.fps = int(spec_data.get("fps", args.fps))
     scene.frame_start = 1
     seconds = float(spec_data.get("seconds", args.seconds))
@@ -657,6 +669,10 @@ def main() -> int:
     if args.qa_only:
         print(f"[BLENDER_BROLL] QA stills saved -> {args.qa_stills}")
         return 0
+
+    if args.frame_start > 0 and args.frame_end >= args.frame_start:
+        scene.frame_start = max(1, int(args.frame_start))
+        scene.frame_end = min(scene.frame_end, int(args.frame_end))
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     scene.render.image_settings.file_format = "FFMPEG"

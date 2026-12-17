@@ -36,6 +36,8 @@ jobs:
       duration_sec: ${{ steps.meta.outputs.duration_sec }}
       shard_matrix: ${{ steps.meta.outputs.shard_matrix }}
       has_cpu_engines: ${{ steps.meta.outputs.has_cpu_engines }}
+      blender_matrix: ${{ steps.meta.outputs.blender_matrix }}
+      has_blender_shards: ${{ steps.meta.outputs.has_blender_shards }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -113,6 +115,33 @@ jobs:
                   shots = json.loads(rp.read_text()).get("workloads", {}).get("github_cpu_shots", [])
                   has_cpu = any(s.get("video_broll_rel") and not pathlib.Path(s["video_broll_rel"]).exists() for s in shots)
               f.write(f"has_cpu_engines={'true' if has_cpu else 'false'}\n")
+              bp = pathlib.Path(f"episodes/${{ inputs.episode_slug }}/blender_shots.json")
+              b_shards = []
+              if bp.exists():
+                  shots_b = [
+                      (idx_s, s) for idx_s, s in enumerate(json.loads(bp.read_text()).get("shots", []))
+                      if s.get("video_broll_rel") and not pathlib.Path(s["video_broll_rel"]).exists()
+                  ]
+                  if shots_b:
+                      per_shot = max(1, min(4, 20 // len(shots_b)))
+                      for idx_s, s in shots_b:
+                          bfps = int(s.get("fps", 30))
+                          bframes = max(15, int(round(float(s.get("seconds", 5.0)) * bfps)))
+                          bstep = math.ceil(bframes / per_shot)
+                          for k in range(per_shot):
+                              fs = k * bstep + 1
+                              fe = min(bframes, (k + 1) * bstep)
+                              if fs <= fe:
+                                  b_shards.append({
+                                      "beat_id": str(s.get("beat_id", f"s{idx_s}")),
+                                      "spec_index": idx_s,
+                                      "idx": k,
+                                      "frame_start": fs,
+                                      "frame_end": fe,
+                                      "out_rel": str(s["video_broll_rel"]),
+                                  })
+              f.write(f"blender_matrix={json.dumps(b_shards)}\n")
+              f.write(f"has_blender_shards={'true' if b_shards else 'false'}\n")
           PY
 
       - name: Upload prepared audio & props
@@ -202,9 +231,120 @@ jobs:
           name: cpu-shots-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots/
 
+  render-blender-shard:
+    needs: precheck-and-audio
+    if: needs.precheck-and-audio.outputs.has_blender_shards == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        bshard: ${{ fromJson(needs.precheck-and-audio.outputs.blender_matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.stage_ref }}
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: prep-${{ inputs.dispatch_uuid }}
+          path: episodes/${{ inputs.episode_slug }}
+
+      - name: Install Blender 4.2.3 & Runtime Libs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libx11-6 libxext6 libxi6 libxxf86vm1 libxrender1 libxfixes3 libgl1 libsm6 libice6 libxkbcommon0 || true
+          curl -fsSL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp && rm -f /tmp/blender.tar.xz
+          sudo ln -sf /tmp/blender-4.2.3-linux-x64/blender /usr/local/bin/blender
+
+      - name: Render Blender Cycles Frame Shard
+        run: |
+          EP_DIR="episodes/${{ inputs.episode_slug }}"
+          python3 - << 'PY'
+          import json, pathlib
+          plan = json.load(open("episodes/${{ inputs.episode_slug }}/blender_shots.json"))
+          shot = plan["shots"][int("${{ matrix.bshard.spec_index }}")]
+          pathlib.Path("tmp_bshot.json").write_text(json.dumps(shot, indent=2))
+          PY
+          GLB_ARG=""
+          if [ -f "assets/3d/fintech_vault_prop.glb" ]; then
+            GLB_ARG="--glb assets/3d/fintech_vault_prop.glb"
+          fi
+          blender --background --python cloud/blender_broll_builder.py -- \
+            --spec tmp_bshot.json \
+            $GLB_ARG \
+            --out "bshard_${{ matrix.bshard.beat_id }}_${{ matrix.bshard.idx }}.mp4" \
+            --frame-start "${{ matrix.bshard.frame_start }}" \
+            --frame-end "${{ matrix.bshard.frame_end }}" \
+            --samples 16 \
+            --res-pct 67 \
+            --no-polyhaven
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bshard-${{ inputs.dispatch_uuid }}-${{ matrix.bshard.beat_id }}-${{ matrix.bshard.idx }}
+          path: bshard_${{ matrix.bshard.beat_id }}_${{ matrix.bshard.idx }}.mp4
+
+  merge-blender-shots:
+    needs: [precheck-and-audio, render-blender-shard]
+    if: always() && needs.precheck-and-audio.outputs.has_blender_shards == 'true' && needs.render-blender-shard.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.stage_ref }}
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: prep-${{ inputs.dispatch_uuid }}
+          path: episodes/${{ inputs.episode_slug }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bshard-${{ inputs.dispatch_uuid }}-*
+          merge-multiple: true
+          path: bshards
+
+      - name: Stitch Blender Frame Shards per Beat
+        run: |
+          python3 - << 'PY'
+          import json, pathlib, subprocess
+          plan = json.load(open("episodes/${{ inputs.episode_slug }}/blender_shots.json"))
+          for s in plan.get("shots", []):
+              bid = str(s.get("beat_id"))
+              out_rel = pathlib.Path(s["video_broll_rel"])
+              if out_rel.exists():
+                  continue
+              parts = sorted(pathlib.Path("bshards").glob(f"bshard_{bid}_*.mp4"))
+              if not parts:
+                  continue
+              out_rel.parent.mkdir(parents=True, exist_ok=True)
+              concat_f = pathlib.Path(f"concat_{bid}.txt")
+              concat_f.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in parts))
+              subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(concat_f), "-c", "copy", "-movflags", "+faststart", str(out_rel)], check=True)
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blender-shots-${{ inputs.dispatch_uuid }}
+          path: episodes/${{ inputs.episode_slug }}/assets_raw/blender_shots/
+
   render-shard:
-    needs: [precheck-and-audio, pre-render-cpu-engines]
-    if: always() && needs.precheck-and-audio.result == 'success' && (needs.pre-render-cpu-engines.result == 'success' || needs.pre-render-cpu-engines.result == 'skipped')
+    needs: [precheck-and-audio, pre-render-cpu-engines, merge-blender-shots]
+    if: always() && needs.precheck-and-audio.result == 'success' && (needs.pre-render-cpu-engines.result == 'success' || needs.pre-render-cpu-engines.result == 'skipped') && (needs.merge-blender-shots.result == 'success' || needs.merge-blender-shots.result == 'skipped')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
@@ -243,6 +383,13 @@ jobs:
         with:
           name: cpu-shots-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots
+
+      - uses: actions/download-artifact@v4
+        if: needs.precheck-and-audio.outputs.has_blender_shards == 'true'
+        continue-on-error: true
+        with:
+          name: blender-shots-${{ inputs.dispatch_uuid }}
+          path: episodes/${{ inputs.episode_slug }}/assets_raw/blender_shots
 
       - name: Render Remotion Shard (CRF 14 lossless-near h264)
         run: |
