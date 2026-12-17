@@ -163,10 +163,14 @@ def setup_cloud_env(render_blender_hero: bool, cache_dir: Path, tools_mount: Pat
     sh("nvidia-smi || true")
     if subprocess.run("command -v ffmpeg >/dev/null && command -v g++ >/dev/null && fc-list :lang=hi | head -n1 | grep -q . && ldconfig -p | grep -q libatk-1.0", shell=True).returncode != 0:
         sh(
-            "apt-get update -qq && apt-get install -y -qq ffmpeg g++ fonts-noto-core fonts-noto-extra fontconfig "
-            "libegl1 libgl1 libgbm1 libxkbcommon0 libnss3 libatk1.0-0 libatk-bridge20-0 libcups2 libdrm2 "
-            "libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 libcairo2 libvulkan1 && "
-            "(apt-get install -y -qq libasound2t64 || apt-get install -y -qq libasound2 || true)"
+            "apt-get update -qq && apt-get install -y -qq ffmpeg g++ fontconfig fonts-noto-core "
+            "libegl1 libgl1 libgbm1 libxkbcommon0 libdrm2"
+        )
+        sh(
+            "for pkg in fonts-noto-extra libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libasound2 "
+            "libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 libcairo2 libvulkan1; do "
+            "apt-get install -y -qq \"$pkg\" 2>/dev/null || apt-get install -y -qq \"${pkg}t64\" 2>/dev/null || true; "
+            "done"
         )
         sh("fc-cache -f || true")
     if subprocess.run("command -v node >/dev/null && [ $(node -v | tr -d v | cut -d. -f1) -ge 20 ]", shell=True).returncode != 0:
