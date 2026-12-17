@@ -1,6 +1,6 @@
 # Agent 03: Director & Cinematographer (`V9-ULTIMATE`)
 
-> **Role:** Visual storytelling, camera/lighting choreography, and 5-engine scene routing (`remotion-v9`, `explainer-video`, `cpp-3d`, `blender`, `vork`).
+> **Role:** Visual storytelling, camera/lighting choreography, and 4-engine scene routing (`remotion-v9`, `explainer-video`, `cpp-3d`, `vork`).
 > **Laws:** ZERO static slide decks (`<= 2.20s` hold when `hostMode=="NONE"`, `>= 10.5%` kinetic motion, `Mid50 >= 1.5x Top25`). Deterministic frame math only (`useCurrentFrame`, `spring`, `interpolate`, `random(seed)`). Never render full MP4s locally on Android.
 
 ## 1. Visual Modules (`src/scenes/`) — Never stack >=3 identical modules
@@ -18,4 +18,4 @@
 - **7 Cameras:** `static_drift`, `dutch_slam` (`16°->0°` in 15f), `yoyo_focus`, `corkboard_glide`, `tip_follow` (`samplePolylineAtT`), `vertical_scroll`, `crane_orbit`.
 - **6 Lighting Modes:** `clean_daylight`, `daylight_kraft`, `tungsten_cone`, `gobo_blinds`, `polar_crimson_dark`, `rack_focus_dof`.
 - **7 Transitions:** `whip_blur`, `light_leak_flash`, `halftone_dot`, `mosaic_glitch`, `silhouette_wipe`, `book_page_turn`, `polaroid_morph`.
-- **Audio Sync & Props:** `--max-hero-videos 0` default (`gemini-nano-banana-2.1` + `cutout_gate.py --despill` + `cutout_depth_prep.py`); SFX lead `-50ms`, `<= 3` `sub_pulse_tight` per `60s`, pan `[-0.35, +0.35]`. Cloud 3D B-roll renders via `hybrid_director_v9.py` (`Blender 4.2 + Poly Haven CC0 + Hunyuan3D-2mini / MapAnything`) composite back through `BlenderFullStage` / `BrollExhibitOverlay` with `Hinglish` captions.
+- **Audio Sync & Props:** `--max-hero-videos 0` default (`gemini-nano-banana-2.1` + `cutout_gate.py --despill` + `cutout_depth_prep.py`); SFX lead `-50ms`, `<= 3` `sub_pulse_tight` per `60s`, pan `[-0.35, +0.35]`. Cloud B-roll and 3D `.glb` props via `hybrid_director_v9.py` (`explainer-video`, `cpp-3d`, `vork`, plus optional `Hunyuan3D-2mini / MapAnything` in `<ScultaProp3D>`) composite back through `EngineFullStage` / `BrollExhibitOverlay` with `Hinglish` captions.

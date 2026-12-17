@@ -102,13 +102,13 @@ const Styled13TransitionComponent: React.FC<TransitionPresentationComponentProps
   }
 
   if (variant === "halftone_dot") {
-    const radiusPct = isEntering ? Math.round(p * 110) : Math.round((1 - p) * 110);
+    const radiusPct = isEntering ? Math.round(12 + p * 98) : Math.round(100);
     return (
       <AbsoluteFill
         style={{
           overflow: "hidden",
-          clipPath: `circle(${radiusPct}% at 50% 50%)`,
-          transform: `scale(${isEntering ? (1.04 - p * 0.04).toFixed(4) : "1"})`,
+          clipPath: isEntering ? `circle(${radiusPct}% at 50% 50%)` : undefined,
+          transform: `scale(${isEntering ? (1.03 - p * 0.03).toFixed(4) : (1 - p * 0.02).toFixed(4)})`,
         }}
       >
         {children}
@@ -117,14 +117,14 @@ const Styled13TransitionComponent: React.FC<TransitionPresentationComponentProps
   }
 
   if (variant === "mosaic_glitch") {
-    const jitter = Math.sin(p * Math.PI * 5) * 18;
+    const jitter = Math.sin(p * Math.PI * 5) * 14;
     const peak = Math.sin(p * Math.PI);
     return (
       <AbsoluteFill
         style={{
           overflow: "hidden",
-          opacity: isEntering ? (p > 0.35 ? 1 : 0) : p < 0.65 ? 1 : 0,
-          transform: `translate3d(${jitter.toFixed(1)}px, 0, 0)`,
+          opacity: isEntering ? Math.min(1, p * 2.2) : 1,
+          transform: `translate3d(${jitter.toFixed(1)}px, 0, 0) scale(${(1 + peak * 0.02).toFixed(4)})`,
         }}
       >
         {children}
@@ -132,9 +132,9 @@ const Styled13TransitionComponent: React.FC<TransitionPresentationComponentProps
           <AbsoluteFill
             style={{
               pointerEvents: "none",
-              opacity: peak * 0.65,
+              opacity: peak * 0.35,
               backgroundImage:
-                "repeating-linear-gradient(0deg, rgba(200,50,26,0.55) 0 18px, rgba(17,18,21,0.85) 18px 36px)",
+                "repeating-linear-gradient(0deg, rgba(200,50,26,0.42) 0 10px, rgba(56,189,248,0.22) 10px 20px)",
             }}
           />
         )}
@@ -143,38 +143,45 @@ const Styled13TransitionComponent: React.FC<TransitionPresentationComponentProps
   }
 
   if (variant === "silhouette_wipe") {
-    const wipeX = Math.round(p * 100);
-    const clip = isEntering ? `inset(0 ${100 - wipeX}% 0 0)` : `inset(0 0 0 ${wipeX}%)`;
+    const sign = direction === "left" || direction === "up" ? -1 : 1;
+    const shiftPct = isEntering ? (1 - p) * -100 * sign : p * 100 * sign;
+    const seamOpacity = Math.sin(p * Math.PI) * 0.45;
     return (
-      <AbsoluteFill style={{ overflow: "hidden", clipPath: clip }}>
-        {children}
-        {/* Foreground dark human silhouette bar crossing lens */}
-        <div
+      <AbsoluteFill style={{ overflow: "hidden" }}>
+        <AbsoluteFill
           style={{
-            position: "absolute",
-            top: "-5%",
-            bottom: "-5%",
-            left: `${wipeX - 18}%`,
-            width: "24%",
-            backgroundColor: "#07080A",
-            borderRadius: "42% 42% 0 0",
-            boxShadow: "0 0 32px rgba(0,0,0,0.9)",
-            pointerEvents: "none",
+            transform: `translate3d(${shiftPct.toFixed(2)}%, 0, 0)`,
           }}
-        />
+        >
+          {children}
+        </AbsoluteFill>
+        {seamOpacity > 0.04 && (
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: `${(p * 100 - 3).toFixed(2)}%`,
+              width: "6%",
+              background: "linear-gradient(90deg, transparent, rgba(243,237,224,0.85), rgba(200,50,26,0.45), transparent)",
+              opacity: seamOpacity,
+              pointerEvents: "none",
+            }}
+          />
+        )}
       </AbsoluteFill>
     );
   }
 
   if (variant === "book_page_turn") {
-    const rotY = isEntering ? (1 - p) * 78 : -p * 78;
+    const shiftPct = isEntering ? (1 - p) * 100 : -p * 28;
+    const scale = isEntering ? 0.96 + p * 0.04 : 1 - p * 0.04;
     return (
       <AbsoluteFill
         style={{
           overflow: "hidden",
-          transform: `perspective(1400px) rotateY(${rotY.toFixed(1)}deg)`,
-          transformOrigin: isEntering ? "100% 50%" : "0% 50%",
-          opacity: isEntering ? Math.min(1, p * 1.5) : Math.max(0, 1 - p * 1.3),
+          transform: `translate3d(${shiftPct.toFixed(2)}%, 0, 0) scale(${scale.toFixed(4)})`,
+          boxShadow: isEntering ? "-16px 0 36px rgba(20,17,14,0.22)" : undefined,
         }}
       >
         {children}
@@ -182,14 +189,14 @@ const Styled13TransitionComponent: React.FC<TransitionPresentationComponentProps
     );
   }
 
-  // `polaroid_morph`: zoom scale-in match cut into live scene
-  const zoom = isEntering ? 0.72 + p * 0.28 : 1 + p * 0.35;
+  // `polaroid_morph`: zoom scale-in match cut with continuous background coverage
+  const zoom = isEntering ? 0.88 + p * 0.12 : 1 + p * 0.16;
   return (
     <AbsoluteFill
       style={{
         overflow: "hidden",
         transform: `scale(${zoom.toFixed(4)})`,
-        opacity: isEntering ? Math.min(1, p * 1.6) : Math.max(0, 1 - p),
+        opacity: isEntering ? Math.min(1, 0.15 + p * 0.85) : 1,
       }}
     >
       {children}

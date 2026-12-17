@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "dna.v2",
+  "id": "tech_fireship",
+  "name": "Rapid Tech News & Fireship Explain",
+  "houseStyle": "cyber-terminal",
+  "formatPack": "fireship-snappy",
+  "palette": { "bg": "#0D1117", "sheet": "#161B22", "accent": "#38BDF8", "danger": "#F97316", "ink": "#F8FAFC", "carbonBg": "#090D12" },
+  "fonts": { "hammer": "Space Grotesk", "editorial": "Inter", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
+  "bgmMood": "hook_mystery",
+  "brollCap": 0.45,
+  "lutPreset": "cyber_neon",
+  "halationOpacity": 0.14,
+  "grainStrength": 2,
+  "crtScanlines": true,
+  "captionPreset": "hormozi_pop",
+  "fps": 30,
+  "ttsPreferred": "kokoro-local",
+  "cutPaceMedianSec": 2.2,
+  "preferredFamilies": ["TechnicalDiagram", "MotionPoster", "LightSignal", "RetroTape"],
+  "defaultStyles": ["hardcore-info", "ascii-crt", "gsap-morph", "flow-field", "split-talking-head", "swiss-motion"]
+}

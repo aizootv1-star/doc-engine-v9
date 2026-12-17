@@ -12,9 +12,30 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
+
+from v9_common import LUTS_DIR
+
+
+def ffmpeg_has_filter(filter_name: str) -> bool:
+    try:
+        out = subprocess.check_output(["ffmpeg", "-hide_banner", "-filters"], text=True, stderr=subprocess.STDOUT)
+        return any(f" {filter_name} " in line for line in out.splitlines())
+    except Exception:
+        return False
+
+
+def resolve_lut_path(lut_preset: str | None) -> Path | None:
+    if not lut_preset:
+        return None
+    clean = str(lut_preset).strip().lower()
+    if clean in {"none", "off", "disabled", ""}:
+        return None
+    cand = LUTS_DIR / (clean if clean.endswith(".cube") else f"{clean}.cube")
+    return cand if cand.is_file() else None
 
 
 def probe_video_stream(mp4_path: Path) -> dict[str, str | int | float]:
@@ -55,16 +76,84 @@ def build_conform_command(
     grain_strength: int = 3,
     crf: int = 17,
     preset: str = "medium",
+    lut_cube: Path | None = None,
+    halation_opacity: float = 0.0,
+    crt_scanlines: bool = False,
+    use_libplacebo: bool = False,
 ) -> list[str]:
-    vf = (
-        f"scale={target_width}:{target_height}:flags=lanczos:in_range=full:out_color_matrix=bt709:out_range=tv,"
-        f"noise=c0s={grain_strength}:c0f=t+u:c1s=0:c2s=0:all_seed=42,"
-        f"format=yuv420p"
-    )
-    import os
+    vf_steps: list[str] = []
+    if use_libplacebo and ffmpeg_has_filter("libplacebo"):
+        vf_steps.append(f"libplacebo=w={target_width}:h={target_height}:colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv")
+    else:
+        vf_steps.append(f"scale={target_width}:{target_height}:flags=lanczos:in_range=full:out_color_matrix=bt709:out_range=tv")
+
+    if lut_cube is not None and lut_cube.is_file():
+        lut_escaped = lut_cube.resolve().as_posix().replace("'", "\\'")
+        vf_steps.append(f"lut3d=file='{lut_escaped}':interp=tetrahedral")
+
+    if crt_scanlines:
+        vf_steps.append("drawgrid=w=iw:h=4:t=1:c=black@0.12")
+
+    vf_steps.append(f"noise=c0s={grain_strength}:c0f=t+u:c1s=0:c2s=0:all_seed=42")
+    vf_steps.append("format=yuv420p")
+
     is_android = "ANDROID_ROOT" in os.environ or "ai.antigem" in os.getcwd()
     resampler = "aresample=48000" if is_android else "aresample=48000:resampler=soxr:precision=28"
     af = f"{resampler},apad=pad_dur=0.034"
+
+    if halation_opacity > 0.005:
+        op = max(0.02, min(0.45, float(halation_opacity)))
+        pre_chain = ",".join(vf_steps[:-1])  # before final yuv420p
+        fc = (
+            f"[0:v:0]{pre_chain},split=2[base][hi];"
+            f"[hi]eq=brightness=-0.62:contrast=2.1,gblur=sigma=9[glow];"
+            f"[base][glow]blend=all_mode=screen:all_opacity={op:.2f},format=yuv420p[vout]"
+        )
+        return [
+            "ffmpeg",
+            "-y",
+            "-v",
+            "error",
+            "-i",
+            str(raw_video),
+            "-i",
+            str(master_audio),
+            "-filter_complex",
+            fc,
+            "-af",
+            af,
+            "-map",
+            "[vout]",
+            "-map",
+            "1:a:0",
+            "-c:v",
+            "libx264",
+            "-preset",
+            preset,
+            "-crf",
+            str(crf),
+            "-colorspace",
+            "bt709",
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+            "-color_range",
+            "tv",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "256k",
+            "-ar",
+            "48000",
+            "-movflags",
+            "+faststart",
+            "-t",
+            f"{exact_duration_sec:.4f}",
+            str(out_mp4),
+        ]
+
+    vf = ",".join(vf_steps)
     return [
         "ffmpeg",
         "-y",
@@ -110,6 +199,43 @@ def build_conform_command(
     ]
 
 
+def build_dub_remux_command(
+    video_mp4: Path,
+    dub_audio: Path,
+    out_mp4: Path,
+    exact_duration_sec: float | None = None,
+) -> list[str]:
+    """Swap spoken audio track over finished video without re-encoding pixels (-c:v copy)."""
+    cmd = [
+        "ffmpeg",
+        "-y",
+        "-v",
+        "error",
+        "-i",
+        str(video_mp4),
+        "-i",
+        str(dub_audio),
+        "-map",
+        "0:v:0",
+        "-map",
+        "1:a:0",
+        "-c:v",
+        "copy",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "256k",
+        "-ar",
+        "48000",
+        "-movflags",
+        "+faststart",
+    ]
+    if exact_duration_sec is not None:
+        cmd.extend(["-t", f"{exact_duration_sec:.4f}"])
+    cmd.append(str(out_mp4))
+    return cmd
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Conform V9 master MP4 to 1440p Rec.709 with temporal grain.")
     parser.add_argument("--video", required=True, type=Path)
@@ -118,17 +244,30 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--duration", required=True, type=float)
     parser.add_argument("--width", type=int, default=2560)
     parser.add_argument("--height", type=int, default=1440)
+    parser.add_argument("--grain", type=int, default=3)
+    parser.add_argument("--lut", default=None, help="LUT preset name in assets/luts/ or .cube path")
+    parser.add_argument("--halation", type=float, default=0.0)
+    parser.add_argument("--crt-scanlines", action="store_true")
+    parser.add_argument("--dub-only", action="store_true", help="Zero-reencode -c:v copy audio swap")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
 
-    cmd = build_conform_command(
-        raw_video=args.video,
-        master_audio=args.audio,
-        out_mp4=args.out,
-        exact_duration_sec=args.duration,
-        target_width=args.width,
-        target_height=args.height,
-    )
+    if args.dub_only:
+        cmd = build_dub_remux_command(args.video, args.audio, args.out, args.duration)
+    else:
+        lut_path = Path(args.lut) if args.lut and Path(args.lut).is_file() else resolve_lut_path(args.lut)
+        cmd = build_conform_command(
+            raw_video=args.video,
+            master_audio=args.audio,
+            out_mp4=args.out,
+            exact_duration_sec=args.duration,
+            target_width=args.width,
+            target_height=args.height,
+            grain_strength=args.grain,
+            lut_cube=lut_path,
+            halation_opacity=args.halation,
+            crt_scanlines=args.crt_scanlines,
+        )
     if args.dry_run:
         print(" ".join(cmd))
         return 0

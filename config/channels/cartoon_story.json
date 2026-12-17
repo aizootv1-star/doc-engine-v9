@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "dna.v2",
+  "id": "cartoon_story",
+  "name": "2D Vector Cartoon & Character Story",
+  "houseStyle": "vector-story",
+  "formatPack": "cartoon-character",
+  "palette": { "bg": "#FFF7E6", "sheet": "#FFFFFF", "accent": "#D97706", "danger": "#E11D48", "ink": "#18181B", "carbonBg": "#1E1B4B" },
+  "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
+  "bgmMood": "hook_mystery",
+  "brollCap": 0.35,
+  "lutPreset": "clean_daylight",
+  "halationOpacity": 0.06,
+  "grainStrength": 1,
+  "crtScanlines": false,
+  "captionPreset": "hormozi_pop",
+  "fps": 30,
+  "ttsPreferred": "gemini-3.8-flash-tts",
+  "cutPaceMedianSec": 2.6,
+  "preferredFamilies": ["PrintCraft", "MotionPoster", "PramanRekha"],
+  "defaultStyles": ["lottie-rive", "paper-doodle", "gsap-morph", "split-talking-head"]
+}

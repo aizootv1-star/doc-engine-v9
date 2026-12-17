@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -25,7 +26,6 @@ from color_conform_v9 import build_conform_command
 from cutout_depth_prep import prepare_depth_layers
 from cutout_gate import audit_cutout_png
 from package_youtube_v9 import build_packaging, export_bilingual_srts
-from blender_spec_gen import build_blender_spec
 from qa_suite_v9 import (
     gate_layout_and_polarity,
     gate_readcheck_budget,
@@ -47,9 +47,43 @@ from validate_schema import validate_episode_schema
 class V9UltimateSuiteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.sample_dir = EPISODES_DIR / "sample-imec"
+        import wave
+
+        cls._tmp_root = tempfile.TemporaryDirectory()
+        cls.sample_dir = Path(cls._tmp_root.name) / "sample-imec"
+        for sub in ("audio", "assets_cutout", "assets_depth", "assets_raw", "engine_shots", "thumbnails", "output"):
+            (cls.sample_dir / sub).mkdir(parents=True, exist_ok=True)
         cls.ledger_path = cls.sample_dir / "claim_ledger.json"
-        cls.ledger = load_json(cls.ledger_path)
+        cls.ledger = {
+            "crossVerified": False,
+            "claims": [
+                {
+                    "id": f"C{i:02d}",
+                    "text": f"Corridor segment {i} moves ${i * 120}M cargo along port-to-rail freight link {i} in 2026.",
+                    "confidence": "high",
+                    "sources": [{"title": f"Trade Brief {i}", "url": f"https://example.org/imec-{i}", "retrieved": "2026-12-16"}],
+                }
+                for i in range(1, 25)
+            ],
+        }
+        atomic_write_json(cls.ledger_path, cls.ledger)
+
+        # Deterministic 62s 24kHz speech-like mono WAV exercising silence, mid, and peak visemes (M0..M4)
+        sr = 24000
+        dur = 62.0
+        t = np.linspace(0.0, dur, int(sr * dur), endpoint=False)
+        env = 0.45 * np.maximum(0.0, np.sin(2.0 * np.pi * 1.4 * t)) + 0.15 * np.maximum(0.0, np.sin(2.0 * np.pi * 0.35 * t))
+        sig = env * (0.65 * np.sin(2.0 * np.pi * 190.0 * t) + 0.35 * np.sin(2.0 * np.pi * 2400.0 * t))
+        pcm = np.clip(sig * 28000.0, -32767, 32767).astype(np.int16)
+        with wave.open(str(cls.sample_dir / "audio" / "vo_raw.wav"), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sr)
+            wf.writeframes(pcm.tobytes())
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls._tmp_root.cleanup()
 
     def test_01_models_config_verified_ids(self) -> None:
         cfg = load_models_config()
@@ -362,7 +396,6 @@ class V9UltimateSuiteTests(unittest.TestCase):
 
         # Verify cloud GPU Python scripts & JSON manifests compile cleanly
         py_compile.compile(str(ROOT_DIR / "cloud" / "kaggle_v9_gpu.py"), doraise=True)
-        py_compile.compile(str(ROOT_DIR / "cloud" / "blender_broll_builder.py"), doraise=True)
         meta = load_json(ROOT_DIR / "cloud" / "kernel-metadata.json")
         self.assertEqual(meta["enable_gpu"], "true")
         nb = load_json(ROOT_DIR / "cloud" / "colab_v9_gpu.ipynb")
@@ -383,7 +416,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
             (bundle / "src").mkdir(parents=True)
             (bundle / "package.json").write_text('{"name":"doc-engine-v9"}', encoding="utf-8")
             (bundle / "v9_job.json").write_text(
-                json.dumps({"slug": "ep-kaggle", "comp_id": "MasterV9-16x9", "blender_hero": "1"}),
+                json.dumps({"slug": "ep-kaggle", "comp_id": "MasterV9-16x9", "render_mode": "hybrid"}),
                 encoding="utf-8",
             )
             found = mod.find_input_workspace(inp)
@@ -391,7 +424,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
             cfg = mod.resolve_job_config(bundle)
             self.assertEqual(cfg["slug"], "ep-kaggle")
             self.assertEqual(cfg["comp_id"], "MasterV9-16x9")
-            self.assertEqual(cfg["blender_hero"], "1")
+            self.assertEqual(cfg["render_mode"], "hybrid")
 
         dmeta = load_json(ROOT_DIR / "cloud" / "dataset-metadata.json")
         self.assertIn("doc-engine-v9-bundle", dmeta["id"])
@@ -439,7 +472,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertFalse(rep_blk["passed"])
             self.assertEqual(gate_stream_verify(blk_mp4, expected_frames=30)["status"], "FAIL")
 
-    def test_18_blender_pro_and_vork_runner_contracts(self) -> None:
+    def test_18_cloud_and_vork_runner_contracts(self) -> None:
         import importlib.util
         import py_compile
         import subprocess
@@ -447,7 +480,6 @@ class V9UltimateSuiteTests(unittest.TestCase):
         for py_path in (
             ROOT_DIR / "cloud" / "film_cache_v9.py",
             ROOT_DIR / "cloud" / "vork_broll_runner.py",
-            ROOT_DIR / "cloud" / "blender_broll_builder.py",
             ROOT_DIR / "cloud" / "kaggle_v9_gpu.py",
             ROOT_DIR / "pipeline" / "sfx_synth_v9.py",
             ROOT_DIR / "pipeline" / "qa_suite_v9.py",
@@ -456,10 +488,6 @@ class V9UltimateSuiteTests(unittest.TestCase):
             py_compile.compile(str(py_path), doraise=True)
 
         subprocess.run(["node", "--check", str(ROOT_DIR / "pipeline" / "readcheck_v9.mjs")], check=True)
-
-        blender_src = (ROOT_DIR / "cloud" / "blender_broll_builder.py").read_text(encoding="utf-8")
-        for token in ("OPTIX", "AgX", "use_adaptive_sampling", "use_persistent_data", "MAT_LightInst_", "COL_Geo"):
-            self.assertIn(token, blender_src)
 
         spec = importlib.util.spec_from_file_location("vork_broll_runner", ROOT_DIR / "cloud" / "vork_broll_runner.py")
         assert spec and spec.loader
@@ -503,15 +531,12 @@ class V9UltimateSuiteTests(unittest.TestCase):
             bad_rep.write_text(json.dumps({"passed": False, "aspects": {"9:16": {"passed": False}}}), encoding="utf-8")
             self.assertEqual(gate_readcheck_budget(ep, readcheck_path=bad_rep)["status"], "FAIL")
 
-    def test_20_blender_spec_gen_tools_hydrate_and_broll_wire(self) -> None:
+    def test_20_tools_hydrate_and_broll_wire(self) -> None:
         import importlib.util
         import subprocess
 
-        ep = build_offline_scaffold("sample-blender", "geopolitics", self.ledger)
-        spec = build_blender_spec(ep, samples=48)
-        self.assertEqual(spec["preset"], "noir")
-        self.assertEqual(spec["blender_skills_profile"]["color_management"], "AgX")
-        self.assertIn("target_beat_id", spec)
+        ep = build_offline_scaffold("sample-4engine", "geopolitics", self.ledger)
+        target_bid = str(ep["beats"][0]["id"])
 
         spec_mod = importlib.util.spec_from_file_location("kaggle_v9_gpu", ROOT_DIR / "cloud" / "kaggle_v9_gpu.py")
         assert spec_mod and spec_mod.loader
@@ -519,18 +544,14 @@ class V9UltimateSuiteTests(unittest.TestCase):
         spec_mod.loader.exec_module(kg)
 
         # Verify inject_broll_into_episode wires videoBrollPath cleanly onto hero beat
-        patched = kg.inject_broll_into_episode(copy.deepcopy(ep), "episodes/sample-blender/assets_raw/blender_hero.mp4", spec["target_beat_id"])
-        target_b = next(b for b in patched["beats"] if b["id"] == spec["target_beat_id"])
-        self.assertEqual(target_b["visualData"]["videoBrollPath"], "episodes/sample-blender/assets_raw/blender_hero.mp4")
+        patched = kg.inject_broll_into_episode(copy.deepcopy(ep), "episodes/sample-4engine/assets_raw/engine_shots/b01.mp4", target_bid)
+        target_b = next(b for b in patched["beats"] if b["id"] == target_bid)
+        self.assertEqual(target_b["visualData"]["videoBrollPath"], "episodes/sample-4engine/assets_raw/engine_shots/b01.mp4")
 
-        # Verify hydrate_cache_from_tools detects blender/vork/hf_cache/pnpm-store from mock tools mount
+        # Verify hydrate_cache_from_tools detects vork/hf_cache/pnpm-store from mock tools mount
         with tempfile.TemporaryDirectory() as td:
             tdir = Path(td)
             tools = tdir / "tools"
-            (tools / "blender-4.2.3-linux-x64").mkdir(parents=True)
-            b_bin = tools / "blender-4.2.3-linux-x64" / "blender"
-            b_bin.write_text("#!/bin/sh\n", encoding="utf-8")
-            b_bin.chmod(0o755)
             (tools / "vork").mkdir(parents=True)
             v_bin = tools / "vork" / "vork"
             v_bin.write_text("#!/bin/sh\n", encoding="utf-8")
@@ -539,17 +560,10 @@ class V9UltimateSuiteTests(unittest.TestCase):
             (tools / "pnpm-store").mkdir()
             cache = tdir / "cache"
             st = kg.hydrate_cache_from_tools(tools, cache)
-            self.assertTrue(st["blender"])
-            self.assertTrue((cache / "bin" / "blender").exists())
             self.assertTrue(st["vork"])
             self.assertTrue(st["hf_cache"])
             self.assertTrue(st["pnpm_store"])
             self.assertTrue((cache / "vork" / "bin" / "vork").exists())
-
-        blender_src = (ROOT_DIR / "cloud" / "blender_broll_builder.py").read_text(encoding="utf-8")
-        for token in ("WeightedNormal", "_normalize_and_ground_meshes", "_add_procedural_roughness_breakup", "_audit_still_exposure", "caustics_reflective = False"):
-            self.assertIn(token, blender_src)
-        self.assertNotIn(".use_auto_smooth", blender_src)
 
         subprocess.run(["bash", "-n", str(ROOT_DIR / "scripts" / "kaggle_tools_push.sh")], check=True)
         subprocess.run(["bash", "-n", str(ROOT_DIR / "scripts" / "kaggle_push_v9.sh")], check=True)
@@ -559,7 +573,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
         import py_compile
 
         py_compile.compile(str(ROOT_DIR / "cloud" / "watchdog_v9.py"), doraise=True)
-        py_compile.compile(str(ROOT_DIR / "pipeline" / "blender_spec_gen.py"), doraise=True)
+        py_compile.compile(str(ROOT_DIR / "pipeline" / "hybrid_director_v9.py"), doraise=True)
 
         w_spec = importlib.util.spec_from_file_location("watchdog_v9", ROOT_DIR / "cloud" / "watchdog_v9.py")
         assert w_spec and w_spec.loader
@@ -576,83 +590,55 @@ class V9UltimateSuiteTests(unittest.TestCase):
             pre = wd.preflight_check(ROOT_DIR, self.sample_dir / "episode.v9.json", out_dir, min_disk_gb=0.1)
             self.assertTrue(pre["passed"], pre)
 
-    def test_22_multi_mode_blender_director_templates_and_full_composite(self) -> None:
+    def test_22_multi_mode_4engine_injection_and_full_composite(self) -> None:
         import copy
         import importlib.util
         import py_compile
 
-        py_compile.compile(str(ROOT_DIR / "cloud" / "blender_templates.py"), doraise=True)
-        py_compile.compile(str(ROOT_DIR / "cloud" / "blender_broll_builder.py"), doraise=True)
         py_compile.compile(str(ROOT_DIR / "cloud" / "kaggle_v9_gpu.py"), doraise=True)
-        py_compile.compile(str(ROOT_DIR / "pipeline" / "blender_spec_gen.py"), doraise=True)
+        py_compile.compile(str(ROOT_DIR / "pipeline" / "hybrid_director_v9.py"), doraise=True)
         py_compile.compile(str(ROOT_DIR / "pipeline" / "run_episode_v9.py"), doraise=True)
 
-        tpl_src = (ROOT_DIR / "cloud" / "blender_templates.py").read_text(encoding="utf-8")
-        for sym in ("cutaway_housing", "exploded_assembly", "flow_network", "city_monolith", "dossier_tower", "exec_custom_scene_py"):
-            self.assertIn(sym, tpl_src)
-        self.assertNotIn(".use_auto_smooth", tpl_src)
-
-        from blender_spec_gen import plan_blender_shots  # type: ignore
+        from hybrid_director_v9 import build_hybrid_render_plan  # type: ignore
 
         ep = json.loads((ROOT_DIR / "episodes" / "reverse-flip-60s" / "episode.v9.json").read_text(encoding="utf-8"))
-        beat_count = len(ep["beats"])
+        plan = build_hybrid_render_plan(ep, mode="hybrid")
+        self.assertEqual(len(plan["beats"]), len(ep["beats"]))
 
-        with tempfile.TemporaryDirectory() as td:
-            ep_dir = Path(td) / ep["slug"]
-            (ep_dir / "blender_shots").mkdir(parents=True)
-            first_bid = str(ep["beats"][0]["id"])
-            (ep_dir / "blender_shots" / f"{first_bid}.py").write_text("def build_custom_scene(*a): return [], (0,0,1)\n", encoding="utf-8")
+        spec_mod = importlib.util.spec_from_file_location("kaggle_v9_gpu", ROOT_DIR / "cloud" / "kaggle_v9_gpu.py")
+        assert spec_mod and spec_mod.loader
+        kg = importlib.util.module_from_spec(spec_mod)
+        spec_mod.loader.exec_module(kg)
 
-            p_auto = plan_blender_shots(ep, mode="auto", episode_dir=ep_dir)
-            p_mix = plan_blender_shots(ep, mode="mix", episode_dir=ep_dir)
-            p_full = plan_blender_shots(ep, mode="full-blender", episode_dir=ep_dir)
-
-            self.assertGreaterEqual(p_auto["shot_count"], 1)
-            self.assertLessEqual(p_auto["shot_count"], beat_count)
-            self.assertGreaterEqual(p_mix["shot_count"], 2)
-            self.assertEqual(p_full["shot_count"], beat_count)
-            self.assertEqual(p_full["shots"][0]["archetype"], "custom_bpy")
-            self.assertTrue(all(s["presentation"] == "full_stage" for s in p_full["shots"]))
-            # Verify remotion-ready captions/metadata survive multi-shot Blender injection cleanly
-            spec_mod = importlib.util.spec_from_file_location("kaggle_v9_gpu", ROOT_DIR / "cloud" / "kaggle_v9_gpu.py")
-            assert spec_mod and spec_mod.loader
-            kg = importlib.util.module_from_spec(spec_mod)
-            spec_mod.loader.exec_module(kg)
-
-            patched = kg.inject_blender_shots_into_episode(copy.deepcopy(ep), p_full["shots"])
-            for orig_b, new_b in zip(ep["beats"], patched["beats"]):
-                self.assertEqual(new_b["narration"], orig_b["narration"])
-                self.assertEqual(new_b["visualData"]["blenderPresentation"], "full_stage")
-                self.assertEqual(new_b["visualData"]["renderEngine"], "blender")
-                self.assertTrue(new_b["visualData"]["videoBrollPath"].endswith(".mp4"))
+        mock_shots = [
+            {
+                "beat_id": b["id"],
+                "video_broll_rel": f"episodes/{ep['slug']}/assets_raw/engine_shots/{b['id']}.mp4",
+                "presentation": "full_stage",
+                "render_engine": "explainer-video",
+            }
+            for b in ep["beats"]
+        ]
+        patched = kg.inject_broll_shots_into_episode(copy.deepcopy(ep), mock_shots)
+        for orig_b, new_b in zip(ep["beats"], patched["beats"]):
+            self.assertEqual(new_b["narration"], orig_b["narration"])
+            self.assertEqual(new_b["visualData"]["brollPresentation"], "full_stage")
+            self.assertEqual(new_b["visualData"]["renderEngine"], "explainer-video")
+            self.assertTrue(new_b["visualData"]["videoBrollPath"].endswith(".mp4"))
 
         router_src = (ROOT_DIR / "src" / "scenes" / "SceneRouter.tsx").read_text(encoding="utf-8")
         main_src = (ROOT_DIR / "src" / "MainV9.tsx").read_text(encoding="utf-8")
-        self.assertIn("BlenderFullStage", router_src)
+        self.assertIn("EngineFullStage", router_src)
         self.assertIn("MuseumSubtitleBar", main_src)
 
-    def test_23_blender_skill_tags_compositor_and_series_pipeline_e2e(self) -> None:
+    def test_23_4engine_series_pipeline_e2e(self) -> None:
         import shutil
         import subprocess
-        from blender_spec_gen import plan_blender_shots  # type: ignore
         from run_episode_v9 import run_serial_pipeline  # type: ignore
-
-        ep = json.loads((ROOT_DIR / "episodes" / "reverse-flip-60s" / "episode.v9.json").read_text(encoding="utf-8"))
-        plan = plan_blender_shots(ep, mode="mix")
-        for shot in plan["shots"]:
-            self.assertIn("blender-director", shot["blender_skills"])
-            self.assertIn("compositing", shot["blender_skills"])
-            self.assertIn(shot["style_shader"], ("pbr", "cel_toon", "blueprint_xray"))
-            self.assertTrue(shot["compositor"])
-
-        b_src = (ROOT_DIR / "cloud" / "blender_broll_builder.py").read_text(encoding="utf-8")
-        self.assertIn("_apply_style_shader", b_src)
-        self.assertIn("_setup_compositor_grade", b_src)
-        self.assertNotIn("ShaderNodeShaderToRGB", b_src)
 
         subprocess.run(["bash", "-n", str(ROOT_DIR / "scripts" / "ship_and_fetch_v9.sh")], check=True)
 
-        # True end-to-end Series Pipeline test (`init` -> `qa` with `blender_mode="full-blender"`)
+        # True end-to-end Series Pipeline test (`init` -> `qa` with `render_mode="hybrid"`)
         test_slug = "ci-series-e2e-tmp"
         ep_dir = ROOT_DIR / "episodes" / test_slug
         if ep_dir.exists():
@@ -677,23 +663,23 @@ class V9UltimateSuiteTests(unittest.TestCase):
                     comp_id="MasterV9-16x9",
                     zero_credit_3d=True,
                     auto_direct=True,
-                    blender_mode="full-blender",
+                    render_mode="hybrid",
                     script_file=script_txt,
                 )
                 self.assertTrue((ep_dir / "episode.v9.json").is_file())
                 self.assertTrue((ep_dir / "claim_ledger.json").is_file())
-                self.assertTrue((ep_dir / "blender_shots.json").is_file())
+                self.assertTrue((ep_dir / "render_plan.json").is_file())
                 self.assertTrue((ep_dir / "packaging.json").is_file())
-                self.assertTrue((ep_dir / "blender_shots").is_dir())
+                self.assertFalse((ep_dir / "blender_shots.json").exists())
                 ep_gen = json.loads((ep_dir / "episode.v9.json").read_text(encoding="utf-8"))
-                b_plan = json.loads((ep_dir / "blender_shots.json").read_text(encoding="utf-8"))
-                self.assertEqual(ep_gen["renderMode"], "full-blender")
-                self.assertEqual(b_plan["shot_count"], len(ep_gen["beats"]))
+                r_plan = json.loads((ep_dir / "render_plan.json").read_text(encoding="utf-8"))
+                self.assertEqual(ep_gen["renderMode"], "hybrid")
+                self.assertEqual(len(r_plan["beats"]), len(ep_gen["beats"]))
             finally:
                 if ep_dir.exists():
                     shutil.rmtree(ep_dir)
 
-    def test_24_hybrid_5engine_router_cpp3d_explainer_and_strict_claims(self) -> None:
+    def test_24_hybrid_4engine_router_cpp3d_explainer_and_strict_claims(self) -> None:
         import py_compile
         import subprocess
 
@@ -749,21 +735,21 @@ class V9UltimateSuiteTests(unittest.TestCase):
             check=True,
         )
 
-        # 4. Hybrid 5-engine director routes beats across cpp-3d, explainer-video, blender, and remotion-v9
+        # 4. Hybrid 4-engine director routes beats across cpp-3d, explainer-video, vork, and remotion-v9
         from hybrid_director_v9 import build_hybrid_render_plan  # type: ignore
 
         syn_ep = {
             "schemaVersion": "v9.0",
             "slug": "hybrid-test",
             "title": "Hybrid Multi-Engine Test",
-            "niche": "tech" if False else "science",
+            "niche": "science",
             "mode": "pilot",
             "fps": 30,
             "beats": [
                 {"id": "b01", "durationSec": 4.2, "visualModule": "DetectiveDeskHost", "narration": "Aaj samjhte hain is system ka raaz [CLAIM:C01]."},
                 {"id": "b02", "durationSec": 4.5, "visualModule": "GoboDarkDesk", "narration": "Wet street rain reflections shatter headlamp beams across dark asphalt [CLAIM:C01]."},
                 {"id": "b03", "durationSec": 4.5, "visualModule": "GeoLayers3DFlight", "narration": "Vox halftone shoreline map traces the urban corridor cleanly [CLAIM:C01]."},
-                {"id": "b04", "durationSec": 4.8, "visualModule": "CutawayMatrix3D", "tensionPeak": True, "narration": "Cutaway industrial turbine housing explodes to expose internal rotor engine [CLAIM:C01]."},
+                {"id": "b04", "durationSec": 4.8, "visualModule": "CutawayMatrix3D", "tensionPeak": True, "narration": "Transistor gate and silicon wafer lithography expose nanometer architecture [CLAIM:C01]."},
                 {"id": "b05", "durationSec": 4.0, "visualModule": "ThermalReceiptPrinter", "narration": "Bill receipt mein total charge 42% upar dikha [CLAIM:C01]."},
             ],
         }
@@ -771,7 +757,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
             ep_dir = Path(td) / "hybrid-test"
             (ep_dir / "engine_shots").mkdir(parents=True)
             (ep_dir / "engine_shots" / "b05.cpp").write_text("// custom cpp override", encoding="utf-8")
-            rplan, bplan = build_hybrid_render_plan(syn_ep, mode="hybrid", episode_dir=ep_dir)
+            rplan = build_hybrid_render_plan(syn_ep, mode="hybrid", episode_dir=ep_dir)
 
             by_bid = {b["beat_id"]: b for b in rplan["beats"]}
             self.assertEqual(by_bid["b01"]["render_engine"], "remotion-v9")
@@ -779,19 +765,17 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertEqual(by_bid["b02"]["compute_target"], "github_cpu")
             self.assertEqual(by_bid["b03"]["render_engine"], "explainer-video")
             self.assertEqual(by_bid["b03"]["engine_style_id"], "vox-halftone")
-            self.assertEqual(by_bid["b04"]["render_engine"], "blender")
-            self.assertEqual(by_bid["b04"]["compute_target"], "kaggle_gpu")
+            self.assertEqual(by_bid["b04"]["render_engine"], "explainer-video")
+            self.assertEqual(by_bid["b04"]["engine_style_id"], "branch-hardware-3d")
             self.assertEqual(by_bid["b05"]["render_engine"], "cpp-3d")
             self.assertEqual(by_bid["b05"]["engine_style_id"], "custom_cpp")
-            self.assertGreaterEqual(len(rplan["workloads"]["github_cpu_shots"]), 2)
-            self.assertEqual(len(rplan["workloads"]["kaggle_gpu_blender_shots"]), bplan["shot_count"])
+            self.assertGreaterEqual(len(rplan["workloads"]["github_cpu_shots"]), 3)
 
         # 5. Workflows & push scripts syntax checks
         subprocess.run(["bash", "-n", str(ROOT_DIR / "scripts" / "kaggle_push_v9.sh")], check=True)
         subprocess.run(["bash", "-n", str(ROOT_DIR / "scripts" / "ship_and_fetch_v9.sh")], check=True)
 
     def test_25_doctor_v9_overlap_buffer_and_schema_mode_validation(self) -> None:
-        from blender_spec_gen import plan_blender_shots  # type: ignore
         from doctor_v9 import run_doctor  # type: ignore
         from hybrid_director_v9 import build_hybrid_render_plan  # type: ignore
         from validate_schema import validate_episode_schema  # type: ignore
@@ -799,19 +783,13 @@ class V9UltimateSuiteTests(unittest.TestCase):
         doc = run_doctor(episode_path=self.sample_dir / "episode.v9.json", strict_claims=False)
         self.assertTrue(doc["ok"], doc)
         self.assertTrue(doc["remotion_ready"])
-        self.assertGreaterEqual(doc["skills"]["blender_skills_linked"], 90)
         self.assertTrue(doc["skills"]["code-to-video-cpp"])
         self.assertTrue(doc["skills"]["explainer-video"])
         self.assertTrue(doc["engines"]["cpp_3d_cpu"])
         self.assertGreaterEqual(doc["engines"]["explainer_video_styles"], 130)
 
         ep = load_json(ROOT_DIR / "episodes" / "reverse-flip-60s" / "episode.v9.json")
-        bplan = plan_blender_shots(ep, mode="full-blender")
-        for s in bplan["shots"]:
-            beat = next(b for b in ep["beats"] if b["id"] == s["beat_id"])
-            self.assertGreaterEqual(float(s["seconds"]), float(beat["durationSec"]) + 0.45)
-
-        rplan, _ = build_hybrid_render_plan(ep, mode="hybrid")
+        rplan = build_hybrid_render_plan(ep, mode="hybrid")
         for s in rplan["workloads"]["github_cpu_shots"] + rplan["workloads"]["colab_vork_or_overflow_shots"]:
             self.assertGreaterEqual(float(s["renderSeconds"]), float(s["durationSec"]) + 0.45)
 
@@ -864,12 +842,12 @@ class V9UltimateSuiteTests(unittest.TestCase):
         directed = auto_direct_episode(ep)
         self.assertEqual(directed["beats"][0]["visualModule"], "GsapMotionStage")
 
-    def test_27_polyhaven_hunyuan3d_mapanything_bridges(self) -> None:
+    def test_27_hunyuan3d_and_mapanything_bridges(self) -> None:
         import importlib.util
         import py_compile
         import subprocess
 
-        for mod_file in ("polyhaven_assets.py", "hunyuan3d_prop_gen.py", "mapanything_scene.py", "blender_broll_builder.py", "kaggle_v9_gpu.py"):
+        for mod_file in ("hunyuan3d_prop_gen.py", "mapanything_scene.py", "kaggle_v9_gpu.py"):
             py_compile.compile(str(ROOT_DIR / "cloud" / mod_file), doraise=True)
 
         def _load(name: str, rel: str):
@@ -879,38 +857,21 @@ class V9UltimateSuiteTests(unittest.TestCase):
             sp.loader.exec_module(m)
             return m
 
-        ph = _load("polyhaven_assets", "cloud/polyhaven_assets.py")
         hy = _load("hunyuan3d_prop_gen", "cloud/hunyuan3d_prop_gen.py")
         ma = _load("mapanything_scene", "cloud/mapanything_scene.py")
         kg = _load("kaggle_v9_gpu", "cloud/kaggle_v9_gpu.py")
 
-        # 1. Poly Haven offline-cache resolve + Non-Color PBR wiring in blender_broll_builder.py
+        # 1. Verify kaggle hydrate_cache_from_tools + resolve_job_config flags
         with tempfile.TemporaryDirectory() as td:
-            cdir = Path(td) / "polyhaven"
-            (cdir / "hdris").mkdir(parents=True)
-            (cdir / "textures" / "anti_slip_concrete").mkdir(parents=True)
-            (cdir / "hdris" / "blue_photo_studio_2k.hdr").write_bytes(b"RADIANCE" + b"\x00" * 1024)
-            (cdir / "textures" / "anti_slip_concrete" / "anti_slip_concrete_Diffuse_1k.jpg").write_bytes(b"\xff\xd8" + b"\x00" * 600)
-            (cdir / "textures" / "anti_slip_concrete" / "anti_slip_concrete_Rough_1k.jpg").write_bytes(b"\xff\xd8" + b"\x00" * 600)
-            (cdir / "textures" / "anti_slip_concrete" / "anti_slip_concrete_nor_gl_1k.jpg").write_bytes(b"\xff\xd8" + b"\x00" * 600)
-            res = ph.resolve_preset_assets("noir", cdir, allow_download=False)
-            self.assertTrue(res["hdri_path"].endswith("blue_photo_studio_2k.hdr"))
-            self.assertEqual(set(res["floor_maps"].keys()), {"diffuse", "roughness", "normal"})
-
-            # Verify kaggle hydrate_cache_from_tools detects polyhaven + resolve_job_config flags
             tools = Path(td) / "tools"
-            (tools / "polyhaven").mkdir(parents=True)
+            (tools / "hf_cache").mkdir(parents=True)
             out_cache = Path(td) / "cache"
             st = kg.hydrate_cache_from_tools(tools, out_cache)
-            self.assertTrue(st["polyhaven"])
+            self.assertTrue(st["hf_cache"])
             job = kg.resolve_job_config(Path(td))
-            self.assertEqual(job["polyhaven"], "1")
+            self.assertEqual(job["render_mode"], "hybrid")
             self.assertEqual(job["hunyuan_3d"], "0")
             self.assertEqual(job["mapanything"], "0")
-
-        b_src = (ROOT_DIR / "cloud" / "blender_broll_builder.py").read_text(encoding="utf-8")
-        for tok in ("ShaderNodeTexEnvironment", "ShaderNodeNormalMap", "Non-Color", "resolve_preset_assets"):
-            self.assertIn(tok, b_src)
 
         # 2. Hunyuan3D & MapAnything probes + license/model contracts
         hy_p = hy.probe_hunyuan3d()
@@ -924,7 +885,6 @@ class V9UltimateSuiteTests(unittest.TestCase):
 
         doc = run_doctor()
         self.assertTrue(doc["ok"], doc)
-        self.assertTrue(doc["engines"]["polyhaven_cc0_bridge"])
         self.assertTrue(doc["engines"]["hunyuan3d_cloud_runner"])
         self.assertTrue(doc["engines"]["mapanything_apache_runner"])
         json.loads((ROOT_DIR / "cloud" / "colab_v9_gpu.ipynb").read_text(encoding="utf-8"))
@@ -1127,6 +1087,176 @@ class V9UltimateSuiteTests(unittest.TestCase):
             from doctor_v9 import run_doctor  # type: ignore
 
             self.assertTrue(run_doctor()["skills"]["remotion-best-practices"])
+
+    def test_31_transition_zero_black_and_clean_prompts(self) -> None:
+        whip = (ROOT_DIR / "src" / "utils" / "whipBlurTransition.tsx").read_text(encoding="utf-8")
+        self.assertNotIn("#07080A", whip)
+        self.assertIn("styled13Transition", whip)
+        self.assertIn("silhouette_wipe", whip)
+        for rel in (
+            "src/scenes/DetectiveDeskHost.tsx",
+            "src/scenes/PolarityFlipXRay.tsx",
+            "src/scenes/GeoLayers3DFlight.tsx",
+            "src/scenes/three/GlobeChokepoint3D.tsx",
+            "src/scenes/narrative/LivingRoomTvNewsLock.tsx",
+            "src/scenes/narrative/PhoneToPetrolHook.tsx",
+        ):
+            src_txt = (ROOT_DIR / rel).read_text(encoding="utf-8").upper()
+            self.assertNotIn("HORMUZ", src_txt, f"Unexpected hardcoded HORMUZ left in {rel}")
+            self.assertNotIn("FINAL VERDICT", src_txt, f"Unexpected FINAL VERDICT left in {rel}")
+
+    def test_32_channel_dna_and_design_dna(self) -> None:
+        from design_dna import extract_design_dna  # type: ignore
+        from v9_common import LUTS_DIR, load_channel_config  # type: ignore
+        from PIL import Image, ImageDraw
+
+        for ch in ("business", "geopolitics", "mystery", "postmortem", "science", "wealth",
+                   "tech_fireship", "talking_head_pro", "cartoon_story", "product_3d_ad"):
+            cfg = load_channel_config(ch)
+            self.assertEqual(cfg["schemaVersion"], "dna.v2")
+            self.assertIn("lutPreset", cfg)
+            self.assertTrue((LUTS_DIR / f"{cfg['lutPreset']}.cube").is_file())
+
+        with tempfile.TemporaryDirectory() as td:
+            img_p = Path(td) / "ref.png"
+            im = Image.new("RGB", (200, 120), "#0D1117")
+            dr = ImageDraw.Draw(im)
+            dr.rectangle([20, 20, 120, 90], fill="#38BDF8")
+            dr.rectangle([130, 30, 180, 80], fill="#F97316")
+            im.save(img_p)
+            dna = extract_design_dna(img_p, channel_id="unit_test_dna", k=6)
+            self.assertEqual(dna["id"], "unit_test_dna")
+            self.assertEqual(dna["houseStyle"], "cyber-terminal")
+            self.assertTrue(dna["palette"]["bg"].startswith("#"))
+
+    def test_33_omni_director_and_gpu_barrier_manifest(self) -> None:
+        from omni_director_v9 import omni_direct_episode  # type: ignore
+        from validate_schema import validate_episode_schema  # type: ignore
+
+        script = (
+            "[ACT:1][HOOK] Javascript benchmark API framework latency collapsed in one Docker commit. [CLAIM:C01]\n"
+            "[ACT:2][ANCHOR] The optical EUV wafer lens equation E = h * c / lambda shifts precision terrain. [CLAIM:C01]\n"
+            "[ACT:3][REHOOK_BUT] Even a tiny studio prism hardware flaw breaks 2nm wafer litho yield. [CLAIM:C01]\n"
+        )
+        res = omni_direct_episode(
+            script_text=script,
+            slug="omni-unit-test",
+            niche="auto",
+            prefer_gpu_3d=True,
+        )
+        ep = res["episode"]
+        self.assertEqual(ep["niche"], "tech_fireship")
+        errs, _ = validate_episode_schema(ep)
+        self.assertEqual(errs, [], f"Schema errors: {errs}")
+        plan = res["render_plan"]
+        self.assertTrue(plan["requires_gpu_barrier"])
+        req = res["gpu_manifest_request"]
+        self.assertEqual(req["dispatch_uuid"], plan["dispatch_uuid"])
+        self.assertGreaterEqual(len(req["tasks"]), 1)
+
+    def test_34_color_conform_lut_halation_and_dub_remux(self) -> None:
+        from color_conform_v9 import build_conform_command, build_dub_remux_command, resolve_lut_path  # type: ignore
+
+        lut = resolve_lut_path("kodak_2383")
+        self.assertIsNotNone(lut)
+        cmd = build_conform_command(
+            Path("in.mp4"),
+            Path("in.wav"),
+            Path("out.mp4"),
+            exact_duration_sec=12.0,
+            lut_cube=lut,
+            halation_opacity=0.14,
+            crt_scanlines=True,
+        )
+        joined = " ".join(cmd)
+        self.assertIn("lut3d=file=", joined)
+        self.assertIn("kodak_2383.cube", joined)
+        self.assertIn("drawgrid=", joined)
+        self.assertIn("blend=all_mode=screen", joined)
+
+        dub_cmd = build_dub_remux_command(Path("master.mp4"), Path("hi.wav"), Path("master_hi.mp4"), 12.0)
+        self.assertIn("-c:v copy", " ".join(dub_cmd))
+
+    def test_35_look_qa_black_cut_fail_vs_pass(self) -> None:
+        from look_qa_v9 import audit_video_look  # type: ignore
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            black_mp4 = td_p / "black_void.mp4"
+            good_mp4 = td_p / "good.mp4"
+            art_dir = td_p / "art"
+            # Generate 2s bright grid then 2s flat pitch-black void
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error",
+                    "-f", "lavfi", "-i", "color=c=#F2EDE2:s=320x180:r=24:d=1.2,drawgrid=w=40:h=40:t=2:c=#14110E",
+                    "-f", "lavfi", "-i", "color=c=#000000:s=320x180:r=24:d=1.2",
+                    "-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0[v]",
+                    "-map", "[v]", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(black_mp4),
+                ],
+                check=True,
+            )
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error",
+                    "-f", "lavfi", "-i", "testsrc2=s=320x180:r=24:d=2.4",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(good_mp4),
+                ],
+                check=True,
+            )
+            rep_fail = audit_video_look(black_mp4, sample_fps=6.0, max_black_run=3)
+            self.assertFalse(rep_fail["passed"])
+            self.assertTrue(any("BLACK_VOID" in e for e in rep_fail["errors"]))
+
+            rep_pass = audit_video_look(good_mp4, artifacts_dir=art_dir, sample_fps=6.0, max_black_run=3)
+            self.assertTrue(rep_pass["passed"], f"Expected good clip to pass Look QA: {rep_pass}")
+            self.assertTrue((art_dir / "sheet.jpg").is_file())
+            self.assertTrue((art_dir / "mid.jpg").is_file())
+            self.assertTrue((art_dir / "strips.jpg").is_file())
+
+    def test_36_auto_nle_and_colab_atomic_barrier(self) -> None:
+        from auto_nle_v9 import build_nle_episode, build_trim_filter_cmd, detect_audio_beats, pack_takes_transcript  # type: ignore
+        sys.path.insert(0, str(ROOT_DIR / "cloud"))
+        from colab_worker import build_done_manifest, sha256_file, verify_done_manifest_against_files  # type: ignore
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            sample_mp4 = td_p / "clip.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error",
+                    "-f", "lavfi", "-i", "testsrc2=s=320x180:r=24:d=2.0",
+                    "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=2.0",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(sample_mp4),
+                ],
+                check=True,
+            )
+            cmd = build_trim_filter_cmd(sample_mp4, [(0.0, 0.8), (1.0, 1.9)], td_p / "trim.mp4", vertical_crop=True)
+            self.assertIn("afade=t=in", " ".join(cmd))
+            self.assertIn("crop=ih*9/16:ih", " ".join(cmd))
+            pack_takes_transcript([{"word": "Hello", "startSec": 0.0, "endSec": 0.4}], td_p / "takes.md")
+            self.assertTrue((td_p / "takes.md").is_file())
+            beats = detect_audio_beats(sample_mp4)
+            self.assertIsInstance(beats, list)
+            nle_ep = build_nle_episode("nle-demo", [{"path": str(sample_mp4), "durationSec": 2.0}])
+            self.assertEqual(nle_ep["beats"][0]["visualModule"], "SplitTalkingHead")
+
+            # Test Strict Colab Atomic Barrier
+            rel_path = "assets_raw/engine_shots/b001.mp4"
+            target_mp4 = td_p / rel_path
+            target_mp4.parent.mkdir(parents=True, exist_ok=True)
+            target_mp4.write_bytes(sample_mp4.read_bytes())
+            req = {"dispatch_uuid": "uuid-abc-123", "slug": "nle-demo", "tasks": []}
+            # Must refuse incomplete results
+            with self.assertRaises(RuntimeError):
+                build_done_manifest(req, td_p, [{"expectedRelPath": rel_path, "sha256": "0", "verified": False}])
+
+            good_res = [{"expectedRelPath": rel_path, "sha256": sha256_file(target_mp4), "verified": True}]
+            done = build_done_manifest(req, td_p, good_res)
+            ok, errs = verify_done_manifest_against_files(done, td_p, expected_dispatch_uuid="uuid-abc-123")
+            self.assertTrue(ok, f"Unexpected barrier error: {errs}")
+            ok_bad, _ = verify_done_manifest_against_files(done, td_p, expected_dispatch_uuid="wrong-uuid")
+            self.assertFalse(ok_bad)
 
 
 if __name__ == "__main__":

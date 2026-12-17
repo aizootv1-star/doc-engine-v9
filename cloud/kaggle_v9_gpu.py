@@ -2,11 +2,10 @@
 """Kaggle T4 x2 & Google Colab T4 Cloud GPU Studio Runner for Doc-Engine V9 (Zero Phone Load).
 
 Integrates:
-- Full `tools_mount` caching (`blender-4.2.3`, `vork-0.9.2`, `hf_cache`, `pnpm-store`) + Google Drive cache.
+- Full `tools_mount` caching (`vork-0.9.2`, `hf_cache`, `pnpm-store`) + Google Drive cache.
 - Hardware auto-tuning (`detect_hardware_profile`: Kaggle `2x T4 / 30GB` vs Colab `1x T4 / 12.7GB`).
 - 3-Stage Watchdog (`watchdog_v9.py`: Pre-Flight -> Live Fallback -> Post-Render Self-Heal & Hold-on-Fail).
-- Pro Blender 4.2 Cycles `OPTIX` + `AgX` (`blender_spec_gen.py` + `blender_broll_builder.py`) wired into `tmp_gpu_props.json` (`videoBrollPath`).
-- Optional `vork` v0.9.2 Vulkan GPU runner (`vork_broll_runner.py`).
+- 4-Engine hybrid B-roll (`remotion-v9` `@remotion/three`/`@remotion/gsap`, `explainer-video`, `cpp-3d`, `vork` v0.9.2) + optional `Hunyuan3D-2mini`/`MapAnything` `.glb` prop synthesis wired into `tmp_gpu_props.json`.
 - Resumable SHA-256 sharded Remotion rendering (`film_cache_v9.py`) + `color_conform_v9.py` + 11-gate `qa_suite_v9.py`.
 """
 
@@ -60,26 +59,11 @@ def find_tools_mount(input_root: Path = INPUT_ROOT) -> Path | None:
 
 
 def hydrate_cache_from_tools(tools_mount: Path | None, cache_dir: Path) -> dict[str, bool]:
-    """Symlink/seed Blender, vork, hf_cache, polyhaven, and pnpm-store from static Kaggle tools mount."""
-    status = {"blender": False, "vork": False, "hf_cache": False, "pnpm_store": False, "polyhaven": False}
+    """Symlink/seed vork, hf_cache, and pnpm-store from static Kaggle tools mount."""
+    status = {"vork": False, "hf_cache": False, "pnpm_store": False}
     if not tools_mount or not tools_mount.exists():
         return status
     cache_dir.mkdir(parents=True, exist_ok=True)
-
-    for p in tools_mount.rglob("blender"):
-        if p.is_file() and ((p.parent / "4.2").is_dir() or p.parent.name.lower().startswith("blender")):
-            dst_dir = cache_dir / p.parent.name
-            if not (dst_dir / "blender").is_file():
-                shutil.copytree(p.parent, dst_dir, symlinks=True, dirs_exist_ok=True)
-            dst_bin = dst_dir / "blender"
-            dst_bin.chmod(dst_bin.stat().st_mode | 0o111)
-            b_dst = cache_dir / "bin"
-            b_dst.mkdir(parents=True, exist_ok=True)
-            subprocess.run(["ln", "-sf", str(dst_bin), str(b_dst / "blender")], check=False)
-            if Path("/usr/local/bin").is_dir() and os.access("/usr/local/bin", os.W_OK):
-                subprocess.run(["ln", "-sf", str(dst_bin), "/usr/local/bin/blender"], check=False)
-            status["blender"] = True
-            break
 
     for p in tools_mount.rglob("vork"):
         if p.is_file():
@@ -92,7 +76,7 @@ def hydrate_cache_from_tools(tools_mount: Path | None, cache_dir: Path) -> dict[
             status["vork"] = True
             break
 
-    for cand_name, key in (("hf_cache", "hf_cache"), ("pnpm-store", "pnpm_store"), ("polyhaven", "polyhaven")):
+    for cand_name, key in (("hf_cache", "hf_cache"), ("pnpm-store", "pnpm_store")):
         for d in tools_mount.rglob(cand_name):
             if d.is_dir():
                 dst = cache_dir / cand_name
@@ -110,54 +94,24 @@ def resolve_job_config(work_dir: Path) -> dict[str, str]:
     cfg: dict[str, str] = {}
     if job_file.exists():
         cfg = {str(k): str(v) for k, v in json.loads(job_file.read_text(encoding="utf-8")).items()}
-    raw_hero = os.environ.get("V9_BLENDER_HERO") or cfg.get("blender_hero") or "0"
-    raw_rmode = (os.environ.get("V9_RENDER_MODE") or cfg.get("render_mode") or "").strip().lower()
-    if not raw_rmode:
-        if raw_hero in {"auto", "mix", "hybrid", "full-blender", "off"}:
-            raw_rmode = raw_hero
-        else:
-            raw_rmode = "mix" if raw_hero == "1" else "off"
+    raw_rmode = (os.environ.get("V9_RENDER_MODE") or cfg.get("render_mode") or "hybrid").strip().lower()
+    if raw_rmode not in {"auto", "mix", "hybrid", "off"}:
+        raw_rmode = "hybrid"
     return {
         "slug": os.environ.get("V9_SLUG") or cfg.get("slug") or "reverse-flip-60s",
         "comp_id": os.environ.get("V9_COMP_ID") or cfg.get("comp_id") or "ShortsV9-9x16",
-        "blender_hero": "1" if raw_rmode in {"auto", "mix", "hybrid", "full-blender"} else "0",
         "render_mode": raw_rmode,
         "vork_hero": os.environ.get("V9_VORK_HERO") or cfg.get("vork_hero") or "0",
         "hunyuan_3d": os.environ.get("V9_HUNYUAN_3D") or cfg.get("hunyuan_3d") or "0",
         "mapanything": os.environ.get("V9_MAPANYTHING") or cfg.get("mapanything") or "0",
-        "polyhaven": os.environ.get("V9_POLYHAVEN") or cfg.get("polyhaven") or "1",
         "repo_url": os.environ.get("V9_REPO_URL") or cfg.get("repo_url") or "",
         "shard_frames": os.environ.get("V9_SHARD_FRAMES") or cfg.get("shard_frames") or "180",
         "shard_workers": os.environ.get("V9_SHARD_WORKERS") or cfg.get("shard_workers") or "",
         "hold_min": os.environ.get("V9_HOLD_ON_FAIL_MIN") or cfg.get("hold_min") or "0",
-        "blender_only": os.environ.get("V9_BLENDER_ONLY") or cfg.get("blender_only") or "0",
     }
 
 
-def _install_blender_cached(cache_dir: Path, tools_mount: Path | None) -> None:
-    if subprocess.run("command -v blender >/dev/null", shell=True).returncode == 0:
-        return
-    cached_bin = cache_dir / "blender-4.2.3-linux-x64" / "blender"
-    if not cached_bin.is_file() and tools_mount:
-        for p in tools_mount.rglob("blender"):
-            if p.is_file() and os.access(p, os.X_OK):
-                cached_bin = p
-                break
-    if not cached_bin.is_file():
-        tar_path = cache_dir / "blender-4.2.3-linux-x64.tar.xz"
-        cache_dir.mkdir(parents=True, exist_ok=True)
-        if not tar_path.exists():
-            sh(f"curl -fsSL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o {tar_path}")
-        sh(f"tar -xf {tar_path} -C {cache_dir}")
-    if cached_bin.is_file():
-        b_dst = cache_dir / "bin"
-        b_dst.mkdir(parents=True, exist_ok=True)
-        sh(f"ln -sf {cached_bin} {b_dst / 'blender'}")
-        if Path("/usr/local/bin").is_dir() and os.access("/usr/local/bin", os.W_OK):
-            sh(f"ln -sf {cached_bin} /usr/local/bin/blender")
-
-
-def setup_cloud_env(render_blender_hero: bool, cache_dir: Path, tools_mount: Path | None, blender_only: bool = False) -> None:
+def setup_cloud_env(cache_dir: Path, tools_mount: Path | None) -> None:
     cache_dir.mkdir(parents=True, exist_ok=True)
     bin_dir = cache_dir / "bin"
     bin_dir.mkdir(parents=True, exist_ok=True)
@@ -173,12 +127,6 @@ def setup_cloud_env(render_blender_hero: bool, cache_dir: Path, tools_mount: Pat
         os.environ.setdefault(var, max_cpus)
 
     sh("nvidia-smi || true")
-    if blender_only:
-        if subprocess.run("command -v ffmpeg >/dev/null", shell=True).returncode != 0:
-            sh("apt-get update -qq && apt-get install -y -qq ffmpeg")
-        if render_blender_hero:
-            _install_blender_cached(cache_dir, tools_mount)
-        return
     if subprocess.run("command -v ffmpeg >/dev/null && command -v g++ >/dev/null && fc-list :lang=hi | head -n1 | grep -q . && ldconfig -p | grep -q libatk-1.0", shell=True).returncode != 0:
         sh(
             "apt-get update -qq && apt-get install -y -qq ffmpeg g++ fontconfig fonts-noto-core "
@@ -198,12 +146,9 @@ def setup_cloud_env(render_blender_hero: bool, cache_dir: Path, tools_mount: Pat
     if subprocess.run("python3 -c 'import numpy, PIL, scipy, faster_whisper' 2>/dev/null", shell=True).returncode != 0:
         sh("pip install -q numpy pillow scipy faster-whisper")
 
-    if render_blender_hero:
-        _install_blender_cached(cache_dir, tools_mount)
 
-
-def inject_blender_shots_into_episode(ep: dict[str, Any], shot_records: list[dict[str, Any]]) -> dict[str, Any]:
-    """Attach verified Blender `videoBrollPath` + presentation onto targeted beats in memory.
+def inject_broll_shots_into_episode(ep: dict[str, Any], shot_records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Attach verified engine `videoBrollPath` + presentation onto targeted beats in memory.
 
     Preserves `narration`, `wordTimings`, `typography`, `hostMode`, and audio cues so Remotion
     still composites Hinglish captions, TalkingHostRig, whip transitions, and `-14.2 LUFS` audio.
@@ -223,12 +168,10 @@ def inject_blender_shots_into_episode(ep: dict[str, Any], shot_records: list[dic
         if rec.get("video_broll_rel"):
             vdata["videoBrollPath"] = str(rec["video_broll_rel"])
         if rec.get("presentation"):
-            vdata["blenderPresentation"] = str(rec["presentation"])
-        if rec.get("archetype"):
-            vdata["blenderArchetype"] = str(rec["archetype"])
+            vdata["brollPresentation"] = str(rec["presentation"])
         if rec.get("engine_style_id"):
             vdata["engineStyleId"] = str(rec["engine_style_id"])
-        vdata["renderEngine"] = str(rec.get("render_engine") or "blender")
+        vdata["renderEngine"] = str(rec.get("render_engine") or "remotion-v9")
     return ep
 
 
@@ -240,9 +183,9 @@ def inject_broll_into_episode(ep: dict[str, Any], broll_rel_path: str, target_be
     chosen = next((b for b in beats if str(b.get("id")) == target_beat_id), None) if target_beat_id else None
     if chosen is None:
         chosen = next((b for b in beats if b.get("visualModule") == "ZOcclusionCounterHero"), None) or beats[0]
-    return inject_blender_shots_into_episode(
+    return inject_broll_shots_into_episode(
         ep,
-        [{"beat_id": str(chosen.get("id")), "video_broll_rel": broll_rel_path, "presentation": "pip_exhibit"}],
+        [{"beat_id": str(chosen.get("id")), "video_broll_rel": broll_rel_path, "presentation": "pip_exhibit", "render_engine": "vork"}],
     )
 
 
@@ -273,45 +216,36 @@ def main() -> int:
     job = resolve_job_config(WORK_DIR)
     slug = job["slug"]
     comp_id = job["comp_id"]
-    render_blender_hero = job["blender_hero"] == "1"
     render_mode = job["render_mode"]
     render_vork_hero = job["vork_hero"] == "1"
-    blender_only = job.get("blender_only") == "1"
 
-    setup_cloud_env(render_blender_hero, CACHE_DIR, tools_mount, blender_only=blender_only)
+    setup_cloud_env(CACHE_DIR, tools_mount)
 
-    if not blender_only:
-        pnpm_store = CACHE_DIR / "pnpm-store"
-        if not pnpm_store.is_symlink():
-            pnpm_store.mkdir(parents=True, exist_ok=True)
-        sh(
-            f"pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true --store-dir {pnpm_store} "
-            f"|| pnpm install --no-frozen-lockfile --store-dir {pnpm_store}",
-            cwd=WORK_DIR,
-        )
-        sh("mkdir -p public && ln -sfn ../assets public/assets && ln -sfn ../episodes public/episodes", cwd=WORK_DIR)
-        sh("npx remotion browser ensure", cwd=WORK_DIR)
+    pnpm_store = CACHE_DIR / "pnpm-store"
+    if not pnpm_store.is_symlink():
+        pnpm_store.mkdir(parents=True, exist_ok=True)
+    sh(
+        f"pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true --store-dir {pnpm_store} "
+        f"|| pnpm install --no-frozen-lockfile --store-dir {pnpm_store}",
+        cwd=WORK_DIR,
+    )
+    sh("mkdir -p public && ln -sfn ../assets public/assets && ln -sfn ../episodes public/episodes", cwd=WORK_DIR)
+    sh("npx remotion browser ensure", cwd=WORK_DIR)
 
     ep_dir = WORK_DIR / "episodes" / slug
     ep_json = ep_dir / "episode.v9.json"
     if not ep_json.exists():
         raise FileNotFoundError(f"Episode missing: {ep_json}")
 
-    if blender_only:
-        hw = detect_hardware_profile()
-        workers = int(hw["recommended_workers"])
-        concurrency = int(hw["recommended_concurrency"])
-        print(f"[BLENDER_ONLY_MODE] tier={hw['tier']} gpus={hw['gpu_count']} cpus={hw['cpus']}", flush=True)
-    else:
-        # Watchdog Stage 1: Pre-Flight (before spending GPU render minutes)
-        pre = preflight_check(WORK_DIR, ep_json, OUT_DIR)
-        print(f"[WATCHDOG_PREFLIGHT] {json.dumps(pre)}", flush=True)
-        if not pre["passed"]:
-            (OUT_DIR / "watchdog_report.json").write_text(json.dumps(pre, indent=2), encoding="utf-8")
-            return 1
-        hw = pre["hardware"] if "hardware" in pre else detect_hardware_profile()
-        workers = int(job["shard_workers"]) if job["shard_workers"].isdigit() else int(hw["recommended_workers"])
-        concurrency = int(hw["recommended_concurrency"])
+    # Watchdog Stage 1: Pre-Flight (before spending GPU render minutes)
+    pre = preflight_check(WORK_DIR, ep_json, OUT_DIR)
+    print(f"[WATCHDOG_PREFLIGHT] {json.dumps(pre)}", flush=True)
+    if not pre["passed"]:
+        (OUT_DIR / "watchdog_report.json").write_text(json.dumps(pre, indent=2), encoding="utf-8")
+        return 1
+    hw = pre["hardware"] if "hardware" in pre else detect_hardware_profile()
+    workers = int(job["shard_workers"]) if job["shard_workers"].isdigit() else int(hw["recommended_workers"])
+    concurrency = int(hw["recommended_concurrency"])
     print(f"[HW_PROFILE] tier={hw['tier']} workers={workers} concurrency={concurrency} mode={render_mode}", flush=True)
 
     rendered_shots: list[dict[str, Any]] = []
@@ -358,14 +292,13 @@ def main() -> int:
     import hashlib
 
     cpu_futures = []
-    blender_futures = []
     cpu_pool = ThreadPoolExecutor(max_workers=max(2, os.cpu_count() or 4))
-    gpu_count = max(1, int(hw.get("gpu_count") or 1))
-    gpu_pool = ThreadPoolExecutor(max_workers=gpu_count)
 
-    # Dispatch CPU engines (`cpp-3d`, `explainer-video`) and GPU (`blender`) concurrently at max CPU+GPU load
+    # Dispatch CPU engines (`cpp-3d`, `explainer-video`) concurrently
     rplan_path = ep_dir / "render_plan.json"
-    if rplan_path.exists() and not blender_only:
+    if render_mode != "off" and not rplan_path.exists():
+        sh(f"python3 pipeline/hybrid_director_v9.py --episode {ep_json} --mode {render_mode} --out {rplan_path}", cwd=WORK_DIR)
+    if rplan_path.exists():
         rplan = json.loads(rplan_path.read_text(encoding="utf-8"))
         cpu_shots = [
             s
@@ -437,100 +370,11 @@ def main() -> int:
             if rel and b_dec.get("render_engine") == "vork" and (WORK_DIR / rel).exists():
                 rendered_shots.append(b_dec)
 
-    if render_blender_hero and render_mode != "off":
-        shots_plan_path = ep_dir / "blender_shots.json"
-        if not shots_plan_path.exists():
-            legacy_spec = ep_dir / "blender_spec.json"
-            if legacy_spec.exists():
-                shots_plan_path = legacy_spec
-            elif rplan_path.exists() and not shots_plan_path.exists():
-                sh(f"python3 pipeline/hybrid_director_v9.py --episode {ep_json} --mode {render_mode} --out {rplan_path} --blender-out {shots_plan_path}", cwd=WORK_DIR)
-            else:
-                sh(f"python3 pipeline/blender_spec_gen.py --episode {ep_json} --mode {render_mode} --out {shots_plan_path}", cwd=WORK_DIR)
-
-        plan_obj = json.loads(shots_plan_path.read_text(encoding="utf-8"))
-        shot_list = list(plan_obj.get("shots") or [])
-        if not shot_list and plan_obj.get("target_beat_id"):
-            shot_list = [{**plan_obj, "beat_id": plan_obj["target_beat_id"], "presentation": "pip_exhibit"}]
-
-        b_cache_dir = CACHE_DIR / "blender_shots"
-        b_cache_dir.mkdir(parents=True, exist_ok=True)
-        specs_tmp_dir = WORK_DIR / "tmp_blender_specs"
-        specs_tmp_dir.mkdir(parents=True, exist_ok=True)
-
-        def _run_blender_shot(idx: int, shot: dict[str, Any]) -> dict[str, Any] | None:
-            bid = str(shot.get("beat_id") or "hero")
-            out_rel = str(shot.get("video_broll_rel") or f"episodes/{slug}/assets_raw/blender_shots/{bid}.mp4")
-            blender_out = WORK_DIR / out_rel
-            blender_out.parent.mkdir(parents=True, exist_ok=True)
-
-            shot_sig = hashlib.sha256(json.dumps(shot, sort_keys=True).encode("utf-8")).hexdigest()[:16]
-            cached_mp4 = b_cache_dir / f"{slug}_{bid}_{shot_sig}.mp4"
-            if cached_mp4.exists() and cached_mp4.stat().st_size > 4096:
-                shutil.copy2(cached_mp4, blender_out)
-                print(f"[BLENDER_CACHE_HIT] beat={bid} <- {cached_mp4.name}", flush=True)
-                return {**shot, "video_broll_rel": out_rel}
-
-            shot_spec_file = specs_tmp_dir / f"{bid}_spec.json"
-            shot_spec_file.write_text(json.dumps(shot, indent=2), encoding="utf-8")
-
-            req_glb_rel = str(shot.get("glb_path") or "assets/3d/fintech_vault_prop.glb")
-            hero_glb = WORK_DIR / req_glb_rel
-            if req_glb_rel == "assets/3d/fintech_vault_prop.glb":
-                if recon_glb and recon_glb.exists() and str(shot.get("archetype") or "") in {"city_monolith", "dossier_tower", "hero_glb"}:
-                    hero_glb = recon_glb
-                elif generated_glb and generated_glb.exists():
-                    hero_glb = generated_glb
-            if not hero_glb.exists():
-                ep_glb = ep_dir / "assets_raw" / "hero.glb"
-                hero_glb = ep_glb if ep_glb.exists() else (WORK_DIR / "assets" / "3d" / "fintech_vault_prop.glb")
-
-            qa_stills_dir = ep_dir / "qa_blender_stills" / bid
-            ph_flag = f"--polyhaven-cache {CACHE_DIR / 'polyhaven'}" if job.get("polyhaven", "1") == "1" else "--no-polyhaven"
-            cmd = (
-                f"blender --background --python cloud/blender_broll_builder.py -- "
-                f"--spec {shot_spec_file} --out {blender_out} --qa-stills {qa_stills_dir} {ph_flag}"
-            )
-            scene_py = str(shot.get("scene_py") or "").strip()
-            if scene_py and (WORK_DIR / scene_py).exists():
-                cmd += f" --scene-py {WORK_DIR / scene_py}"
-            elif hero_glb.exists() and (str(shot.get("archetype") or "") in {"", "hero_glb"} or (generated_glb and hero_glb == generated_glb) or (recon_glb and hero_glb == recon_glb)):
-                cmd += f" --glb {hero_glb}"
-            shot_env = os.environ.copy()
-            if gpu_count >= 2 and len(shot_list) >= 2:
-                shot_env["CUDA_VISIBLE_DEVICES"] = str(idx % gpu_count)
-            sh(cmd, cwd=WORK_DIR, env=shot_env)
-            if blender_out.exists() and blender_out.stat().st_size > 4096:
-                shutil.copy2(blender_out, cached_mp4)
-                return {**shot, "video_broll_rel": out_rel}
-            return None
-
-        for idx, shot in enumerate(shot_list):
-            blender_futures.append(gpu_pool.submit(_run_blender_shot, idx, shot))
-
-    for fut in cpu_futures + blender_futures:
+    for fut in cpu_futures:
         res = fut.result()
         if res:
             rendered_shots.append(res)
     cpu_pool.shutdown(wait=True)
-    gpu_pool.shutdown(wait=True)
-
-    if blender_only:
-        OUT_DIR.mkdir(parents=True, exist_ok=True)
-        out_bdir = OUT_DIR / "blender_shots"
-        out_bdir.mkdir(parents=True, exist_ok=True)
-        exported: list[dict[str, Any]] = []
-        for s in rendered_shots:
-            rel = str(s.get("video_broll_rel") or "")
-            src_mp4 = WORK_DIR / rel
-            if src_mp4.is_file():
-                dst_mp4 = out_bdir / src_mp4.name
-                shutil.copy2(src_mp4, dst_mp4)
-                exported.append({"beat_id": s.get("beat_id"), "video_broll_rel": rel, "out_file": f"blender_shots/{src_mp4.name}", "bytes": dst_mp4.stat().st_size})
-        manifest = {"ok": bool(exported), "slug": slug, "shots_rendered": len(exported), "shots": exported}
-        (OUT_DIR / f"{slug}_blender_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-        print(f"[BLENDER_ONLY_DONE] {json.dumps(manifest)}", flush=True)
-        return 0 if exported else 1
 
     if render_vork_hero:
         from vork_broll_runner import build_default_hero_scene, probe_vork_vulkan, render_vork_scene  # type: ignore
@@ -566,8 +410,13 @@ def main() -> int:
 
     ep = json.loads(ep_json.read_text(encoding="utf-8"))
     if rendered_shots:
-        ep = inject_blender_shots_into_episode(ep, rendered_shots)
-        print(f"[BROLL_WIRE] Injected {len(rendered_shots)} Blender/3D shot(s) into Remotion composite timeline", flush=True)
+        ep = inject_broll_shots_into_episode(ep, rendered_shots)
+        print(f"[BROLL_WIRE] Injected {len(rendered_shots)} 3D/engine shot(s) into Remotion composite timeline", flush=True)
+    if (generated_glb and generated_glb.exists()) or (recon_glb and recon_glb.exists()):
+        glb_rel = f"episodes/{slug}/assets_raw/{(recon_glb or generated_glb).name}"
+        target_b = next((b for b in ep.get("beats", []) if b.get("visualModule") == "ZOcclusionCounterHero"), None) or (ep.get("beats") or [None])[0]
+        if target_b is not None:
+            target_b.setdefault("visualData", {}).setdefault("glbPropPath", glb_rel)
 
     rig_path = ep_dir / "audio" / "vo_rig_track.json"
     rig = json.loads(rig_path.read_text(encoding="utf-8")) if rig_path.exists() else None

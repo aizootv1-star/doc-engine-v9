@@ -3,11 +3,12 @@ import { AbsoluteFill, Img, staticFile } from "remotion";
 import { ensureV9Fonts } from "../core/fonts";
 import { HinglishText } from "../core/HinglishTypography";
 import { TalkingHostRig } from "../host/TalkingHostRig";
-import { NICHE_PALETTES, type EpisodeV9 } from "../types/episode.v9";
+import { resolveEpisodePalette, type EpisodeV9, type NichePalette } from "../types/episode.v9";
 
 export interface ThumbnailStudioV9Props {
   variant: "A_MYSTERY" | "B_STAKES" | "C_CONTRAST";
   niche: EpisodeV9["niche"];
+  channelPalette?: Partial<NichePalette>;
   hookText: string;
   statBadge?: string;
   cutoutPath?: string;
@@ -22,12 +23,13 @@ export interface ThumbnailStudioV9Props {
 export const ThumbnailStudioV9: React.FC<ThumbnailStudioV9Props> = ({
   variant,
   niche,
+  channelPalette,
   hookText,
   statBadge = "95% SHARE",
   cutoutPath,
 }) => {
   ensureV9Fonts();
-  const palette = NICHE_PALETTES[niche];
+  const palette = resolveEpisodePalette(niche, channelPalette);
 
   const isDark = variant === "B_STAKES";
   const isSplit = variant === "C_CONTRAST";

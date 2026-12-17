@@ -6,13 +6,14 @@ import { FocusRadarRings, VolumetricCloudPart } from "../core/MotionPrimitives13
 import { getCurveProgress, linearOrbitalDrift, samplePolylineAtT } from "../core/motionCurves.v9";
 import type { SceneModuleProps } from "./sceneTypes";
 
-const HORMUZ_WAYPOINTS: Record<string, [number, number]> = {
+const GEO_WAYPOINTS: Record<string, [number, number]> = {
   FRANKFURT: [34, 24],
   RED_SEA: [122, 265],
   SUEZ: [42, 118],
   BAB_EL_MANDEB: [226, 444],
   DUBAI: [452, 198],
-  HORMUZ: [495, 174],
+  CHOKEPOINT: [495, 174],
+  CORRIDOR: [495, 174],
   OMAN_SEA: [548, 206],
   MUMBAI: [825, 307],
   SINGAPORE: [965, 472],
@@ -37,26 +38,27 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat }) => {
   const activeCurve = beat.motionCurve === "MAP_GLIDE" ? "MAP_GLIDE" : "MAP_FLY";
   const routeP = getCurveProgress(frame, fps, activeCurve, Math.max(24, beatFrames - 10), 2);
   const orbital = linearOrbitalDrift(frame, fps, 0.011);
-  const isHormuzLock = beat.visualData?.actionPreset === "hormuz_lock_map";
+  const isLockRoute = Boolean(beat.visualData?.actionPreset?.includes("lock_map"));
 
   const cityKeys = beat.visualData?.routeCities?.length
     ? beat.visualData.routeCities
-    : isHormuzLock
-      ? ["DUBAI", "HORMUZ", "MUMBAI", "SINGAPORE"]
-      : ["MUMBAI", "HORMUZ", "DUBAI", "FRANKFURT"];
+    : isLockRoute
+      ? ["ORIGIN", "CHOKEPOINT", "HUB", "DEST"]
+      : ["FRANKFURT", "MUMBAI", "SINGAPORE"];
 
   const points = cityKeys
-    .map((k) => {
+    .map((k, idx) => {
       const upper = k.toUpperCase();
-      const coords = HORMUZ_WAYPOINTS[upper];
-      return coords ? { name: upper, x: coords[0], y: coords[1] } : null;
+      const coords = GEO_WAYPOINTS[upper];
+      if (coords) return { name: upper, x: coords[0], y: coords[1] };
+      const t = cityKeys.length > 1 ? idx / (cityKeys.length - 1) : 0.5;
+      return { name: upper, x: Math.round(140 + t * 720), y: Math.round(210 + Math.sin(t * Math.PI) * 110) };
     })
     .filter((p): p is { name: string; x: number; y: number } => p !== null);
 
   const safePts = points.length >= 2 ? points : [
-    { name: "DUBAI", x: 452, y: 198 },
-    { name: "HORMUZ", x: 495, y: 174 },
-    { name: "MUMBAI", x: 825, y: 307 },
+    { name: cityKeys[0] || "ORIGIN", x: 220, y: 210 },
+    { name: cityKeys[1] || "TARGET", x: 780, y: 290 },
   ];
 
   // Tip-following coordinate tracker (`Video 13` + `Video 5`)
@@ -77,8 +79,8 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat }) => {
   const activePathD = sampled.activePoints.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
   const fullPathD = safePts.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
 
-  const beamColor = isHormuzLock ? "#EF4444" : "#22C55E";
-  const beadColor = isHormuzLock ? "#FDE047" : "#38BDF8";
+  const beamColor = isLockRoute ? "#EF4444" : "#22C55E";
+  const beadColor = isLockRoute ? "#FDE047" : "#38BDF8";
   const showClouds = beat.visualData?.cloudPart ?? true;
   const hudCard = beat.visualData?.hudCard;
 
@@ -93,7 +95,7 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat }) => {
         }}
       >
         <Img
-          src={staticFile(beat.visualData?.bgImagePath || "assets/host/sat_hormuz_dark.jpg")}
+          src={staticFile(beat.visualData?.bgImagePath || "assets/host/sat_africa_europe.jpg")}
           style={{ width: "100%", height: "100%", objectFit: "cover", filter: "contrast(1.15) saturate(1.2)" }}
         />
 
@@ -121,12 +123,12 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat }) => {
                 cy={pt.y}
                 r={8 + ((frame + idx * 9) % 18) * 1.1}
                 fill="none"
-                stroke={pt.name === "HORMUZ" ? "#EF4444" : "#38BDF8"}
+                stroke={idx === 1 && isLockRoute ? "#EF4444" : "#38BDF8"}
                 strokeWidth="1.8"
                 opacity={0.9 - (((frame + idx * 9) % 18) / 20)}
               />
-              <circle cx={pt.x} cy={pt.y} r="6" fill={pt.name === "HORMUZ" ? "#EF4444" : "#FFFFFF"} stroke="#0F172A" strokeWidth="2" />
-              <rect x={pt.x + 10} y={pt.y - 16} width={pt.name.length * 9 + 16} height={22} rx={11} fill={pt.name === "HORMUZ" ? "#DC2626" : "#1D4ED8"} />
+              <circle cx={pt.x} cy={pt.y} r="6" fill={idx === 1 && isLockRoute ? "#EF4444" : "#FFFFFF"} stroke="#0F172A" strokeWidth="2" />
+              <rect x={pt.x + 10} y={pt.y - 16} width={pt.name.length * 9 + 16} height={22} rx={11} fill={idx === 1 && isLockRoute ? "#DC2626" : "#1D4ED8"} />
               <text x={pt.x + 18} y={pt.y - 1} fill="#FFFFFF" fontSize="12" fontWeight="900" fontFamily="V9Display, sans-serif">
                 {pt.name}
               </text>
@@ -138,20 +140,24 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat }) => {
       {/* Video 13: Volumetric Cloud-Parting Entry Reveal */}
       {showClouds && <VolumetricCloudPart splitFrames={32} />}
 
-      {/* Glossy Top-Left Title + Top-Right Pill */}
+      {/* Glossy Top-Left Title + Optional Right Metric */}
       <div style={{ position: "absolute", top: isVertical ? 105 : 42, left: isVertical ? 54 : 56, zIndex: 25, display: "flex", flexDirection: "column", gap: 10 }}>
-        <CapsulePill text={isHormuzLock ? "REGISTERED CHOKEPOINT" : "NEW CORRIDOR ROUTE"} color={isHormuzLock ? "red" : "green"} sizePx={19} startFrame={4} />
+        {beat.visualData?.statLabel && (
+          <CapsulePill text={beat.visualData.statLabel} color={isLockRoute ? "red" : "green"} sizePx={19} startFrame={4} />
+        )}
         <ImpactTitle3D text={beat.typography?.headline || cityKeys.join(" → ")} sizePx={isVertical ? 56 : 48} startFrame={6} />
       </div>
 
-      <div style={{ position: "absolute", right: isVertical ? 54 : 52, top: isVertical ? 225 : 42, zIndex: 25 }}>
-        <CapsulePill
-          text={isHormuzLock ? "TRAFFIC DOWN -90%" : `${p0.name} -> ${p1.name}`}
-          color={isHormuzLock ? "yellow" : "blue"}
-          sizePx={20}
-          startFrame={10}
-        />
-      </div>
+      {beat.visualData?.statValue && (
+        <div style={{ position: "absolute", right: isVertical ? 54 : 52, top: isVertical ? 225 : 42, zIndex: 25 }}>
+          <CapsulePill
+            text={beat.visualData.statValue || `${p0.name} -> ${p1.name}`}
+            color={isLockRoute ? "yellow" : "blue"}
+            sizePx={20}
+            startFrame={10}
+          />
+        </div>
+      )}
 
       {/* Video 5 (`V24`) Tilted Drifting 3D HUD Data Card — strictly above bottom subtitle zone */}
       {hudCard && (

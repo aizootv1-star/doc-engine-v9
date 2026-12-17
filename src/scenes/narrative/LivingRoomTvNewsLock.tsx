@@ -17,7 +17,10 @@ const BreakingNewsStudioContent: React.FC<{
   voRig: SceneModuleProps["voRig"];
   lockDrop: number;
   lockShockwave: number;
-}> = ({ width, height, isVertical, globalFrame, voRig, lockDrop, lockShockwave }) => {
+  headline?: string;
+  tickerTag?: string;
+  lockLabel?: string;
+}> = ({ width, height, isVertical, globalFrame, voRig, lockDrop, lockShockwave, headline, tickerTag, lockLabel }) => {
   return (
     <div style={{ width, height, backgroundColor: "#0A192F", position: "relative", overflow: "hidden" }}>
       {/* Live News Top Ticker Banner */}
@@ -37,8 +40,8 @@ const BreakingNewsStudioContent: React.FC<{
           zIndex: 30,
         }}
       >
-        <HinglishText text="BREAKING NEWS // FEB 2026" sizePx={isVertical ? 40 : 34} variant="display" color="#FBF8F0" />
-        <HinglishText text="HORMUZ MARITIME ALERT" sizePx={22} variant="mono" color="#FEF08A" />
+        <HinglishText text={headline || "BREAKING BRIEF // LIVE"} sizePx={isVertical ? 40 : 34} variant="display" color="#FBF8F0" />
+        <HinglishText text={tickerTag || "SUPPLY CHAIN WATCH"} sizePx={22} variant="mono" color="#FEF08A" />
       </div>
 
       {/* Left: Studio-Grade Nano Banana Talking News Anchor (`host_anchor.png` + real M0..M4 mouth!) */}
@@ -76,7 +79,7 @@ const BreakingNewsStudioContent: React.FC<{
         }}
       />
 
-      {/* Right: Satellite Strait of Hormuz Shaded Relief + Dropping Red/Steel PADLOCK (`ताला`) */}
+      {/* Right: Satellite Shaded Relief + Dropping Red/Steel PADLOCK (`ताला`) */}
       <div
         style={{
           position: "absolute",
@@ -91,7 +94,7 @@ const BreakingNewsStudioContent: React.FC<{
         }}
       >
         <Img
-          src={staticFile("assets/host/sat_hormuz_dark.jpg")}
+          src={staticFile("assets/host/sat_africa_europe.jpg")}
           style={{ width: "100%", height: "100%", objectFit: "cover", transform: "scale(1.12)" }}
         />
         <svg viewBox="0 0 1000 562.5" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
@@ -113,7 +116,7 @@ const BreakingNewsStudioContent: React.FC<{
           />
         </svg>
 
-        {/* Dropping Padlock (`ताला`) over Strait of Hormuz */}
+        {/* Dropping Padlock (`ताला`) over critical route node */}
         <div
           style={{
             position: "absolute",
@@ -139,7 +142,7 @@ const BreakingNewsStudioContent: React.FC<{
             <path d="M74 122 L70 148 H90 L86 122 Z" fill="#14110E" />
           </svg>
           <div style={{ backgroundColor: "#111215", border: "2px solid #FBF8F0", padding: "4px 16px" }}>
-            <HinglishText text="HORMUZ LOCKED" sizePx={22} variant="mono" weight={700} color="#F87171" />
+            <HinglishText text={lockLabel || "NODE LOCKED"} sizePx={22} variant="mono" weight={700} color="#F87171" />
           </div>
         </div>
       </div>
@@ -152,7 +155,7 @@ const BreakingNewsStudioContent: React.FC<{
  * 1) Shows real editorial living room illustration (`scene_living_room_tv.jpg`): character in armchair watching TV.
  * 2) Breaking News broadcast plays LIVE inside the TV screen bezel!
  * 3) Continuous smooth camera dolly zoom pushes directly into the TV -> reveals full-screen Breaking News anchor
- *    talking while crimson Padlock slams onto the Strait of Hormuz map!
+ *    talking while crimson Padlock slams onto the critical route map!
  */
 export const LivingRoomTvNewsLock: React.FC<SceneModuleProps> = ({ beat, globalFrame, voRig }) => {
   const frame = useCurrentFrame();
@@ -191,6 +194,9 @@ export const LivingRoomTvNewsLock: React.FC<SceneModuleProps> = ({ beat, globalF
         voRig={voRig}
         lockDrop={lockDrop}
         lockShockwave={lockShockwave}
+        headline={beat.typography?.headline}
+        tickerTag={beat.visualData?.statLabel}
+        lockLabel={beat.visualData?.stampText}
       />
 
       {/* Living room over-the-shoulder shot zooming seamlessly INTO the wall TV screen */}

@@ -106,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--zero-credit-3d", action="store_true", help="Use pure-code $0-credit 3D/Vector scene cycle (Globe3D, IsoRoom3D, CityScale3D, Cutaway3D, PaperDoodle).")
     parser.add_argument("--auto-direct", action="store_true", help="Run semantic script-to-visual auto-director ($0 credit) on generated beats.")
     parser.add_argument("--script", type=Path, default=None, help="Optional raw Hinglish/English script .txt/.md for instant $0-credit 15-20 min drafting.")
-    parser.add_argument("--render-mode", default=None, choices=["auto", "mix", "hybrid", "full-blender"], help="Render mode stored on episode.v9.json.")
+    parser.add_argument("--render-mode", default=None, choices=["off", "auto", "mix", "hybrid"], help="Render mode stored on episode.v9.json.")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
 

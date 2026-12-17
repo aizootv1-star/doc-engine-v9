@@ -68,8 +68,8 @@ export const DetectiveDeskHost: React.FC<SceneModuleProps> = ({ beat, palette })
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <CapsulePill text="FINAL VERDICT" color="red" sizePx={18} startFrame={4} />
-          <ImpactTitle3D text={beat.typography?.headline || "STRENGTH OR RISK?"} sizePx={isVertical ? 58 : 48} startFrame={6} />
+          {beat.chapterTitle && <CapsulePill text={beat.chapterTitle} color="red" sizePx={18} startFrame={4} />}
+          <ImpactTitle3D text={beat.typography?.headline || beat.visualData?.caption || "KEY EVIDENCE"} sizePx={isVertical ? 58 : 48} startFrame={6} />
           {dymoTags.length > 0 && (
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
               {dymoTags.map((d, idx) => (
@@ -82,7 +82,9 @@ export const DetectiveDeskHost: React.FC<SceneModuleProps> = ({ beat, palette })
         {!isVertical && beat.visualData?.statValue && (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
             <CapsulePill text={beat.visualData.statValue} color="blue" sizePx={20} startFrame={8} />
-            <HinglishText text={beat.visualData.statLabel || "NEXT CASE"} sizePx={18} variant="mono" color="#E2E8F0" />
+            {beat.visualData?.statLabel && (
+              <HinglishText text={beat.visualData.statLabel} sizePx={18} variant="mono" color="#E2E8F0" />
+            )}
           </div>
         )}
       </div>

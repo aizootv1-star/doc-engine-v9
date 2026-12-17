@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "dna.v2",
+  "id": "talking_head_pro",
+  "name": "Talking Head, Podcast & Raw NLE Pro",
+  "houseStyle": "editorial-creator",
+  "formatPack": "talking-head-nle",
+  "palette": { "bg": "#F4EFE6", "sheet": "#FFFFFF", "accent": "#1D4ED8", "danger": "#DC2626", "ink": "#14110E", "carbonBg": "#111827" },
+  "fonts": { "hammer": "Anton", "editorial": "Inter", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
+  "bgmMood": "rise_corporate",
+  "brollCap": 0.50,
+  "lutPreset": "kodak_2383",
+  "halationOpacity": 0.10,
+  "grainStrength": 2,
+  "crtScanlines": false,
+  "captionPreset": "hormozi_pop",
+  "fps": 30,
+  "ttsPreferred": "gemini-3.8-flash-tts",
+  "cutPaceMedianSec": 2.8,
+  "preferredFamilies": ["PramanRekha", "MotionPoster", "PrintCraft"],
+  "defaultStyles": ["split-talking-head", "praman-rekha", "dossier", "dataviz", "raw-edl"]
+}

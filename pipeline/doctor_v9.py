@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A-to-Z Production System Doctor (`pipeline/doctor_v9.py`).
 
-Verifies every tool, skill symlink, 5-engine cache, cloud auth readiness, and optional
+Verifies every tool, skill symlink, 4-engine cache, cloud auth readiness, and optional
 episode readiness (`claim_ledger.json`, `episode.v9.json`, `render_plan.json`, `master_v9.wav`)
 in <1s without running any heavy renders.
 """
@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from v9_common import PROJECT_ROOT, load_json
+from v9_common import CHANNELS_DIR, LUTS_DIR, PROJECT_ROOT, load_json
 
 
 def _load_mod(name: str, path: Path) -> Any:
@@ -36,15 +36,29 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
     ts_ok = (PROJECT_ROOT / "node_modules" / ".bin" / "tsc").exists()
 
     skills_dir = Path.home() / ".agents" / "skills"
-    blender_skills_count = (
-        sum(1 for p in skills_dir.iterdir() if p.is_symlink() and "blender-skills" in str(p.resolve()))
-        if skills_dir.exists()
-        else 0
-    )
     repo_skills = {
         s: (skills_dir / s / "SKILL.md").exists()
-        for s in ("code-to-video-cpp", "explainer-video", "vork", "documentary-master-26", "v9-ultimate-studio", "remotion-best-practices")
+        for s in (
+            "code-to-video-cpp",
+            "explainer-video",
+            "vork",
+            "documentary-master-26",
+            "v9-ultimate-studio",
+            "remotion-best-practices",
+            "motionmaxxing",
+            "open-edits-fireship",
+            "video-use",
+            "manim-video",
+            "design-dna",
+            "gsap-core",
+            "threejs-shaders",
+            "lottie-motion-design",
+            "genjutsu-motion",
+        )
     }
+
+    channels_count = len(list(CHANNELS_DIR.glob("*.json"))) if CHANNELS_DIR.is_dir() else 0
+    luts_count = len(list(LUTS_DIR.glob("*.cube"))) if LUTS_DIR.is_dir() else 0
 
     cpp3d = _load_mod("cpp3d_runner", PROJECT_ROOT / "cloud" / "cpp3d_runner.py").probe_cpp3d()
     exp_out = json.loads(
@@ -79,7 +93,6 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
             "has_claim_ledger": ledger_p.is_file(),
             "crossVerified": cross_verified,
             "has_render_plan": (ep_dir / "render_plan.json").is_file(),
-            "has_blender_shots": (ep_dir / "blender_shots.json").is_file(),
             "has_master_audio": (ep_dir / "audio" / "master_v9.wav").is_file(),
             "has_vo_rig": (ep_dir / "audio" / "vo_rig_track.json").is_file(),
             "has_packaging": (ep_dir / "packaging.json").is_file(),
@@ -94,23 +107,28 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
         issues.append(f"cpp-3d-styles not ready: {cpp3d.get('reason')}")
     if not exp_out.get("available"):
         issues.append("explainer-video cache not ready")
-    if blender_skills_count < 90:
-        issues.append(f"blender-skills symlinks incomplete ({blender_skills_count})")
 
     return {
         "ok": len(issues) == 0,
         "binaries": bins,
         "remotion_ready": node_mods_ok and ts_ok,
-        "skills": {"blender_skills_linked": blender_skills_count, **repo_skills},
+        "skills": repo_skills,
+        "channels_count": channels_count,
+        "luts_count": luts_count,
         "engines": {
             "remotion_v9": node_mods_ok,
             "gsap_motion_kit": gsap_ok,
-            "blender_cloud_ready": (PROJECT_ROOT / "cloud" / "blender_broll_builder.py").is_file(),
-            "polyhaven_cc0_bridge": (PROJECT_ROOT / "cloud" / "polyhaven_assets.py").is_file(),
             "hunyuan3d_cloud_runner": (PROJECT_ROOT / "cloud" / "hunyuan3d_prop_gen.py").is_file(),
             "mapanything_apache_runner": (PROJECT_ROOT / "cloud" / "mapanything_scene.py").is_file(),
             "cpp_3d_cpu": cpp3d.get("available"),
             "explainer_video_styles": exp_out.get("stylesCount", 0),
+            "manim_runner": (PROJECT_ROOT / "cloud" / "manim_runner.py").is_file(),
+            "webgpu_three_runner": (PROJECT_ROOT / "cloud" / "webgpu_three_runner.mjs").is_file(),
+            "rust_3d_runner": (PROJECT_ROOT / "cloud" / "rust_3d_runner.py").is_file(),
+            "colab_barrier_worker": (PROJECT_ROOT / "cloud" / "colab_worker.py").is_file(),
+            "auto_nle": (PROJECT_ROOT / "pipeline" / "auto_nle_v9.py").is_file(),
+            "design_dna": (PROJECT_ROOT / "pipeline" / "design_dna.py").is_file(),
+            "look_qa": (PROJECT_ROOT / "pipeline" / "look_qa_v9.py").is_file(),
             "vork_cloud_runner": (PROJECT_ROOT / "cloud" / "vork_broll_runner.py").is_file(),
         },
         "cloud_auth": {"kaggle_configured": kaggle_auth, "gh_cli": bins["gh"]},
@@ -118,9 +136,9 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
         "issues": issues,
         "a_to_z_commands": [
             "1. Research -> Claim Ledger (search_web Pass 1 & 2, crossVerified=true)",
-            "2. Draft + Route: python3 pipeline/run_episode_v9.py <slug> --niche <niche> --blender-mode hybrid --script <script.txt> --from-step init --to-step assets",
+            "2. Draft + Route: python3 pipeline/run_episode_v9.py <slug> --niche <niche> --render-mode hybrid --script <script.txt> --from-step init --to-step assets",
             "3. Audio + QA: python3 pipeline/run_episode_v9.py <slug> --from-step audio --to-step qa --live-tts --strict-claims",
-            "4. Cloud Ship (later): python3 pipeline/run_episode_v9.py <slug> --from-step ship --to-step ship --ship --ship-target kaggle|github --blender-mode hybrid",
+            "4. Cloud Ship (later): python3 pipeline/run_episode_v9.py <slug> --from-step ship --to-step ship --ship --ship-target github|kaggle --render-mode hybrid",
         ],
     }
 
@@ -136,8 +154,10 @@ def main(argv: list[str] | None = None) -> int:
         slim: dict[str, Any] = {
             "ok": rep["ok"],
             "issues": rep["issues"],
-            "blender_skills": rep["skills"]["blender_skills_linked"],
+            "channels": rep["channels_count"],
+            "luts": rep["luts_count"],
             "explainer": rep["engines"]["explainer_video_styles"],
+            "skills_ok": sum(1 for v in rep["skills"].values() if v),
             "auth": rep["cloud_auth"],
         }
         if rep["episode"]:

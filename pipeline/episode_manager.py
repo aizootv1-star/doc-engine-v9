@@ -30,7 +30,7 @@ def create_episode(
     slug = sanitize_slug(slug)
     channel = load_channel_config(niche)  # validates niche
     ep_dir = EPISODES_DIR / slug
-    for sub in ("audio", "assets_raw", "assets_cutout", "assets_depth", "blender_shots", "engine_shots", "thumbnails", "stills", "output", "tmp"):
+    for sub in ("audio", "assets_raw", "assets_cutout", "assets_depth", "engine_shots", "thumbnails", "stills", "output", "tmp"):
         (ep_dir / sub).mkdir(parents=True, exist_ok=True)
 
     today = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
@@ -108,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
     p_new.add_argument("slug")
     p_new.add_argument("--niche", default="geopolitics")
     p_new.add_argument("--mode", default="pilot", choices=["full", "pilot", "shorts-9x16"])
-    p_new.add_argument("--render-mode", default="auto", choices=["auto", "mix", "hybrid", "full-blender"])
+    p_new.add_argument("--render-mode", default="auto", choices=["off", "auto", "mix", "hybrid"])
     p_new.add_argument("--title", default=None)
 
     sub.add_parser("list")

@@ -3,6 +3,33 @@ import type { MotionCurveId } from "../types/episode.v9";
 
 export const SNAPPY_MAX_FRAMES = 42;
 
+const guard =
+  (fn: (t: number) => number) =>
+  (t: number): number =>
+    t <= 0 ? 0 : t >= 1 ? 1 : fn(t);
+
+const snapOver = (A: number, ta: number, td: number): ((t: number) => number) => {
+  const f = (t: number) => (1 + A * Math.exp(-t / td)) * (1 - Math.exp(-t / ta));
+  const n = f(1);
+  return guard((t) => f(t) / n);
+};
+
+const dampedSpringCurve = (c: number, om: number): ((t: number) => number) => {
+  const f = (t: number) => 1 - Math.exp(-c * t) * (Math.cos(om * t) + (c / om) * Math.sin(om * t));
+  const n = f(1);
+  return guard((t) => f(t) / n);
+};
+
+const snapRamp = (w: number, tau: number): ((t: number) => number) => {
+  const n = w * (1 - Math.exp(-1 / tau)) + (1 - w);
+  return guard((t) => (w * (1 - Math.exp(-t / tau)) + (1 - w) * t) / n);
+};
+
+const expoOut = (k: number): ((t: number) => number) => {
+  const denom = 1 - Math.exp(-k);
+  return guard((t) => (1 - Math.exp(-k * t)) / denom);
+};
+
 const BEZIER_MAP: Record<Exclude<MotionCurveId, "SPRING_SLAM">, (t: number) => number> = {
   TACTILE_SNAP: Easing.bezier(0.16, 1, 0.3, 1),
   WHIP_PAN: Easing.bezier(0.77, 0, 0.175, 1),
@@ -17,6 +44,13 @@ const BEZIER_MAP: Record<Exclude<MotionCurveId, "SPRING_SLAM">, (t: number) => n
   EASE_IN_OUT_EXPO: Easing.bezier(0.87, 0, 0.13, 1),
   EASE_OUT_QUART: Easing.bezier(0.25, 1, 0.5, 1),
   EASE_OUT_CIRC: Easing.bezier(0.075, 0.82, 0.165, 1),
+  // Measured eases fitted to 53 reference motion films (Apache-2.0 motionmaxxing)
+  CRASH_IN: snapOver(2.0, 0.19, 0.218),
+  POP_OVER: dampedSpringCurve(2.67, 4.36),
+  SNAP_SETTLE: snapRamp(0.942, 0.118),
+  SOFT_LAND: expoOut(3.41),
+  ACCEL_EXIT: guard((t) => Math.pow(t, 2.6)),
+  GLIDE: guard((t) => 1 - Math.pow(1 - t, 1.7)),
 };
 
 const SNAPPY_CURVES = new Set<MotionCurveId>([
@@ -26,6 +60,12 @@ const SNAPPY_CURVES = new Set<MotionCurveId>([
   "STAMP_DECEL",
   "EASE_OUT_CIRC",
   "EASE_IN_OUT_EXPO",
+  "CRASH_IN",
+  "POP_OVER",
+  "SNAP_SETTLE",
+  "SOFT_LAND",
+  "ACCEL_EXIT",
+  "GLIDE",
 ]);
 
 /**

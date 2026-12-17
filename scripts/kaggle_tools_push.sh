@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Build a static Kaggle Tools Dataset (`<KAGGLE_USER>/doc-engine-v9-tools`) using a CPU-only kernel
-# (0 GPU quota burned, 0 phone download) so future Kaggle GPU runs boot with Blender + vork pre-cached.
+# (0 GPU quota burned, 0 phone download) so future Kaggle GPU runs boot with vork + hf_cache pre-cached.
 # Usage: bash scripts/kaggle_tools_push.sh
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -42,61 +42,18 @@ def sh(cmd):
     print("$", cmd, flush=True)
     subprocess.run(cmd, shell=True, check=True)
 
-# 1. Blender 4.2.3 Linux x64
-b_dir = out / "blender-4.2.3-linux-x64"
-if not b_dir.exists():
-    sh("curl -fsSL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o /tmp/blender.tar.xz")
-    sh(f"tar -xf /tmp/blender.tar.xz -C {out} && rm -f /tmp/blender.tar.xz")
-
-# 2. vork v0.9.2 Linux x64
+# 1. vork v0.9.2 Linux x64
 v_dir = out / "vork"
 if not v_dir.exists():
     v_dir.mkdir(parents=True, exist_ok=True)
     sh("curl -fsSL https://github.com/voyager-so/vork/releases/download/v0.9.2/vork-0.9.2-linux-x64.tar.xz -o /tmp/vork.tar.xz")
     sh(f"tar -xJf /tmp/vork.tar.xz -C {v_dir} --strip-components=1 && rm -f /tmp/vork.tar.xz")
 
-# 3. Faster-Whisper small weights into hf_cache
+# 2. Faster-Whisper small weights into hf_cache
 hf_dir = out / "hf_cache"
 hf_dir.mkdir(parents=True, exist_ok=True)
 os.environ["HF_HOME"] = str(hf_dir)
 sh("pip install -q faster-whisper && python3 -c \"from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')\"")
-
-# 4. Curated Poly Haven CC0 HDRIs & 1k PBR Floor Maps (0 GPU quota burned!)
-ph_dir = out / "polyhaven"
-ph_dir.mkdir(parents=True, exist_ok=True)
-try:
-    import hashlib, json, urllib.request
-    hdrs = {"User-Agent": "DocEngineV9/1.0"}
-    packs = [
-        ("studio_small_09", "hdri", "2k", ("hdr", "exr"), ph_dir / "hdris"),
-        ("blue_photo_studio", "hdri", "2k", ("hdr", "exr"), ph_dir / "hdris"),
-        ("brown_photostudio_02", "hdri", "2k", ("hdr", "exr"), ph_dir / "hdris"),
-    ]
-    tex_packs = ["brushed_concrete_2", "anti_slip_concrete", "blue_metal_plate"]
-    for slug, bkey, res, exts, dst_dir in packs:
-        dst_dir.mkdir(parents=True, exist_ok=True)
-        meta = json.loads(urllib.request.urlopen(urllib.request.Request(f"https://api.polyhaven.com/files/{slug}", headers=hdrs), timeout=20).read().decode())
-        bucket = meta.get(bkey, {}).get(res, {})
-        for ext in exts:
-            if ext in bucket and bucket[ext].get("url"):
-                dest = dst_dir / f"{slug}_{res}.{ext}"
-                if not dest.exists():
-                    dest.write_bytes(urllib.request.urlopen(urllib.request.Request(bucket[ext]["url"], headers=hdrs), timeout=60).read())
-                break
-    for slug in tex_packs:
-        tdir = ph_dir / "textures" / slug
-        tdir.mkdir(parents=True, exist_ok=True)
-        meta = json.loads(urllib.request.urlopen(urllib.request.Request(f"https://api.polyhaven.com/files/{slug}", headers=hdrs), timeout=20).read().decode())
-        for ch in ("Diffuse", "Rough", "nor_gl"):
-            bucket = meta.get(ch, {}).get("1k", {})
-            for ext in ("jpg", "png"):
-                if ext in bucket and bucket[ext].get("url"):
-                    dest = tdir / f"{slug}_{ch}_1k.{ext}"
-                    if not dest.exists():
-                        dest.write_bytes(urllib.request.urlopen(urllib.request.Request(bucket[ext]["url"], headers=hdrs), timeout=60).read())
-                    break
-except Exception as exc:
-    print("Poly Haven pre-fetch skipped cleanly:", exc)
 print("TOOLS READY AT", out)
 PY
 

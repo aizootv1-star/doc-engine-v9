@@ -83,9 +83,9 @@ export const GlobeChokepoint3D: React.FC<SceneModuleProps> = ({ beat, palette })
   const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
   const preset = beat.visualData?.worldPreset || "sunset-ocean";
   const cfg = WORLD_3D_PRESETS[preset];
-  const cities = beat.visualData?.routeCities || ["PERSIAN GULF", "HORMUZ 21 MI", "ARABIAN SEA"];
-  const statVal = beat.visualData?.statValue || "21 MILES";
-  const statLab = beat.visualData?.statLabel || "MARITIME CHOKEPOINT";
+  const cities = beat.visualData?.routeCities || ["GLOBAL HUB", "KEY NODE", "SUPPLY TARGET"];
+  const statVal = beat.visualData?.statValue || "CORE NODE";
+  const statLab = beat.visualData?.statLabel || "NETWORK CHOKEPOINT";
   const headline = beat.typography?.headline || cities.join(" → ");
 
   return (

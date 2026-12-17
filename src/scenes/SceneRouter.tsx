@@ -18,13 +18,19 @@ import { PaperDoodleStage } from "./PaperDoodleStage";
 import { GsapMotionStage } from "./GsapMotionStage";
 import { CityScaleCubes3D } from "./three/CityScaleCubes3D";
 import { CutawayMatrix3D } from "./three/CutawayMatrix3D";
+import { DepthParallaxMesh3D } from "./three/DepthParallaxMesh3D";
 import { GlobeChokepoint3D } from "./three/GlobeChokepoint3D";
 import { IsometricDiorama3D } from "./three/IsometricDiorama3D";
+import { StudioHero3D } from "./three/StudioHero3D";
+import { TerrainMap3D } from "./three/TerrainMap3D";
+import { CanvasGenerativeStage } from "./CanvasGenerativeStage";
+import { SplitTalkingHead } from "./SplitTalkingHead";
+import { LottieRiveStage } from "./LottieRiveStage";
 
 const BrollExhibitOverlay: React.FC<{ videoPath: string; borderInk: string; badgeText?: string }> = ({
   videoPath,
   borderInk,
-  badgeText = "3D CYCLES EXHIBIT",
+  badgeText = "3D EXHIBIT",
 }) => {
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
@@ -124,6 +130,18 @@ function renderPrimaryScene(props: SceneModuleProps): React.ReactNode {
       return <PaperDoodleStage {...props} />;
     case "GsapMotionStage":
       return <GsapMotionStage {...props} />;
+    case "DepthParallaxMesh3D":
+      return <DepthParallaxMesh3D {...props} />;
+    case "TerrainMap3D":
+      return <TerrainMap3D {...props} />;
+    case "StudioHero3D":
+      return <StudioHero3D {...props} />;
+    case "CanvasGenerativeStage":
+      return <CanvasGenerativeStage {...props} />;
+    case "SplitTalkingHead":
+      return <SplitTalkingHead {...props} />;
+    case "LottieRiveStage":
+      return <LottieRiveStage {...props} />;
     default:
       return <TornStripUnroll {...props} />;
   }
@@ -141,7 +159,7 @@ function animateStatText(rawStat: string | undefined, progress: number): string 
   return `${m[1]}${formatted}${m[3]}`;
 }
 
-const BlenderFullStage: React.FC<{
+const EngineFullStage: React.FC<{
   videoPath: string;
   beat: SceneModuleProps["beat"];
   palette: SceneModuleProps["palette"];
@@ -152,7 +170,7 @@ const BlenderFullStage: React.FC<{
   const isVertical = height > width;
   const headline = beat.typography?.headline || beat.visualData?.caption;
   const statRaw = beat.visualData?.statValue;
-  const statLabel = beat.visualData?.statLabel || beat.visualData?.blenderArchetype?.replace(/_/g, " ").toUpperCase();
+  const statLabel = beat.visualData?.statLabel || beat.visualData?.worldPreset?.replace(/_/g, " ").toUpperCase();
 
   const enterDur = Math.min(24, beat.enterFrames || 16);
   const cardEnter = getCurveProgress(frame, fps, beat.motionCurve, enterDur, 2);
@@ -311,21 +329,27 @@ function resolveEngineBadge(beat: SceneModuleProps["beat"]): string {
   if (eng === "cpp-3d") return "C++20 RAY OPTICS";
   if (eng === "explainer-video") return "EXPLAINER 3D STAGE";
   if (eng === "vork") return "VORK PATH-TRACE";
-  return "3D CYCLES EXHIBIT";
+  if (eng === "manim-ce") return "MANIM MATH ENGINE";
+  if (eng === "mitsuba-3" || eng === "three-pathtracer") return "PATH-TRACED 3D";
+  if (eng === "jolteon" || eng === "sculta-bonedry") return "SCULPTED / RIGGED 3D";
+  if (eng === "ltx-video") return "LTX DIFFUSION CLIP";
+  if (eng === "raw-edl") return "FOOTAGE NLE";
+  return "3D EXHIBIT";
 }
 
 export const SceneRouter: React.FC<SceneModuleProps> = (props) => {
   const videoBroll = props.beat.visualData?.videoBrollPath;
-  const isFullStageBroll = props.beat.visualData?.blenderPresentation === "full_stage";
+  const isFullStageBroll = props.beat.visualData?.brollPresentation === "full_stage";
   const badgeText = resolveEngineBadge(props.beat);
   const handledInsideModule =
-    props.beat.visualModule === "ZOcclusionCounterHero" &&
-    props.beat.visualData?.actionPreset !== "phone_to_petrol" &&
-    props.beat.visualData?.actionPreset !== "petrol_to_port" &&
-    props.beat.visualData?.actionPreset !== "tv_news_lock";
+    props.beat.visualModule === "SplitTalkingHead" ||
+    (props.beat.visualModule === "ZOcclusionCounterHero" &&
+      props.beat.visualData?.actionPreset !== "phone_to_petrol" &&
+      props.beat.visualData?.actionPreset !== "petrol_to_port" &&
+      props.beat.visualData?.actionPreset !== "tv_news_lock");
 
   if (videoBroll && isFullStageBroll && !handledInsideModule) {
-    return <BlenderFullStage videoPath={videoBroll} beat={props.beat} palette={props.palette} badgeText={badgeText} />;
+    return <EngineFullStage videoPath={videoBroll} beat={props.beat} palette={props.palette} badgeText={badgeText} />;
   }
 
   return (

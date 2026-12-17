@@ -15,7 +15,9 @@ CONFIG_DIR = PROJECT_ROOT / "config"
 MODELS_TOML = CONFIG_DIR / "models.toml"
 CHANNELS_DIR = CONFIG_DIR / "channels"
 ASSETS_DIR = PROJECT_ROOT / "assets"
+LUTS_DIR = ASSETS_DIR / "luts"
 AUDIO_VAULT_DIR = ASSETS_DIR / "audio"
+CLOUD_DIR = PROJECT_ROOT / "cloud"
 EPISODES_DIR = PROJECT_ROOT / "episodes"
 
 VISUAL_MODULES = (
@@ -34,6 +36,12 @@ VISUAL_MODULES = (
     "CutawayMatrix3D",
     "PaperDoodleStage",
     "GsapMotionStage",
+    "DepthParallaxMesh3D",
+    "TerrainMap3D",
+    "StudioHero3D",
+    "CanvasGenerativeStage",
+    "SplitTalkingHead",
+    "LottieRiveStage",
 )
 
 DARK_POLARITY_MODULES = frozenset({"PolarityFlipXRay", "GoboDarkDesk"})
@@ -53,6 +61,12 @@ MOTION_CURVES = (
     "EASE_IN_OUT_EXPO",
     "EASE_OUT_QUART",
     "EASE_OUT_CIRC",
+    "CRASH_IN",
+    "POP_OVER",
+    "SNAP_SETTLE",
+    "SOFT_LAND",
+    "ACCEL_EXIT",
+    "GLIDE",
 )
 
 SNAPPY_CURVES = frozenset({
@@ -62,6 +76,12 @@ SNAPPY_CURVES = frozenset({
     "STAMP_DECEL",
     "EASE_OUT_CIRC",
     "EASE_IN_OUT_EXPO",
+    "CRASH_IN",
+    "POP_OVER",
+    "SNAP_SETTLE",
+    "SOFT_LAND",
+    "ACCEL_EXIT",
+    "GLIDE",
 })
 
 CAMERA_MODES = (
@@ -95,8 +115,22 @@ TRANSITION_TYPES = (
 
 HOST_MODES = ("NONE", "DESK_HERO", "SPLIT_EVIDENCE", "CORNER_PIP", "WORLD_3D_EMBED")
 HOST_POSES = ("neutral_explain", "lean_forward_intense", "point_exhibit", "skeptical_hands")
-RENDER_MODES = ("auto", "mix", "hybrid", "full-blender")
-RENDER_ENGINES = ("remotion", "remotion-v9", "three", "blender", "explainer-video", "cpp-3d", "vork")
+RENDER_MODES = ("off", "auto", "mix", "hybrid")
+RENDER_ENGINES = (
+    "remotion",
+    "remotion-v9",
+    "three",
+    "explainer-video",
+    "cpp-3d",
+    "vork",
+    "manim-ce",
+    "mitsuba-3",
+    "three-pathtracer",
+    "jolteon",
+    "sculta-bonedry",
+    "ltx-video",
+    "raw-edl",
+)
 NARRATIVE_ACTS = ("ACT1_HOOK", "ACT2_STAKES", "ACT3_LOOP", "ACT4_CLIMAX", "ACT5_ECHO")
 STORY_BEAT_TYPES = (
     "HOOK_IN_MEDIAS_RES",

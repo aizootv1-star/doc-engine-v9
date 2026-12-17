@@ -44,11 +44,19 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
             errors.append(f"Missing required top-level field '{req}'")
 
     niche = str(episode.get("niche", ""))
+    channel_cfg: dict[str, Any] = {}
     if niche:
         try:
-            load_channel_config(niche)
+            channel_cfg = load_channel_config(niche)
         except FileNotFoundError as exc:
-            errors.append(str(exc))
+            if isinstance(episode.get("channelPalette"), dict) and episode["channelPalette"].get("bg"):
+                channel_cfg = {
+                    "id": niche,
+                    "palette": episode["channelPalette"],
+                    "darkRatioCap": 0.90,
+                }
+            else:
+                errors.append(str(exc))
 
     fps = int(episode.get("fps", 30))
     if fps not in (24, 30, 60):
@@ -56,7 +64,7 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
 
     render_mode = episode.get("renderMode")
     if render_mode is not None and str(render_mode) not in RENDER_MODES:
-        errors.append(f"Invalid top-level renderMode '{render_mode}' (expected auto|mix|hybrid|full-blender)")
+        errors.append(f"Invalid top-level renderMode '{render_mode}' (expected off|auto|mix|hybrid)")
 
     beats = episode.get("beats")
     if not isinstance(beats, list) or not beats:
@@ -176,12 +184,13 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
             if drop_ms < 0 or drop_ms > 1500:
                 errors.append(f"{bid}: bgmDropMs={drop_ms} must stay within [0, 1500]ms (use room tone, never >1.5s dead air)")
 
-    # Polarity budget: 80% Mineral Paper / 20% Dark (allow 0%..30% tolerance for short pilots)
+    # Polarity budget: 80% Mineral Paper / 20% Dark (or declared channel darkRatioCap for dark studio themes)
+    dark_cap = float(channel_cfg.get("darkRatioCap", 0.90 if channel_cfg.get("houseStyle") in {"cyber-terminal", "studio-pathtrace"} else 0.32))
     if total_dur > 0:
         dark_ratio = dark_dur / total_dur
-        if dark_ratio > 0.32:
+        if dark_ratio > dark_cap:
             errors.append(
-                f"Dark polarity ratio {dark_ratio:.1%} exceeds 32% ceiling (target ~20% carbon / 80% mineral paper)"
+                f"Dark polarity ratio {dark_ratio:.1%} exceeds {dark_cap:.0%} ceiling (target ~20% carbon / 80% mineral paper)"
             )
         max_sub_pulses = max(3, int(round((total_dur / 60.0) * 3.0)))
         if sub_pulse_count > max_sub_pulses:

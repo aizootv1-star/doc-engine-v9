@@ -38,7 +38,7 @@ export const ZOcclusionCounterHero: React.FC<SceneModuleProps> = ({ beat }) => {
     <AbsoluteFill style={{ backgroundColor: "#050C1F", overflow: "hidden" }}>
       <RadialHudBackdrop accent="#38BDF8" />
 
-      {/* Optional Pre-Rendered Blender Cycles GPU Hero B-Roll Clip (`videoBrollPath`) */}
+      {/* Optional Pre-Rendered 3D GPU/CPU Hero B-Roll Clip (`videoBrollPath`) */}
       {beat.visualData?.videoBrollPath && (
         <AbsoluteFill style={{ opacity: 0.72, zIndex: 2 }}>
           <OffthreadVideo

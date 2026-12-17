@@ -8,11 +8,13 @@ import { TalkingHostRig } from "./host/TalkingHostRig";
 import { SceneRouter } from "./scenes/SceneRouter";
 import { DARK_POLARITY_CHECK } from "./utils/polarity";
 import {
-  NICHE_PALETTES,
+  resolveEpisodePalette,
   type BeatV9,
   type CameraChoreography,
+  type CaptionPreset,
   type EpisodeV9,
   type LightingMode,
+  type NichePalette,
   type TransitionType,
   type VoRigTrack,
 } from "./types/episode.v9";
@@ -69,23 +71,24 @@ function resolveTransitionVariant(beat: BeatV9): TransitionType {
 const BeatFrameWrapper: React.FC<{
   beat: BeatV9;
   startFrame: number;
-  niche: EpisodeV9["niche"];
+  palette: NichePalette;
+  episodeCaptionPreset?: CaptionPreset;
   voRig?: VoRigTrack | null;
-}> = ({ beat, startFrame, niche, voRig }) => {
+}> = ({ beat, startFrame, palette, episodeCaptionPreset, voRig }) => {
   const localFrame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const palette = NICHE_PALETTES[niche];
   const globalFrame = startFrame + localFrame;
   const isDark = DARK_POLARITY_CHECK(beat.visualModule);
   const lightingMode = resolveLightingMode(beat);
   const preset = beat.visualData?.actionPreset;
   // Narrative self-hosted scenes (`tv_news_lock`, `shock_freight_chart`, `phone_to_petrol`, `petrol_to_port`)
-  // already render their own interactive ArticulatedCharacter directly inside the scene!
+  // and SplitTalkingHead already render their own interactive ArticulatedCharacter/host inside the scene!
   const hideOuterHost =
     preset === "tv_news_lock" ||
     preset === "shock_freight_chart" ||
     preset === "phone_to_petrol" ||
-    preset === "petrol_to_port";
+    preset === "petrol_to_port" ||
+    beat.visualModule === "SplitTalkingHead";
 
   return (
     <MasterCameraWorld
@@ -125,6 +128,7 @@ const BeatFrameWrapper: React.FC<{
         narration={beat.displayText || beat.narration}
         accentColor={palette.accent}
         wordTimings={beat.wordTimings}
+        preset={beat.visualData?.captionPreset || episodeCaptionPreset}
       />
     </MasterCameraWorld>
   );
@@ -133,6 +137,7 @@ const BeatFrameWrapper: React.FC<{
 export const MainV9: React.FC<MainV9Props> = ({ episode, voRig, masterAudioPath }) => {
   ensureV9Fonts();
   const { fps } = useVideoConfig();
+  const palette = resolveEpisodePalette(episode.niche, episode.channelPalette);
 
   let cursorFrames = 0;
   const timeline = episode.beats.map((beat, idx) => {
@@ -146,7 +151,7 @@ export const MainV9: React.FC<MainV9Props> = ({ episode, voRig, masterAudioPath 
   });
 
   return (
-    <AbsoluteFill style={{ backgroundColor: NICHE_PALETTES[episode.niche].bg }}>
+    <AbsoluteFill style={{ backgroundColor: palette.bg }}>
       {masterAudioPath && <Audio src={staticFile(masterAudioPath)} />}
       <TransitionSeries>
         {timeline.map((item) => (
@@ -155,7 +160,8 @@ export const MainV9: React.FC<MainV9Props> = ({ episode, voRig, masterAudioPath 
               <BeatFrameWrapper
                 beat={item.beat}
                 startFrame={item.from}
-                niche={episode.niche}
+                palette={palette}
+                episodeCaptionPreset={episode.captionPreset}
                 voRig={voRig}
               />
             </TransitionSeries.Sequence>

@@ -1,11 +1,21 @@
 {
+  "schemaVersion": "dna.v2",
   "id": "geopolitics",
   "name": "Geopolitics & Corridor Intelligence",
   "houseStyle": "praman-rekha",
-  "palette": { "bg": "#EFE9DA", "accent": "#1546C0", "danger": "#C8321A", "ink": "#14110E", "carbonBg": "#111215" },
+  "formatPack": "geo-investigative-16x9",
+  "palette": { "bg": "#EFE9DA", "sheet": "#FBF8F0", "accent": "#1546C0", "danger": "#C8321A", "ink": "#14110E", "carbonBg": "#111215" },
   "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
   "bgmMood": "suspense_crime_tension",
-  "brollCap": 0.15,
+  "brollCap": 0.28,
+  "lutPreset": "kodak_2383",
+  "halationOpacity": 0.10,
+  "grainStrength": 3,
+  "crtScanlines": false,
+  "captionPreset": "museum_bar",
+  "fps": 30,
+  "ttsPreferred": "gemini-3.8-flash-tts",
+  "cutPaceMedianSec": 3.6,
   "preferredFamilies": ["PramanRekha", "InstrumentScan", "Miniature3D", "MotionPoster", "TechnicalDiagram"],
   "defaultStyles": ["praman-rekha", "geomap", "satellite-briefing", "map-explainer", "transit-map", "dark-documentary", "briefing-board", "archival"]
 }

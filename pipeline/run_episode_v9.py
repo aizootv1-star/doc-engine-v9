@@ -52,8 +52,8 @@ def run_serial_pipeline(
     shards: int = 6,
     zero_credit_3d: bool = True,
     auto_direct: bool = True,
-    blender_mode: str = "auto",
-    ship_target: str = "kaggle",
+    render_mode: str = "auto",
+    ship_target: str = "github",
     strict_claims: bool = False,
     script_file: Path | None = None,
     force: bool = False,
@@ -70,7 +70,7 @@ def run_serial_pipeline(
     if "init" in active:
         if not compact:
             print("\n[Step 1/8] INIT — Episode Workspace")
-        rm = "auto" if blender_mode == "off" else blender_mode
+        rm = "auto" if render_mode == "off" else render_mode
         _run(["python3", "pipeline/episode_manager.py", "new", slug, "--niche", niche, "--mode", mode, "--render-mode", rm], compact=compact)
 
     ledger_path = ep_dir / "claim_ledger.json"
@@ -89,7 +89,7 @@ def run_serial_pipeline(
         if not compact:
             print("\n[Step 3/8] DRAFT — Schema & Episode Generation")
         if script_file or force or not ep_json.exists() or len(load_json(ep_json).get("beats", [])) <= 1:
-            rm = "auto" if blender_mode == "off" else blender_mode
+            rm = "auto" if render_mode == "off" else render_mode
             draft_cmd = ["python3", "pipeline/v9_draft.py", "--episode-dir", str(ep_dir), "--niche", niche, "--render-mode", rm]
             if zero_credit_3d:
                 draft_cmd.append("--zero-credit-3d")
@@ -108,46 +108,74 @@ def run_serial_pipeline(
 
     if "assets" in active:
         if not compact:
-            print("\n[Step 4/8] ASSETS — Cutout Matting, Depth Plates & Hybrid 5-Engine Plan")
+            print("\n[Step 4/8] ASSETS — Cutout Matting, Depth Plates & Hybrid 4-Engine Plan")
         cutout_dir = ep_dir / "assets_cutout"
         pngs = sorted(cutout_dir.glob("*.png")) if cutout_dir.exists() else []
         if pngs:
             _run(["python3", "pipeline/cutout_gate.py", "--despill", str(cutout_dir)], compact=compact)
         elif not compact:
             print("  (skipped: no PNGs in assets_cutout/)")
-        if blender_mode != "off" and ep_json.exists():
-            b_w, b_h = ("1080", "1920") if comp_id == "ShortsV9-9x16" else ("1920", "1080")
-            rp_out = ep_dir / "render_plan.json"
-            bs_out = ep_dir / "blender_shots.json"
-            res_plan = dag.run_stage(
-                "hybrid_plan",
-                inputs=[ep_json],
-                outputs=[rp_out, bs_out],
-                fn=lambda: _run(
-                    [
-                        "python3",
-                        "pipeline/hybrid_director_v9.py",
-                        "--episode",
-                        str(ep_json),
-                        "--mode",
-                        blender_mode,
-                        "--width",
-                        b_w,
-                        "--height",
-                        b_h,
-                        "--out",
-                        str(rp_out),
-                        "--blender-out",
-                        str(bs_out),
-                    ],
-                    compact=compact,
+        if render_mode != "off" and ep_json.exists():
+            if auto_direct and ep_json.exists():
+                b_w, b_h = ("1080", "1920") if comp_id == "ShortsV9-9x16" else ("1920", "1080")
+                rp_out = ep_dir / "render_plan.json"
+                res_plan = dag.run_stage(
+                    "omni_plan",
+                    inputs=[ep_json],
+                    outputs=[rp_out, ep_dir / "gpu_manifest_request.json"],
+                    fn=lambda: _run(
+                        [
+                            "python3",
+                            "pipeline/omni_director_v9.py",
+                            "--episode",
+                            str(ep_json),
+                            "--niche",
+                            niche,
+                            "--render-mode",
+                            render_mode,
+                            "--mode",
+                            mode,
+                            "--out-dir",
+                            str(ep_dir),
+                        ],
+                        compact=compact,
+                    )
+                    or {"mode": render_mode},
+                    params={"mode": render_mode, "w": b_w, "h": b_h},
+                    force=force,
                 )
-                or {"mode": blender_mode},
-                params={"mode": blender_mode, "w": b_w, "h": b_h},
-                force=force,
-            )
-            if not compact and res_plan["status"] == "cached":
-                print(f"  (cached hybrid_plan {res_plan['fingerprint']})")
+                if not compact and res_plan["status"] == "cached":
+                    print(f"  (cached omni_plan {res_plan['fingerprint']})")
+            else:
+                b_w, b_h = ("1080", "1920") if comp_id == "ShortsV9-9x16" else ("1920", "1080")
+                rp_out = ep_dir / "render_plan.json"
+                res_plan = dag.run_stage(
+                    "hybrid_plan",
+                    inputs=[ep_json],
+                    outputs=[rp_out],
+                    fn=lambda: _run(
+                        [
+                            "python3",
+                            "pipeline/hybrid_director_v9.py",
+                            "--episode",
+                            str(ep_json),
+                            "--mode",
+                            render_mode,
+                            "--width",
+                            b_w,
+                            "--height",
+                            b_h,
+                            "--out",
+                            str(rp_out),
+                        ],
+                        compact=compact,
+                    )
+                    or {"mode": render_mode},
+                    params={"mode": render_mode, "w": b_w, "h": b_h},
+                    force=force,
+                )
+                if not compact and res_plan["status"] == "cached":
+                    print(f"  (cached hybrid_plan {res_plan['fingerprint']})")
 
     if "audio" in active:
         if not compact:
@@ -221,11 +249,11 @@ def run_serial_pipeline(
     if "ship" in active:
         if ship:
             if ship_target == "kaggle":
-                print(f"\n[Step 8/8] CLOUD_SHIP — Kaggle GPU Studio (mode={blender_mode})")
-                _run(["bash", "scripts/kaggle_push_v9.sh", slug, comp_id, blender_mode])
+                print(f"\n[Step 8/8] CLOUD_SHIP — Kaggle GPU Studio (mode={render_mode})")
+                _run(["bash", "scripts/kaggle_push_v9.sh", slug, comp_id, render_mode])
             else:
                 print("\n[Step 8/8] CLOUD_SHIP — Isolated GitHub Actions x64 Matrix")
-                _run(["bash", "scripts/ship_and_fetch_v9.sh", slug, comp_id, str(shards)])
+                _run(["bash", "scripts/ship_and_fetch_v9.sh", slug, comp_id, str(shards), render_mode])
         elif not compact:
             print("\n[Step 8/8] CLOUD_SHIP — Ready (add --ship --ship-target kaggle|github)")
 
@@ -244,8 +272,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--script", type=Path, default=None, help="Optional raw script .txt/.md for $0-credit semantic auto-direction.")
     parser.add_argument("--no-zero-credit-3d", action="store_true")
     parser.add_argument("--no-auto-direct", action="store_true")
-    parser.add_argument("--blender-mode", default="auto", choices=["off", "auto", "mix", "hybrid", "full-blender"])
-    parser.add_argument("--ship-target", default="kaggle", choices=["kaggle", "github"])
+    parser.add_argument("--render-mode", default="auto", choices=["off", "auto", "mix", "hybrid"])
+    parser.add_argument("--ship-target", default="github", choices=["kaggle", "github"])
     parser.add_argument("--strict-claims", action="store_true", help="Enforce crossVerified=true & real URLs.")
     parser.add_argument("--force", action="store_true", help="Bypass DAG stage caches and re-run active steps.")
     parser.add_argument("-q", "--compact", action="store_true", help="Low-token compact summary output for AI agents.")
@@ -263,7 +291,7 @@ def main(argv: list[str] | None = None) -> int:
         shards=args.shards,
         zero_credit_3d=not args.no_zero_credit_3d,
         auto_direct=not args.no_auto_direct,
-        blender_mode=args.blender_mode,
+        render_mode=args.render_mode,
         ship_target=args.ship_target,
         strict_claims=args.strict_claims,
         script_file=args.script,

@@ -16,10 +16,14 @@ on:
       dispatch_uuid:
         description: "Unique immutable dispatch ID"
         required: true
+      gpu_release_tag:
+        description: "Optional GitHub Release tag containing Colab gpu_manifest_DONE.json & artifacts"
+        required: false
+        default: ""
       shard_count:
         description: "Number of parallel render shards (5-20)"
         required: true
-        default: "12"
+        default: "20"
 
 permissions:
   contents: write
@@ -36,8 +40,6 @@ jobs:
       duration_sec: ${{ steps.meta.outputs.duration_sec }}
       shard_matrix: ${{ steps.meta.outputs.shard_matrix }}
       has_cpu_engines: ${{ steps.meta.outputs.has_cpu_engines }}
-      blender_matrix: ${{ steps.meta.outputs.blender_matrix }}
-      has_blender_shards: ${{ steps.meta.outputs.has_blender_shards }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -91,6 +93,34 @@ jobs:
             python3 pipeline/audio_master_v9.py --vo-raw "$EP_DIR/audio/vo_raw.wav" --out-dir "$EP_DIR/audio" --episode "$EP_DIR/episode.v9.json"
           fi
           python3 pipeline/qa_suite_v9.py --episode "$EP_DIR/episode.v9.json"
+
+      - name: Verify Strict Colab GPU Barrier (if required)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EP_DIR="episodes/${{ inputs.episode_slug }}"
+          NEEDS_GPU=$(python3 -c 'import json,pathlib; p=pathlib.Path("'"$EP_DIR"'/render_plan.json"); print("true" if p.exists() and json.loads(p.read_text()).get("requires_gpu_barrier") else "false")')
+          REL_TAG="${{ inputs.gpu_release_tag }}"
+          if [ "$NEEDS_GPU" = "true" ] || [ -n "$REL_TAG" ]; then
+            if [ -z "$REL_TAG" ]; then
+              echo "ERROR: render_plan.json requires Colab GPU barrier, but gpu_release_tag is empty. Aborting before shards!" >&2
+              exit 1
+            fi
+            mkdir -p /tmp/colab_dl
+            gh release download "$REL_TAG" -D /tmp/colab_dl -p "gpu_manifest_DONE.json" -p "colab_gpu_artifacts.tar.gz"
+            tar -xzf /tmp/colab_dl/colab_gpu_artifacts.tar.gz -C .
+            python3 cloud/colab_worker.py verify \
+              --manifest /tmp/colab_dl/gpu_manifest_DONE.json \
+              --base-dir . \
+              --dispatch-uuid "${{ inputs.dispatch_uuid }}"
+          else
+            echo "No Colab GPU barrier required for this episode."
+          fi
+
+      - name: Compute Shard Matrix
+        id: meta
+        run: |
+          EP_DIR="episodes/${{ inputs.episode_slug }}"
           python3 - << 'PY'
           import json, math, os, pathlib
           ep = json.load(open(f"episodes/${{ inputs.episode_slug }}/episode.v9.json"))
@@ -115,52 +145,7 @@ jobs:
                   shots = json.loads(rp.read_text()).get("workloads", {}).get("github_cpu_shots", [])
                   has_cpu = any(s.get("video_broll_rel") and not pathlib.Path(s["video_broll_rel"]).exists() for s in shots)
               f.write(f"has_cpu_engines={'true' if has_cpu else 'false'}\n")
-              bp = pathlib.Path(f"episodes/${{ inputs.episode_slug }}/blender_shots.json")
-              b_shards = []
-              if bp.exists():
-                  shots_b = [
-                      (idx_s, s) for idx_s, s in enumerate(json.loads(bp.read_text()).get("shots", []))
-                      if s.get("video_broll_rel") and not pathlib.Path(s["video_broll_rel"]).exists()
-                  ]
-                  if shots_b:
-                      per_shot = max(1, min(4, 20 // len(shots_b)))
-                      for idx_s, s in shots_b:
-                          bfps = int(s.get("fps", 30))
-                          bframes = max(15, int(round(float(s.get("seconds", 5.0)) * bfps)))
-                          bstep = math.ceil(bframes / per_shot)
-                          for k in range(per_shot):
-                              fs = k * bstep + 1
-                              fe = min(bframes, (k + 1) * bstep)
-                              if fs <= fe:
-                                  b_shards.append({
-                                      "beat_id": str(s.get("beat_id", f"s{idx_s}")),
-                                      "spec_index": idx_s,
-                                      "idx": k,
-                                      "frame_start": fs,
-                                      "frame_end": fe,
-                                      "out_rel": str(s["video_broll_rel"]),
-                                  })
-              f.write(f"blender_matrix={json.dumps(b_shards)}\n")
-              f.write(f"has_blender_shards={'true' if b_shards else 'false'}\n")
           PY
-
-      - uses: actions/cache@v4
-        id: blender-cache
-        with:
-          path: /tmp/blender-4.2.3-linux-x64
-          key: blender-4.2.3-linux-x64-v1
-
-      - name: Warm Blender 4.2.3 Cache Once
-        if: steps.blender-cache.outputs.cache-hit != 'true'
-        run: |
-          for u in \
-            "https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz" \
-            "https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz" \
-            "https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"; do
-            curl -fsSL --retry 3 --retry-delay 2 -A "Mozilla/5.0" "$u" -o /tmp/blender.tar.xz && break || rm -f /tmp/blender.tar.xz
-          done
-          test -s /tmp/blender.tar.xz
-          tar -xf /tmp/blender.tar.xz -C /tmp && rm -f /tmp/blender.tar.xz
 
       - name: Upload prepared audio & props
         uses: actions/upload-artifact@v4
@@ -240,6 +225,35 @@ jobs:
                       "--duration", str(s.get("renderSeconds", s.get("durationSec", 4.5))),
                       "--out", out_rel,
                   ], check=True)
+              elif eng == "manim-ce":
+                  subprocess.run([
+                      "python3", "cloud/manim_runner.py",
+                      "--beat-id", str(s.get("beat_id", "b001")),
+                      "--title", str(s.get("engine_style_id", "MATH")),
+                      "--duration", str(s.get("renderSeconds", s.get("durationSec", 3.5))),
+                      "--width", str(s.get("width", 1920)),
+                      "--height", str(s.get("height", 1080)),
+                      "--fps", str(s.get("fps", 30)),
+                      "--out", out_rel,
+                  ], check=True)
+              elif eng in {"sculta-bonedry", "jolteon"}:
+                  # Use Rust 3D CLI if installed, else generate deterministic wireframe/diagram plate
+                  probe = subprocess.run(["python3", "cloud/rust_3d_runner.py", "--probe"], text=True, capture_output=True)
+                  if '"sculta": true' in probe.stdout or '"jolteon": true' in probe.stdout:
+                      tool = "jolteon" if eng == "jolteon" else "sculta"
+                      subprocess.run(["python3", "cloud/rust_3d_runner.py", "--tool", tool, "--out", out_rel], check=True)
+                  else:
+                      subprocess.run([
+                          "python3", "cloud/manim_runner.py",
+                          "--beat-id", str(s.get("beat_id", "b001")),
+                          "--title", "3D WIREFRAME STAGE",
+                          "--equation", str(s.get("engine_style_id", "PROCEDURAL RIG")),
+                          "--duration", str(s.get("renderSeconds", s.get("durationSec", 3.5))),
+                          "--width", str(s.get("width", 1920)),
+                          "--height", str(s.get("height", 1080)),
+                          "--fps", str(s.get("fps", 30)),
+                          "--out", out_rel,
+                      ], check=True)
           if shots:
               with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
                   list(pool.map(_run_cpu_shot, shots))
@@ -250,139 +264,9 @@ jobs:
           name: cpu-shots-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots/
 
-  render-blender-shard:
-    needs: precheck-and-audio
-    if: needs.precheck-and-audio.outputs.has_blender_shards == 'true'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: true
-      matrix:
-        bshard: ${{ fromJson(needs.precheck-and-audio.outputs.blender_matrix) }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.stage_ref }}
-          fetch-depth: 1
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: prep-${{ inputs.dispatch_uuid }}
-          path: episodes/${{ inputs.episode_slug }}
-
-      - uses: actions/cache/restore@v4
-        id: restore-blender
-        with:
-          path: /tmp/blender-4.2.3-linux-x64
-          key: blender-4.2.3-linux-x64-v1
-
-      - name: Install Blender 4.2.3 & Runtime Libs
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg libx11-6 libxext6 libxi6 libxxf86vm1 libxrender1 libxfixes3 libgl1 libsm6 libice6 libxkbcommon0 || true
-          if [ ! -x /tmp/blender-4.2.3-linux-x64/blender ]; then
-            for u in \
-              "https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz" \
-              "https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz" \
-              "https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"; do
-              curl -fsSL --retry 3 --retry-delay 2 -A "Mozilla/5.0" "$u" -o /tmp/blender.tar.xz && break || rm -f /tmp/blender.tar.xz
-            done
-            tar -xf /tmp/blender.tar.xz -C /tmp && rm -f /tmp/blender.tar.xz
-          fi
-          sudo ln -sf /tmp/blender-4.2.3-linux-x64/blender /usr/local/bin/blender
-
-      - name: Render Blender Cycles Frame Shard
-        run: |
-          EP_DIR="episodes/${{ inputs.episode_slug }}"
-          GLB_ARG="$(python3 - << 'PY'
-          import json, pathlib
-          plan = json.load(open("episodes/${{ inputs.episode_slug }}/blender_shots.json"))
-          shot = plan["shots"][int("${{ matrix.bshard.spec_index }}")]
-          pathlib.Path("tmp_bshot.json").write_text(json.dumps(shot, indent=2))
-          arch = str(shot.get("archetype") or "")
-          glb = str(shot.get("glb_path") or "")
-          if glb and pathlib.Path(glb).exists():
-              print(f"--glb {glb}")
-          elif arch in ("", "hero_glb") and pathlib.Path("assets/3d/fintech_vault_prop.glb").exists():
-              print("--glb assets/3d/fintech_vault_prop.glb")
-          PY
-          )"
-          blender --background --python-exit-code 1 --python cloud/blender_broll_builder.py -- \
-            --spec tmp_bshot.json \
-            $GLB_ARG \
-            --out "bshard_${{ matrix.bshard.beat_id }}_${{ matrix.bshard.idx }}.mp4" \
-            --frame-start "${{ matrix.bshard.frame_start }}" \
-            --frame-end "${{ matrix.bshard.frame_end }}" \
-            --samples 16 \
-            --res-pct 50 \
-            --no-polyhaven
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bshard-${{ inputs.dispatch_uuid }}-${{ matrix.bshard.beat_id }}-${{ matrix.bshard.idx }}
-          path: bshard_${{ matrix.bshard.beat_id }}_${{ matrix.bshard.idx }}.mp4
-
-  merge-blender-shots:
-    needs: [precheck-and-audio, render-blender-shard]
-    if: always() && needs.precheck-and-audio.outputs.has_blender_shards == 'true' && needs.render-blender-shard.result == 'success'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.stage_ref }}
-          fetch-depth: 1
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install FFmpeg
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: prep-${{ inputs.dispatch_uuid }}
-          path: episodes/${{ inputs.episode_slug }}
-
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: bshard-${{ inputs.dispatch_uuid }}-*
-          merge-multiple: true
-          path: bshards
-
-      - name: Stitch Blender Frame Shards per Beat
-        run: |
-          python3 - << 'PY'
-          import json, pathlib, subprocess
-          plan = json.load(open("episodes/${{ inputs.episode_slug }}/blender_shots.json"))
-          for s in plan.get("shots", []):
-              bid = str(s.get("beat_id"))
-              out_rel = pathlib.Path(s["video_broll_rel"])
-              if out_rel.exists():
-                  continue
-              parts = sorted(
-                  pathlib.Path("bshards").glob(f"bshard_{bid}_*.mp4"),
-                  key=lambda p: int(p.stem.rsplit("_", 1)[1]),
-              )
-              if not parts:
-                  raise FileNotFoundError(f"Missing rendered Blender shards for beat {bid}")
-              out_rel.parent.mkdir(parents=True, exist_ok=True)
-              concat_f = pathlib.Path(f"concat_{bid}.txt")
-              concat_f.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in parts))
-              subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(concat_f), "-c", "copy", "-movflags", "+faststart", str(out_rel)], check=True)
-          PY
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: blender-shots-${{ inputs.dispatch_uuid }}
-          path: episodes/${{ inputs.episode_slug }}/assets_raw/blender_shots/
-
   render-shard:
-    needs: [precheck-and-audio, pre-render-cpu-engines, merge-blender-shots]
-    if: always() && needs.precheck-and-audio.result == 'success' && (needs.pre-render-cpu-engines.result == 'success' || needs.pre-render-cpu-engines.result == 'skipped') && (needs.merge-blender-shots.result == 'success' || needs.merge-blender-shots.result == 'skipped')
+    needs: [precheck-and-audio, pre-render-cpu-engines]
+    if: always() && needs.precheck-and-audio.result == 'success' && (needs.pre-render-cpu-engines.result == 'success' || needs.pre-render-cpu-engines.result == 'skipped')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
@@ -423,13 +307,6 @@ jobs:
           name: cpu-shots-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots
 
-      - uses: actions/download-artifact@v4
-        if: needs.precheck-and-audio.outputs.has_blender_shards == 'true'
-        continue-on-error: true
-        with:
-          name: blender-shots-${{ inputs.dispatch_uuid }}
-          path: episodes/${{ inputs.episode_slug }}/assets_raw/blender_shots
-
       - name: Render Remotion Shard (CRF 14 lossless-near h264)
         run: |
           EP_DIR="episodes/${{ inputs.episode_slug }}"
@@ -438,21 +315,17 @@ jobs:
           ep_dir = pathlib.Path("episodes/${{ inputs.episode_slug }}")
           ep = json.load(open(ep_dir / "episode.v9.json"))
           by_id = {str(b.get("id")): b for b in ep.get("beats", [])}
-          for plan_name, field_key in (("render_plan.json", "beats"), ("blender_shots.json", "shots")):
-              plan_p = ep_dir / plan_name
-              if not plan_p.exists():
-                  continue
+          plan_p = ep_dir / "render_plan.json"
+          if plan_p.exists():
               plan = json.load(open(plan_p))
-              for s in plan.get(field_key, []):
+              for s in plan.get("beats", []):
                   rel = str(s.get("video_broll_rel") or "")
                   if rel and pathlib.Path(rel).exists() and str(s.get("beat_id")) in by_id:
                       vd = by_id[str(s["beat_id"])].setdefault("visualData", {})
                       vd["videoBrollPath"] = rel
-                      vd["blenderPresentation"] = s.get("presentation", "full_stage")
+                      vd["brollPresentation"] = s.get("presentation", "full_stage")
                       if s.get("render_engine"):
                           vd["renderEngine"] = s["render_engine"]
-                      elif plan_name == "blender_shots.json":
-                          vd["renderEngine"] = "blender"
                       if s.get("engine_style_id"):
                           vd["engineStyleId"] = s["engine_style_id"]
           rig_p = ep_dir / "audio" / "vo_rig_track.json"
@@ -520,25 +393,45 @@ jobs:
             CONF_W=1080
             CONF_H=1920
           fi
+          LUT_ARGS=$(python3 - << 'PY'
+          import json, pathlib
+          ep = json.loads(pathlib.Path("episodes/${{ inputs.episode_slug }}/episode.v9.json").read_text())
+          pp = ep.get("postProcessing") or {}
+          args = []
+          if pp.get("lutPreset"):
+              args.extend(["--lut", str(pp["lutPreset"])])
+          if pp.get("halationOpacity"):
+              args.extend(["--halation", str(pp["halationOpacity"])])
+          if pp.get("grainStrength") is not None:
+              args.extend(["--grain", str(int(pp["grainStrength"]))])
+          if pp.get("crtScanlines"):
+              args.append("--crt-scanlines")
+          print(" ".join(args))
+          PY
+          )
           python3 pipeline/color_conform_v9.py \
             --video raw_concat.mp4 \
             --audio "$MASTER_WAV" \
             --width "$CONF_W" \
             --height "$CONF_H" \
+            $LUT_ARGS \
             --out "out_master/${{ inputs.episode_slug }}_master.mp4" \
             --duration "${{ needs.precheck-and-audio.outputs.duration_sec }}"
-          mkdir -p qa_frames
+          mkdir -p qa_frames look_qa
           ffmpeg -y -v error -i "out_master/${{ inputs.episode_slug }}_master.mp4" -vf "fps=0.2,scale=320:-1" -frames:v 4 "qa_frames/f_%02d.png"
+          python3 pipeline/look_qa_v9.py "out_master/${{ inputs.episode_slug }}_master.mp4" --artifacts-dir look_qa --strict --compact
           python3 pipeline/qa_suite_v9.py \
             --episode "$EP_DIR/episode.v9.json" \
             --mp4 "out_master/${{ inputs.episode_slug }}_master.mp4" \
             --frames-dir qa_frames
 
-      - name: Upload Verified 1440p Master
+      - name: Upload Verified 1440p Master & Look QA
         uses: actions/upload-artifact@v4
         with:
           name: master-${{ inputs.episode_slug }}-${{ inputs.dispatch_uuid }}
-          path: out_master/
+          path: |
+            out_master/
+            look_qa/
 
   cleanup-stage-branch:
     needs: stitch-and-conform

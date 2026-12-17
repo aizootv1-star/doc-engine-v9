@@ -9,7 +9,7 @@ import type { SceneModuleProps } from "./sceneTypes";
 /**
  * Maritime Security Gate & Vertical Guillotine Polarity Flip (`V04`, `V13`, `V23`):
  * - Supports `polarity_flip_slam` (kraft -> dark crimson X-Ray guillotine wipe + 2px ChromaticWordSlam!)
- * - Preserves Maritime Lockdown Gate & LED Ticker (`hormuz_lock_map` / default).
+ * - Preserves Maritime Lockdown Gate & LED Ticker (topic-agnostic default).
  */
 export const PolarityFlipXRay: React.FC<SceneModuleProps> = ({ beat }) => {
   const frame = useCurrentFrame();
@@ -57,6 +57,12 @@ export const PolarityFlipXRay: React.FC<SceneModuleProps> = ({ beat }) => {
   });
   const ledOffset = -(frame * 4) % 480;
 
+  const tickerLabel = beat.visualData?.gridWords?.length
+    ? beat.visualData.gridWords.join(" // ")
+    : `${(beat.typography?.headline || "SYSTEM OVERRIDE").toUpperCase()} // ${(beat.visualData?.statValue || "CRITICAL SHIFT").toUpperCase()}`;
+  const tickerText = `${tickerLabel} // ${tickerLabel}`;
+  const badgeText = beat.visualData?.statLabel || (frame >= jamFrame ? (beat.visualData?.statValue || "THRESHOLD BREACHED") : "SIGNAL MONITOR");
+
   return (
     <AbsoluteFill
       style={{
@@ -66,7 +72,7 @@ export const PolarityFlipXRay: React.FC<SceneModuleProps> = ({ beat }) => {
       }}
     >
       <AbsoluteFill style={{ transform: `scale(${pushScale.toFixed(4)})` }}>
-        <Img src={staticFile("assets/host/scene_supply_chain_locked.jpg")} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <Img src={staticFile(beat.visualData?.bgImagePath || "assets/host/scene_supply_chain_locked.jpg")} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(6,9,15,0.45) 0%, rgba(6,9,15,0.68) 100%)" }} />
       </AbsoluteFill>
 
@@ -88,7 +94,7 @@ export const PolarityFlipXRay: React.FC<SceneModuleProps> = ({ beat }) => {
         {/* Top Glowing Amber LED Ticker Banner */}
         <div style={{ height: 52, backgroundColor: "#0F172A", borderBottom: "4px solid #334155", display: "flex", alignItems: "center", overflow: "hidden", whiteSpace: "nowrap" }}>
           <div style={{ transform: `translate3d(${ledOffset}px, 0, 0)`, fontFamily: "V9Mono, monospace", fontSize: 24, fontWeight: 900, color: "#FACC15", letterSpacing: "0.08em" }}>
-            HORMUZ CLOSED // FLOW -90% // CRUDE + CARGO HALTED // HORMUZ CLOSED // FLOW -90% // CRUDE + CARGO HALTED
+            {tickerText}
           </div>
         </div>
 
@@ -101,7 +107,7 @@ export const PolarityFlipXRay: React.FC<SceneModuleProps> = ({ beat }) => {
 
         {/* Center Glossy Lockdown Plaque over Gate Bars */}
         <div style={{ position: "relative", zIndex: 15, height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, padding: 32, textAlign: "center" }}>
-          <CapsulePill text={frame >= jamFrame ? "90% HORMUZ DROP" : "SUPPLY CHAIN LOCK"} color="red" sizePx={24} startFrame={6} tiltDeg={-2} />
+          <CapsulePill text={badgeText} color="red" sizePx={24} startFrame={6} tiltDeg={-2} />
           <ImpactTitle3D text={beat.typography?.headline || "SYSTEM FROZEN"} sizePx={isVertical ? 76 : 68} startFrame={10} />
           {beat.visualData?.caption && (
             <div style={{ backgroundColor: "rgba(15, 23, 42, 0.88)", padding: "10px 24px", borderRadius: 999 }}>

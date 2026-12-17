@@ -15,7 +15,13 @@ export type VisualModuleId =
   | "CityScaleCubes3D"
   | "CutawayMatrix3D"
   | "PaperDoodleStage"
-  | "GsapMotionStage";
+  | "GsapMotionStage"
+  | "DepthParallaxMesh3D"
+  | "TerrainMap3D"
+  | "StudioHero3D"
+  | "CanvasGenerativeStage"
+  | "SplitTalkingHead"
+  | "LottieRiveStage";
 
 export type MotionCurveId =
   | "TACTILE_SNAP"
@@ -31,7 +37,13 @@ export type MotionCurveId =
   | "EASE_IN_OUT_QUAD"
   | "EASE_IN_OUT_EXPO"
   | "EASE_OUT_QUART"
-  | "EASE_OUT_CIRC";
+  | "EASE_OUT_CIRC"
+  | "CRASH_IN"
+  | "POP_OVER"
+  | "SNAP_SETTLE"
+  | "SOFT_LAND"
+  | "ACCEL_EXIT"
+  | "GLIDE";
 
 export type CameraChoreography =
   | "static_drift"
@@ -182,19 +194,34 @@ export interface VisualDataSpec {
   glbPropPath?: string;
   videoBrollPath?: string;
   worldPreset?: WorldPresetId;
-  renderEngine?: "remotion" | "remotion-v9" | "three" | "blender" | "explainer-video" | "cpp-3d" | "vork";
+  renderEngine?:
+    | "remotion"
+    | "remotion-v9"
+    | "three"
+    | "explainer-video"
+    | "cpp-3d"
+    | "vork"
+    | "manim-ce"
+    | "mitsuba-3"
+    | "three-pathtracer"
+    | "jolteon"
+    | "sculta-bonedry"
+    | "ltx-video"
+    | "raw-edl";
   engineStyleId?: string;
   computeTarget?: "github_cpu" | "kaggle_gpu" | "colab_gpu" | "local";
   gsapMorphPair?: "barrel_to_coin" | "chip_to_globe" | "lock_to_shield" | "vault_to_key" | "factory_to_spark";
-  blenderArchetype?:
-    | "cutaway_housing"
-    | "exploded_assembly"
-    | "flow_network"
-    | "city_monolith"
-    | "dossier_tower"
-    | "hero_glb"
-    | "custom_bpy";
-  blenderPresentation?: "full_stage" | "pip_exhibit";
+  brollPresentation?: "full_stage" | "pip_exhibit";
+  captionPreset?: CaptionPreset;
+  depthMapPath?: string;
+  lottieJsonPath?: string;
+  heroShapePreset?: "prism" | "monolith" | "wafer" | "orb" | "chassis";
+  terrainPeaks?: number[];
+  svgPathData?: string;
+  sourceClipPath?: string;
+  trimStartSec?: number;
+  trimEndSec?: number;
+  beatTimesSec?: number[];
 }
 
 export interface BeatV9 {
@@ -230,13 +257,38 @@ export interface BeatV9 {
   visualData?: VisualDataSpec;
 }
 
+export type CaptionPreset = "museum_bar" | "hormozi_pop" | "minimal_doc";
+
+export type NicheKey =
+  | "business"
+  | "geopolitics"
+  | "mystery"
+  | "postmortem"
+  | "science"
+  | "wealth"
+  | "tech_fireship"
+  | "talking_head_pro"
+  | "cartoon_story"
+  | "product_3d_ad";
+
+export interface PostProcessingSpec {
+  lutPreset?: string;
+  halationOpacity?: number;
+  grainStrength?: number;
+  crtScanlines?: boolean;
+}
+
 export interface EpisodeV9 {
   schemaVersion: "v9.0";
   slug: string;
   title: string;
-  niche: "business" | "geopolitics" | "mystery" | "postmortem" | "science" | "wealth";
+  niche: NicheKey | (string & {});
   mode?: "full" | "pilot" | "shorts-9x16";
-  renderMode?: "auto" | "mix" | "hybrid" | "full-blender";
+  renderMode?: "off" | "auto" | "mix" | "hybrid";
+  formatPack?: string;
+  captionPreset?: CaptionPreset;
+  channelPalette?: NichePalette;
+  postProcessing?: PostProcessingSpec;
   coreStory?: string;
   nextEpisodeBridge?: string;
   fps: number;
@@ -268,11 +320,31 @@ export interface NichePalette {
   carbonBg: string;
 }
 
-export const NICHE_PALETTES: Record<EpisodeV9["niche"], NichePalette> = {
+export const NICHE_PALETTES: Record<string, NichePalette> = {
   business: { bg: "#F3EDE0", sheet: "#FBF8F0", ink: "#14110E", accent: "#1D4E5F", danger: "#C8321A", carbonBg: "#111215" },
   geopolitics: { bg: "#EFE9DA", sheet: "#FBF8F0", ink: "#14110E", accent: "#1546C0", danger: "#C8321A", carbonBg: "#111215" },
   mystery: { bg: "#F2ECE1", sheet: "#FBF8F0", ink: "#14110E", accent: "#8C6A2B", danger: "#C8321A", carbonBg: "#111215" },
   postmortem: { bg: "#F3EDE0", sheet: "#FBF8F0", ink: "#14110E", accent: "#C2410C", danger: "#C8321A", carbonBg: "#111215" },
   science: { bg: "#F2EDE2", sheet: "#FBF8F0", ink: "#14110E", accent: "#0B6B58", danger: "#C8321A", carbonBg: "#111215" },
   wealth: { bg: "#F3EDE0", sheet: "#FBF8F0", ink: "#14110E", accent: "#165B33", danger: "#C8321A", carbonBg: "#111215" },
+  tech_fireship: { bg: "#0D1117", sheet: "#161B22", ink: "#F8FAFC", accent: "#38BDF8", danger: "#F97316", carbonBg: "#090D12" },
+  talking_head_pro: { bg: "#F4EFE6", sheet: "#FFFFFF", ink: "#14110E", accent: "#1D4ED8", danger: "#DC2626", carbonBg: "#111827" },
+  cartoon_story: { bg: "#FFF7E6", sheet: "#FFFFFF", ink: "#18181B", accent: "#D97706", danger: "#E11D48", carbonBg: "#1E1B4B" },
+  product_3d_ad: { bg: "#090A0F", sheet: "#14161D", ink: "#F8FAFC", accent: "#60A5FA", danger: "#F43F5E", carbonBg: "#050608" },
 };
+
+export function resolveEpisodePalette(
+  niche: string,
+  channelPalette?: Partial<NichePalette> | null,
+): NichePalette {
+  const base = NICHE_PALETTES[niche] ?? NICHE_PALETTES.business;
+  if (!channelPalette) return base;
+  return {
+    bg: channelPalette.bg || base.bg,
+    sheet: channelPalette.sheet || base.sheet,
+    ink: channelPalette.ink || base.ink,
+    accent: channelPalette.accent || base.accent,
+    danger: channelPalette.danger || base.danger,
+    carbonBg: channelPalette.carbonBg || base.carbonBg,
+  };
+}

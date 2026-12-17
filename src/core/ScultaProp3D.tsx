@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 /**
- * Deterministic `@remotion/three` PBR Prop Viewer for Blender-exported or legacy `.glb` assets
+ * Deterministic `@remotion/three` PBR Prop Viewer for `.glb` assets (e.g. Hunyuan3D / MapAnything)
  * (e.g. `assets/3d/cargo_lock_prop.glb`). Auto-centers & normalizes bounding box scale via `THREE.Box3`
  * and rotates strictly via frame math (`delayRender()` guarded).
  */

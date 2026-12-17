@@ -16,7 +16,8 @@ from audio_master_v9 import measure_loudness
 from claim_gate import validate_episode_claims
 from color_conform_v9 import probe_video_stream
 from cutout_gate import audit_cutout_png
-from v9_common import DARK_POLARITY_MODULES, SNAPPY_CURVES, load_json
+from look_qa_v9 import audit_video_look
+from v9_common import DARK_POLARITY_MODULES, SNAPPY_CURVES, load_channel_config, load_json
 from validate_schema import DEVANAGARI_RE, validate_episode_schema
 
 LATIN_UPPER_ONLY_RE = re.compile(r"^[A-Z0-9\s.,!?:;₹$%-]+$")
@@ -107,10 +108,15 @@ def gate_layout_and_polarity(episode: dict[str, Any]) -> dict[str, Any]:
         if b.get("hostMode") == "CORNER_PIP" and int(b.get("pipYpx", 840)) < 120:
             errs.append(f"{bid}: CORNER_PIP pipYpx < 120px clips top frame margin")
     ratio = (dark / total) if total > 0 else 0.0
+    try:
+        ch_cfg = load_channel_config(str(episode.get("niche", "")))
+        dark_cap = float(ch_cfg.get("darkRatioCap", 0.90 if ch_cfg.get("houseStyle") in {"cyber-terminal", "studio-pathtrace"} else 0.32))
+    except FileNotFoundError:
+        dark_cap = 0.90 if isinstance(episode.get("channelPalette"), dict) else 0.32
     return {
         "gate": "QA-LAY-01",
         "status": "PASS" if not errs else "FAIL",
-        "detail": f"Dark ratio={ratio:.1%} (80/20 budget), warnings={len(warns)}" if not errs else "; ".join(errs[:3]),
+        "detail": f"Dark ratio={ratio:.1%} (cap {dark_cap:.0%}), warnings={len(warns)}" if not errs else "; ".join(errs[:3]),
     }
 
 
@@ -363,6 +369,22 @@ def run_qa_suite(
         gate_stream_verify(master_mp4, expected_frames=expected_frames),
         gate_readcheck_budget(episode, readcheck_path=readcheck_path),
     ]
+
+    if master_mp4 and master_mp4.exists():
+        look_rep = audit_video_look(master_mp4)
+        results.append(
+            {
+                "gate": "QA-LOOK-01",
+                "status": "PASS" if look_rep["passed"] else "FAIL",
+                "detail": (
+                    f"Zero black/flat voids (min_y={look_rep['metrics'].get('min_mean_luma', 0):.1f})"
+                    if look_rep["passed"]
+                    else "; ".join(look_rep["errors"][:2])
+                ),
+            }
+        )
+    else:
+        results.append({"gate": "QA-LOOK-01", "status": "SKIP", "detail": "No master MP4 yet"})
 
     if ledger:
         fac_errs = validate_episode_claims(episode, ledger)

@@ -6,7 +6,7 @@ Verified against `Tencent-Hunyuan/Hunyuan3D-2`:
 - `enable_flashvdm(mc_algo=...)` fast step distillation
 - Requires input image (`--image`, e.g., Nano Banana concept plate or cutout PNG)
 - Automatically skips texture synthesis gracefully if `custom_rasterizer` CUDA extension isn't built,
-  emitting clean Shape `.glb` so Blender Cycles + Poly Haven PBR never fails.
+  emitting clean Shape `.glb` so `@remotion/three` `<ScultaProp3D>` and PBR workflows never fail.
 """
 
 from __future__ import annotations

@@ -67,12 +67,12 @@ export const PhoneToPetrolHook: React.FC<SceneModuleProps> = ({ beat, palette })
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <HinglishText text="GLOBAL SUPPLY BOARD // 21:45" sizePx={16} variant="mono" color="#94A3B8" />
-            <CapsulePill text="95% SEA TRADE" color="blue" sizePx={16} startFrame={6} />
+            <HinglishText text={beat.visualData?.statLabel || "SUPPLY STATUS"} sizePx={16} variant="mono" color="#94A3B8" />
+            <CapsulePill text={beat.visualData?.statValue || "LIVE TELEMETRY"} color="blue" sizePx={16} startFrame={6} />
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", backgroundColor: "#1E293B", borderRadius: 8 }}>
-            <HinglishText text="HORMUZ -> INDIA PORT" sizePx={22} variant="mono" weight={700} color="#F8FAFC" />
-            <CapsulePill text={flapFlip ? "AT RISK!" : "ON TIME"} color={flapFlip ? "red" : "green"} sizePx={17} startFrame={flapFlip ? 28 : 4} />
+            <HinglishText text={(beat.visualData?.routeCities || ["ORIGIN", "CRITICAL HUB"]).join(" -> ")} sizePx={22} variant="mono" weight={700} color="#F8FAFC" />
+            <CapsulePill text={flapFlip ? (beat.visualData?.stampText || "AT RISK!") : "ONLINE"} color={flapFlip ? "red" : "green"} sizePx={17} startFrame={flapFlip ? 28 : 4} />
           </div>
           <div style={{ marginTop: 14 }}>
             <ImpactTitle3D text={beat.typography?.headline || "95% SEA ROUTE"} sizePx={isVertical ? 46 : 36} startFrame={10} />
