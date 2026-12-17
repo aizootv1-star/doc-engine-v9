@@ -40,48 +40,62 @@ class V9MathBeat(Scene):
 
 
 def _fallback_diagram_mp4(title: str, equation: str, out_mp4: Path, dur_sec: float, width: int, height: int, fps: int) -> None:
+    import math
     from PIL import Image, ImageDraw
-    with tempfile.TemporaryDirectory(prefix="v9_manim_fb_") as td:
-        img_path = Path(td) / "frame.png"
-        im = Image.new("RGB", (width, height), "#111215")
-        dr = ImageDraw.Draw(im)
-        # Subtle grid + clean formula card
-        step = max(40, width // 20)
-        for gx in range(0, width, step):
-            dr.line([(gx, 0), (gx, height)], fill="#1E293B", width=1)
-        for gy in range(0, height, step):
-            dr.line([(0, gy), (width, gy)], fill="#1E293B", width=1)
-        pad = int(min(width, height) * 0.12)
-        dr.rectangle([pad, pad, width - pad, height - pad], outline="#38BDF8", width=4)
-        dr.text((pad + 40, pad + 40), f"MANIM // {title[:48]}", fill="#38BDF8")
-        dr.text((pad + 40, height // 2 - 20), equation[:64], fill="#FBF8F0")
-        im.save(img_path)
 
-        out_mp4.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(
-            [
-                "ffmpeg",
-                "-y",
-                "-v",
-                "error",
-                "-loop",
-                "1",
-                "-i",
-                str(img_path),
-                "-t",
-                f"{dur_sec:.3f}",
-                "-vf",
-                f"scale={width}:{height},zoompan=z='min(zoom+0.0012,1.12)':d={max(1, int(dur_sec * fps))}:s={width}x{height}:fps={fps},format=yuv420p",
-                "-c:v",
-                "libx264",
-                "-pix_fmt",
-                "yuv420p",
-                "-r",
-                str(fps),
-                str(out_mp4),
-            ],
-            check=True,
-        )
+    n_frames = max(12, int(round(dur_sec * fps)))
+    out_mp4.parent.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.Popen(
+        [
+            "ffmpeg", "-y", "-v", "error",
+            "-f", "rawvideo", "-pix_fmt", "rgb24",
+            "-s", f"{width}x{height}", "-r", str(fps), "-i", "-",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast",
+            str(out_mp4),
+        ],
+        stdin=subprocess.PIPE,
+    )
+    assert proc.stdin is not None
+    step = max(40, width // 18)
+    pad = int(min(width, height) * 0.10)
+    cy = int(height * 0.60)
+    try:
+        for f in range(n_frames):
+            t = f / max(1, fps)
+            prog = min(1.0, (f + 1) / max(12, int(fps * 1.4)))
+            im = Image.new("RGB", (width, height), "#111215")
+            dr = ImageDraw.Draw(im)
+            for gx in range(0, width, step):
+                dr.line([(gx, 0), (gx, height)], fill="#1E293B", width=1)
+            for gy in range(0, height, step):
+                dr.line([(0, gy), (width, gy)], fill="#1E293B", width=1)
+
+            # Frame + axis lines
+            dr.rectangle([pad, pad, width - pad, height - pad], outline="#38BDF8", width=3)
+            dr.line([(pad + 30, cy), (width - pad - 30, cy)], fill="#475569", width=2)
+
+            # Animated progressive sine/harmonic curve
+            span = max(40, (width - 2 * pad - 80))
+            pts = []
+            max_i = max(2, int(48 * prog))
+            for i in range(max_i + 1):
+                u = i / 48.0
+                px = pad + 40 + int(u * span)
+                py = cy - int(math.sin(u * 4.0 * math.pi + t * 3.0) * math.exp(-u * 0.6) * (height * 0.18))
+                pts.append((px, py))
+            if len(pts) >= 2:
+                dr.line(pts, fill="#38BDF8", width=4)
+                lx, ly = pts[-1]
+                dr.ellipse([lx - 8, ly - 8, lx + 8, ly + 8], fill="#FACC15", outline="#FBF8F0", width=2)
+
+            dr.text((pad + 36, pad + 32), f"MANIM // {title[:48]}", fill="#38BDF8")
+            dr.text((pad + 36, pad + 72), equation[:64], fill="#FBF8F0")
+            proc.stdin.write(im.tobytes())
+        proc.stdin.close()
+    finally:
+        ret = proc.wait()
+    if ret != 0:
+        raise RuntimeError(f"ffmpeg failed writing {out_mp4} (code {ret})")
 
 
 def render_manim_beat(

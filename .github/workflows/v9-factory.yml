@@ -46,11 +46,12 @@ jobs:
           ref: ${{ inputs.stage_ref }}
           fetch-depth: 1
 
+      - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-
-      - uses: pnpm/action-setup@v4
+          cache: "pnpm"
 
       - uses: actions/setup-python@v5
         with:
@@ -183,17 +184,29 @@ jobs:
           sudo apt-get install -y -qq ffmpeg g++ fonts-noto-core fonts-noto-extra fontconfig libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libgbm1 libasound2t64 || true
           python3 -m pip install -q numpy pillow
           EP_DIR="episodes/${{ inputs.episode_slug }}"
+          if grep -q '"manim-ce"' "$EP_DIR/render_plan.json"; then
+            sudo apt-get install -y -qq libcairo2-dev libpango1.0-dev pkg-config || true
+            python3 -m pip install -q manim || true
+          fi
           mkdir -p "$HOME/.cache/petergpt" "$HOME/.cache/doorlessai"
           if grep -q '"cpp-3d"' "$EP_DIR/render_plan.json"; then
             git clone --depth 1 https://github.com/petergpt/cpp-3d-styles.git "$HOME/.cache/petergpt/cpp-3d-styles"
           fi
-          if grep -q '"explainer-video"' "$EP_DIR/render_plan.json"; then
-            git clone --depth 1 https://github.com/doorlessai/explainer-video.git "$HOME/.cache/doorlessai/explainer-video"
+          if grep -qE '"explainer-video"|"codefilm-webgl"' "$EP_DIR/render_plan.json"; then
+            if [ ! -d "$HOME/.cache/doorlessai/explainer-video" ]; then
+              git clone --depth 1 https://github.com/doorlessai/explainer-video.git "$HOME/.cache/doorlessai/explainer-video"
+            fi
             npm --prefix "$HOME/.cache/doorlessai/explainer-video" install --no-audit --no-fund
             npx --prefix "$HOME/.cache/doorlessai/explainer-video" playwright-core install chromium || true
+            export NODE_PATH="$HOME/.cache/doorlessai/explainer-video/node_modules${NODE_PATH:+:$NODE_PATH}"
+          fi
+          if grep -q '"AnatomyXRay3D"' "$EP_DIR/episode.v9.json"; then
+            python3 cloud/anatomy_fetcher.py --source hubmap-mit || true
           fi
           python3 - << 'PY'
           import concurrent.futures, json, os, pathlib, subprocess
+          ep_json = json.load(open("episodes/${{ inputs.episode_slug }}/episode.v9.json"))
+          ep_beats = {str(b.get("id")): b for b in ep_json.get("beats", [])}
           plan = json.load(open("episodes/${{ inputs.episode_slug }}/render_plan.json"))
           shots = [
               s for s in plan.get("workloads", {}).get("github_cpu_shots", [])
@@ -202,6 +215,10 @@ jobs:
           def _run_cpu_shot(s):
               out_rel = s["video_broll_rel"]
               eng = s.get("render_engine")
+              bid = str(s.get("beat_id", "b001"))
+              b_meta = ep_beats.get(bid, {})
+              b_head = str((b_meta.get("typography") or {}).get("headline") or b_meta.get("visualData", {}).get("statValue") or s.get("engine_style_id") or bid)
+              b_eq = str(b_meta.get("visualData", {}).get("caption") or b_meta.get("narration") or s.get("engine_style_id") or "V9 SCENE")[:72]
               if eng == "cpp-3d":
                   cmd = [
                       "python3", "cloud/cpp3d_runner.py",
@@ -229,8 +246,9 @@ jobs:
               elif eng == "manim-ce":
                   subprocess.run([
                       "python3", "cloud/manim_runner.py",
-                      "--beat-id", str(s.get("beat_id", "b001")),
-                      "--title", str(s.get("engine_style_id", "MATH")),
+                      "--beat-id", bid,
+                      "--title", b_head[:48],
+                      "--equation", b_eq,
                       "--duration", str(s.get("renderSeconds", s.get("durationSec", 3.5))),
                       "--width", str(s.get("width", 1920)),
                       "--height", str(s.get("height", 1080)),
@@ -246,9 +264,9 @@ jobs:
                   else:
                       subprocess.run([
                           "python3", "cloud/manim_runner.py",
-                          "--beat-id", str(s.get("beat_id", "b001")),
-                          "--title", "3D WIREFRAME STAGE",
-                          "--equation", str(s.get("engine_style_id", "PROCEDURAL RIG")),
+                          "--beat-id", bid,
+                          "--title", b_head[:48],
+                          "--equation", b_eq,
                           "--duration", str(s.get("renderSeconds", s.get("durationSec", 3.5))),
                           "--width", str(s.get("width", 1920)),
                           "--height", str(s.get("height", 1080)),
@@ -264,7 +282,7 @@ jobs:
                   elif eng == "codefilm-webgl":
                       subprocess.run([
                           "node", "cloud/webgpu_three_runner.mjs",
-                          "--title", str(s.get("beat_id", "WEBGL2 STAGE")),
+                          "--title", b_head[:48],
                           "--width", str(s.get("width", 1920)),
                           "--height", str(s.get("height", 1080)),
                           "--duration", str(s.get("renderSeconds", s.get("durationSec", 3.5))),
@@ -276,7 +294,7 @@ jobs:
                   subprocess.run([
                       "python3", "pipeline/cpu_art_bridge.py",
                       "--style", str(s.get("engine_style_id", "blueprint") if eng == "claude-draw" else "blueprint"),
-                      "--title", str(s.get("beat_id", "SCENE")),
+                      "--title", b_head[:44],
                       "--width", str(s.get("width", 1920)),
                       "--height", str(s.get("height", 1080)),
                       "--duration", str(s.get("renderSeconds", s.get("durationSec", 3.5))),
@@ -307,11 +325,12 @@ jobs:
           ref: ${{ inputs.stage_ref }}
           fetch-depth: 1
 
+      - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-
-      - uses: pnpm/action-setup@v4
+          cache: "pnpm"
 
       - name: Install Playwright/Chromium system libs
         run: |

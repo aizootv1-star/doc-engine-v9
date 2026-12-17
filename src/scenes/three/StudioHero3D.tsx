@@ -112,6 +112,7 @@ export const StudioHero3D: React.FC<SceneModuleProps> = ({ beat, palette }) => {
         preset={beat.visualData?.worldPreset || "noir-maquette"}
         cameraPos={[0, 0.9, 5.4]}
         fov={34}
+        lensCombo={beat.visualData?.lensCombo}
         showFloor={false}
       >
         <StudioProductInner

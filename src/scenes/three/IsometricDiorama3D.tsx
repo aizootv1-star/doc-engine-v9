@@ -99,7 +99,7 @@ export const IsometricDiorama3D: React.FC<SceneModuleProps> = ({ beat }) => {
 
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
-      <PhysicalWorld3D preset={preset} cameraPos={[0, 1.65, 6.2]} fov={34} showFloor={false}>
+      <PhysicalWorld3D preset={preset} cameraPos={[0, 1.65, 6.2]} fov={34} lensCombo={beat.visualData?.lensCombo} showFloor={false}>
         <IsometricRoomInner beatFrames={beatFrames} fps={fps} />
       </PhysicalWorld3D>
 

@@ -89,6 +89,7 @@ export const DepthParallaxMesh3D: React.FC<SceneModuleProps> = ({ beat, palette 
         preset={beat.visualData?.worldPreset || "stratosphere-noon"}
         cameraPos={[0, 1.35, 5.4]}
         fov={36}
+        lensCombo={beat.visualData?.lensCombo}
         showFloor={false}
       >
         <DisplacedParallaxMeshInner

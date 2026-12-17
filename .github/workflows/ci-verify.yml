@@ -1,0 +1,61 @@
+name: V9 Control-Plane CI Verification
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements.lock
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/petergpt
+            ~/.cache/doorlessai
+            ~/.cache/skills_hub
+          key: v9-skill-caches-v1
+
+      - name: Hydrate lightweight cached engine catalogs if cache miss
+        run: |
+          mkdir -p ~/.cache/petergpt ~/.cache/doorlessai ~/.cache/skills_hub/Leonxlnx ~/.cache/skills_hub/royrao2007 ~/.agents/skills
+          [ -d ~/.cache/petergpt/cpp-3d-styles ] || git clone --depth 1 https://github.com/petergpt/cpp-3d-styles.git ~/.cache/petergpt/cpp-3d-styles
+          [ -d ~/.cache/doorlessai/explainer-video ] || git clone --depth 1 https://github.com/doorlessai/explainer-video.git ~/.cache/doorlessai/explainer-video
+          [ -d ~/.cache/skills_hub/Leonxlnx/earshot ] || git clone --depth 1 https://github.com/Leonxlnx/earshot.git ~/.cache/skills_hub/Leonxlnx/earshot
+          if [ ! -d ~/.cache/skills_hub/royrao2007/dsh-montagex ]; then
+            git clone --depth 1 --filter=blob:none --sparse https://github.com/royrao2007/dsh-montagex.git ~/.cache/skills_hub/royrao2007/dsh-montagex
+            git -C ~/.cache/skills_hub/royrao2007/dsh-montagex sparse-checkout set recipes knowledge
+          fi
+          rm -rf ~/.cache/skills_hub/Leonxlnx/earshot/.git ~/.cache/skills_hub/royrao2007/dsh-montagex/.git ~/.cache/petergpt/cpp-3d-styles/.git ~/.cache/doorlessai/explainer-video/.git || true
+
+      - name: Install dependencies & verify TypeScript + Full Test Suite
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg g++ fonts-noto-core || true
+          pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true || pnpm install --no-frozen-lockfile
+          python3 -m pip install -q numpy pillow scipy onnxruntime pyyaml
+          python3 pipeline/skill_vault_v9.py --reindex
+          ./node_modules/.bin/tsc --noEmit
+          python3 -m py_compile pipeline/*.py cloud/*.py tests/test_v9_suite.py
+          python3 -c 'import yaml; yaml.safe_load(open(".github/workflows/v9-factory.yml")); print("YAML OK")'
+          python3 pipeline/doctor_v9.py --compact
+          python3 tests/test_v9_suite.py

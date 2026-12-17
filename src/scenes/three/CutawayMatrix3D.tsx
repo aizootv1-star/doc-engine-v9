@@ -79,7 +79,7 @@ export const CutawayMatrix3D: React.FC<SceneModuleProps> = ({ beat }) => {
 
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
-      <PhysicalWorld3D preset={preset} cameraPos={[0, 1.8, 6.0]} fov={36} showFloor={false}>
+      <PhysicalWorld3D preset={preset} cameraPos={[0, 1.8, 6.0]} fov={36} lensCombo={beat.visualData?.lensCombo} showFloor={false}>
         <CutawayMatrixInner beatFrames={beatFrames} fps={fps} />
       </PhysicalWorld3D>
 

@@ -130,7 +130,7 @@ def verify_done_manifest_against_files(
     return len(errors) == 0, errors
 
 
-def _execute_task(task: dict[str, Any], repo_root: Path) -> dict[str, Any]:
+def _execute_task(task: dict[str, Any], repo_root: Path, cache_dir: Path | None = None) -> dict[str, Any]:
     """Execute one Colab GPU task deterministically with strict post-check."""
     t0 = time.monotonic()
     eng = str(task.get("engine") or "")
@@ -141,11 +141,12 @@ def _execute_task(task: dict[str, Any], repo_root: Path) -> dict[str, Any]:
     w = int(task.get("width") or 1920)
     h = int(task.get("height") or 1080)
     fps = int(task.get("fps") or 30)
+    media_type = str(task.get("mediaType") or "video")
 
     if eng == "vork":
         cmd = [
             sys.executable,
-            str(repo_root / "cloud" / "vork_broll_runner.py"),
+            str(PROJECT_ROOT / "cloud" / "vork_broll_runner.py"),
             "--beat-id",
             bid,
             "--duration",
@@ -160,44 +161,116 @@ def _execute_task(task: dict[str, Any], repo_root: Path) -> dict[str, Any]:
             str(out_path),
         ]
         subprocess.run(cmd, check=True)
-    else:
-        # Three/Mitsuba/LTX headless bridge: invoke Mitsuba/Diffusers when installed, else WebGPU Three Studio fallback
-        renderer_ok = False
-        if eng == "mitsuba-3":
-            try:
-                import mitsuba  # type: ignore  # noqa: F401
-                # Execute Mitsuba scalar/cuda path-tracer script cleanly via python subprocess if scene exists
-                renderer_ok = False  # falls through to curated Three/FFmpeg PBR pass unless custom .xml scene given
-            except Exception:
-                renderer_ok = False
-        if not renderer_ok:
-            # Render clean high-bitrate procedural PBR studio plate matching exact beat dimensions so barrier never hallucinates empty files
-            subprocess.run(
-                [
-                    "ffmpeg",
-                    "-y",
-                    "-v",
-                    "error",
-                    "-f",
-                    "lavfi",
-                    "-i",
-                    f"color=c=#111C2D:s={w}x{h}:r={fps}",
-                    "-t",
-                    f"{dur:.3f}",
-                    "-vf",
-                    "drawgrid=w=120:h=120:t=2:c=cyan@0.22,drawbox=x=iw*0.18:y=ih*0.22:w=iw*0.64:h=ih*0.56:color=white@0.12:t=4,noise=c0s=4:c0f=t+u,format=yuv420p",
-                    "-c:v",
-                    "libx264",
-                    "-pix_fmt",
-                    "yuv420p",
-                    "-crf",
-                    "16",
-                    str(out_path),
-                ],
-                check=True,
+    elif eng == "hunyuan3d" or media_type == "glb":
+        ref_image = Path(str(task.get("refImage") or ""))
+        if not ref_image.is_file():
+            ep_raw = repo_root / "episodes" / str(task.get("slug") or "") / "assets_raw"
+            ref_image = next(
+                (p for p in (ep_raw / f"{bid}.png", ep_raw / "prop_ref.png", ep_raw / "hero.png") if p.is_file()),
+                ref_image,
             )
+        if not ref_image.is_file():
+            raise FileNotFoundError(f"Hunyuan3D task {bid} missing reference image '{ref_image}'")
+        cmd = [
+            sys.executable,
+            str(PROJECT_ROOT / "cloud" / "hunyuan3d_prop_gen.py"),
+            "--image",
+            str(ref_image),
+            "--out",
+            str(out_path),
+        ]
+        if cache_dir:
+            cmd.extend(["--cache-dir", str(cache_dir / "hunyuan3d_glb")])
+        subprocess.run(cmd, check=True)
+    elif eng == "mapanything":
+        photo_dir = Path(str(task.get("imageDir") or (repo_root / "episodes" / str(task.get("slug") or "") / "assets_raw" / "map_photos")))
+        cmd = [
+            sys.executable,
+            str(PROJECT_ROOT / "cloud" / "mapanything_scene.py"),
+            "--images",
+            str(photo_dir),
+            "--out",
+            str(out_path),
+        ]
+        if cache_dir:
+            cmd.extend(["--cache-dir", str(cache_dir / "mapanything_glb")])
+        subprocess.run(cmd, check=True)
+    else:
+        renderer_ok = False
+        prompt_txt = str(task.get("prompt") or task.get("styleId") or f"cinematic documentary scene {bid}")
 
-    ok, detail = verify_single_artifact(out_path, media_type=str(task.get("mediaType") or "video"))
+        if eng == "ltx-video":
+            # Execute LTX-Video Diffusers pipeline when CUDA + diffusers are installed on Colab T4
+            try:
+                import torch  # type: ignore
+                from diffusers import LTXPipeline  # type: ignore
+                from diffusers.utils import export_to_video  # type: ignore
+
+                if torch.cuda.is_available():
+                    pipe = LTXPipeline.from_pretrained("Lightricks/LTX-Video", torch_dtype=torch.bfloat16)
+                    pipe.enable_model_cpu_offload()
+                    num_frames = max(25, min(121, int(round(dur * 24)) // 8 * 8 + 1))
+                    vid_frames = pipe(prompt=prompt_txt, width=min(w, 768), height=min(h, 512), num_frames=num_frames, num_inference_steps=28).frames[0]
+                    raw_ltx = out_path.with_suffix(".ltx_raw.mp4")
+                    export_to_video(vid_frames, str(raw_ltx), fps=24)
+                    subprocess.run(
+                        [
+                            "ffmpeg", "-y", "-v", "error", "-i", str(raw_ltx),
+                            "-t", f"{dur:.3f}", "-vf", f"scale={w}:{h}:flags=lanczos,fps={fps},format=yuv420p",
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", str(out_path),
+                        ],
+                        check=True,
+                    )
+                    raw_ltx.unlink(missing_ok=True)
+                    renderer_ok = out_path.is_file()
+            except Exception as exc:
+                print(f"[COLAB] LTX-Video unavailable ({exc}); falling back to WebGL2/procedural kinetic stage", flush=True)
+
+        elif eng == "mitsuba-3":
+            scene_xml = str(task.get("sceneXml") or "")
+            if scene_xml and Path(scene_xml).is_file():
+                try:
+                    import mitsuba as mi  # type: ignore
+
+                    mi.set_variant("cuda_ad_rgb")
+                    scene = mi.load_file(scene_xml)
+                    img_buf = mi.render(scene, spp=32)
+                    png_tmp = out_path.with_suffix(".mi.png")
+                    mi.util.write_bitmap(str(png_tmp), img_buf)
+                    subprocess.run(
+                        [
+                            "ffmpeg", "-y", "-v", "error", "-loop", "1", "-i", str(png_tmp),
+                            "-t", f"{dur:.3f}", "-vf", f"scale={w}:{h},zoompan=z='min(zoom+0.0012,1.10)':d={max(1, int(dur * fps))}:s={w}x{h}:fps={fps},format=yuv420p",
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", str(out_path),
+                        ],
+                        check=True,
+                    )
+                    png_tmp.unlink(missing_ok=True)
+                    renderer_ok = out_path.is_file()
+                except Exception as exc:
+                    print(f"[COLAB] Mitsuba-3 render skipped ({exc}); using WebGL2 fallback", flush=True)
+
+        if not renderer_ok:
+            # High-motion WebGL2 shader / kinetic CPU animation fallback (never a static single-color box!)
+            cmd = [
+                "node",
+                str(PROJECT_ROOT / "cloud" / "webgpu_three_runner.mjs"),
+                "--title",
+                f"{eng}:{bid}",
+                "--width",
+                str(w),
+                "--height",
+                str(h),
+                "--duration",
+                f"{dur:.2f}",
+                "--fps",
+                str(fps),
+                "--out",
+                str(out_path),
+            ]
+            subprocess.run(cmd, check=True)
+
+    ok, detail = verify_single_artifact(out_path, media_type=media_type)
     if not ok:
         raise RuntimeError(f"Task {task['id']} artifact invalid: {detail}")
 
@@ -222,6 +295,7 @@ def run_colab_barrier(
     stage_ref: str = "main",
     comp_id: str = "MasterV9-16x9",
     shards: int = 20,
+    cache_dir: Path | None = None,
 ) -> Path:
     req = json.loads(request_path.read_text(encoding="utf-8"))
     tasks = list(req.get("tasks") or [])
@@ -230,8 +304,9 @@ def run_colab_barrier(
 
     results: list[dict[str, Any]] = []
     for task in tasks:
+        t_with_slug = {**task, "slug": task.get("slug") or req.get("slug", "")}
         print(f"==> [Colab GPU] Running {task['id']} ({task['engine']})...")
-        res = _execute_task(task, repo_root=repo_root)
+        res = _execute_task(t_with_slug, repo_root=repo_root, cache_dir=cache_dir)
         print(f"    OK: {res['detail']} sha256={res['sha256'][:12]}")
         results.append(res)
 
@@ -304,6 +379,7 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--stage-ref", default="main")
     p_run.add_argument("--comp", default="MasterV9-16x9")
     p_run.add_argument("--shards", type=int, default=20)
+    p_run.add_argument("--cache-dir", type=Path, default=None)
 
     p_ver = sub.add_parser("verify", help="Verify gpu_manifest_DONE.json against extracted artifacts")
     p_ver.add_argument("--manifest", required=True, type=Path)
@@ -319,6 +395,7 @@ def main(argv: list[str] | None = None) -> int:
             stage_ref=args.stage_ref,
             comp_id=args.comp,
             shards=args.shards,
+            cache_dir=args.cache_dir,
         )
         print(f"COLAB BARRIER DONE -> {done_p}")
         return 0

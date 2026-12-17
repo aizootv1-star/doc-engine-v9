@@ -90,7 +90,7 @@ export const GlobeChokepoint3D: React.FC<SceneModuleProps> = ({ beat, palette })
 
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
-      <PhysicalWorld3D preset={preset} cameraPos={[0, 0.65, 5.1]} fov={38} showFloor={false}>
+      <PhysicalWorld3D preset={preset} cameraPos={[0, 0.65, 5.1]} fov={38} lensCombo={beat.visualData?.lensCombo} showFloor={false}>
         <GlobeStageInner beatFrames={beatFrames} />
       </PhysicalWorld3D>
 

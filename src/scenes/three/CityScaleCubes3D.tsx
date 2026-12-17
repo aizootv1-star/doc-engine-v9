@@ -75,7 +75,7 @@ export const CityScaleCubes3D: React.FC<SceneModuleProps> = ({ beat, palette }) 
 
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
-      <PhysicalWorld3D preset={preset} cameraPos={[0, 2.8, 7.2]} fov={38} showFloor>
+      <PhysicalWorld3D preset={preset} cameraPos={[0, 2.8, 7.2]} fov={38} lensCombo={beat.visualData?.lensCombo} showFloor>
         <CityScaleInner beatFrames={beatFrames} fps={fps} />
       </PhysicalWorld3D>
 

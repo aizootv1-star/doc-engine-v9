@@ -91,6 +91,7 @@ export const TerrainMap3D: React.FC<SceneModuleProps> = ({ beat, palette }) => {
         preset={beat.visualData?.worldPreset || "stratosphere-noon"}
         cameraPos={[0, 2.5, 6.2]}
         fov={35}
+        lensCombo={beat.visualData?.lensCombo}
         showFloor={false}
       >
         <TerrainReliefInner
