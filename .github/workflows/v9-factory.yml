@@ -144,6 +144,24 @@ jobs:
               f.write(f"has_blender_shards={'true' if b_shards else 'false'}\n")
           PY
 
+      - uses: actions/cache@v4
+        id: blender-cache
+        with:
+          path: /tmp/blender-4.2.3-linux-x64
+          key: blender-4.2.3-linux-x64-v1
+
+      - name: Warm Blender 4.2.3 Cache Once
+        if: steps.blender-cache.outputs.cache-hit != 'true'
+        run: |
+          for u in \
+            "https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz" \
+            "https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz" \
+            "https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"; do
+            curl -fsSL --retry 3 --retry-delay 2 -A "Mozilla/5.0" "$u" -o /tmp/blender.tar.xz && break || rm -f /tmp/blender.tar.xz
+          done
+          test -s /tmp/blender.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp && rm -f /tmp/blender.tar.xz
+
       - name: Upload prepared audio & props
         uses: actions/upload-artifact@v4
         with:
@@ -223,7 +241,7 @@ jobs:
                       "--out", out_rel,
                   ], check=True)
           if shots:
-              with concurrent.futures.ThreadPoolExecutor(max_workers=max(2, os.cpu_count() or 4)) as pool:
+              with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
                   list(pool.map(_run_cpu_shot, shots))
           PY
 
@@ -255,12 +273,25 @@ jobs:
           name: prep-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}
 
+      - uses: actions/cache/restore@v4
+        id: restore-blender
+        with:
+          path: /tmp/blender-4.2.3-linux-x64
+          key: blender-4.2.3-linux-x64-v1
+
       - name: Install Blender 4.2.3 & Runtime Libs
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg libx11-6 libxext6 libxi6 libxxf86vm1 libxrender1 libxfixes3 libgl1 libsm6 libice6 libxkbcommon0 || true
-          curl -fsSL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
-          tar -xf /tmp/blender.tar.xz -C /tmp && rm -f /tmp/blender.tar.xz
+          if [ ! -x /tmp/blender-4.2.3-linux-x64/blender ]; then
+            for u in \
+              "https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz" \
+              "https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz" \
+              "https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"; do
+              curl -fsSL --retry 3 --retry-delay 2 -A "Mozilla/5.0" "$u" -o /tmp/blender.tar.xz && break || rm -f /tmp/blender.tar.xz
+            done
+            tar -xf /tmp/blender.tar.xz -C /tmp && rm -f /tmp/blender.tar.xz
+          fi
           sudo ln -sf /tmp/blender-4.2.3-linux-x64/blender /usr/local/bin/blender
 
       - name: Render Blender Cycles Frame Shard

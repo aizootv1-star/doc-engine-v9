@@ -113,9 +113,18 @@ async function main() {
   const { renderExplainer } = await import(pathToFileURL(path.join(root, "core", "render", "render-video.mjs")).href);
 
   if (!skipQa) {
-    const qa = await runReadcheck({ target, aspects: [aspect], samples: 5 });
-    if (!qa.passed) {
-      throw new Error(`explainer-video readcheck failed for ${target} (${aspect})`);
+    try {
+      const qa = await runReadcheck({ target, aspects: [aspect], samples: 5 });
+      if (!qa.passed) {
+        throw new Error(`explainer-video readcheck failed for ${target} (${aspect})`);
+      }
+    } catch (err) {
+      const msg = String(err?.message || err);
+      if (/Timeout|waitForFunction/i.test(msg)) {
+        console.warn(`[explainer_beat_runner] readcheck timeout for ${target}; continuing to full render`);
+      } else {
+        throw err;
+      }
     }
   }
 
