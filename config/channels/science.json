@@ -64,12 +64,12 @@
     "CanvasGenerativeStage",
     "ChartDataRaceStage",
     "AnatomyXRay3D",
-    "GeoLayers3DFlight",
-    "GlobeChokepoint3D"
+    "GeoLayers3DFlight"
   ],
   "bannedModules": [
     "LottieRiveStage",
-    "ThermalReceiptPrinter"
+    "ThermalReceiptPrinter",
+    "GlobeChokepoint3D"
   ],
   "allowedEngines": [
     "remotion-v9",

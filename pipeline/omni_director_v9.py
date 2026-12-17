@@ -226,55 +226,58 @@ def omni_direct_episode(
 
         chosen_mod = beat.get("visualModule")
         chosen_curve = beat.get("motionCurve")
-        if resolved_niche == "talking_head_pro" and (idx % 2 == 0 or footage_paths):
+        last_mod = prev_mods[-1] if prev_mods else None
+        if resolved_niche == "talking_head_pro" and ((idx % 3 == 0 and last_mod != "SplitTalkingHead") or footage_paths):
             chosen_mod = "SplitTalkingHead"
             chosen_curve = "SOFT_LAND"
             if footage_paths:
                 vd["sourceClipPath"] = _stage_external_asset(footage_paths[idx % len(footage_paths)], episode_dir, ep["slug"])
-        elif resolved_niche == "cartoon_story" and idx % 2 == 0:
+        elif resolved_niche == "cartoon_story" and idx % 3 == 0 and last_mod != "LottieRiveStage":
             chosen_mod = "LottieRiveStage"
             chosen_curve = "POP_OVER"
-        elif resolved_niche == "product_3d_ad" and idx % 2 == 0:
+        elif resolved_niche == "product_3d_ad" and idx % 3 == 0 and last_mod != "StudioHero3D":
             chosen_mod = "StudioHero3D"
             chosen_curve = "POP_OVER"
-        elif resolved_niche == "medical_zach_3d" and idx % 2 == 0:
+        elif resolved_niche == "medical_zach_3d" and idx % 3 == 0 and last_mod != "AnatomyXRay3D":
             chosen_mod = "AnatomyXRay3D"
             chosen_curve = "POP_OVER"
             for org in ("lungs", "brain", "kidney", "liver", "heart"):
                 if _has_kw(blob, (org, org.rstrip("s"))):
                     vd["organPreset"] = org
                     break
-        elif resolved_niche == "tech_fireship" and idx % 3 == 1:
+        elif resolved_niche == "tech_fireship" and idx % 3 == 1 and last_mod != "CodeIdeStage":
             chosen_mod = "CodeIdeStage" if _has_kw(blob, ("code", "function", "commit", "typescript", "python", "ts", "py")) else "SplitTalkingHead"
             chosen_curve = "CRASH_IN"
         else:
             for kws, cand_mod, cand_curve in OMNI_UPGRADE_MODULES:
-                if not _mod_ok(cand_mod):
+                if not _mod_ok(cand_mod) or cand_mod == last_mod:
                     continue
                 if _has_kw(blob, kws):
-                    if not (len(prev_mods) >= 2 and prev_mods[-1] == cand_mod and prev_mods[-2] == cand_mod):
-                        chosen_mod = cand_mod
-                        chosen_curve = cand_curve
-                        if cand_mod == "AnatomyXRay3D" and "organPreset" not in vd:
-                            for org in ("lungs", "brain", "kidney", "liver", "heart"):
-                                if _has_kw(blob, (org, org.rstrip("s"))):
-                                    vd["organPreset"] = org
-                                    break
+                    chosen_mod = cand_mod
+                    chosen_curve = cand_curve
+                    if cand_mod == "AnatomyXRay3D" and "organPreset" not in vd:
+                        for org in ("lungs", "brain", "kidney", "liver", "heart"):
+                            if _has_kw(blob, (org, org.rstrip("s"))):
+                                vd["organPreset"] = org
+                                break
                     break
 
         if not _mod_ok(chosen_mod):
-            chosen_mod = next((m for m in eligible_pool if m not in DARK_POLARITY_MODULES and m != (prev_mods[-1] if prev_mods else "")), fallback_mod)
+            chosen_mod = next((m for m in eligible_pool if m not in DARK_POLARITY_MODULES and m != last_mod), fallback_mod)
 
         # Enforce dark ratio cap cleanly within eligible channel pool
         proj_dark = (running_dark + (dur if chosen_mod in DARK_POLARITY_MODULES else 0.0)) / max(1.0, running_total + dur)
         if chosen_mod in DARK_POLARITY_MODULES and proj_dark > dark_cap:
-            non_dark = [m for m in eligible_pool if m not in DARK_POLARITY_MODULES]
+            non_dark = [m for m in eligible_pool if m not in DARK_POLARITY_MODULES and m != last_mod]
             if non_dark:
                 chosen_mod = non_dark[idx % len(non_dark)]
 
-        if len(prev_mods) >= 2 and prev_mods[-1] == chosen_mod and prev_mods[-2] == chosen_mod:
-            alt = [m for m in eligible_pool if m != chosen_mod and (m not in DARK_POLARITY_MODULES or dark_cap >= 0.45)]
-            chosen_mod = alt[idx % len(alt)] if alt else fallback_mod
+        # Break consecutive repeats using rotating non-repetitive channel pool (prevents AA or ABAB ping-pong)
+        if (last_mod and chosen_mod == last_mod) or (len(prev_mods) >= 2 and prev_mods[-2] == chosen_mod and len(eligible_pool) >= 4):
+            recent = set(prev_mods[-2:])
+            alt = [m for m in eligible_pool if m not in recent and (m not in DARK_POLARITY_MODULES or dark_cap >= 0.45)]
+            if alt:
+                chosen_mod = alt[idx % len(alt)]
 
         beat["visualModule"] = chosen_mod
         beat["motionCurve"] = chosen_curve
