@@ -241,13 +241,48 @@ def align_episode_beats_to_audio(episode_json: Path, timestamps_json: Path, min_
     if old_total <= 0:
         return ep
     scale = audio_dur / old_total
+    raw_durs: list[float] = [
+        round(max(1.2, float(b.get("durationSec", 3.5)) * scale), 3) for b in beats
+    ]
+    # Enforce V9 <= 5.50s cap on non-anchor beats while preserving exact total audio duration (`1`-frame lock)
+    is_anchor = [
+        (b.get("hostMode") in {"DESK_HERO", "SPLIT_EVIDENCE"} or b.get("visualModule") in {"DetectiveDeskHost", "SubSecondMontage"})
+        for b in beats
+    ]
+    excess = 0.0
+    for idx, anchor in enumerate(is_anchor):
+        if not anchor and raw_durs[idx] > 5.40:
+            excess += raw_durs[idx] - 5.40
+            raw_durs[idx] = 5.40
+    if excess > 0.0:
+        # Spread overflow onto anchor beats first, then remaining headroom beats below 5.2s
+        absorbers = [i for i, a in enumerate(is_anchor) if a]
+        if not absorbers:
+            absorbers = [i for i, d in enumerate(raw_durs) if d < 5.20]
+        if absorbers:
+            share = excess / len(absorbers)
+            for i in absorbers:
+                cap = 12.0 if is_anchor[i] else 5.45
+                take = min(share, max(0.0, cap - raw_durs[i]))
+                raw_durs[i] = round(raw_durs[i] + take, 3)
+                excess -= take
+        if excess > 0.01:
+            for i in range(len(raw_durs)):
+                if raw_durs[i] < 5.45 or is_anchor[i]:
+                    cap = 12.0 if is_anchor[i] else 5.45
+                    take = min(excess, max(0.0, cap - raw_durs[i]))
+                    raw_durs[i] = round(raw_durs[i] + take, 3)
+                    excess -= take
+                    if excess <= 0.001:
+                        break
+    if len(raw_durs) > 0:
+        diff = round(audio_dur - sum(raw_durs), 3)
+        raw_durs[-1] = round(max(1.5, raw_durs[-1] + diff), 3)
+
     running = 0.0
     words = ts.get("words", [])
     for idx, b in enumerate(beats):
-        if idx == len(beats) - 1:
-            dur = round(max(1.5, audio_dur - running), 3)
-        else:
-            dur = round(max(1.2, float(b.get("durationSec", 3.5)) * scale), 3)
+        dur = raw_durs[idx]
         b_start = round(running, 3)
         b_end = round(running + dur, 3)
         b["durationSec"] = dur

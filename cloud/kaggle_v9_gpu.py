@@ -322,13 +322,77 @@ def main() -> int:
                 except Exception as exc:
                     print(f"[HUNYUAN3D] Skipped cleanly ({exc})", flush=True)
 
-    # Ingest any pre-rendered external CPU/explainer/cpp-3d clips already staged in assets_raw
+    # Render or ingest any external CPU/explainer/cpp-3d clips declared in render_plan.json
     rplan_path = ep_dir / "render_plan.json"
     if rplan_path.exists():
         rplan = json.loads(rplan_path.read_text(encoding="utf-8"))
+        cpu_shots = [
+            s
+            for s in rplan.get("workloads", {}).get("github_cpu_shots", [])
+            if s.get("render_engine") in {"cpp-3d", "explainer-video"} and s.get("video_broll_rel")
+        ]
+        cpp_root = CACHE_DIR / "repos" / "cpp-3d-styles"
+        exp_root = CACHE_DIR / "repos" / "explainer-video"
+        if any(s["render_engine"] == "cpp-3d" and not (WORK_DIR / s["video_broll_rel"]).exists() for s in cpu_shots):
+            if not cpp_root.exists():
+                cpp_root.parent.mkdir(parents=True, exist_ok=True)
+                sh(f"git clone --depth 1 https://github.com/petergpt/cpp-3d-styles.git {cpp_root}")
+        if any(s["render_engine"] == "explainer-video" and not (WORK_DIR / s["video_broll_rel"]).exists() for s in cpu_shots):
+            if not exp_root.exists():
+                exp_root.parent.mkdir(parents=True, exist_ok=True)
+                sh(f"git clone --depth 1 https://github.com/doorlessai/explainer-video.git {exp_root}")
+                sh(f"npm --prefix {exp_root} install --no-audit --no-fund")
+                sh(f"npx --prefix {exp_root} playwright-core install chromium || true")
+
+        eng_cache_dir = CACHE_DIR / "engine_shots"
+        eng_cache_dir.mkdir(parents=True, exist_ok=True)
+        for s in cpu_shots:
+            bid = str(s.get("beat_id") or "")
+            rel = str(s["video_broll_rel"])
+            out_clip = WORK_DIR / rel
+            if out_clip.exists():
+                rendered_shots.append(s)
+                continue
+            import hashlib
+
+            sig = hashlib.sha256(json.dumps(s, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+            c_clip = eng_cache_dir / f"{slug}_{bid}_{sig}.mp4"
+            if c_clip.exists() and c_clip.stat().st_size > 4096:
+                out_clip.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(c_clip, out_clip)
+                rendered_shots.append(s)
+                print(f"[ENGINE_CACHE_HIT] {s['render_engine']} beat={bid}", flush=True)
+                continue
+            try:
+                if s["render_engine"] == "cpp-3d":
+                    cmd_s = (
+                        f"CPP3D_ROOT={cpp_root} python3 cloud/cpp3d_runner.py --out {out_clip} "
+                        f"--seconds {s.get('renderSeconds', s.get('durationSec', 4.5))} "
+                        f"--fps {s.get('fps', 30)} --width {s.get('width', 1920)} --height {s.get('height', 1080)}"
+                    )
+                    src_f = str(s.get("source_file") or "").strip()
+                    if src_f and (WORK_DIR / src_f).exists():
+                        cmd_s += f" --cpp-file {WORK_DIR / src_f}"
+                    else:
+                        cmd_s += f" --style-id {s.get('engine_style_id', '503')}"
+                    sh(cmd_s, cwd=WORK_DIR)
+                elif s["render_engine"] == "explainer-video":
+                    target = str(s.get("source_file") or s.get("engine_style_id") or "vox-halftone")
+                    sh(
+                        f"EXPLAINER_ROOT={exp_root} node cloud/explainer_beat_runner.mjs "
+                        f"--target {target} --aspect {s.get('aspect', '16:9')} "
+                        f"--fps {s.get('fps', 30)} --duration {s.get('renderSeconds', s.get('durationSec', 4.5))} --out {out_clip}",
+                        cwd=WORK_DIR,
+                    )
+                if out_clip.exists() and out_clip.stat().st_size > 4096:
+                    shutil.copy2(out_clip, c_clip)
+                    rendered_shots.append(s)
+            except Exception as exc:
+                print(f"[ENGINE_FALLBACK] {s['render_engine']} beat={bid} skipped ({exc}); using native Remotion", flush=True)
+
         for b_dec in rplan.get("beats", []):
             rel = str(b_dec.get("video_broll_rel") or "")
-            if rel and b_dec.get("render_engine") in {"cpp-3d", "explainer-video", "vork"} and (WORK_DIR / rel).exists():
+            if rel and b_dec.get("render_engine") == "vork" and (WORK_DIR / rel).exists():
                 rendered_shots.append(b_dec)
 
     if render_blender_hero and render_mode != "off":

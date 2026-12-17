@@ -111,6 +111,17 @@ pathlib.Path("$DATA_DIR/dataset-metadata.json").write_text(json.dumps(dmeta, ind
 kmeta = json.loads(pathlib.Path("cloud/kernel-metadata.json").read_text())
 kmeta["id"] = "$KAGGLE_USER/doc-engine-v9-gpu-studio"
 kmeta["dataset_sources"] = ["$KAGGLE_USER/doc-engine-v9-bundle"]
+import subprocess
+try:
+    st_out = subprocess.check_output(
+        ["kaggle", "kernels", "status", "$KAGGLE_USER/doc-engine-v9-tools-builder-cpu"],
+        text=True,
+        stderr=subprocess.STDOUT,
+    )
+    if "COMPLETE" in st_out.upper():
+        kmeta["kernel_sources"] = ["$KAGGLE_USER/doc-engine-v9-tools-builder-cpu"]
+except Exception:
+    pass
 pathlib.Path("$KERN_DIR/kernel-metadata.json").write_text(json.dumps(kmeta, indent=2))
 PY
 cp -f cloud/kaggle_v9_gpu.py "$KERN_DIR/kaggle_v9_gpu.py"
