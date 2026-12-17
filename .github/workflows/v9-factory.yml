@@ -82,7 +82,7 @@ jobs:
           test -s /tmp/wgl_preflight.png
 
       - name: Pre-Cloud Serial 10-Gate Check & Audio Mastering
-        id: meta
+        id: serial_qa
         run: |
           EP_DIR="episodes/${{ inputs.episode_slug }}"
           python3 pipeline/validate_schema.py "$EP_DIR/episode.v9.json"
