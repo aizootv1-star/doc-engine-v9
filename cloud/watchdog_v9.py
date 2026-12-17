@@ -46,18 +46,18 @@ def detect_hardware_profile() -> dict[str, Any]:
     except Exception:
         gpu_count = 0
 
-    # Kaggle `2x T4` (~29-30 GB RAM, 4 vCPU) vs Colab Free (~12.7 GB RAM, 2 vCPU)
+    # Maximize CPU + GPU utilization within RAM budget (`29-30 GB` Kaggle vs `12.7 GB` Colab)
     if ram_gb >= 22.0 and cpus >= 4:
-        workers = 2
-        concurrency = 2
+        workers = min(4, max(2, cpus))
+        concurrency = max(2, cpus // 2)
         tier = "kaggle_high_mem"
     elif ram_gb >= 11.0:
-        workers = 1
-        concurrency = 2
+        workers = max(1, min(2, cpus))
+        concurrency = max(2, cpus)
         tier = "colab_standard"
     else:
         workers = 1
-        concurrency = 1
+        concurrency = max(1, min(2, cpus))
         tier = "low_mem_safe"
 
     return {

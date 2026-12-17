@@ -174,7 +174,7 @@ def render_cpp3d_shot(
                 cpp_file = ex_cand
         if cpp_file and cpp_file.is_file():
             bin_path = tdir / "shot_bin"
-            subprocess.run([compiler, "-std=c++20", "-O3", "-pthread", str(cpp_file), "-o", str(bin_path)], check=True)
+            subprocess.run([compiler, "-std=c++20", "-O3", "-march=native", "-pthread", str(cpp_file), "-o", str(bin_path)], check=True)
             render_w = width if width % 16 == 0 else ((width // 16) + 1) * 16
             p_cpp = subprocess.Popen([str(bin_path), "all", str(render_w)], stdout=subprocess.PIPE)
             p_ff = subprocess.Popen(

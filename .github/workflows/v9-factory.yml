@@ -19,7 +19,7 @@ on:
       shard_count:
         description: "Number of parallel render shards (5-20)"
         required: true
-        default: "6"
+        default: "12"
 
 permissions:
   contents: write
@@ -159,12 +159,14 @@ jobs:
             npx --prefix "$HOME/.cache/doorlessai/explainer-video" playwright-core install chromium || true
           fi
           python3 - << 'PY'
-          import json, pathlib, subprocess
+          import concurrent.futures, json, os, pathlib, subprocess
           plan = json.load(open("episodes/${{ inputs.episode_slug }}/render_plan.json"))
-          for s in plan.get("workloads", {}).get("github_cpu_shots", []):
-              out_rel = s.get("video_broll_rel")
-              if not out_rel or pathlib.Path(out_rel).exists():
-                  continue
+          shots = [
+              s for s in plan.get("workloads", {}).get("github_cpu_shots", [])
+              if s.get("video_broll_rel") and not pathlib.Path(s["video_broll_rel"]).exists()
+          ]
+          def _run_cpu_shot(s):
+              out_rel = s["video_broll_rel"]
               eng = s.get("render_engine")
               if eng == "cpp-3d":
                   cmd = [
@@ -190,6 +192,9 @@ jobs:
                       "--duration", str(s.get("renderSeconds", s.get("durationSec", 4.5))),
                       "--out", out_rel,
                   ], check=True)
+          if shots:
+              with concurrent.futures.ThreadPoolExecutor(max_workers=max(2, os.cpu_count() or 4)) as pool:
+                  list(pool.map(_run_cpu_shot, shots))
           PY
 
       - uses: actions/upload-artifact@v4
@@ -276,7 +281,7 @@ jobs:
             --crf=14 \
             --x264-preset=fast \
             --gl=swangle \
-            --concurrency=2
+            --concurrency="$(nproc || echo 4)"
 
       - uses: actions/upload-artifact@v4
         with:

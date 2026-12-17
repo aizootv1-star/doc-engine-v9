@@ -67,20 +67,28 @@ def hydrate_cache_from_tools(tools_mount: Path | None, cache_dir: Path) -> dict[
     cache_dir.mkdir(parents=True, exist_ok=True)
 
     for p in tools_mount.rglob("blender"):
-        if p.is_file() and os.access(p, os.X_OK):
+        if p.is_file() and ((p.parent / "4.2").is_dir() or p.parent.name.lower().startswith("blender")):
+            dst_dir = cache_dir / p.parent.name
+            if not (dst_dir / "blender").is_file():
+                shutil.copytree(p.parent, dst_dir, symlinks=True, dirs_exist_ok=True)
+            dst_bin = dst_dir / "blender"
+            dst_bin.chmod(dst_bin.stat().st_mode | 0o111)
             b_dst = cache_dir / "bin"
             b_dst.mkdir(parents=True, exist_ok=True)
-            subprocess.run(["ln", "-sf", str(p), str(b_dst / "blender")], check=False)
+            subprocess.run(["ln", "-sf", str(dst_bin), str(b_dst / "blender")], check=False)
             if Path("/usr/local/bin").is_dir() and os.access("/usr/local/bin", os.W_OK):
-                subprocess.run(["ln", "-sf", str(p), "/usr/local/bin/blender"], check=False)
+                subprocess.run(["ln", "-sf", str(dst_bin), "/usr/local/bin/blender"], check=False)
             status["blender"] = True
             break
 
     for p in tools_mount.rglob("vork"):
-        if p.is_file() and os.access(p, os.X_OK):
+        if p.is_file():
             v_dst = cache_dir / "vork" / "bin"
             v_dst.mkdir(parents=True, exist_ok=True)
-            subprocess.run(["ln", "-sf", str(p), str(v_dst / "vork")], check=False)
+            dst_v = v_dst / "vork"
+            if not dst_v.is_file():
+                shutil.copy2(p, dst_v)
+            dst_v.chmod(dst_v.stat().st_mode | 0o111)
             status["vork"] = True
             break
 
@@ -159,6 +167,9 @@ def setup_cloud_env(render_blender_hero: bool, cache_dir: Path, tools_mount: Pat
     os.environ["HF_HOME"] = str(cache_dir / "hf_cache")
     os.environ["TORCH_HOME"] = str(cache_dir / "torch_cache")
     os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(cache_dir / "pw_browsers")
+    max_cpus = str(max(2, os.cpu_count() or 4))
+    for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "OPENVDB_THREAD_COUNT"):
+        os.environ.setdefault(var, max_cpus)
 
     sh("nvidia-smi || true")
     if subprocess.run("command -v ffmpeg >/dev/null && command -v g++ >/dev/null && fc-list :lang=hi | head -n1 | grep -q . && ldconfig -p | grep -q libatk-1.0", shell=True).returncode != 0:
@@ -329,7 +340,16 @@ def main() -> int:
                 except Exception as exc:
                     print(f"[HUNYUAN3D] Skipped cleanly ({exc})", flush=True)
 
-    # Render or ingest any external CPU/explainer/cpp-3d clips declared in render_plan.json
+    from concurrent.futures import ThreadPoolExecutor
+    import hashlib
+
+    cpu_futures = []
+    blender_futures = []
+    cpu_pool = ThreadPoolExecutor(max_workers=max(2, os.cpu_count() or 4))
+    gpu_count = max(1, int(hw.get("gpu_count") or 1))
+    gpu_pool = ThreadPoolExecutor(max_workers=gpu_count)
+
+    # Dispatch CPU engines (`cpp-3d`, `explainer-video`) and GPU (`blender`) concurrently at max CPU+GPU load
     rplan_path = ep_dir / "render_plan.json"
     if rplan_path.exists():
         rplan = json.loads(rplan_path.read_text(encoding="utf-8"))
@@ -353,23 +373,20 @@ def main() -> int:
 
         eng_cache_dir = CACHE_DIR / "engine_shots"
         eng_cache_dir.mkdir(parents=True, exist_ok=True)
-        for s in cpu_shots:
+
+        def _run_cpu_shot(s: dict[str, Any]) -> dict[str, Any] | None:
             bid = str(s.get("beat_id") or "")
             rel = str(s["video_broll_rel"])
             out_clip = WORK_DIR / rel
             if out_clip.exists():
-                rendered_shots.append(s)
-                continue
-            import hashlib
-
+                return s
             sig = hashlib.sha256(json.dumps(s, sort_keys=True).encode("utf-8")).hexdigest()[:16]
             c_clip = eng_cache_dir / f"{slug}_{bid}_{sig}.mp4"
             if c_clip.exists() and c_clip.stat().st_size > 4096:
                 out_clip.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(c_clip, out_clip)
-                rendered_shots.append(s)
                 print(f"[ENGINE_CACHE_HIT] {s['render_engine']} beat={bid}", flush=True)
-                continue
+                return s
             try:
                 if s["render_engine"] == "cpp-3d":
                     cmd_s = (
@@ -393,9 +410,13 @@ def main() -> int:
                     )
                 if out_clip.exists() and out_clip.stat().st_size > 4096:
                     shutil.copy2(out_clip, c_clip)
-                    rendered_shots.append(s)
+                    return s
             except Exception as exc:
                 print(f"[ENGINE_FALLBACK] {s['render_engine']} beat={bid} skipped ({exc}); using native Remotion", flush=True)
+            return None
+
+        for s in cpu_shots:
+            cpu_futures.append(cpu_pool.submit(_run_cpu_shot, s))
 
         for b_dec in rplan.get("beats", []):
             rel = str(b_dec.get("video_broll_rel") or "")
@@ -403,8 +424,6 @@ def main() -> int:
                 rendered_shots.append(b_dec)
 
     if render_blender_hero and render_mode != "off":
-        import hashlib
-
         shots_plan_path = ep_dir / "blender_shots.json"
         if not shots_plan_path.exists():
             legacy_spec = ep_dir / "blender_spec.json"
@@ -425,7 +444,7 @@ def main() -> int:
         specs_tmp_dir = WORK_DIR / "tmp_blender_specs"
         specs_tmp_dir.mkdir(parents=True, exist_ok=True)
 
-        for shot in shot_list:
+        def _run_blender_shot(idx: int, shot: dict[str, Any]) -> dict[str, Any] | None:
             bid = str(shot.get("beat_id") or "hero")
             out_rel = str(shot.get("video_broll_rel") or f"episodes/{slug}/assets_raw/blender_shots/{bid}.mp4")
             blender_out = WORK_DIR / out_rel
@@ -435,9 +454,8 @@ def main() -> int:
             cached_mp4 = b_cache_dir / f"{slug}_{bid}_{shot_sig}.mp4"
             if cached_mp4.exists() and cached_mp4.stat().st_size > 4096:
                 shutil.copy2(cached_mp4, blender_out)
-                rendered_shots.append({**shot, "video_broll_rel": out_rel})
                 print(f"[BLENDER_CACHE_HIT] beat={bid} <- {cached_mp4.name}", flush=True)
-                continue
+                return {**shot, "video_broll_rel": out_rel}
 
             shot_spec_file = specs_tmp_dir / f"{bid}_spec.json"
             shot_spec_file.write_text(json.dumps(shot, indent=2), encoding="utf-8")
@@ -464,10 +482,24 @@ def main() -> int:
                 cmd += f" --scene-py {WORK_DIR / scene_py}"
             elif hero_glb.exists() and (str(shot.get("archetype") or "") in {"", "hero_glb"} or (generated_glb and hero_glb == generated_glb) or (recon_glb and hero_glb == recon_glb)):
                 cmd += f" --glb {hero_glb}"
-            sh(cmd, cwd=WORK_DIR)
+            shot_env = os.environ.copy()
+            if gpu_count >= 2 and len(shot_list) >= 2:
+                shot_env["CUDA_VISIBLE_DEVICES"] = str(idx % gpu_count)
+            sh(cmd, cwd=WORK_DIR, env=shot_env)
             if blender_out.exists() and blender_out.stat().st_size > 4096:
                 shutil.copy2(blender_out, cached_mp4)
-                rendered_shots.append({**shot, "video_broll_rel": out_rel})
+                return {**shot, "video_broll_rel": out_rel}
+            return None
+
+        for idx, shot in enumerate(shot_list):
+            blender_futures.append(gpu_pool.submit(_run_blender_shot, idx, shot))
+
+    for fut in cpu_futures + blender_futures:
+        res = fut.result()
+        if res:
+            rendered_shots.append(res)
+    cpu_pool.shutdown(wait=True)
+    gpu_pool.shutdown(wait=True)
 
     if render_vork_hero:
         from vork_broll_runner import build_default_hero_scene, probe_vork_vulkan, render_vork_scene  # type: ignore
@@ -487,12 +519,14 @@ def main() -> int:
             print(f"[VORK_PROBE] Skipping vork ({v_probe.get('reason')}); continuing cleanly.", flush=True)
 
     vo_raw = ep_dir / "audio" / "vo_raw.wav"
+    rig_file = ep_dir / "audio" / "vo_rig_track.json"
     if vo_raw.exists():
-        subprocess.run(
-            f"python3 pipeline/tts_v9.py --episode {ep_json} --align-only --whisper --force",
-            shell=True,
-            cwd=str(WORK_DIR),
-        )
+        if not rig_file.exists() or rig_file.stat().st_size < 100:
+            subprocess.run(
+                f"python3 pipeline/tts_v9.py --episode {ep_json} --align-only --whisper --force",
+                shell=True,
+                cwd=str(WORK_DIR),
+            )
         if not (ep_dir / "audio" / "master_v9.wav").exists():
             sh(
                 f"python3 pipeline/audio_master_v9.py --vo-raw {vo_raw} --out-dir {ep_dir / 'audio'} --episode {ep_json}",

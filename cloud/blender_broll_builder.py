@@ -324,11 +324,13 @@ def main() -> int:
     col_lights = _ensure_collection(bpy, "COL_Lights")
     col_cameras = _ensure_collection(bpy, "COL_Cameras")
 
-    # Configure Cycles Multi-GPU + T4 Ray-Bounce Optimization (`OPTIX` -> `CUDA` -> `CPU`)
+    # Configure Cycles Multi-GPU + Max CPU Threads + T4 Ray-Bounce Optimization
     scene.render.engine = "CYCLES"
-    scene.cycles.samples = int(spec_data.get("samples", args.samples))
+    scene.render.threads_mode = "FIXED"
+    scene.render.threads = max(2, os.cpu_count() or 4)
+    scene.cycles.samples = min(36, int(spec_data.get("samples", args.samples)))
     scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = 0.02
+    scene.cycles.adaptive_threshold = 0.025
     scene.cycles.max_bounces = 8
     scene.cycles.diffuse_bounces = 3
     scene.cycles.glossy_bounces = 4
