@@ -130,6 +130,7 @@ def resolve_job_config(work_dir: Path) -> dict[str, str]:
         "shard_frames": os.environ.get("V9_SHARD_FRAMES") or cfg.get("shard_frames") or "180",
         "shard_workers": os.environ.get("V9_SHARD_WORKERS") or cfg.get("shard_workers") or "",
         "hold_min": os.environ.get("V9_HOLD_ON_FAIL_MIN") or cfg.get("hold_min") or "0",
+        "blender_only": os.environ.get("V9_BLENDER_ONLY") or cfg.get("blender_only") or "0",
     }
 
 
@@ -156,7 +157,7 @@ def _install_blender_cached(cache_dir: Path, tools_mount: Path | None) -> None:
             sh(f"ln -sf {cached_bin} /usr/local/bin/blender")
 
 
-def setup_cloud_env(render_blender_hero: bool, cache_dir: Path, tools_mount: Path | None) -> None:
+def setup_cloud_env(render_blender_hero: bool, cache_dir: Path, tools_mount: Path | None, blender_only: bool = False) -> None:
     cache_dir.mkdir(parents=True, exist_ok=True)
     bin_dir = cache_dir / "bin"
     bin_dir.mkdir(parents=True, exist_ok=True)
@@ -172,6 +173,12 @@ def setup_cloud_env(render_blender_hero: bool, cache_dir: Path, tools_mount: Pat
         os.environ.setdefault(var, max_cpus)
 
     sh("nvidia-smi || true")
+    if blender_only:
+        if subprocess.run("command -v ffmpeg >/dev/null", shell=True).returncode != 0:
+            sh("apt-get update -qq && apt-get install -y -qq ffmpeg")
+        if render_blender_hero:
+            _install_blender_cached(cache_dir, tools_mount)
+        return
     if subprocess.run("command -v ffmpeg >/dev/null && command -v g++ >/dev/null && fc-list :lang=hi | head -n1 | grep -q . && ldconfig -p | grep -q libatk-1.0", shell=True).returncode != 0:
         sh(
             "apt-get update -qq && apt-get install -y -qq ffmpeg g++ fontconfig fonts-noto-core "
@@ -269,35 +276,42 @@ def main() -> int:
     render_blender_hero = job["blender_hero"] == "1"
     render_mode = job["render_mode"]
     render_vork_hero = job["vork_hero"] == "1"
+    blender_only = job.get("blender_only") == "1"
 
-    setup_cloud_env(render_blender_hero, CACHE_DIR, tools_mount)
+    setup_cloud_env(render_blender_hero, CACHE_DIR, tools_mount, blender_only=blender_only)
 
-    pnpm_store = CACHE_DIR / "pnpm-store"
-    if not pnpm_store.is_symlink():
-        pnpm_store.mkdir(parents=True, exist_ok=True)
-    sh(
-        f"pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true --store-dir {pnpm_store} "
-        f"|| pnpm install --no-frozen-lockfile --store-dir {pnpm_store}",
-        cwd=WORK_DIR,
-    )
-    sh("mkdir -p public && ln -sfn ../assets public/assets && ln -sfn ../episodes public/episodes", cwd=WORK_DIR)
-    sh("npx remotion browser ensure", cwd=WORK_DIR)
+    if not blender_only:
+        pnpm_store = CACHE_DIR / "pnpm-store"
+        if not pnpm_store.is_symlink():
+            pnpm_store.mkdir(parents=True, exist_ok=True)
+        sh(
+            f"pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true --store-dir {pnpm_store} "
+            f"|| pnpm install --no-frozen-lockfile --store-dir {pnpm_store}",
+            cwd=WORK_DIR,
+        )
+        sh("mkdir -p public && ln -sfn ../assets public/assets && ln -sfn ../episodes public/episodes", cwd=WORK_DIR)
+        sh("npx remotion browser ensure", cwd=WORK_DIR)
 
     ep_dir = WORK_DIR / "episodes" / slug
     ep_json = ep_dir / "episode.v9.json"
     if not ep_json.exists():
         raise FileNotFoundError(f"Episode missing: {ep_json}")
 
-    # Watchdog Stage 1: Pre-Flight (before spending GPU render minutes)
-    pre = preflight_check(WORK_DIR, ep_json, OUT_DIR)
-    print(f"[WATCHDOG_PREFLIGHT] {json.dumps(pre)}", flush=True)
-    if not pre["passed"]:
-        (OUT_DIR / "watchdog_report.json").write_text(json.dumps(pre, indent=2), encoding="utf-8")
-        return 1
-
-    hw = pre["hardware"] if "hardware" in pre else detect_hardware_profile()
-    workers = int(job["shard_workers"]) if job["shard_workers"].isdigit() else int(hw["recommended_workers"])
-    concurrency = int(hw["recommended_concurrency"])
+    if blender_only:
+        hw = detect_hardware_profile()
+        workers = int(hw["recommended_workers"])
+        concurrency = int(hw["recommended_concurrency"])
+        print(f"[BLENDER_ONLY_MODE] tier={hw['tier']} gpus={hw['gpu_count']} cpus={hw['cpus']}", flush=True)
+    else:
+        # Watchdog Stage 1: Pre-Flight (before spending GPU render minutes)
+        pre = preflight_check(WORK_DIR, ep_json, OUT_DIR)
+        print(f"[WATCHDOG_PREFLIGHT] {json.dumps(pre)}", flush=True)
+        if not pre["passed"]:
+            (OUT_DIR / "watchdog_report.json").write_text(json.dumps(pre, indent=2), encoding="utf-8")
+            return 1
+        hw = pre["hardware"] if "hardware" in pre else detect_hardware_profile()
+        workers = int(job["shard_workers"]) if job["shard_workers"].isdigit() else int(hw["recommended_workers"])
+        concurrency = int(hw["recommended_concurrency"])
     print(f"[HW_PROFILE] tier={hw['tier']} workers={workers} concurrency={concurrency} mode={render_mode}", flush=True)
 
     rendered_shots: list[dict[str, Any]] = []
@@ -351,7 +365,7 @@ def main() -> int:
 
     # Dispatch CPU engines (`cpp-3d`, `explainer-video`) and GPU (`blender`) concurrently at max CPU+GPU load
     rplan_path = ep_dir / "render_plan.json"
-    if rplan_path.exists():
+    if rplan_path.exists() and not blender_only:
         rplan = json.loads(rplan_path.read_text(encoding="utf-8"))
         cpu_shots = [
             s
@@ -500,6 +514,23 @@ def main() -> int:
             rendered_shots.append(res)
     cpu_pool.shutdown(wait=True)
     gpu_pool.shutdown(wait=True)
+
+    if blender_only:
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        out_bdir = OUT_DIR / "blender_shots"
+        out_bdir.mkdir(parents=True, exist_ok=True)
+        exported: list[dict[str, Any]] = []
+        for s in rendered_shots:
+            rel = str(s.get("video_broll_rel") or "")
+            src_mp4 = WORK_DIR / rel
+            if src_mp4.is_file():
+                dst_mp4 = out_bdir / src_mp4.name
+                shutil.copy2(src_mp4, dst_mp4)
+                exported.append({"beat_id": s.get("beat_id"), "video_broll_rel": rel, "out_file": f"blender_shots/{src_mp4.name}", "bytes": dst_mp4.stat().st_size})
+        manifest = {"ok": bool(exported), "slug": slug, "shots_rendered": len(exported), "shots": exported}
+        (OUT_DIR / f"{slug}_blender_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        print(f"[BLENDER_ONLY_DONE] {json.dumps(manifest)}", flush=True)
+        return 0 if exported else 1
 
     if render_vork_hero:
         from vork_broll_runner import build_default_hero_scene, probe_vork_vulkan, render_vork_scene  # type: ignore

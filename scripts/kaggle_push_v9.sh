@@ -18,6 +18,7 @@ esac
 VORK_HERO="${4:-${V9_VORK_HERO:-0}}"
 SHARD_WORKERS="${V9_SHARD_WORKERS:-}"
 SHARD_FRAMES="${V9_SHARD_FRAMES:-180}"
+BLENDER_ONLY="${5:-${V9_BLENDER_ONLY:-0}}"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
@@ -103,6 +104,7 @@ root = pathlib.Path("$DATA_DIR/doc-engine-v9")
     "polyhaven": "${V9_POLYHAVEN:-1}",
     "shard_workers": "$SHARD_WORKERS",
     "shard_frames": "$SHARD_FRAMES",
+    "blender_only": "$BLENDER_ONLY",
 }, indent=2))
 dmeta = json.loads(pathlib.Path("cloud/dataset-metadata.json").read_text())
 dmeta["id"] = "$KAGGLE_USER/doc-engine-v9-bundle"

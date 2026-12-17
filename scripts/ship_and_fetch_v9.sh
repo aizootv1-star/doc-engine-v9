@@ -6,7 +6,7 @@ set -euo pipefail
 
 SLUG="${1:?Usage: ship_and_fetch_v9.sh <slug> [MasterV9-16x9|ShortsV9-9x16] [shards] [render_mode]}"
 COMP_ID="${2:-MasterV9-16x9}"
-SHARDS="${3:-6}"
+SHARDS="${3:-20}"
 RENDER_MODE="${4:-${V9_RENDER_MODE:-hybrid}}"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -324,18 +325,18 @@ def main() -> int:
     col_lights = _ensure_collection(bpy, "COL_Lights")
     col_cameras = _ensure_collection(bpy, "COL_Cameras")
 
-    # Configure Cycles Multi-GPU + Max CPU Threads + T4 Ray-Bounce Optimization
+    # Configure Cycles Multi-GPU + Max CPU Threads + Fast T4 Ray-Bounce Optimization
     scene.render.engine = "CYCLES"
     scene.render.threads_mode = "FIXED"
     scene.render.threads = max(2, os.cpu_count() or 4)
-    scene.cycles.samples = min(36, int(spec_data.get("samples", args.samples)))
+    scene.cycles.samples = min(24, int(spec_data.get("samples", args.samples)))
     scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = 0.025
-    scene.cycles.max_bounces = 8
-    scene.cycles.diffuse_bounces = 3
-    scene.cycles.glossy_bounces = 4
-    scene.cycles.transmission_bounces = 6
-    scene.cycles.transparent_max_bounces = 6
+    scene.cycles.adaptive_threshold = 0.03
+    scene.cycles.max_bounces = 4
+    scene.cycles.diffuse_bounces = 2
+    scene.cycles.glossy_bounces = 2
+    scene.cycles.transmission_bounces = 4
+    scene.cycles.transparent_max_bounces = 4
     scene.cycles.caustics_reflective = False
     scene.cycles.caustics_refractive = False
     scene.cycles.sample_clamp_indirect = 10.0
@@ -345,9 +346,12 @@ def main() -> int:
 
     prefs = bpy.context.preferences.addons["cycles"].preferences
     gpu_count = 0
-    for backend in ("OPTIX", "CUDA"):
+    chosen_backend = "CPU"
+    for backend in ("CUDA", "OPTIX"):
         try:
             prefs.compute_device_type = backend
+            if hasattr(prefs, "refresh_devices"):
+                prefs.refresh_devices()
             prefs.get_devices()
             matched = 0
             for dev in prefs.devices:
@@ -367,11 +371,13 @@ def main() -> int:
                     except Exception:
                         continue
                 gpu_count = matched
+                chosen_backend = backend
                 break
         except Exception:
             continue
     if gpu_count == 0:
         scene.cycles.device = "CPU"
+    print(f"[CYCLES_DEVICE] device={scene.cycles.device} backend={chosen_backend} gpus={gpu_count} samples={scene.cycles.samples}", flush=True)
 
     # AgX Color Management (`blender-skills/references/reference-image-match.md`)
     try:
@@ -383,7 +389,7 @@ def main() -> int:
 
     scene.render.resolution_x = int(spec_data.get("width", args.width))
     scene.render.resolution_y = int(spec_data.get("height", args.height))
-    scene.render.resolution_percentage = 100
+    scene.render.resolution_percentage = int(spec_data.get("res_pct", 75))
     scene.render.fps = int(spec_data.get("fps", args.fps))
     scene.frame_start = 1
     seconds = float(spec_data.get("seconds", args.seconds))
