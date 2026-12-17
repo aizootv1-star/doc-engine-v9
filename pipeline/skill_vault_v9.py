@@ -134,6 +134,28 @@ def discover_skills(write_index: bool = False) -> list[dict[str, Any]]:
                 "bodyChars": len(txt),
                 "keywords": tokens[:80],
             }
+    montagex_recipes = CACHE_DIR / "skills_hub" / "royrao2007" / "dsh-montagex" / "recipes"
+    if montagex_recipes.is_dir():
+        for rec in sorted(montagex_recipes.glob("*.md")):
+            txt = rec.read_text(encoding="utf-8", errors="replace")
+            fm_name, short_desc, full_desc, fm_chars = _parse_frontmatter(txt)
+            slug = f"montagex-recipe-{rec.stem}"
+            tokens = sorted({
+                tok
+                for tok in re.findall(r"[a-z0-9]{2,}", f"{slug} {rec.stem} {fm_name} {full_desc}".lower())
+                if tok not in STOPWORDS
+            })
+            entries[slug] = {
+                "id": slug,
+                "name": rec.stem,
+                "summary": short_desc or f"MontageX recipe: {rec.stem}",
+                "path": str(rec.resolve()),
+                "skillDir": str(rec.parent.resolve()),
+                "pinned": False,
+                "frontmatterChars": fm_chars,
+                "bodyChars": len(txt),
+                "keywords": tokens[:80],
+            }
     out = sorted(entries.values(), key=lambda x: x["id"])
     if write_index:
         atomic_write_json(INDEX_PATH, {"schemaVersion": "vault.v1", "count": len(out), "skills": out})

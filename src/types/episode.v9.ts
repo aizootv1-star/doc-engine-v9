@@ -197,6 +197,7 @@ export interface VisualDataSpec {
   glbPropPath?: string;
   videoBrollPath?: string;
   worldPreset?: WorldPresetId;
+  lensCombo?: string;
   renderEngine?:
     | "remotion"
     | "remotion-v9"

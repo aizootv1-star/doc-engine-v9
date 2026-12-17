@@ -1414,6 +1414,44 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertEqual(pf_ip["verdict"], "review")
         self.assertTrue(len(pf_ip["gates"]["rights"]["notes"]) >= 1)
 
+    def test_41_animated_cpu_art_mp4_webgpu_bridge_and_montagex_vault(self) -> None:
+        from cpu_art_bridge import render_procedural_video  # type: ignore
+        from omni_director_v9 import omni_direct_episode  # type: ignore
+        from qa_suite_v9 import gate_visual_frames  # type: ignore
+        from skill_vault_v9 import discover_skills, route_skills  # type: ignore
+
+        skills = discover_skills(write_index=True)
+        ids = {s["id"] for s in skills}
+        self.assertIn("montagex-recipe-docu-video", ids)
+        routed_doc = route_skills("docu video recipe documentary", limit=5)
+        self.assertTrue(any(r["id"] == "montagex-recipe-docu-video" for r in routed_doc), f"Unexpected docu route: {routed_doc}")
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            mp4 = render_procedural_video("blueprint", "OPTICS STAGE", td_p / "anim.mp4", duration_sec=0.8, width=320, height=180, fps=15)
+            self.assertTrue(mp4.is_file() and mp4.stat().st_size > 2000)
+            frames_d = td_p / "frames"
+            frames_d.mkdir()
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp4), "-vf", "fps=4", str(frames_d / "f_%02d.png")], check=True)
+            vis = gate_visual_frames(frames_d)
+            self.assertEqual(vis["status"], "PASS", f"Expected live motion in cpu_art MP4, got {vis}")
+
+            wgl_mp4 = td_p / "wgl.mp4"
+            subprocess.run(
+                ["node", str(ROOT_DIR / "cloud" / "webgpu_three_runner.mjs"), "--title", "WGL", "--width", "320", "--height", "180", "--duration", "0.6", "--fps", "15", "--out", str(wgl_mp4)],
+                check=True,
+            )
+            self.assertTrue(wgl_mp4.is_file() and wgl_mp4.stat().st_size > 1500)
+
+        res = omni_direct_episode(
+            script_text="[ACT:1][HOOK] Titanium lens studio prism launch. [CLAIM:C01]\n[ACT:2][ANCHOR] Clean glass refraction optics. [CLAIM:C01]",
+            slug="lens-opt-test",
+            niche="product_3d_ad",
+        )
+        for b in res["episode"]["beats"]:
+            self.assertLessEqual(float(b["maxStaticHoldSec"]), 2.0)
+            self.assertTrue(b["visualData"].get("lensCombo"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

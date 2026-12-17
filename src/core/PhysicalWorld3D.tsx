@@ -1,6 +1,7 @@
 import { ThreeCanvas } from "@remotion/three";
 import React, { useMemo } from "react";
 import { useVideoConfig } from "remotion";
+import { verticalFovFromLensCombo, type CineLensComboId } from "./cineLensPresets";
 import * as THREE from "three";
 
 export type WorldPresetId =
@@ -233,6 +234,7 @@ export interface PhysicalWorld3DProps {
   preset?: WorldPresetId;
   cameraPos?: [number, number, number];
   fov?: number;
+  lensCombo?: CineLensComboId | string;
   widthPx?: number;
   heightPx?: number;
   showFloor?: boolean;
@@ -247,6 +249,7 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   preset = "gallery-daylight",
   cameraPos = [0, 3.2, 7.5],
   fov = 38,
+  lensCombo,
   widthPx,
   heightPx,
   showFloor = true,
@@ -256,6 +259,7 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   const cfg = WORLD_3D_PRESETS[preset] || WORLD_3D_PRESETS["gallery-daylight"];
   const w = widthPx ?? width;
   const h = heightPx ?? height;
+  const resolvedFov = lensCombo ? verticalFovFromLensCombo(lensCombo, fov) : fov;
 
   const floorTex = useMemo(() => getProceduralCanvasTexture("concrete", 42), []);
 
@@ -271,7 +275,7 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
       <ThreeCanvas
         width={w}
         height={h}
-        camera={{ position: cameraPos, fov }}
+        camera={{ position: cameraPos, fov: resolvedFov }}
         gl={{ antialias: true, alpha: true, powerPreference: "default" }}
       >
         <hemisphereLight args={[cfg.hemiSky, cfg.hemiGround, cfg.hemiIntensity]} />

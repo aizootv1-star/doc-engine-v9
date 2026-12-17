@@ -279,6 +279,22 @@ def omni_direct_episode(
             if alt:
                 chosen_mod = alt[idx % len(alt)]
 
+        # Channel-aware cinematography lens, transition rhythm & static-hold cap (<= 2.0s)
+        ch_transitions = {
+            "tech_fireship": ("mosaic_glitch", "whip_blur", "halftone_dot"),
+            "product_3d_ad": ("light_leak_flash", "silhouette_wipe", "polaroid_morph"),
+            "medical_zach_3d": ("mosaic_glitch", "whip_blur", "silhouette_wipe"),
+            "cartoon_story": ("book_page_turn", "halftone_dot", "whip_blur"),
+            "mystery": ("silhouette_wipe", "mosaic_glitch", "light_leak_flash"),
+            "talking_head_pro": ("whip_blur", "light_leak_flash", "polaroid_morph"),
+        }.get(resolved_niche, ("whip_blur", "book_page_turn", "light_leak_flash", "polaroid_morph"))
+        beat["transitionType"] = ch_transitions[idx % len(ch_transitions)]
+        beat["maxStaticHoldSec"] = min(float(beat.get("maxStaticHoldSec") or 1.8), 2.0)
+        vd.setdefault(
+            "lensCombo",
+            "s35-85" if chosen_mod in {"AnatomyXRay3D", "StudioHero3D"} else ("s35-24" if chosen_mod in {"GlobeChokepoint3D", "TerrainMap3D"} else "s35-35"),
+        )
+
         beat["visualModule"] = chosen_mod
         beat["motionCurve"] = chosen_curve
         prev_mods.append(str(chosen_mod))

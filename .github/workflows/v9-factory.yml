@@ -262,23 +262,26 @@ jobs:
                           subprocess.run(["python3", "cloud/effectcraft_runner.py", "--project", s["source_file"], "--out", out_rel], check=True)
                           return
                   elif eng == "codefilm-webgl":
-                      manifest_tmp = pathlib.Path(out_rel).with_suffix(".webgpu.json")
-                      subprocess.run(["node", "cloud/webgpu_three_runner.mjs", "--manifest", str(manifest_tmp)], check=False)
-                  # Pure CPU procedural NumPy+PIL art plate -> smooth MP4 fallback
-                  png_tmp = pathlib.Path(out_rel).with_suffix(".png")
+                      subprocess.run([
+                          "node", "cloud/webgpu_three_runner.mjs",
+                          "--title", str(s.get("beat_id", "WEBGL2 STAGE")),
+                          "--width", str(s.get("width", 1920)),
+                          "--height", str(s.get("height", 1080)),
+                          "--duration", str(s.get("renderSeconds", s.get("durationSec", 3.5))),
+                          "--fps", str(s.get("fps", 30)),
+                          "--out", out_rel,
+                      ], check=True)
+                      return
+                  # Pure CPU animated procedural vector/motion MP4 (never a static 1-frame loop!)
                   subprocess.run([
                       "python3", "pipeline/cpu_art_bridge.py",
                       "--style", str(s.get("engine_style_id", "blueprint") if eng == "claude-draw" else "blueprint"),
                       "--title", str(s.get("beat_id", "SCENE")),
                       "--width", str(s.get("width", 1920)),
                       "--height", str(s.get("height", 1080)),
-                      "--out", str(png_tmp),
-                  ], check=True)
-                  subprocess.run([
-                      "ffmpeg", "-y", "-v", "error", "-loop", "1", "-i", str(png_tmp),
-                      "-t", str(s.get("renderSeconds", s.get("durationSec", 3.5))),
-                      "-vf", f"scale={s.get('width',1920)}:{s.get('height',1080)},format=yuv420p",
-                      "-c:v", "libx264", "-pix_fmt", "yuv420p", out_rel,
+                      "--duration", str(s.get("renderSeconds", s.get("durationSec", 3.5))),
+                      "--fps", str(s.get("fps", 30)),
+                      "--out", out_rel,
                   ], check=True)
           if shots:
               with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
