@@ -398,10 +398,13 @@ def main() -> int:
     except Exception:
         scene.view_settings.view_transform = "Filmic"
 
-    scene.render.resolution_x = int(spec_data.get("width", args.width))
-    scene.render.resolution_y = int(spec_data.get("height", args.height))
-    default_pct = 67 if gpu_count == 0 else 75
-    scene.render.resolution_percentage = args.res_pct if args.res_pct > 0 else int(spec_data.get("res_pct", default_pct))
+    base_x = int(spec_data.get("width", args.width))
+    base_y = int(spec_data.get("height", args.height))
+    default_pct = 50 if gpu_count == 0 else 75
+    pct = max(25, min(100, args.res_pct if args.res_pct > 0 else int(spec_data.get("res_pct", default_pct))))
+    scene.render.resolution_x = max(2, ((base_x * pct) // 100) & ~1)
+    scene.render.resolution_y = max(2, ((base_y * pct) // 100) & ~1)
+    scene.render.resolution_percentage = 100
     scene.render.fps = int(spec_data.get("fps", args.fps))
     scene.frame_start = 1
     seconds = float(spec_data.get("seconds", args.seconds))

@@ -176,7 +176,8 @@ jobs:
       - name: Render pure-CPU cpp-3d & explainer-video shots
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg g++ fonts-noto-core libnss3 libatk1.0-0 libcups2 libdrm2 libxkbcommon0 libgbm1 || true
+          sudo apt-get install -y -qq ffmpeg g++ fonts-noto-core fonts-noto-extra fontconfig libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libgbm1 libasound2t64 || true
+          python3 -m pip install -q numpy pillow
           EP_DIR="episodes/${{ inputs.episode_slug }}"
           mkdir -p "$HOME/.cache/petergpt" "$HOME/.cache/doorlessai"
           if grep -q '"cpp-3d"' "$EP_DIR/render_plan.json"; then
@@ -265,24 +266,27 @@ jobs:
       - name: Render Blender Cycles Frame Shard
         run: |
           EP_DIR="episodes/${{ inputs.episode_slug }}"
-          python3 - << 'PY'
+          GLB_ARG="$(python3 - << 'PY'
           import json, pathlib
           plan = json.load(open("episodes/${{ inputs.episode_slug }}/blender_shots.json"))
           shot = plan["shots"][int("${{ matrix.bshard.spec_index }}")]
           pathlib.Path("tmp_bshot.json").write_text(json.dumps(shot, indent=2))
+          arch = str(shot.get("archetype") or "")
+          glb = str(shot.get("glb_path") or "")
+          if glb and pathlib.Path(glb).exists():
+              print(f"--glb {glb}")
+          elif arch in ("", "hero_glb") and pathlib.Path("assets/3d/fintech_vault_prop.glb").exists():
+              print("--glb assets/3d/fintech_vault_prop.glb")
           PY
-          GLB_ARG=""
-          if [ -f "assets/3d/fintech_vault_prop.glb" ]; then
-            GLB_ARG="--glb assets/3d/fintech_vault_prop.glb"
-          fi
-          blender --background --python cloud/blender_broll_builder.py -- \
+          )"
+          blender --background --python-exit-code 1 --python cloud/blender_broll_builder.py -- \
             --spec tmp_bshot.json \
             $GLB_ARG \
             --out "bshard_${{ matrix.bshard.beat_id }}_${{ matrix.bshard.idx }}.mp4" \
             --frame-start "${{ matrix.bshard.frame_start }}" \
             --frame-end "${{ matrix.bshard.frame_end }}" \
             --samples 16 \
-            --res-pct 67 \
+            --res-pct 50 \
             --no-polyhaven
 
       - uses: actions/upload-artifact@v4
@@ -328,9 +332,12 @@ jobs:
               out_rel = pathlib.Path(s["video_broll_rel"])
               if out_rel.exists():
                   continue
-              parts = sorted(pathlib.Path("bshards").glob(f"bshard_{bid}_*.mp4"))
+              parts = sorted(
+                  pathlib.Path("bshards").glob(f"bshard_{bid}_*.mp4"),
+                  key=lambda p: int(p.stem.rsplit("_", 1)[1]),
+              )
               if not parts:
-                  continue
+                  raise FileNotFoundError(f"Missing rendered Blender shards for beat {bid}")
               out_rel.parent.mkdir(parents=True, exist_ok=True)
               concat_f = pathlib.Path(f"concat_{bid}.txt")
               concat_f.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in parts))
@@ -365,7 +372,8 @@ jobs:
       - name: Install Playwright/Chromium system libs
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-noto-core libnss3 libatk1.0-0 libcups2 libdrm2 libxkbcommon0 libgbm1 libasound2t64 || true
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-extra fontconfig libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libgbm1 libasound2t64 || true
+          fc-cache -f || true
           pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true || pnpm install --no-frozen-lockfile
           mkdir -p public
           ln -sfn ../assets public/assets
