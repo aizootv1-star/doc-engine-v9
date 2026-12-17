@@ -144,7 +144,14 @@ def run_serial_pipeline(
                     params={"mode": render_mode, "w": b_w, "h": b_h},
                     force=force,
                 )
-                if not compact and res_plan["status"] == "cached":
+                if res_plan["status"] == "executed":
+                    # Re-anchor fingerprint against post-enriched ep_json so next run hits cached cleanly
+                    new_fp = compute_stage_fingerprint("omni_plan", [ep_json], {"mode": render_mode, "w": b_w, "h": b_h})
+                    dag.state.setdefault("stages", {}).setdefault("omni_plan", {})["fingerprint"] = new_fp
+                    from v9_common import atomic_write_json
+
+                    atomic_write_json(dag.state_path, dag.state)
+                elif not compact and res_plan["status"] == "cached":
                     print(f"  (cached omni_plan {res_plan['fingerprint']})")
             else:
                 b_w, b_h = ("1080", "1920") if comp_id == "ShortsV9-9x16" else ("1920", "1080")

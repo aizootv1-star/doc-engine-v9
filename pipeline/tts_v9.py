@@ -32,22 +32,32 @@ VOICE_STYLE_PROMPT = (
 )
 
 
-def _load_gemini_key() -> str:
-    env_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if env_key:
-        return env_key
+def _load_gemini_keys() -> list[str]:
+    keys: list[str] = []
+    env_single = os.environ.get("GEMINI_API_KEY", "").strip()
+    env_multi = os.environ.get("GEMINI_API_KEYS", "").strip()
+    for raw in ([env_single] if env_single else []) + ([v.strip() for v in env_multi.split(",")] if env_multi else []):
+        if raw and raw not in keys:
+            keys.append(raw)
     env_file = PROJECT_ROOT / ".env"
     if env_file.exists():
         for line in env_file.read_text(encoding="utf-8").splitlines():
             if line.startswith("GEMINI_API_KEY="):
                 val = line.split("=", 1)[1].strip().strip('"').strip("'")
-                if val:
-                    return val
+                if val and val not in keys:
+                    keys.append(val)
             if line.startswith("GEMINI_API_KEYS="):
-                vals = [v.strip().strip('"').strip("'") for v in line.split("=", 1)[1].split(",") if v.strip()]
-                if vals:
-                    return vals[0]
-    raise RuntimeError("GEMINI_API_KEY / GEMINI_API_KEYS not found in environment or .env")
+                for v in line.split("=", 1)[1].split(","):
+                    clean = v.strip().strip('"').strip("'")
+                    if clean and clean not in keys:
+                        keys.append(clean)
+    if not keys:
+        raise RuntimeError("GEMINI_API_KEY / GEMINI_API_KEYS not found in environment or .env")
+    return keys
+
+
+def _load_gemini_key() -> str:
+    return _load_gemini_keys()[0]
 
 
 def call_gemini_tts(
@@ -56,9 +66,10 @@ def call_gemini_tts(
     model_id: str = "gemini-3.8-flash-tts",
     voice_name: str = "Enceladus",
 ) -> dict[str, Any]:
-    """Call Gemini 3.8 TTS `/v1beta/interactions` API (`speech_metadata.style`) and save 24kHz WAV."""
-    api_key = _load_gemini_key()
-    QuotaGuard().check_and_consume("gemini_tts_calls", 1)
+    """Call Gemini 3.8 TTS `/v1beta/interactions` API (`speech_metadata.style`) with multi-key 429 failover."""
+    keys = _load_gemini_keys()
+    guard = QuotaGuard()
+    guard.check_and_consume("gemini_tts_calls", 1, dry_run=True)
 
     url = "https://generativelanguage.googleapis.com/v1beta/interactions"
     payload = {
@@ -89,21 +100,31 @@ def call_gemini_tts(
             "speech_config": [{"voice": voice_name}],
         },
     }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "x-goog-api-key": api_key,
-        },
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Gemini TTS HTTP {exc.code}: {detail[:400]}") from exc
+    raw_data = json.dumps(payload).encode("utf-8")
+    body: dict[str, Any] | None = None
+    last_err: Exception | None = None
+    for idx, api_key in enumerate(keys):
+        req = urllib.request.Request(
+            url,
+            data=raw_data,
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": api_key,
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")
+            last_err = RuntimeError(f"Gemini TTS HTTP {exc.code}: {detail[:400]}")
+            if exc.code == 429 and idx + 1 < len(keys):
+                continue
+            raise last_err from exc
+    assert body is not None
+    guard.check_and_consume("gemini_tts_calls", 1)
 
     b64_audio = ""
     if isinstance(body.get("steps"), list):
@@ -337,6 +358,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fast-align", action="store_true", help="Zero-CPU instant proportional alignment (default on Android phone).")
     parser.add_argument("--whisper", action="store_true", help="Force Whisper neural alignment even on Android phone.")
     parser.add_argument("--max-words-per-chunk", type=int, default=360, help="Chapter-chunk size for 15-20 min episodes.")
+    parser.add_argument("-q", "--compact", action="store_true", help="Low-token compact summary output.")
     args = parser.parse_args(argv)
 
     ep_dir = args.episode.parent
@@ -424,7 +446,8 @@ def main(argv: list[str] | None = None) -> int:
             params={"model": model_id, "voice": voice_id},
             force=args.force,
         )
-        print("TTS stage:", res_tts)
+        if not args.compact:
+            print("TTS stage:", res_tts)
 
     is_android = "ANDROID_ROOT" in os.environ or "com.termux" in os.environ.get("PREFIX", "")
     use_fast = (args.fast_align or is_android) and not args.whisper
@@ -441,13 +464,19 @@ def main(argv: list[str] | None = None) -> int:
         params={"whisper_model": "fast_phone" if use_fast else whisper_model},
         force=args.force,
     )
-    print("Align stage:", res_align)
+    if not args.compact:
+        print("Align stage:", res_align)
     needs_ep_sync = args.force or res_align["status"] == "executed" or any(
         "wordTimings" not in b for b in ep.get("beats", [])
     )
     if needs_ep_sync:
         align_episode_beats_to_audio(args.episode, ts_json)
-        print(f"Aligned {args.episode} beats cleanly to audio duration.")
+        if args.compact:
+            print(f"TTS_ALIGN_OK: ep={args.episode.name} status={res_align['status']}")
+        else:
+            print(f"Aligned {args.episode} beats cleanly to audio duration.")
+    elif args.compact:
+        print(f"TTS_ALIGN_OK: ep={args.episode.name} status=cached")
     else:
         print(f"Alignment cached ({args.episode} unchanged).")
     return 0

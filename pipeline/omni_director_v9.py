@@ -18,16 +18,16 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import re
 import shutil
 import sys
-import uuid
 from pathlib import Path
 from typing import Any
 
 from hybrid_director_v9 import NATIVE_FIRST_MODULES, build_hybrid_render_plan
 from style_director_v9 import auto_direct_episode, build_from_raw_script
-from v9_common import CHANNELS_DIR, DARK_POLARITY_MODULES, LUTS_DIR, atomic_write_json, load_channel_config, load_json
+from v9_common import DARK_POLARITY_MODULES, atomic_write_json, load_channel_config, load_json
 
 CHANNEL_KEYWORD_SCORES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("medical_zach_3d", ("heart", "lung", "lungs", "brain", "kidney", "liver", "organ", "anatomy", "x-ray", "xray", "what happens if", "inside the body", "skeleton", "artery", "vein", "zack", "medical")),
@@ -297,6 +297,26 @@ def omni_direct_episode(
 
         beat["visualModule"] = chosen_mod
         beat["motionCurve"] = chosen_curve
+        # Sync hostMode, lightingMode & bgmStem to chosen_mod so DESK_HERO never covers bespoke 3D/Chart/IDE stages
+        if chosen_mod in {"DetectiveDeskHost"}:
+            beat["hostMode"] = "DESK_HERO"
+            beat["lightingMode"] = "tungsten_cone"
+        elif chosen_mod in {"SplitEvidencePresenter", "SplitTalkingHead"}:
+            beat["hostMode"] = "SPLIT_EVIDENCE" if chosen_mod == "SplitEvidencePresenter" else "NONE"
+            beat["lightingMode"] = "clean_daylight"
+        elif chosen_mod in {"AnatomyXRay3D", "StudioHero3D", "CodeIdeStage", "ChartDataRaceStage", "LottieRiveStage", "CutawayMatrix3D", "IsometricDiorama3D", "DepthParallaxMesh3D", "CanvasGenerativeStage"}:
+            if beat.get("hostMode") in {"DESK_HERO", "SPLIT_EVIDENCE"}:
+                beat["hostMode"] = "CORNER_PIP" if chosen_mod in {"AnatomyXRay3D", "ChartDataRaceStage", "DepthParallaxMesh3D"} else "NONE"
+            beat["lightingMode"] = "polar_crimson_dark" if chosen_mod in DARK_POLARITY_MODULES else (
+                "gobo_blinds" if chosen_mod == "CutawayMatrix3D" else "clean_daylight"
+            )
+        elif chosen_mod in DARK_POLARITY_MODULES:
+            beat["hostMode"] = "NONE"
+            beat["lightingMode"] = "polar_crimson_dark" if chosen_mod == "PolarityFlipXRay" else "gobo_blinds"
+        elif beat.get("hostMode") == "DESK_HERO":
+            beat["hostMode"] = "CORNER_PIP"
+        if chosen_mod in DARK_POLARITY_MODULES and beat.get("bgmStem") == "bgm_ticking.mp3":
+            beat["bgmStem"] = "bgm_tension.mp3"
         prev_mods.append(str(chosen_mod))
         running_total += dur
         if chosen_mod in DARK_POLARITY_MODULES:
@@ -341,7 +361,8 @@ def omni_direct_episode(
     )
 
     dispatch_seed = hashlib.sha1(f"{ep['slug']}:{resolved_niche}:{len(ep['beats'])}".encode()).hexdigest()[:8]
-    dispatch_uuid = f"{ep['slug']}-{dispatch_seed}-{uuid.uuid4().hex[:8]}"
+    beats_sig = hashlib.sha1(json.dumps(plan.get("beats") or [], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:8]
+    dispatch_uuid = f"{ep['slug']}-{dispatch_seed}-{beats_sig}"
 
     gpu_tasks = _needs_gpu_barrier(plan)
     manim_shots = [b for b in plan.get("beats", []) if b.get("render_engine") == "manim-ce"]

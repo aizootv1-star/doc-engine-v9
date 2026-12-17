@@ -129,7 +129,9 @@ jobs:
           fps = int(ep.get("fps", 30))
           total_frames = max(30, sum(max(15, int(round(float(b["durationSec"]) * fps))) for b in ep["beats"]))
           dur = total_frames / float(fps)
-          shards = max(1, min(20, int("${{ inputs.shard_count }}")))
+          shards_req = max(1, min(20, int("${{ inputs.shard_count }}")))
+          # Cost/quota optimizer: avoid spinning 20 VMs for short 30-75s clips while keeping full 20-PC parallelism on long docs
+          shards = max(1, min(shards_req, math.ceil(total_frames / 300)))
           step = math.ceil(total_frames / shards)
           matrix = []
           for i in range(shards):
@@ -178,6 +180,14 @@ jobs:
           name: prep-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}
 
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/petergpt
+            ~/.cache/doorlessai
+            ~/.cache/anatomy_glb
+          key: v9-cpu-engines-${{ runner.os }}-v1
+
       - name: Render pure-CPU cpp-3d & explainer-video shots
         run: |
           sudo apt-get update -qq
@@ -189,7 +199,7 @@ jobs:
             python3 -m pip install -q manim || true
           fi
           mkdir -p "$HOME/.cache/petergpt" "$HOME/.cache/doorlessai"
-          if grep -q '"cpp-3d"' "$EP_DIR/render_plan.json"; then
+          if grep -q '"cpp-3d"' "$EP_DIR/render_plan.json" && [ ! -d "$HOME/.cache/petergpt/cpp-3d-styles" ]; then
             git clone --depth 1 https://github.com/petergpt/cpp-3d-styles.git "$HOME/.cache/petergpt/cpp-3d-styles"
           fi
           if grep -qE '"explainer-video"|"codefilm-webgl"' "$EP_DIR/render_plan.json"; then

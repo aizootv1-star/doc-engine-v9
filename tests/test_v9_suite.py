@@ -1499,6 +1499,44 @@ class V9UltimateSuiteTests(unittest.TestCase):
             )
             self.assertTrue(res["verified"] and (td_p / out_rel).is_file())
 
+    def test_43_dag_idempotency_smart_shards_and_host_sync(self) -> None:
+        from omni_director_v9 import omni_direct_episode  # type: ignore
+        import tts_v9  # type: ignore
+        import os
+
+        # 1. Deterministic dispatch_uuid + synced hostMode (DESK_HERO never covers AnatomyXRay3D / CodeIdeStage)
+        script = (
+            "[ACT:1][HOOK] What happens inside human lungs and heart on X-ray during a clot? [CLAIM:C01]\n"
+            "[ACT:2][ANCHOR] Benchmark Python function code inside API benchmark latency. [CLAIM:C01]\n"
+        )
+        r1 = omni_direct_episode(script_text=script, slug="determ-check", niche="medical_zach_3d")
+        r2 = omni_direct_episode(script_text=script, slug="determ-check", niche="medical_zach_3d")
+        self.assertEqual(r1["render_plan"]["dispatch_uuid"], r2["render_plan"]["dispatch_uuid"])
+        for b in r1["episode"]["beats"]:
+            if b["visualModule"] in {"AnatomyXRay3D", "CodeIdeStage", "ChartDataRaceStage"}:
+                self.assertNotEqual(b["hostMode"], "DESK_HERO")
+
+        # 2. Check multi-key GEMINI_API_KEYS loader without network call
+        old_single = os.environ.pop("GEMINI_API_KEY", None)
+        old_multi = os.environ.pop("GEMINI_API_KEYS", None)
+        try:
+            os.environ["GEMINI_API_KEYS"] = "keyA, keyB, keyA"
+            keys = tts_v9._load_gemini_keys()
+            self.assertEqual(keys[:2], ["keyA", "keyB"])
+        finally:
+            if old_single is not None:
+                os.environ["GEMINI_API_KEY"] = old_single
+            else:
+                os.environ.pop("GEMINI_API_KEY", None)
+            if old_multi is not None:
+                os.environ["GEMINI_API_KEYS"] = old_multi
+            else:
+                os.environ.pop("GEMINI_API_KEYS", None)
+
+        # 3. Verify smart auto-sharding formula present in v9-factory.yml
+        wf_txt = (ROOT_DIR / ".github" / "workflows" / "v9-factory.yml").read_text(encoding="utf-8")
+        self.assertIn("math.ceil(total_frames / 300)", wf_txt)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
