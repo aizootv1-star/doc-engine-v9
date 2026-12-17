@@ -26,7 +26,7 @@ INPUT_ROOT = Path(os.environ.get("V9_INPUT_ROOT", "/kaggle/input"))
 DEFAULT_CACHE_DIR = (
     "/content/drive/MyDrive/DocEngineV9/cache"
     if Path("/content/drive/MyDrive").exists()
-    else "/kaggle/working/v9_cache"
+    else "/tmp/v9_cache"
 )
 CACHE_DIR = Path(os.environ.get("V9_CACHE_DIR", DEFAULT_CACHE_DIR))
 
@@ -161,11 +161,14 @@ def setup_cloud_env(render_blender_hero: bool, cache_dir: Path, tools_mount: Pat
     os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(cache_dir / "pw_browsers")
 
     sh("nvidia-smi || true")
-    if subprocess.run("command -v ffmpeg >/dev/null && fc-list :lang=hi | head -n1 | grep -q .", shell=True).returncode != 0:
+    if subprocess.run("command -v ffmpeg >/dev/null && command -v g++ >/dev/null && fc-list :lang=hi | head -n1 | grep -q . && ldconfig -p | grep -q libatk-1.0", shell=True).returncode != 0:
         sh(
-            "apt-get update -qq && apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-extra fontconfig "
-            "libegl1 libgl1 libgbm1 libxkbcommon0 libnss3 libatk1.0-0 libcups2 libdrm2 libasound2 libvulkan1 || true"
+            "apt-get update -qq && apt-get install -y -qq ffmpeg g++ fonts-noto-core fonts-noto-extra fontconfig "
+            "libegl1 libgl1 libgbm1 libxkbcommon0 libnss3 libatk1.0-0 libatk-bridge20-0 libcups2 libdrm2 "
+            "libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 libcairo2 libvulkan1 && "
+            "(apt-get install -y -qq libasound2t64 || apt-get install -y -qq libasound2 || true)"
         )
+        sh("fc-cache -f || true")
     if subprocess.run("command -v node >/dev/null && [ $(node -v | tr -d v | cut -d. -f1) -ge 20 ]", shell=True).returncode != 0:
         sh("curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -y -qq nodejs")
     if subprocess.run("command -v pnpm >/dev/null", shell=True).returncode != 0:

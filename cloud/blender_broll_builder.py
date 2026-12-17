@@ -356,12 +356,14 @@ def main() -> int:
                     dev.use = False
             if matched > 0:
                 scene.cycles.device = "GPU"
-                if backend == "OPTIX":
+                # Prefer OpenImageDenoise (bundled inside Blender 4.2, avoids missing libnvoptix denoiser on Kaggle/Colab containers)
+                for d_type in ("OPENIMAGEDENOISE", "OPTIX"):
                     try:
-                        scene.cycles.denoiser = "OPTIX"
+                        scene.cycles.denoiser = d_type
                         scene.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
+                        break
                     except Exception:
-                        pass
+                        continue
                 gpu_count = matched
                 break
         except Exception:

@@ -167,6 +167,11 @@ def render_cpp3d_shot(
     with tempfile.TemporaryDirectory(prefix="v9_cpp3d_") as td:
         tdir = Path(td)
         raw_mp4 = tdir / "raw_cpp3d.mp4"
+        sid = str(style_id or "503").lstrip("#")
+        if (cpp_file is None or not cpp_file.is_file()) and style_id:
+            ex_cand = root / "examples" / sid / "main.cpp"
+            if ex_cand.is_file():
+                cpp_file = ex_cand
         if cpp_file and cpp_file.is_file():
             bin_path = tdir / "shot_bin"
             subprocess.run([compiler, "-std=c++20", "-O3", "-pthread", str(cpp_file), "-o", str(bin_path)], check=True)
@@ -202,7 +207,6 @@ def render_cpp3d_shot(
             if rc_cpp != 0 or rc_ff != 0:
                 raise RuntimeError(f"Custom C++20 render failed (cpp={rc_cpp}, ffmpeg={rc_ff})")
         else:
-            sid = str(style_id or "503").lstrip("#")
             study_dir = tdir / f"study_{sid}"
             subprocess.run(["python3", str(styles_py), "extract", sid, str(study_dir)], cwd=str(root), check=True)
             subprocess.run(["bash", "run.sh"], cwd=str(study_dir), check=True)
