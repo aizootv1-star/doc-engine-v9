@@ -1537,6 +1537,86 @@ class V9UltimateSuiteTests(unittest.TestCase):
         wf_txt = (ROOT_DIR / ".github" / "workflows" / "v9-factory.yml").read_text(encoding="utf-8")
         self.assertIn("math.ceil(total_frames / 300)", wf_txt)
 
+    def test_44_blender_parity_agx_harvester_and_pathtracer(self) -> None:
+        from asset_harvester_v9 import build_catalog  # type: ignore
+        from omni_director_v9 import omni_direct_episode  # type: ignore
+
+        # 1. Verify catalog_v9.json & real CC0 HDRI/PBR/rigged GLB assets
+        cat = build_catalog()
+        self.assertGreaterEqual(len(cat["hdris"]), 4)
+        self.assertGreaterEqual(len(cat["riggedHumans"]), 2)
+        self.assertGreaterEqual(len(cat["pbrSets"]), 3)
+
+        # 2. Verify AgXToneMapping, three-pinata Voronoi & Rapier3D physics wired cleanly
+        world_tsx = (ROOT_DIR / "src" / "core" / "PhysicalWorld3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("THREE.AgXToneMapping", world_tsx)
+        self.assertIn("StudioCyclorama", world_tsx)
+        ball_tsx = (ROOT_DIR / "src" / "scenes" / "three" / "GlbBallisticsStage.tsx").read_text(encoding="utf-8")
+        self.assertIn("DestructibleMesh", ball_tsx)
+        self.assertIn("@dimforge/rapier3d-compat", ball_tsx)
+
+        # 3. Verify Tier-1 gpu_pathtrace_runner.mjs probe passes all 6 Blender-parity packages
+        probe_out = subprocess.check_output(
+            ["node", str(ROOT_DIR / "cloud" / "gpu_pathtrace_runner.mjs"), "--probe"],
+            cwd=str(ROOT_DIR),
+            text=True,
+        )
+        probe = json.loads(probe_out)
+        self.assertTrue(probe["available"])
+        self.assertTrue(all(probe["checks"].values()), probe["checks"])
+
+        # 4. Verify ltx-video stays permanently disabled even if allow_ltx=True
+        res = omni_direct_episode(
+            script_text="[ACT:1][HOOK] Slow motion explosion over ocean storm clouds flying. [CLAIM:C01]",
+            slug="no-ltx-check",
+            niche="product_3d_ad",
+            allow_ltx=True,
+        )
+        for b in res["episode"]["beats"]:
+            self.assertNotEqual((b.get("visualData") or {}).get("renderEngine"), "ltx-video")
+
+    def test_45_nullmotion_vault_candlestick_and_video_dna(self) -> None:
+        from design_dna import extract_design_dna  # type: ignore
+        from omni_director_v9 import omni_direct_episode  # type: ignore
+        from skill_vault_v9 import audit_pinned_tokens, discover_skills, route_skills  # type: ignore
+
+        # 1. NullMotion catalog + HTML templates indexed lazily with zero pinned token bloat
+        skills = discover_skills(write_index=True)
+        nm_items = [s for s in skills if s["id"].startswith("nullmotion-")]
+        if (Path.home() / ".cache" / "skills_hub" / "blixvip" / "NullMotion" / "data" / "template-catalog.json").is_file():
+            self.assertGreaterEqual(len(nm_items), 26)
+            hits = route_skills("candlestick stock market", limit=5)
+            self.assertTrue(any("nullmotion-10-candlestick" == h["id"] for h in hits), hits)
+        pins = audit_pinned_tokens()
+        self.assertLessEqual(pins["estimatedTokensPerTurn"], 2000)
+
+        # 2. Candlestick chartVariant wiring on ChartDataRaceStage & video reference Design DNA
+        ep_res = omni_direct_episode(
+            script_text="[ACT:1][HOOK] Stock market Nifty candlestick comparison shows huge crash vs growth rate leaderboard. [CLAIM:C01]",
+            slug="nullmotion-candlestick-check",
+            niche="wealth",
+        )
+        chart_beats = [b for b in ep_res["episode"]["beats"] if b["visualModule"] == "ChartDataRaceStage"]
+        if chart_beats:
+            self.assertEqual(chart_beats[0]["visualData"].get("chartVariant"), "candlestick")
+
+        with tempfile.TemporaryDirectory() as td:
+            vid = Path(td) / "ref.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error",
+                    "-f", "lavfi", "-i", "color=c=#14110E:s=320x180:d=2.2:r=10",
+                    "-f", "lavfi", "-i", "color=c=#C8321A:s=320x180:d=1.8:r=10",
+                    "-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(vid),
+                ],
+                check=True,
+            )
+            dna = extract_design_dna(vid, channel_id="video_ref_test")
+            self.assertEqual(dna["schemaVersion"], "dna.v2")
+            self.assertGreaterEqual(dna["cutPaceMedianSec"], 1.4)
+            self.assertIn("bg", dna["palette"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

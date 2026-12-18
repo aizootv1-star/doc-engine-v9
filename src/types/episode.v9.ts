@@ -195,6 +195,17 @@ export interface VisualDataSpec {
     bY?: number;
   };
   glbPropPath?: string;
+  humanGlbPath?: string;
+  hdriPath?: string;
+  ballisticsShot?:
+    | "pistol_shatter"
+    | "thick_fail"
+    | "exploded_layers"
+    | "slowmo_flatten"
+    | "poly_stretch"
+    | "ak47_fire"
+    | "ak47_pierce"
+    | "military_stop";
   videoBrollPath?: string;
   worldPreset?: WorldPresetId;
   lensCombo?: string;
@@ -223,7 +234,7 @@ export interface VisualDataSpec {
   captionPreset?: CaptionPreset;
   depthMapPath?: string;
   lottieJsonPath?: string;
-  heroShapePreset?: "prism" | "monolith" | "wafer" | "orb" | "chassis";
+  heroShapePreset?: "prism" | "monolith" | "wafer" | "orb" | "chassis" | "glb_ballistics";
   terrainPeaks?: number[];
   svgPathData?: string;
   sourceClipPath?: string;
@@ -236,6 +247,8 @@ export interface VisualDataSpec {
   codeLines?: string[];
   codeLang?: string;
   chartMode?: "bar_race" | "line_trend" | "counter_stack";
+  chartVariant?: "bars" | "candlestick";
+  gsapPreset?: "morph_trace" | "ai_chat_sim" | "prompt_bar";
 }
 
 export interface BeatV9 {

@@ -260,6 +260,14 @@ def omni_direct_episode(
                             if _has_kw(blob, (org, org.rstrip("s"))):
                                 vd["organPreset"] = org
                                 break
+                    elif cand_mod == "ChartDataRaceStage" and "chartVariant" not in vd:
+                        if _has_kw(blob, ("candlestick", "ohlc", "stock market", "nifty", "sensex", "share price", "rally", "crash")):
+                            vd["chartVariant"] = "candlestick"
+                    elif cand_mod == "GsapMotionStage" and "gsapPreset" not in vd:
+                        if _has_kw(blob, ("chat", "chatbot", "reply", "assistant")):
+                            vd["gsapPreset"] = "ai_chat_sim"
+                        elif _has_kw(blob, ("prompt", "search bar", "typing", "query")):
+                            vd["gsapPreset"] = "prompt_bar"
                     break
 
         if not _mod_ok(chosen_mod):
@@ -342,7 +350,7 @@ def omni_direct_episode(
                 vd["engineStyleId"] = "procedural-rig"
                 vd["computeTarget"] = "github_cpu"
                 vd["brollPresentation"] = "pip_exhibit"
-            elif allow_ltx and _eng_ok("ltx-video") and _has_kw(blob, LTX_VIDEO_KWS):
+            elif False and allow_ltx and _eng_ok("ltx-video") and _has_kw(blob, LTX_VIDEO_KWS):  # Hard-locked off per video_policy.allow_ai_video_diffusion=false
                 vd["renderEngine"] = "ltx-video"
                 vd["engineStyleId"] = "ltx-t2v"
                 vd["computeTarget"] = "colab_gpu"

@@ -156,6 +156,67 @@ def discover_skills(write_index: bool = False) -> list[dict[str, Any]]:
                 "bodyChars": len(txt),
                 "keywords": tokens[:80],
             }
+    nullmotion_dir = CACHE_DIR / "skills_hub" / "blixvip" / "NullMotion"
+    nullmotion_cat = nullmotion_dir / "data" / "template-catalog.json"
+    if nullmotion_cat.is_file():
+        try:
+            cat = json.loads(nullmotion_cat.read_text(encoding="utf-8", errors="replace"))
+            for tpl in cat.get("templates") or []:
+                tid = str(tpl.get("id") or "").strip()
+                if not tid:
+                    continue
+                slug = f"nullmotion-{tid}"
+                html_rel = str((tpl.get("preview") or {}).get("html") or f"{tid}/index.html")
+                html_path = nullmotion_dir / "public" / html_rel
+                target_path = html_path if html_path.is_file() else nullmotion_cat
+                desc = f"{tpl.get('name', tid)} ({tpl.get('category', 'motion')}): {tpl.get('description', '')}"
+                kw_blob = f"{slug} {tid.replace('-', ' ')} {tpl.get('name', '')} {tpl.get('category', '')} {desc} {tpl.get('prompt', '')}"
+                tokens = sorted({
+                    tok
+                    for tok in re.findall(r"[a-z0-9]{2,}", kw_blob.lower())
+                    if tok not in STOPWORDS
+                })
+                entries[slug] = {
+                    "id": slug,
+                    "name": str(tpl.get("name") or tid),
+                    "summary": desc[:180],
+                    "path": str(target_path.resolve()),
+                    "skillDir": str(target_path.parent.resolve()),
+                    "pinned": False,
+                    "frontmatterChars": 0,
+                    "bodyChars": target_path.stat().st_size if target_path.exists() else 0,
+                    "keywords": tokens[:80],
+                }
+        except Exception:
+            pass
+    nullmotion_pub = nullmotion_dir / "public"
+    if nullmotion_pub.is_dir():
+        for html_file in sorted(nullmotion_pub.glob("[0-9][0-9]-*/index.html")):
+            tid = html_file.parent.name
+            slug = f"nullmotion-{tid}"
+            if slug in entries:
+                continue
+            head_txt = html_file.read_text(encoding="utf-8", errors="replace")[:1200]
+            m_title = re.search(r"<title>(.*?)</title>", head_txt, re.I | re.S)
+            title = m_title.group(1).strip() if m_title else tid
+            desc = f"{title} (motion): NullMotion HTML/GSAP template {tid}"
+            kw_blob = f"{slug} {tid.replace('-', ' ')} {title} motion gsap html template"
+            tokens = sorted({
+                tok
+                for tok in re.findall(r"[a-z0-9]{2,}", kw_blob.lower())
+                if tok not in STOPWORDS
+            })
+            entries[slug] = {
+                "id": slug,
+                "name": title,
+                "summary": desc[:180],
+                "path": str(html_file.resolve()),
+                "skillDir": str(html_file.parent.resolve()),
+                "pinned": False,
+                "frontmatterChars": 0,
+                "bodyChars": html_file.stat().st_size,
+                "keywords": tokens[:80],
+            }
     out = sorted(entries.values(), key=lambda x: x["id"])
     if write_index:
         atomic_write_json(INDEX_PATH, {"schemaVersion": "vault.v1", "count": len(out), "skills": out})

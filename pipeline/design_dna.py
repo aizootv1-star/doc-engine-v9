@@ -10,6 +10,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
+import statistics
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -18,6 +21,36 @@ import numpy as np
 from PIL import Image
 
 from v9_common import CHANNELS_DIR, atomic_write_json
+
+VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
+
+
+def _sample_video_frames_and_cuts(
+    video_path: Path,
+    from_sec: float = 0.0,
+    max_sec: float = 60.0,
+) -> tuple[np.ndarray, float]:
+    """Sample scaled RGB frames + FFmpeg scene cuts from a reference video (adapted from claude-copy-style & NullMotion)."""
+    cmd_rgb = [
+        "ffmpeg", "-v", "error", "-ss", str(max(0.0, from_sec)), "-t", str(max(2.0, max_sec)),
+        "-i", str(video_path), "-an", "-vf", "fps=2,scale=96:54:flags=bilinear",
+        "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
+    ]
+    proc = subprocess.run(cmd_rgb, capture_output=True, check=False)
+    if proc.returncode != 0 or not proc.stdout:
+        raise RuntimeError(f"ffmpeg could not read reference video {video_path}: {proc.stderr.decode(errors='replace')[-300:]}")
+    pixels = np.frombuffer(proc.stdout, dtype=np.uint8).astype(np.float64).reshape(-1, 3)
+
+    cmd_cuts = [
+        "ffmpeg", "-hide_banner", "-ss", str(max(0.0, from_sec)), "-t", str(max(2.0, max_sec)),
+        "-i", str(video_path), "-an", "-vf", "scale=320:-2,select='gt(scene,0.18)',showinfo",
+        "-f", "null", "-",
+    ]
+    cproc = subprocess.run(cmd_cuts, capture_output=True, text=True, check=False)
+    cuts = [float(m.group(1)) for m in re.finditer(r"pts_time:([\d.]+)", cproc.stderr or "")]
+    gaps = [cuts[i] - cuts[i - 1] for i in range(1, len(cuts)) if cuts[i] - cuts[i - 1] >= 0.3]
+    cut_pace = round(max(1.4, min(6.0, statistics.median(gaps))), 2) if gaps else 2.6
+    return pixels, cut_pace
 
 
 def _rgb_to_hex(rgb: np.ndarray) -> str:
@@ -102,11 +135,17 @@ def extract_design_dna(
     channel_id: str,
     channel_name: str | None = None,
     k: int = 8,
+    from_sec: float = 0.0,
+    max_sec: float = 60.0,
 ) -> dict[str, Any]:
-    with Image.open(image_path) as img:
-        rgb_img = img.convert("RGB")
-        rgb_img.thumbnail((240, 240))
-        pixels = np.asarray(rgb_img, dtype=np.float64).reshape(-1, 3)
+    measured_cut_pace: float | None = None
+    if image_path.suffix.lower() in VIDEO_EXTS:
+        pixels, measured_cut_pace = _sample_video_frames_and_cuts(image_path, from_sec=from_sec, max_sec=max_sec)
+    else:
+        with Image.open(image_path) as img:
+            rgb_img = img.convert("RGB")
+            rgb_img.thumbnail((240, 240))
+            pixels = np.asarray(rgb_img, dtype=np.float64).reshape(-1, 3)
 
     centers, weights = _kmeans_colors(pixels, k=max(4, min(12, k)))
     swatches = _merge_near_colors(centers, weights)
@@ -168,7 +207,7 @@ def extract_design_dna(
         "captionPreset": "hormozi_pop" if is_dark else "museum_bar",
         "fps": 30,
         "ttsPreferred": "gemini-3.8-flash-tts",
-        "cutPaceMedianSec": 2.6 if is_dark else 3.4,
+        "cutPaceMedianSec": measured_cut_pace if measured_cut_pace is not None else (2.6 if is_dark else 3.4),
         "darkRatioCap": 0.90 if is_dark else 0.32,
         "preferredFamilies": ["MotionPoster", "TechnicalDiagram", "Miniature3D"]
         if is_dark
@@ -181,15 +220,24 @@ def extract_design_dna(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Extract Channel DNA v2 palette & style from any reference screenshot.")
-    parser.add_argument("image", type=Path, help="Path to reference frame/screenshot PNG/JPG/WebP")
+    parser = argparse.ArgumentParser(description="Extract Channel DNA v2 palette & cut pace from any image or reference video.")
+    parser.add_argument("image", type=Path, help="Path to reference image (PNG/JPG/WebP) or video (MP4/MOV/MKV/WebM)")
     parser.add_argument("--id", default="custom_dna", help="Channel id slug (written to config/channels/<id>.json when --save)")
     parser.add_argument("--name", default=None, help="Human channel name")
     parser.add_argument("--k", type=int, default=8, help="K-means cluster count")
+    parser.add_argument("--from-sec", type=float, default=0.0, help="Start offset in seconds for video references")
+    parser.add_argument("--max-sec", type=float, default=60.0, help="Max clip window in seconds for video references")
     parser.add_argument("--save", action="store_true", help="Write directly to config/channels/<id>.json")
     args = parser.parse_args(argv)
 
-    dna = extract_design_dna(args.image, channel_id=args.id, channel_name=args.name, k=args.k)
+    dna = extract_design_dna(
+        args.image,
+        channel_id=args.id,
+        channel_name=args.name,
+        k=args.k,
+        from_sec=args.from_sec,
+        max_sec=args.max_sec,
+    )
     if args.save:
         out_path = CHANNELS_DIR / f"{args.id}.json"
         atomic_write_json(out_path, dna)
