@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "catalog.v9",
+  "hdris": [
+    "assets/textures/hdri/empty_warehouse_01_1k.hdr",
+    "assets/textures/hdri/industrial_sunset_puresky_1k.hdr",
+    "assets/textures/hdri/photo_studio_loft_hall_1k.hdr",
+    "assets/textures/hdri/studio_small_09_1k.hdr",
+    "assets/textures/studio_small_09_1k.hdr"
+  ],
+  "riggedHumans": [
+    "assets/3d/soldier_rigged.glb",
+    "assets/3d/xbot_rigged.glb"
+  ],
+  "props3d": [
+    "assets/3d/cargo_lock_prop.glb",
+    "assets/3d/fintech_vault_prop.glb"
+  ],
+  "pbrSets": {
+    "concrete_floor_worn_001": [
+      "assets/textures/concrete_floor_worn_001/concrete_floor_worn_001_diff_1k.jpg",
+      "assets/textures/concrete_floor_worn_001/concrete_floor_worn_001_nor_gl_1k.jpg",
+      "assets/textures/concrete_floor_worn_001/concrete_floor_worn_001_rough_1k.jpg"
+    ],
+    "metal_plate": [
+      "assets/textures/metal_plate/metal_plate_diff_1k.jpg",
+      "assets/textures/metal_plate/metal_plate_nor_gl_1k.jpg",
+      "assets/textures/metal_plate/metal_plate_rough_1k.jpg"
+    ],
+    "wood_cabinet_worn_long": [
+      "assets/textures/wood_cabinet_worn_long/wood_cabinet_worn_long_diff_1k.jpg",
+      "assets/textures/wood_cabinet_worn_long/wood_cabinet_worn_long_nor_gl_1k.jpg",
+      "assets/textures/wood_cabinet_worn_long/wood_cabinet_worn_long_rough_1k.jpg"
+    ],
+    "ambientcg/Metal064": [
+      "assets/textures/ambientcg/Metal064/Metal064_1K-JPG_Color.jpg",
+      "assets/textures/ambientcg/Metal064/Metal064_1K-JPG_Metalness.jpg",
+      "assets/textures/ambientcg/Metal064/Metal064_1K-JPG_NormalGL.jpg",
+      "assets/textures/ambientcg/Metal064/Metal064_1K-JPG_Roughness.jpg"
+    ]
+  }
+}

@@ -38,3 +38,9 @@ runner_os = "ubuntu-latest"
 public_runner_vcpu = 4
 public_runner_ram_gb = 16
 max_parallel_shards = 20
+
+[video_policy]
+allow_ai_video_diffusion = false
+banned_engines = ["ltx-video"]
+require_real_glb_and_hdri_for_3d = true
+ban_local_phone_rendering = true

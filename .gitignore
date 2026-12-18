@@ -16,6 +16,9 @@ episodes/
 output/
 dist/
 assets/episodes/
+assets/textures/
+assets/3d/soldier_rigged.glb
+assets/3d/xbot_rigged.glb
 *.mp4
 *.wav
 *.tmp.*

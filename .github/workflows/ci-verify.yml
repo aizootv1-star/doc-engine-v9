@@ -36,11 +36,14 @@ jobs:
             ~/.cache/petergpt
             ~/.cache/doorlessai
             ~/.cache/skills_hub
-          key: v9-skill-caches-v1
+            assets/textures
+            assets/3d/soldier_rigged.glb
+            assets/3d/xbot_rigged.glb
+          key: v9-skill-caches-v2
 
-      - name: Hydrate lightweight cached engine catalogs if cache miss
+      - name: Hydrate lightweight cached engine catalogs & CC0 3D core if cache miss
         run: |
-          mkdir -p ~/.cache/petergpt ~/.cache/doorlessai ~/.cache/skills_hub/Leonxlnx ~/.cache/skills_hub/royrao2007 ~/.agents/skills
+          mkdir -p ~/.cache/petergpt ~/.cache/doorlessai ~/.cache/skills_hub/Leonxlnx ~/.cache/skills_hub/royrao2007 ~/.cache/skills_hub/blixvip ~/.agents/skills
           [ -d ~/.cache/petergpt/cpp-3d-styles ] || git clone --depth 1 https://github.com/petergpt/cpp-3d-styles.git ~/.cache/petergpt/cpp-3d-styles
           [ -d ~/.cache/doorlessai/explainer-video ] || git clone --depth 1 https://github.com/doorlessai/explainer-video.git ~/.cache/doorlessai/explainer-video
           [ -d ~/.cache/skills_hub/Leonxlnx/earshot ] || git clone --depth 1 https://github.com/Leonxlnx/earshot.git ~/.cache/skills_hub/Leonxlnx/earshot
@@ -48,7 +51,12 @@ jobs:
             git clone --depth 1 --filter=blob:none --sparse https://github.com/royrao2007/dsh-montagex.git ~/.cache/skills_hub/royrao2007/dsh-montagex
             git -C ~/.cache/skills_hub/royrao2007/dsh-montagex sparse-checkout set recipes knowledge
           fi
-          rm -rf ~/.cache/skills_hub/Leonxlnx/earshot/.git ~/.cache/skills_hub/royrao2007/dsh-montagex/.git ~/.cache/petergpt/cpp-3d-styles/.git ~/.cache/doorlessai/explainer-video/.git || true
+          if [ ! -d ~/.cache/skills_hub/blixvip/NullMotion ]; then
+            git clone --depth 1 --filter=blob:none --sparse https://github.com/blixvip/NullMotion.git ~/.cache/skills_hub/blixvip/NullMotion
+            git -C ~/.cache/skills_hub/blixvip/NullMotion sparse-checkout set --no-cone LICENSE data/template-catalog.json public/drafts.mjs '/public/[0-9][0-9]-*/'
+          fi
+          rm -rf ~/.cache/skills_hub/Leonxlnx/earshot/.git ~/.cache/skills_hub/royrao2007/dsh-montagex/.git ~/.cache/skills_hub/blixvip/NullMotion/.git ~/.cache/petergpt/cpp-3d-styles/.git ~/.cache/doorlessai/explainer-video/.git || true
+          [ -f assets/3d/soldier_rigged.glb ] || python3 pipeline/asset_harvester_v9.py --sync-core
 
       - name: Install dependencies & verify TypeScript + Full Test Suite
         run: |

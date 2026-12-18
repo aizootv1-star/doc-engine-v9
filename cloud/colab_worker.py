@@ -200,32 +200,7 @@ def _execute_task(task: dict[str, Any], repo_root: Path, cache_dir: Path | None 
         prompt_txt = str(task.get("prompt") or task.get("styleId") or f"cinematic documentary scene {bid}")
 
         if eng == "ltx-video":
-            # Execute LTX-Video Diffusers pipeline when CUDA + diffusers are installed on Colab T4
-            try:
-                import torch  # type: ignore
-                from diffusers import LTXPipeline  # type: ignore
-                from diffusers.utils import export_to_video  # type: ignore
-
-                if torch.cuda.is_available():
-                    pipe = LTXPipeline.from_pretrained("Lightricks/LTX-Video", torch_dtype=torch.bfloat16)
-                    pipe.enable_model_cpu_offload()
-                    num_frames = max(25, min(121, int(round(dur * 24)) // 8 * 8 + 1))
-                    vid_frames = pipe(prompt=prompt_txt, width=min(w, 768), height=min(h, 512), num_frames=num_frames, num_inference_steps=28).frames[0]
-                    raw_ltx = out_path.with_suffix(".ltx_raw.mp4")
-                    export_to_video(vid_frames, str(raw_ltx), fps=24)
-                    subprocess.run(
-                        [
-                            "ffmpeg", "-y", "-v", "error", "-i", str(raw_ltx),
-                            "-t", f"{dur:.3f}", "-vf", f"scale={w}:{h}:flags=lanczos,fps={fps},format=yuv420p",
-                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", str(out_path),
-                        ],
-                        check=True,
-                    )
-                    raw_ltx.unlink(missing_ok=True)
-                    renderer_ok = out_path.is_file()
-            except Exception as exc:
-                print(f"[COLAB] LTX-Video unavailable ({exc}); falling back to WebGL2/procedural kinetic stage", flush=True)
-
+            print("[COLAB] ltx-video is hard-disabled by config/models.toml [video_policy]; routing to deterministic WebGL2 stage", flush=True)
         elif eng == "mitsuba-3":
             scene_xml = str(task.get("sceneXml") or "")
             if scene_xml and Path(scene_xml).is_file():
@@ -251,10 +226,15 @@ def _execute_task(task: dict[str, Any], repo_root: Path, cache_dir: Path | None 
                     print(f"[COLAB] Mitsuba-3 render skipped ({exc}); using WebGL2 fallback", flush=True)
 
         if not renderer_ok:
-            # High-motion WebGL2 shader / kinetic CPU animation fallback (never a static single-color box!)
+            # Tier-1 GPU Path-Tracer / Blender EEVEE-Next runner (with deterministic fallback)
+            runner_script = (
+                "gpu_pathtrace_runner.mjs"
+                if eng in {"three-pathtracer", "mitsuba-3"}
+                else "webgpu_three_runner.mjs"
+            )
             cmd = [
                 "node",
-                str(PROJECT_ROOT / "cloud" / "webgpu_three_runner.mjs"),
+                str(PROJECT_ROOT / "cloud" / runner_script),
                 "--title",
                 f"{eng}:{bid}",
                 "--width",
