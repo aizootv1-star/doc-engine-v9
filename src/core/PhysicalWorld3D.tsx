@@ -1,8 +1,9 @@
 import { ThreeCanvas } from "@remotion/three";
-import React, { useMemo } from "react";
-import { useVideoConfig } from "remotion";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import { continueRender, delayRender, staticFile, useVideoConfig } from "remotion";
 import { verticalFovFromLensCombo, type CineLensComboId } from "./cineLensPresets";
 import * as THREE from "three";
+import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
 
 export type WorldPresetId =
   | "gallery-daylight"
@@ -142,6 +143,70 @@ export const WORLD_3D_PRESETS: Record<WorldPresetId, WorldPresetConfig> = {
   },
 };
 
+export type LookStyle3dId =
+  | "lit"
+  | "clay"
+  | "paper"
+  | "blueprint"
+  | "toon"
+  | "voxel"
+  | "thermal"
+  | "synth"
+  | "chrome"
+  | "neon";
+
+export function getThreeLookMaterialProps(
+  lookStyle: LookStyle3dId | undefined,
+  baseHex: string,
+  accentHex: string,
+): { color: string; roughness: number; metalness: number; wireframe?: boolean; emissive?: string; emissiveIntensity?: number } {
+  switch (lookStyle) {
+    case "clay":
+      return { color: "#EAE2D3", roughness: 0.9, metalness: 0.0 };
+    case "paper":
+      return { color: "#F6F1E7", roughness: 0.95, metalness: 0.0 };
+    case "blueprint":
+      return { color: "#0B2A66", roughness: 0.55, metalness: 0.1, emissive: "#3D64B8", emissiveIntensity: 0.25 };
+    case "thermal":
+      return { color: "#FF3438", roughness: 0.35, metalness: 0.1, emissive: "#FFAD18", emissiveIntensity: 0.45 };
+    case "synth":
+      return { color: "#2A1458", roughness: 0.3, metalness: 0.45, emissive: "#36EFFF", emissiveIntensity: 0.38 };
+    case "chrome":
+      return { color: "#F2F0FF", roughness: 0.08, metalness: 0.98 };
+    case "neon":
+      return { color: "#0F172A", roughness: 0.22, metalness: 0.5, emissive: accentHex, emissiveIntensity: 0.65 };
+    case "toon":
+      return { color: accentHex, roughness: 0.68, metalness: 0.06 };
+    default:
+      return { color: baseHex, roughness: 0.18, metalness: 0.88 };
+  }
+}
+
+export const StylizedNatureBackdrop: React.FC<{ golden?: boolean }> = ({ golden = false }) => {
+  const leafCol = golden ? "#D97706" : "#2D6A4F";
+  const trunkCol = "#5C4033";
+  return (
+    <group position={[0, -1.25, -4.5]}>
+      {[-3.4, 3.6].map((x, idx) => (
+        <group key={idx} position={[x, 0, idx === 0 ? -0.5 : -1.2]}>
+          <mesh position={[0, 1.0, 0]} castShadow>
+            <cylinderGeometry args={[0.14, 0.24, 2.0, 12]} />
+            <meshStandardMaterial color={trunkCol} roughness={0.92} />
+          </mesh>
+          <mesh position={[0, 2.2, 0]} castShadow>
+            <icosahedronGeometry args={[0.92, 1]} />
+            <meshStandardMaterial color={leafCol} roughness={0.85} />
+          </mesh>
+          <mesh position={[0.45, 1.85, 0.2]} castShadow>
+            <icosahedronGeometry args={[0.58, 1]} />
+            <meshStandardMaterial color={golden ? "#F59E0B" : "#40916C"} roughness={0.85} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+};
+
 function hash2D(x: number, y: number, seed: number): number {
   const s = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453123;
   return s - Math.floor(s);
@@ -238,12 +303,58 @@ export interface PhysicalWorld3DProps {
   widthPx?: number;
   heightPx?: number;
   showFloor?: boolean;
+  cyclorama?: boolean;
+  hdriPath?: string;
   children: React.ReactNode;
 }
 
+const _hdriCache = new Map<string, THREE.Texture>();
+
 /**
- * Lightweight SwANGLE-friendly Three.js physical stage (`$0` API credit cost):
- * Uses procedural hemisphere + sun + rim lights without slow runtime PMREM baking.
+ * Curved 3D Infinity Studio Cyclorama Backdrop (`floor -> cove curve -> vertical back wall`)
+ * with concrete roughness map and shadow catching so subjects never float in empty void.
+ */
+const StudioCyclorama: React.FC<{ floorColor: string; floorTex: THREE.Texture | null }> = ({
+  floorColor,
+  floorTex,
+}) => {
+  const cycGeo = useMemo(() => {
+    const shape = new THREE.Shape();
+    // Side profile (x -> z depth, y -> height) extruded along studio width
+    shape.moveTo(-14, 0);
+    shape.lineTo(2.5, 0);
+    shape.quadraticCurveTo(6.5, 0, 6.5, 4.0);
+    shape.lineTo(6.5, 14.0);
+    shape.lineTo(6.8, 14.0);
+    shape.lineTo(6.8, 4.0);
+    shape.quadraticCurveTo(6.8, -0.3, 2.5, -0.3);
+    shape.lineTo(-14, -0.3);
+    shape.closePath();
+
+    const g = new THREE.ExtrudeGeometry(shape, { depth: 32, bevelEnabled: false, curveSegments: 24 });
+    g.rotateY(Math.PI / 2);
+    g.translate(-16, -0.02, 0);
+    g.computeVertexNormals();
+    return g;
+  }, []);
+
+  return (
+    <mesh geometry={cycGeo} receiveShadow>
+      <meshStandardMaterial
+        color={floorColor}
+        map={floorTex || undefined}
+        roughness={0.82}
+        metalness={0.04}
+      />
+    </mesh>
+  );
+};
+
+/**
+ * Blender 4.x EEVEE-Next Three.js physical stage (`$0` API credit cost):
+ * Enforces THREE.AgXToneMapping, SRGBColorSpace, PCFSoftShadowMap, 3-point physical lighting,
+ * optional CC0 studio `.hdr` environment reflections via RGBELoader + PMREMGenerator,
+ * and an optional 3D Infinity Studio Cyclorama Backdrop.
  */
 export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   preset = "gallery-daylight",
@@ -253,6 +364,8 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   widthPx,
   heightPx,
   showFloor = true,
+  cyclorama = false,
+  hdriPath,
   children,
 }) => {
   const { width, height } = useVideoConfig();
@@ -260,6 +373,67 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   const w = widthPx ?? width;
   const h = heightPx ?? height;
   const resolvedFov = lensCombo ? verticalFovFromLensCombo(lensCombo, fov) : fov;
+  const handleRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!hdriPath || _hdriCache.has(hdriPath)) return;
+    const handle = delayRender(`HDRI preload: ${hdriPath}`);
+    handleRef.current = handle;
+    return () => {
+      if (handleRef.current !== null) {
+        continueRender(handleRef.current);
+        handleRef.current = null;
+      }
+    };
+  }, [hdriPath]);
+
+  const handleCreated = useCallback(
+    (state: { gl: THREE.WebGLRenderer; scene: THREE.Scene }) => {
+      // Blender 4.x AgX Filmic Tone Mapping for natural highlight roll-off (no ACES neon crush)
+      state.gl.toneMapping = THREE.AgXToneMapping;
+      state.gl.toneMappingExposure = 1.05;
+      state.gl.outputColorSpace = THREE.SRGBColorSpace;
+      state.gl.shadowMap.enabled = true;
+      state.gl.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      if (!hdriPath) return;
+      const cached = _hdriCache.get(hdriPath);
+      if (cached) {
+        state.scene.environment = cached;
+        return;
+      }
+      const loader = new RGBELoader();
+      loader.load(
+        staticFile(hdriPath),
+        (hdrTex) => {
+          try {
+            const pmrem = new THREE.PMREMGenerator(state.gl);
+            pmrem.compileEquirectangularShader();
+            const envRT = pmrem.fromEquirectangular(hdrTex);
+            _hdriCache.set(hdriPath, envRT.texture);
+            state.scene.environment = envRT.texture;
+            hdrTex.dispose();
+            pmrem.dispose();
+          } catch {
+            // Fallback gracefully to studio lights if PMREM unsupported
+          } finally {
+            if (handleRef.current !== null) {
+              continueRender(handleRef.current);
+              handleRef.current = null;
+            }
+          }
+        },
+        undefined,
+        () => {
+          if (handleRef.current !== null) {
+            continueRender(handleRef.current);
+            handleRef.current = null;
+          }
+        },
+      );
+    },
+    [hdriPath],
+  );
 
   const floorTex = useMemo(() => getProceduralCanvasTexture("concrete", 42), []);
 
@@ -275,14 +449,27 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
       <ThreeCanvas
         width={w}
         height={h}
+        shadows
         camera={{ position: cameraPos, fov: resolvedFov }}
         gl={{ antialias: true, alpha: true, powerPreference: "default" }}
+        onCreated={handleCreated}
       >
         <hemisphereLight args={[cfg.hemiSky, cfg.hemiGround, cfg.hemiIntensity]} />
-        <directionalLight position={cfg.sunPos} intensity={cfg.sunIntensity} color={cfg.sunColor} />
+        <directionalLight
+          position={cfg.sunPos}
+          intensity={cfg.sunIntensity}
+          color={cfg.sunColor}
+          castShadow
+          shadow-mapSize-width={1024}
+          shadow-mapSize-height={1024}
+        />
+        {/* Warm studio fill light + crisp cool rim light */}
+        <directionalLight position={[-cfg.sunPos[0] * 0.7, 5, 6]} intensity={cfg.sunIntensity * 0.32} color="#FFF3E0" />
         <directionalLight position={cfg.rimPos} intensity={cfg.rimIntensity} color={cfg.rimColor} />
-        {showFloor && (
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
+        {cyclorama ? (
+          <StudioCyclorama floorColor={cfg.floorColor} floorTex={floorTex} />
+        ) : showFloor ? (
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
             <planeGeometry args={[48, 48]} />
             <meshStandardMaterial
               color={cfg.floorColor}
@@ -291,7 +478,7 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
               metalness={0.04}
             />
           </mesh>
-        )}
+        ) : null}
         {children}
       </ThreeCanvas>
     </div>

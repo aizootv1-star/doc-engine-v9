@@ -412,3 +412,84 @@ export function followPendulumLag(
   const avgPast = weightSum !== 0 ? weightedSum / weightSum : nowVal;
   return (avgPast - nowVal) * gain;
 }
+
+const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
+const seg01 = (t: number, a: number, b: number): number => clamp01((t - a) / Math.max(1e-5, b - a));
+const cubicInOut = (k: number): number => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const backOut = (k: number, s = 1.4): number => 1 + (s + 1) * Math.pow(k - 1, 3) + s * Math.pow(k - 1, 2);
+
+/**
+ * 3D Animator Weight Curves (`3d-animator/kit/moves.js`):
+ * Pure functions of time `tSec` so every frame renders deterministically in any shard order.
+ */
+export function stretchWeightK(
+  tSec: number,
+  startSec = 0.4,
+  opts: { rise?: number; back?: number; dip?: number; lead?: number } = {},
+): number {
+  const { rise = 0.35, back = 0.125, dip = 0.07, lead = 0.09 } = opts;
+  const d = tSec - startSec;
+  if (d < -lead) return 0;
+  if (d < 0) return -dip * Math.sin((Math.PI * (d + lead)) / lead);
+  if (d < rise) return 1 - Math.pow(1 - d / rise, 3);
+  const e = d - rise;
+  return 1 - back + back * Math.exp(-e * 7) * Math.cos(e * 15);
+}
+
+export function squishWeightK(
+  tSec: number,
+  startSec = 0.4,
+  opts: { press?: number; hold?: number } = {},
+): number {
+  const { press = 0.18, hold = 0.2 } = opts;
+  const d = tSec - startSec;
+  if (d <= 0) return 0;
+  if (d < press) return cubicInOut(d / press);
+  if (d < press + hold) return 1 + 0.03 * Math.sin(((d - press) / hold) * Math.PI);
+  const e = d - press - hold;
+  return Math.exp(-e * 11) * Math.cos(e * 17);
+}
+
+export function gravityJumpCurve(
+  tSec: number,
+  startSec = 0.4,
+  opts: { heightM?: number; crouchSec?: number } = {},
+): { y: number; crouch: number; air: number; hit: number; rock: number; landSec: number } {
+  const g = 9.8;
+  const h = opts.heightM ?? 0.28;
+  const crouch = opts.crouchSec ?? 0.1;
+  const v = Math.sqrt(2 * g * h);
+  const dur = (2 * v) / g;
+  const d = tSec - startSec;
+  const landSec = startSec + dur;
+  const l = tSec - landSec;
+  return {
+    y: d > 0 && d < dur ? v * d - 0.5 * g * d * d : 0,
+    crouch: Math.sin(Math.PI * seg01(tSec, startSec - crouch, startSec)),
+    air: Math.sin(Math.PI * seg01(tSec, startSec, landSec)),
+    hit: l > 0 ? Math.exp(-l * 34) : 0,
+    rock: l > 0 ? Math.exp(-l * 5) * Math.sin(l * 23) : 0,
+    landSec,
+  };
+}
+
+export function apartExplodeK(
+  tSec: number,
+  startSec = 0.35,
+  lockSec = 2.4,
+  lagSec = 0,
+  opts: { outSec?: number; snapSec?: number } = {},
+): number {
+  const outSec = opts.outSec ?? 0.4;
+  const snapSec = opts.snapSec ?? 0.2;
+  const d = tSec - startSec - lagSec;
+  if (d <= 0) return 0;
+  const up = d < outSec ? backOut(d / outSec) : 1 + 0.012 * Math.sin((d - outSec) * 5.5);
+  const b = seg01(tSec, lockSec - snapSec + lagSec * 0.4, lockSec);
+  return up * (1 - b * b * b);
+}
+
+export function lockImpactShake(tSec: number, lockSec = 2.4): number {
+  const d = tSec - lockSec;
+  return d > 0 ? Math.exp(-d * 30) * Math.cos(d * 60) : 0;
+}

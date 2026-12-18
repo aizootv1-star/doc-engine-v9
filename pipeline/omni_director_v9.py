@@ -305,6 +305,36 @@ def omni_direct_episode(
 
         beat["visualModule"] = chosen_mod
         beat["motionCurve"] = chosen_curve
+        if chosen_mod == "StudioHero3D":
+            if "lookStyle3d" not in vd:
+                for ls, lkws in (
+                    ("blueprint", ("blueprint", "schematic", "cad")),
+                    ("thermal", ("thermal", "infrared", "heat map")),
+                    ("chrome", ("chrome", "mirror polish", "liquid metal")),
+                    ("clay", ("clay", "maquette", "sculpt")),
+                    ("neon", ("synthwave", "neon", "cyberpunk")),
+                ):
+                    if _has_kw(blob, lkws):
+                        vd["lookStyle3d"] = ls
+                        break
+            if "moveWeight" not in vd:
+                for mw, mkws in (
+                    ("apart", ("take apart", "disassemble", "exploded", "exploded view")),
+                    ("jump", ("jump", "leap", "gravity drop")),
+                    ("squish", ("squish", "compress", "flatten")),
+                    ("stretch", ("stretch", "elongate")),
+                ):
+                    if _has_kw(blob, mkws):
+                        vd["moveWeight"] = mw
+                        break
+        elif chosen_mod == "ChartDataRaceStage" and "chartVariant" not in vd:
+            if _has_kw(blob, ("candlestick", "ohlc", "stock market", "nifty", "sensex", "share price", "rally", "crash")):
+                vd["chartVariant"] = "candlestick"
+        elif chosen_mod == "GsapMotionStage" and "gsapPreset" not in vd:
+            if _has_kw(blob, ("chat", "chatbot", "reply", "assistant")):
+                vd["gsapPreset"] = "ai_chat_sim"
+            elif _has_kw(blob, ("prompt", "search bar", "typing", "query")):
+                vd["gsapPreset"] = "prompt_bar"
         # Sync hostMode, lightingMode & bgmStem to chosen_mod so DESK_HERO never covers bespoke 3D/Chart/IDE stages
         if chosen_mod in {"DetectiveDeskHost"}:
             beat["hostMode"] = "DESK_HERO"

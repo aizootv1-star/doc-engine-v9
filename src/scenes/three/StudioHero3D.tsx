@@ -1,29 +1,68 @@
 import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { HinglishText } from "../../core/HinglishTypography";
-import { PhysicalWorld3D } from "../../core/PhysicalWorld3D";
-import { getCurveProgress } from "../../core/motionCurves.v9";
+import { getThreeLookMaterialProps, PhysicalWorld3D, StylizedNatureBackdrop, type LookStyle3dId } from "../../core/PhysicalWorld3D";
+import { apartExplodeK, getCurveProgress, gravityJumpCurve, lockImpactShake, squishWeightK, stretchWeightK } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
+import { GlbBallisticsStage } from "./GlbBallisticsStage";
 
 const StudioProductInner: React.FC<{
   shapePreset: string;
   accentHex: string;
   dangerHex: string;
+  lookStyle?: LookStyle3dId;
+  moveWeight?: "stretch" | "squish" | "jump" | "apart";
   beatFrames: number;
   fps: number;
-}> = ({ shapePreset, accentHex, dangerHex, beatFrames, fps }) => {
+}> = ({ shapePreset, accentHex, dangerHex, lookStyle, moveWeight, beatFrames, fps }) => {
   const frame = useCurrentFrame();
   const enter = getCurveProgress(frame, fps, "POP_OVER", 18, 0);
+  const tSec = frame / Math.max(1, fps);
+  const durSec = beatFrames / Math.max(1, fps);
   const t = Math.min(1, frame / Math.max(1, beatFrames));
   const spinY = interpolate(t, [0, 1], [-0.85, 1.35], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const hoverY = Math.sin((frame / Math.max(1, fps)) * 2.2) * 0.14;
-  const ringRot = (frame / Math.max(1, fps)) * 0.7;
+  let posY = Math.sin(tSec * 2.2) * 0.14;
+  let scaleX = 1;
+  let scaleY = 1;
+  let scaleZ = 1;
+  let tiltX = 0.26;
+  let explodeOffset = 0;
+
+  if (moveWeight === "stretch") {
+    const k = stretchWeightK(tSec, 0.35);
+    scaleY = Math.max(0.5, 1 + 0.55 * k);
+    scaleX = scaleZ = Math.max(0.65, 1 - 0.16 * k);
+  } else if (moveWeight === "squish") {
+    const k = squishWeightK(tSec, 0.35);
+    scaleY = Math.max(0.45, 1 - 0.42 * k);
+    scaleX = scaleZ = 1 / Math.sqrt(scaleY);
+  } else if (moveWeight === "jump") {
+    const j = gravityJumpCurve(tSec, 0.35, { heightM: 0.42 });
+    posY = j.y - 0.08 * j.crouch;
+    scaleY = (1 - 0.12 * j.crouch) * (1 - 0.10 * j.hit);
+    scaleX = scaleZ = 1 / Math.sqrt(Math.max(0.6, scaleY));
+    tiltX = 0.26 - 0.08 * j.air + 0.06 * j.rock;
+  } else if (moveWeight === "apart") {
+    const lockAt = Math.max(1.2, durSec - 0.45);
+    explodeOffset = apartExplodeK(tSec, 0.3, lockAt, 0.04);
+    posY += lockImpactShake(tSec, lockAt) * 0.04;
+  }
+
+  const ringRot = tSec * 0.7;
+  const matProps = getThreeLookMaterialProps(lookStyle, "#E2E8F0", accentHex);
 
   return (
-    <group position={[0, hoverY, 0]} scale={Math.max(0.2, Math.min(1.12, enter))}>
+    <group
+      position={[0, posY, 0]}
+      scale={[
+        Math.max(0.2, Math.min(1.45, enter * scaleX)),
+        Math.max(0.2, Math.min(1.85, enter * scaleY)),
+        Math.max(0.2, Math.min(1.45, enter * scaleZ)),
+      ]}
+    >
       {/* Studio Pedestal Ring */}
       <mesh position={[0, -1.15, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[1.35, 1.55, 48]} />
@@ -35,14 +74,14 @@ const StudioProductInner: React.FC<{
       </mesh>
 
       {/* Main Sculptural Hero Object */}
-      <group rotation={[0.26, spinY, 0.08]}>
+      <group rotation={[tiltX, spinY, 0.08]}>
         {shapePreset === "wafer" ? (
           <>
             <mesh rotation={[Math.PI / 2, 0, 0]}>
               <cylinderGeometry args={[1.25, 1.25, 0.1, 48]} />
-              <meshStandardMaterial color="#38BDF8" roughness={0.14} metalness={0.92} />
+              <meshStandardMaterial {...getThreeLookMaterialProps(lookStyle, "#38BDF8", accentHex)} />
             </mesh>
-            <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.06]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.38 * explodeOffset, 0.06]}>
               <boxGeometry args={[1.3, 1.3, 0.03]} />
               <meshStandardMaterial color={accentHex} roughness={0.22} metalness={0.88} />
             </mesh>
@@ -51,9 +90,9 @@ const StudioProductInner: React.FC<{
           <>
             <mesh>
               <sphereGeometry args={[0.92, 36, 28]} />
-              <meshStandardMaterial color="#F8FAFC" roughness={0.16} metalness={0.86} />
+              <meshStandardMaterial {...getThreeLookMaterialProps(lookStyle, "#F8FAFC", accentHex)} />
             </mesh>
-            <mesh rotation={[0.5, ringRot, 0.2]}>
+            <mesh rotation={[0.5, ringRot, 0.2]} position={[0, 0.42 * explodeOffset, 0]}>
               <torusGeometry args={[1.38, 0.045, 14, 64]} />
               <meshStandardMaterial color={dangerHex} roughness={0.2} metalness={0.9} />
             </mesh>
@@ -62,9 +101,9 @@ const StudioProductInner: React.FC<{
           <>
             <mesh>
               <boxGeometry args={[1.1, 2.0, 0.28]} />
-              <meshStandardMaterial color="#0F172A" roughness={0.18} metalness={0.88} />
+              <meshStandardMaterial {...getThreeLookMaterialProps(lookStyle, "#0F172A", accentHex)} />
             </mesh>
-            <mesh position={[0, 0.15, 0.155]}>
+            <mesh position={[0, 0.15 + 0.35 * explodeOffset, 0.155 + 0.25 * explodeOffset]}>
               <planeGeometry args={[0.88, 1.48]} />
               <meshBasicMaterial color={accentHex} />
             </mesh>
@@ -73,9 +112,9 @@ const StudioProductInner: React.FC<{
           <>
             <mesh>
               <boxGeometry args={[2.1, 0.95, 1.2]} />
-              <meshStandardMaterial color="#334155" roughness={0.25} metalness={0.86} />
+              <meshStandardMaterial {...getThreeLookMaterialProps(lookStyle, "#334155", accentHex)} />
             </mesh>
-            <mesh position={[0, 0.52, 0]}>
+            <mesh position={[0, 0.52 + 0.55 * explodeOffset, 0]}>
               <boxGeometry args={[1.45, 0.12, 0.85]} />
               <meshStandardMaterial color={dangerHex} roughness={0.2} metalness={0.85} />
             </mesh>
@@ -85,9 +124,9 @@ const StudioProductInner: React.FC<{
           <>
             <mesh>
               <octahedronGeometry args={[1.05, 0]} />
-              <meshStandardMaterial color="#E2E8F0" roughness={0.12} metalness={0.94} />
+              <meshStandardMaterial {...matProps} />
             </mesh>
-            <mesh rotation={[0.7, ringRot, 0.35]}>
+            <mesh rotation={[0.7, ringRot, 0.35]} position={[0, 0.45 * explodeOffset, 0]}>
               <torusGeometry args={[1.5, 0.035, 12, 60]} />
               <meshStandardMaterial color={accentHex} roughness={0.2} metalness={0.85} />
             </mesh>
@@ -103,25 +142,46 @@ export const StudioHero3D: React.FC<SceneModuleProps> = ({ beat, palette }) => {
   const isVertical = height > width;
   const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
   const shapePreset = beat.visualData?.heroShapePreset || "prism";
+  const ballisticsShot = beat.visualData?.ballisticsShot;
+  const isGlbBallistics = shapePreset === "glb_ballistics" || Boolean(ballisticsShot);
   const stamp = beat.visualData?.stampText || `STUDIO 3D // ${shapePreset.toUpperCase()}`;
   const headline = beat.typography?.headline || beat.visualData?.statValue || "PRECISION CORE";
 
   return (
     <AbsoluteFill style={{ backgroundColor: palette.carbonBg, overflow: "hidden" }}>
       <PhysicalWorld3D
-        preset={beat.visualData?.worldPreset || "noir-maquette"}
-        cameraPos={[0, 0.9, 5.4]}
+        preset={beat.visualData?.worldPreset || (isGlbBallistics ? "stratosphere-noon" : "noir-maquette")}
+        cameraPos={isGlbBallistics ? [0.65, 1.85, 5.4] : [0, 0.9, 5.4]}
         fov={34}
         lensCombo={beat.visualData?.lensCombo}
-        showFloor={false}
+        showFloor={!isGlbBallistics}
+        cyclorama={isGlbBallistics}
+        hdriPath={beat.visualData?.hdriPath || (isGlbBallistics ? "assets/textures/hdri/studio_small_09_1k.hdr" : undefined)}
       >
-        <StudioProductInner
-          shapePreset={shapePreset}
-          accentHex={palette.accent}
-          dangerHex={palette.danger}
-          beatFrames={beatFrames}
-          fps={fps}
-        />
+        {beat.visualData?.worldEnv === "nature_day" || beat.visualData?.worldEnv === "nature_golden" ? (
+          <StylizedNatureBackdrop golden={beat.visualData.worldEnv === "nature_golden"} />
+        ) : null}
+        {isGlbBallistics ? (
+          <GlbBallisticsStage
+            ballisticsShot={ballisticsShot || "slowmo_flatten"}
+            glbPropPath={beat.visualData?.glbPropPath}
+            humanGlbPath={beat.visualData?.humanGlbPath}
+            accentHex={palette.accent}
+            dangerHex={palette.danger}
+            beatFrames={beatFrames}
+            fps={fps}
+          />
+        ) : (
+          <StudioProductInner
+            shapePreset={shapePreset}
+            accentHex={palette.accent}
+            dangerHex={palette.danger}
+            lookStyle={beat.visualData?.lookStyle3d}
+            moveWeight={beat.visualData?.moveWeight}
+            beatFrames={beatFrames}
+            fps={fps}
+          />
+        )}
       </PhysicalWorld3D>
 
       <div

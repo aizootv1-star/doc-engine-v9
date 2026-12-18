@@ -1617,6 +1617,37 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertGreaterEqual(dna["cutPaceMedianSec"], 1.4)
             self.assertIn("bg", dna["palette"])
 
+    def test_46_3d_animator_looks_weights_and_animated_shorts_vault(self) -> None:
+        from omni_director_v9 import omni_direct_episode  # type: ignore
+        from skill_vault_v9 import audit_pinned_tokens, discover_skills  # type: ignore
+
+        # 1. Both custom-3d-animator and custom-master-animated-shorts are lazily indexed with 0 token bloat
+        skills = discover_skills(write_index=True)
+        ids = {s["id"] for s in skills}
+        if (Path.home() / ".cache" / "skills_hub" / "custom" / "3d-animator" / "SKILL.md").is_file():
+            self.assertIn("custom-3d-animator", ids)
+        if (Path.home() / ".cache" / "skills_hub" / "custom" / "master-animated-shorts" / "SKILL.md").is_file():
+            self.assertIn("custom-master-animated-shorts", ids)
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+
+        # 2. Verify physical weight curves & lookStyle3d wired into Remotion & omni_director_v9
+        curves_tsx = (ROOT_DIR / "src" / "core" / "motionCurves.v9.ts").read_text(encoding="utf-8")
+        for sym in ("stretchWeightK", "squishWeightK", "gravityJumpCurve", "apartExplodeK", "lockImpactShake"):
+            self.assertIn(sym, curves_tsx)
+
+        res = omni_direct_episode(
+            script_text=(
+                "[ACT:1][HOOK] Hardware product chassis schematic in blueprint mode can disassemble and take apart with exploded view layers. [CLAIM:C01]\n"
+                "[ACT:2][PAYOFF] Second hardware chassis benchmark in thermal heat map shows optical lens mirror. [CLAIM:C01]\n"
+            ),
+            slug="3d-look-weight-check",
+            niche="product_3d_ad",
+        )
+        hero_beats = [b for b in res["episode"]["beats"] if b["visualModule"] == "StudioHero3D"]
+        self.assertTrue(hero_beats, res["episode"]["beats"])
+        self.assertEqual(hero_beats[0]["visualData"].get("lookStyle3d"), "blueprint")
+        self.assertEqual(hero_beats[0]["visualData"].get("moveWeight"), "apart")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
