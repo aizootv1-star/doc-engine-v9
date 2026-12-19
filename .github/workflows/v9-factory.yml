@@ -439,6 +439,7 @@ jobs:
 
   stitch-and-conform:
     needs: [precheck-and-audio, render-shard]
+    if: always() && needs.precheck-and-audio.result == 'success' && needs.render-shard.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
