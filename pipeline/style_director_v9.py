@@ -243,8 +243,8 @@ DAYLIGHT_FALLBACKS = [
 ]
 
 
-def _chunk_script_beats(raw_text: str, max_words_per_beat: int = 12) -> list[tuple[str, dict[str, Any]]]:
-    """Split Hinglish/English script into crisp <= 12w beats while preserving 5-Act & BGM-drop markers."""
+def _chunk_script_beats(raw_text: str, max_words_per_beat: int = 14) -> list[tuple[str, dict[str, Any]]]:
+    """Split Hinglish/English/Hindi script into crisp beats on clause boundaries with zero tiny orphan tails."""
     blocks = [s.strip() for s in SENTENCE_SPLIT_RE.split(raw_text.strip()) if s.strip()]
     out: list[tuple[str, dict[str, Any]]] = []
     for block in blocks:
@@ -255,13 +255,36 @@ def _chunk_script_beats(raw_text: str, max_words_per_beat: int = 12) -> list[tup
         if len(words) <= max_words_per_beat:
             out.append((clean_block, meta))
             continue
-        idx = 0
-        chunk_idx = 0
-        while idx < len(words):
-            chunk = words[idx : idx + max_words_per_beat]
-            out.append((" ".join(chunk), meta if chunk_idx == 0 else {}))
-            idx += max_words_per_beat
-            chunk_idx += 1
+        # Prefer natural clause breaks (comma, semicolon, colon, em/en dash) before hard word wrapping
+        clause_parts = [c.strip() for c in re.split(r"(?<=[,;:—–])\s+", clean_block) if c.strip()]
+        local_chunks: list[str] = []
+        cur = ""
+        for part in clause_parts:
+            p_words = part.split()
+            if not cur:
+                if len(p_words) <= max_words_per_beat:
+                    cur = part
+                else:
+                    for wi in range(0, len(p_words), max_words_per_beat):
+                        local_chunks.append(" ".join(p_words[wi : wi + max_words_per_beat]))
+            elif len(cur.split()) + len(p_words) <= max_words_per_beat:
+                cur = f"{cur} {part}"
+            else:
+                local_chunks.append(cur)
+                if len(p_words) <= max_words_per_beat:
+                    cur = part
+                else:
+                    cur = ""
+                    for wi in range(0, len(p_words), max_words_per_beat):
+                        local_chunks.append(" ".join(p_words[wi : wi + max_words_per_beat]))
+        if cur:
+            local_chunks.append(cur)
+        # Merge tiny orphan tails (< 4 words) into the previous chunk to prevent choppy mid-clause cuts
+        if len(local_chunks) >= 2 and len(local_chunks[-1].split()) < 4:
+            local_chunks[-2] = f"{local_chunks[-2]} {local_chunks[-1]}"
+            local_chunks.pop()
+        for chunk_idx, chunk_txt in enumerate(local_chunks):
+            out.append((chunk_txt, meta if chunk_idx == 0 else {}))
     return out or [("Placeholder documentary hook [CLAIM:C01].", {"narrativeAct": "ACT1_HOOK"})]
 
 
@@ -534,7 +557,7 @@ def build_from_raw_script(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Convert any raw Hinglish/English script into a schema-valid V9 episode + claim ledger ($0 quota)."""
     load_channel_config(niche)
-    chunks = _chunk_script_beats(script_text, max_words_per_beat=11)
+    chunks = _chunk_script_beats(script_text, max_words_per_beat=14)
     claims = list((ledger or {}).get("claims") or [])
     if not claims:
         today = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")

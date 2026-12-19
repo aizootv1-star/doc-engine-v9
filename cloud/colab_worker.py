@@ -128,8 +128,12 @@ def verify_done_manifest_against_files(
     if not checksums:
         errors.append("Manifest contains zero checksum entries")
 
+    base_resolved = base_dir.resolve()
     for rel_path, expected_sha in checksums.items():
-        fpath = (base_dir / rel_path).resolve()
+        fpath = (base_resolved / rel_path).resolve()
+        if base_resolved not in fpath.parents:
+            errors.append(f"Unsafe path traversal blocked for GPU artifact: {rel_path}")
+            continue
         if not fpath.is_file():
             errors.append(f"Missing GPU artifact: {rel_path}")
             continue

@@ -31,8 +31,11 @@ def evaluate_still_png(
     if size_b < min_bytes:
         return {"ok": False, "path": str(img_path), "sizeBytes": size_b, "reason": f"tiny_png_{size_b}B"}
 
-    with Image.open(img_path) as im:
-        rgb = np.asarray(im.convert("RGB"), dtype=np.float32)
+    try:
+        with Image.open(img_path) as im:
+            rgb = np.asarray(im.convert("RGB"), dtype=np.float32)
+    except Exception as exc:
+        return {"ok": False, "path": str(img_path), "sizeBytes": size_b, "reason": f"corrupt_png: {exc}"}
 
     luma = 0.2126 * rgb[:, :, 0] + 0.7152 * rgb[:, :, 1] + 0.0722 * rgb[:, :, 2]
     mean_luma = float(np.mean(luma))
@@ -82,7 +85,14 @@ def main(argv: list[str] | None = None) -> int:
     targets: list[Path] = list(args.stills)
     if args.dir is not None and args.dir.is_dir():
         targets.extend(sorted(args.dir.glob("*.png")))
-    rep = evaluate_stills_batch(targets)
+    seen_paths: set[Path] = set()
+    unique_targets: list[Path] = []
+    for t in targets:
+        rt = t.resolve()
+        if rt not in seen_paths:
+            seen_paths.add(rt)
+            unique_targets.append(t)
+    rep = evaluate_stills_batch(unique_targets)
     print(json.dumps(rep, indent=2))
     return 0 if rep["ok"] else 1
 

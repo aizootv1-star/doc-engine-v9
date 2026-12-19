@@ -66,7 +66,7 @@ CHANNEL_KEYWORD_SCORES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("science", ("physics", "equation", "formula", "theorem", "manim", "quantum", "optics", "lithography", "laser", "mirror", "euv", "molecule", "battery", "grid", "wavelength")),
     ("postmortem", ("collapse", "bankrupt", "fraud", "scam", "postmortem", "downfall", "insolvent", "defaulted", "wipeout", "shutdown", "burned")),
     ("mystery", ("secret", "classified", "murder", "forensic", "evidence", "suspect", "timeline", "dossier", "anonymous", "leak")),
-    ("wealth", ("nifty", "sensex", "gdp", "inflation", "interest rate", "portfolio", "tax", "compound", "sip", "rbI", "fed", "dividend")),
+    ("wealth", ("nifty", "sensex", "gdp", "inflation", "interest rate", "portfolio", "tax", "compound", "sip", "rbi", "fed", "dividend")),
     ("business", ("monopoly", "revenue", "margin", "profit", "valuation", "supply chain", "startup", "company", "market share", "ceo")),
 )
 
@@ -83,6 +83,7 @@ OMNI_UPGRADE_MODULES: tuple[tuple[tuple[str, ...], str, str], ...] = (
     (("depth", "parallax", "foreground", "background layer", "2.5d", "photo zoom"), "DepthParallaxMesh3D", "SNAP_SETTLE"),
     (("wafer", "product", "hardware", "device", "lens", "prism", "chassis", "monolith"), "StudioHero3D", "POP_OVER"),
     (("signal", "waveform", "harmonic", "particle", "network", "flow", "oscilloscope", "algorithm"), "CanvasGenerativeStage", "CRASH_IN"),
+    (("ai chat", "chatbot", "prompt bar", "search bar", "typing", "ui simulation", "chat simulation", "flow chart", "morph"), "GsapMotionStage", "TACTILE_SNAP"),
     (("cartoon", "mascot", "puppet", "lottie", "rive", "character", "gear"), "LottieRiveStage", "POP_OVER"),
     (("host", "podcast", "creator", "opinion", "explains", "split", "talking"), "SplitTalkingHead", "SOFT_LAND"),
 )
@@ -260,7 +261,7 @@ def omni_direct_episode(
         chosen_mod = beat.get("visualModule")
         chosen_curve = beat.get("motionCurve")
         last_mod = prev_mods[-1] if prev_mods else None
-        if resolved_niche == "talking_head_pro" and ((idx % 3 == 0 and last_mod != "SplitTalkingHead") or footage_paths):
+        if resolved_niche == "talking_head_pro" and last_mod != "SplitTalkingHead" and (idx % 3 == 0 or (footage_paths and idx % 2 == 0)):
             chosen_mod = "SplitTalkingHead"
             chosen_curve = "SOFT_LAND"
             if footage_paths:
@@ -331,7 +332,7 @@ def omni_direct_episode(
                 candidates = [m for m in eligible_pool if m not in recent and (m not in DARK_POLARITY_MODULES or dark_cap >= 0.45)]
             if candidates:
                 # Prefer least-used visual family first, then least-used module (zero lazy template lock-in!)
-                candidates.sort(key=lambda m: (fam_counts[VISUAL_FAMILY_MAP.get(m, "other")], mod_counts[m], (idx + hash(m) * 0)))
+                candidates.sort(key=lambda m: (fam_counts[VISUAL_FAMILY_MAP.get(m, "other")], mod_counts[m], m))
                 chosen_mod = candidates[0]
 
         # Channel-aware cinematography lens, transition rhythm & static-hold cap (<= 2.0s)
@@ -493,7 +494,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--fps", type=int, default=None)
     p.add_argument("--footage", nargs="*", default=None, help="Optional raw camera footage clip paths")
     p.add_argument("--prefer-gpu-3d", action="store_true", help="Route heavy optics/studio 3D to Colab GPU barrier")
-    p.add_argument("--allow-ltx", action="store_true", help="Allow LTX-Video diffusion B-roll on Colab T4")
+    p.add_argument("--allow-ltx", action="store_true", help="[DISABLED by policy: 0 AI video diffusion]")
     p.add_argument("--out-dir", required=True, type=Path)
     args = p.parse_args(argv)
 

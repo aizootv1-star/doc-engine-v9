@@ -1790,6 +1790,67 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertTrue(bad_aud["clicheHits"])
         self.assertTrue(any("Consecutive repeat" in x for x in bad_aud["issues"]))
 
+    def test_50_bug_hunt_regressions(self) -> None:
+        from colab_worker import verify_done_manifest_against_files  # type: ignore
+        from critic_5still_gate import evaluate_still_png  # type: ignore
+        from omni_director_v9 import omni_direct_episode  # type: ignore
+        from style_director_v9 import _chunk_script_beats  # type: ignore
+
+        # 1. Clause-aware chunker keeps clean sentences intact & merges orphan tails
+        chunks = _chunk_script_beats(
+            "Ek 0.2 millimeter ke laser mirror ne poori global economy ko bandh kar rakha hai. "
+            "Par 2027 mein naya optical prism poora semiconductor game palat sakta hai.",
+            max_words_per_beat=14,
+        )
+        self.assertEqual(len(chunks), 2, chunks)
+        self.assertTrue(all(len(c[0].split()) >= 4 for c in chunks), chunks)
+
+        # 2. GsapMotionStage + preset reachable through OMNI_UPGRADE_MODULES
+        res_gsap = omni_direct_episode(
+            script_text="An AI chat simulation replies inside a live prompt bar interface.",
+            slug="test-gsap-route",
+            niche="main",
+        )
+        b0 = res_gsap["episode"]["beats"][0]
+        self.assertEqual(b0["visualModule"], "GsapMotionStage", b0)
+        self.assertIn(b0.get("visualData", {}).get("gsapPreset"), {"ai_chat_sim", "prompt_bar"})
+
+        # 3. talking_head_pro with footage_paths never emits consecutive SplitTalkingHead repeats
+        res_th = omni_direct_episode(
+            script_text=(
+                "First point about supply risk. Second chart shows 300% spike. "
+                "Third takeaway is focus. Fourth evidence note proves margin drop."
+            ),
+            slug="test-th-alt",
+            niche="talking_head_pro",
+            footage_paths=["dummy_clip.mp4"],
+        )
+        th_mods = [b["visualModule"] for b in res_th["episode"]["beats"]]
+        for i in range(1, len(th_mods)):
+            self.assertNotEqual(th_mods[i], th_mods[i - 1], f"Consecutive repeat in talking_head_pro: {th_mods}")
+
+        # 4. colab_worker blocks path traversal outside base_dir
+        with tempfile.TemporaryDirectory() as td:
+            ok_t, errs_t = verify_done_manifest_against_files(
+                {"status": "COMPLETE", "dispatch_uuid": "u1", "checksums": {"../escape.mp4": "0" * 64}},
+                Path(td),
+                expected_dispatch_uuid="u1",
+            )
+            self.assertFalse(ok_t)
+            self.assertTrue(any("traversal" in e.lower() for e in errs_t), errs_t)
+
+        # 5. critic_5still_gate handles corrupt >=2KB PNG gracefully instead of crashing
+        with tempfile.TemporaryDirectory() as td:
+            bad_png = Path(td) / "corrupt.png"
+            bad_png.write_bytes(b"\x89PNG\r\n\x1a\n" + b"X" * 3000)
+            rep_bad = evaluate_still_png(bad_png)
+            self.assertFalse(rep_bad["ok"])
+            self.assertIn("corrupt_png", rep_bad["reason"])
+
+        # 6. SceneRouter.tsx comma-number counter regex fix
+        router_src = (ROOT_DIR / "src" / "scenes" / "SceneRouter.tsx").read_text(encoding="utf-8")
+        self.assertIn("toLocaleString(\"en-US\")", router_src)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

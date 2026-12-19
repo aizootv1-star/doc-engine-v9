@@ -158,13 +158,19 @@ function renderPrimaryScene(props: SceneModuleProps): React.ReactNode {
 
 function animateStatText(rawStat: string | undefined, progress: number): string | undefined {
   if (!rawStat) return rawStat;
-  const m = rawStat.match(/^([^0-9-]*)(-?\d+(?:\.\d+)?)(.*)$/);
+  const m = rawStat.match(/^([^0-9-]*)(-?\d+(?:,\d{3})*(?:\.\d+)?)(.*)$/);
   if (!m) return rawStat;
-  const target = parseFloat(m[2]);
+  const rawNum = m[2];
+  const hadComma = rawNum.includes(",");
+  const target = parseFloat(rawNum.replace(/,/g, ""));
   if (!Number.isFinite(target)) return rawStat;
-  const hasDecimal = m[2].includes(".");
+  const hasDecimal = rawNum.includes(".");
   const val = target * progress;
-  const formatted = hasDecimal ? val.toFixed(1) : String(Math.round(val));
+  const formatted = hasDecimal
+    ? val.toFixed(1)
+    : hadComma
+      ? Math.round(val).toLocaleString("en-US")
+      : String(Math.round(val));
   return `${m[1]}${formatted}${m[3]}`;
 }
 
