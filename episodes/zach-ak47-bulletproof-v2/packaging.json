@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "v9.0",
+  "episodeSlug": "zach-ak47-bulletproof-v2",
+  "testAndCompareGoal": "WatchTimeShare",
+  "variants": [
+    {
+      "id": "A_MYSTERY",
+      "angle": "Investigative Curiosity Gap",
+      "title": "Kya Bulletproof Glass AK-47 Ki Goli Rok Sakta Hai?",
+      "thumbMode": "paper_dossier",
+      "thumbText": "9mm FMJ · 3 SHOTS",
+      "elements": [
+        "host_shocked_or_intense_cutout",
+        "map_or_evidence_prop",
+        "vermilion_stamp_text"
+      ],
+      "maxSizeBytes": 2000000
+    },
+    {
+      "id": "B_STAKES",
+      "angle": "Personal Consequence & Numbers",
+      "title": "Kya Bulletproof Glass AK-47 Ki Goli Rok : Why It Matters",
+      "thumbMode": "carbon_split",
+      "thumbText": "THE REAL COST",
+      "elements": [
+        "dark_carbon_half",
+        "tabular_stat_badge",
+        "hero_cutout"
+      ],
+      "maxSizeBytes": 2000000
+    },
+    {
+      "id": "C_CONTRAST",
+      "angle": "Illusion vs Reality Split",
+      "title": "Inside The Kya Bulletproof Glass AK-47 Ki Goli Rok Sakt",
+      "thumbMode": "diagonal_guillotine",
+      "thumbText": "EXPOSED",
+      "elements": [
+        "mineral_vs_carbon_split",
+        "single_subject_cutout",
+        "minimal_2_word_hook"
+      ],
+      "maxSizeBytes": 2000000
+    }
+  ],
+  "chapters": [
+    {
+      "time": "00:00",
+      "label": "Cold Open"
+    },
+    {
+      "time": "00:00",
+      "label": "9mm vs Window Glass"
+    },
+    {
+      "time": "00:09",
+      "label": "The Secret Stack"
+    },
+    {
+      "time": "00:18",
+      "label": "Mushroom Deformation"
+    },
+    {
+      "time": "00:23",
+      "label": "Polycarbonate Catch"
+    },
+    {
+      "time": "00:27",
+      "label": "UL 752 Ratings"
+    },
+    {
+      "time": "00:32",
+      "label": "AK-47 Speed & Energy"
+    },
+    {
+      "time": "00:36",
+      "label": "AK-47 vs Level 1 Glass"
+    },
+    {
+      "time": "00:41",
+      "label": "Spall Risk"
+    },
+    {
+      "time": "00:46",
+      "label": "Level 8 Military Armor"
+    },
+    {
+      "time": "00:51",
+      "label": "Five Shot Limit"
+    },
+    {
+      "time": "00:55",
+      "label": "Final Verdict"
+    }
+  ],
+  "midRollBreaksSec": [],
+  "valetSafetyStatus": "PASS_HYBRID_AUTO_MANUAL",
+  "description": "Kya Bulletproof Glass AK-47 Ki Goli Rok Sakta Hai? — Primary-source visual investigation & data breakdown.\n\nCHAPTERS:\n00:00 Cold Open\n00:00 9mm vs Window Glass\n00:09 The Secret Stack\n00:18 Mushroom Deformation\n00:23 Polycarbonate Catch\n00:27 UL 752 Ratings\n00:32 AK-47 Speed & Energy\n00:36 AK-47 vs Level 1 Glass\n00:41 Spall Risk\n00:46 Level 8 Military Armor\n00:51 Five Shot Limit\n00:55 Final Verdict\n\nVERIFIED SOURCES:\n- [C01] UL 752 Ballistic Level 1 to Level 8 Guide — Total Security Solutions / Custom Glass: https://www.customglassmfg.net/blog/ul-752-levels\n- [C02] 7.62x39mm Ballistics & UL 752 Rifle Threat Specifications — DefenseLite: https://www.defenselite.com/ballistic-glass/\n- [C03] Glass-Clad Polycarbonate Lamination & Spall Shield Physics — Elixir Environmental: https://www.elixirenvironmental.com/bulletproof-glass-polycarbonate\n- [C04] UL 752 Level 8 Multi-Shot 7.62mm Protection Standard — Iron Badger Defense: https://ironbadgerdefense.com/ul-752-levels",
+  "nextVideoBridge": null,
+  "pinnedComment": "Which piece of evidence surprised you most? Let us know below.",
+  "subtitles": {
+    "hiLatnSrt": "episodes/zach-ak47-bulletproof-v2/hi-Latn.srt",
+    "enUsSrt": "episodes/zach-ak47-bulletproof-v2/en-US.srt"
+  }
+}

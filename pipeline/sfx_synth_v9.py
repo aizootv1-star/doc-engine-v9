@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import zlib
+
 import numpy as np
 from scipy import signal
 
@@ -45,6 +46,12 @@ SUPPORTED_SYNTH_CUES = frozenset(
         "flutter",
         "rumble",
         "splash",
+        "gunshot_pistol",
+        "ak47_shot",
+        "glass_shatter",
+        "poly_stretch",
+        "slowmo_impact",
+        "bullet_ricochet",
     }
 )
 
@@ -67,9 +74,7 @@ CUE_ALIASES = {
 
 
 def normalize_synth_cue(cue: str) -> str:
-    raw = cue.strip().lower()
-    if raw.startswith("synth:"):
-        raw = raw[6:]
+    raw = cue.strip().lower().removeprefix("synth:")
     return CUE_ALIASES.get(raw, raw)
 
 
@@ -295,6 +300,81 @@ def synth_sfx_48k_stereo(cue: str, seed: int | None = None, pan: float = 0.0) ->
         drops = signal.lfilter(b, a, noise) * np.exp(-t * 5.5) * (0.65 + 0.35 * np.sin(2 * np.pi * 28 * t))
         low = np.sin(2 * np.pi * (95 * np.exp(-t * 8) + 45) * t) * np.exp(-t * 14) * 0.4
         return _add_room_tail(_stereo_pan((drops + low) * 0.32, pan), send=0.18)
+
+    if k == "gunshot_pistol":
+        n = int(0.55 * SR)
+        t = np.arange(n) / SR
+        crack = rng.standard_normal(n) * np.exp(-t * 68)
+        b_hi, a_hi = signal.butter(2, [900 / (SR / 2), 9000 / (SR / 2)], btype="band")
+        snap = signal.lfilter(b_hi, a_hi, crack)
+        punch = np.sin(2 * np.pi * (145 * np.exp(-t * 32) + 52) * t) * np.exp(-t * 22)
+        tail = signal.lfilter(*signal.butter(2, [220 / (SR / 2), 1800 / (SR / 2)], btype="band"), rng.standard_normal(n)) * np.exp(-t * 8.5) * 0.35
+        sig = np.tanh((snap * 1.4 + punch * 0.9 + tail) * 1.6)
+        return _add_room_tail(_stereo_pan(sig * 0.56, pan), send=0.22)
+
+    if k == "ak47_shot":
+        n = int(0.68 * SR)
+        t = np.arange(n) / SR
+        sig_total = np.zeros(n, dtype=np.float64)
+        for shot_idx, delay_s in enumerate((0.0, 0.11, 0.22)):
+            s0 = int(delay_s * SR)
+            sub_n = n - s0
+            if sub_n <= 10:
+                continue
+            ts = np.arange(sub_n) / SR
+            cr = rng.standard_normal(sub_n) * np.exp(-ts * 52)
+            bh, ah = signal.butter(2, [650 / (SR / 2), 8500 / (SR / 2)], btype="band")
+            sn = signal.lfilter(bh, ah, cr)
+            th = np.sin(2 * np.pi * (115 * np.exp(-ts * 26) + 46) * ts) * np.exp(-ts * 17) * 1.15
+            bolt = np.sin(2 * np.pi * 3400 * ts) * np.exp(-ts * 190) * 0.22
+            burst = np.tanh((sn * 1.5 + th + bolt) * 1.65) * (0.95 if shot_idx == 0 else 0.85)
+            sig_total[s0:] += burst
+        return _add_room_tail(_stereo_pan(np.clip(sig_total, -0.95, 0.95) * 0.54, pan), send=0.24)
+
+    if k == "glass_shatter":
+        n = int(0.95 * SR)
+        t = np.arange(n) / SR
+        crackle = rng.standard_normal(n)
+        bh, ah = signal.butter(2, [2200 / (SR / 2), 11500 / (SR / 2)], btype="band")
+        grit = signal.lfilter(bh, ah, crackle) * np.exp(-t * 4.8) * (0.55 + 0.45 * (np.sin(2 * np.pi * 38 * t) > 0))
+        pings = np.zeros(n, dtype=np.float64)
+        for i in range(14):
+            d0 = int((0.004 * i + 0.012 * (i % 4)) * SR)
+            if d0 >= n - 10:
+                continue
+            ts = np.arange(n - d0) / SR
+            freq = 3100 + ((i * 733) % 4800)
+            pings[d0:] += np.sin(2 * np.pi * freq * ts) * np.exp(-ts * (12 + (i % 7))) * 0.16
+        crunch = np.sin(2 * np.pi * 120 * t) * np.exp(-t * 28) * 0.35
+        return _add_room_tail(_stereo_pan((grit * 0.8 + pings + crunch) * 0.48, pan), send=0.26)
+
+    if k == "poly_stretch":
+        n = int(0.72 * SR)
+        t = np.arange(n) / SR
+        glide = 110 + 280 * np.sin(np.pi * (t / 0.72)) ** 1.4
+        phase = 2 * np.pi * np.cumsum(glide) / SR
+        creak = np.sin(phase) * (0.45 + 0.55 * np.sin(2 * np.pi * 14 * t)) * np.sin(np.pi * (t / 0.72))
+        b, a = signal.butter(2, [180 / (SR / 2), 1400 / (SR / 2)], btype="band")
+        rub = signal.lfilter(b, a, rng.standard_normal(n)) * np.sin(np.pi * (t / 0.72)) * 0.25
+        return _add_room_tail(_stereo_pan((creak * 0.55 + rub) * 0.38, pan), send=0.16)
+
+    if k == "slowmo_impact":
+        n = int(1.05 * SR)
+        t = np.arange(n) / SR
+        sub = np.sin(2 * np.pi * (38 + 145 * np.exp(-t * 6.5)) * t) * np.exp(-t * 3.4)
+        metal = (np.sin(2 * np.pi * 780 * t) + 0.5 * np.sin(2 * np.pi * 1340 * t)) * np.exp(-t * 5.2) * 0.18
+        air = signal.lfilter(*signal.butter(2, [90 / (SR / 2), 420 / (SR / 2)], btype="band"), rng.standard_normal(n)) * np.exp(-t * 4.5) * 0.35
+        b_hp, a_hp = signal.butter(2, 35 / (SR / 2), btype="high")
+        sig = signal.lfilter(b_hp, a_hp, np.tanh((sub * 1.1 + metal + air) * 1.3))
+        return _add_room_tail(_stereo_pan(sig * 0.52, pan), send=0.22)
+
+    if k == "bullet_ricochet":
+        n = int(0.45 * SR)
+        t = np.arange(n) / SR
+        f = 2400 * np.exp(-t * 5.2) + 680
+        whine = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 7.5)
+        twang = np.sin(2 * np.pi * 1120 * t) * np.exp(-t * 22) * 0.3
+        return _add_room_tail(_stereo_pan((whine * 0.65 + twang) * 0.36, pan), send=0.22)
 
     # stamp
     n = int(0.26 * SR)

@@ -1,0 +1,242 @@
+{
+  "schemaVersion": "v9.0",
+  "slug": "zach-ak47-bulletproof-v2",
+  "niche": "medical_zach_3d",
+  "mode": "auto",
+  "aspect": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "engine_counts": {
+    "remotion-v9": 13
+  },
+  "workloads": {
+    "github_cpu_shots": [],
+    "colab_vork_or_overflow_shots": [],
+    "manim_cpu_shots": [],
+    "rust_3d_shots": [],
+    "colab_gpu_shots": []
+  },
+  "beats": [
+    {
+      "beat_id": "b01",
+      "durationSec": 4.5,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "ScultaProp3D",
+      "source_file": "assets/3d/pistol_9mm.glb",
+      "compute_target": "remotion_composite",
+      "presentation": "native",
+      "video_broll_rel": "",
+      "recommended_skills": [
+        "documentary-master-26",
+        "v9-ultimate-studio",
+        "remotion-best-practices"
+      ],
+      "reason": "Native @remotion/three GLB prop stage (<ScultaProp3D>)"
+    },
+    {
+      "beat_id": "b02",
+      "durationSec": 4.5,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "ZOcclusionCounterHero",
+      "source_file": "",
+      "compute_target": "remotion_composite",
+      "presentation": "native",
+      "video_broll_rel": "",
+      "recommended_skills": [
+        "documentary-master-26",
+        "v9-ultimate-studio",
+        "remotion-best-practices"
+      ],
+      "reason": "Default native Remotion V9 module (ZOcclusionCounterHero)"
+    },
+    {
+      "beat_id": "b03",
+      "durationSec": 4.63,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "StudioHero3D",
+      "source_file": "",
+      "compute_target": "remotion_composite",
+      "presentation": "native",
+      "video_broll_rel": "",
+      "recommended_skills": [
+        "documentary-master-26",
+        "v9-ultimate-studio",
+        "remotion-best-practices"
+      ],
+      "reason": "Default native Remotion V9 module (StudioHero3D)"
+    },
+    {
+      "beat_id": "b04",
+      "durationSec": 4.37,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "PolarityFlipXRay",
+      "source_file": "",
+      "compute_target": "remotion_composite",
+      "presentation": "native",
+      "video_broll_rel": "",
+      "recommended_skills": [
+        "documentary-master-26",
+        "v9-ultimate-studio",
+        "remotion-best-practices"
+      ],
+      "reason": "Default native Remotion V9 module (PolarityFlipXRay)"
+    },
+    {
+      "beat_id": "b05",
+      "durationSec": 4.63,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "StudioHero3D",
+      "source_file": "",
+      "compute_target": "remotion_composite",
+      "presentation": "native",
+      "video_broll_rel": "",
+      "recommended_skills": [
+        "documentary-master-26",
+        "v9-ultimate-studio",
+        "remotion-best-practices"
+      ],
+      "reason": "Default native Remotion V9 module (StudioHero3D)"
+    },
+    {
+      "beat_id": "b06",
+      "durationSec": 4.63,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "StudioHero3D",
+      "source_file": "",
+      "compute_target": "remotion_composite",
+      "presentation": "native",
+      "video_broll_rel": "",
+      "recommended_skills": [
+        "documentary-master-26",
+        "v9-ultimate-studio",
+        "remotion-best-practices"
+      ],
+      "reason": "Default native Remotion V9 module (StudioHero3D)"
+    },
+    {
+      "beat_id": "b07",
+      "durationSec": 4.5,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "ChartDataRaceStage",
+      "source_file": "",
+      "compute_target": "remotion_composite",
+      "presentation": "native",
+      "video_broll_rel": "",
+      "recommended_skills": [
+        "documentary-master-26",
+        "v9-ultimate-studio",
+        "remotion-best-practices"
+      ],
+      "reason": "Native Remotion V9 owns stage (ChartDataRaceStage)"
+    },
+    {
+      "beat_id": "b08",
+      "durationSec": 4.63,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "ZOcclusionCounterHero",
+      "source_file": "",
+      "compute_target": "remotion_composite",
+      "presentation": "native",
+      "video_broll_rel": "",
+      "recommended_skills": [
+        "documentary-master-26",
+        "v9-ultimate-studio",
+        "remotion-best-practices"
+      ],
+      "reason": "Default native Remotion V9 module (ZOcclusionCounterHero)"
+    },
+    {
+      "beat_id": "b09",
+      "durationSec": 4.88,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "ScultaProp3D",
+      "source_file": "assets/3d/ak47_rifle.glb",
+      "compute_target": "remotion_composite",
+      "presentation": "native",
+      "video_broll_rel": "",
+      "recommended_skills": [
+        "documentary-master-26",
+        "v9-ultimate-studio",
+        "remotion-best-practices"
+      ],
+      "reason": "Native @remotion/three GLB prop stage (<ScultaProp3D>)"
+    },
+    {
+      "beat_id": "b10",
+      "durationSec": 4.5,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "AnatomyXRay3D",
+      "source_file": "",
+      "compute_target": "remotion_composite",
+      "presentation": "native",
+      "video_broll_rel": "",
+      "recommended_skills": [
+        "documentary-master-26",
+        "v9-ultimate-studio",
+        "remotion-best-practices"
+      ],
+      "reason": "Native Remotion V9 owns stage (AnatomyXRay3D)"
+    },
+    {
+      "beat_id": "b11",
+      "durationSec": 4.88,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "ScultaProp3D",
+      "source_file": "assets/3d/ak47_rifle.glb",
+      "compute_target": "remotion_composite",
+      "presentation": "native",
+      "video_broll_rel": "",
+      "recommended_skills": [
+        "documentary-master-26",
+        "v9-ultimate-studio",
+        "remotion-best-practices"
+      ],
+      "reason": "Native @remotion/three GLB prop stage (<ScultaProp3D>)"
+    },
+    {
+      "beat_id": "b12",
+      "durationSec": 4.5,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "ZOcclusionCounterHero",
+      "source_file": "",
+      "compute_target": "remotion_composite",
+      "presentation": "native",
+      "video_broll_rel": "",
+      "recommended_skills": [
+        "documentary-master-26",
+        "v9-ultimate-studio",
+        "remotion-best-practices"
+      ],
+      "reason": "Default native Remotion V9 module (ZOcclusionCounterHero)"
+    },
+    {
+      "beat_id": "b13",
+      "durationSec": 4.88,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "SplitTalkingHead",
+      "source_file": "",
+      "compute_target": "remotion_composite",
+      "presentation": "native",
+      "video_broll_rel": "",
+      "recommended_skills": [
+        "documentary-master-26",
+        "v9-ultimate-studio",
+        "remotion-best-practices"
+      ],
+      "reason": "Native Remotion V9 owns stage (SplitTalkingHead)"
+    }
+  ],
+  "post_composite": "Remotion MainV9 handles Hinglish captions, TalkingHostRig, HUD cards, TransitionSeries & -14.2 LUFS audio over ALL beats.",
+  "dispatch_uuid": "zach-ak47-bulletproof-v2-f88c1e7e-d63cfbf4",
+  "formatPack": "medical-xray-3d",
+  "captionPreset": "hormozi_pop",
+  "postProcessing": {
+    "lutPreset": "teal_orange",
+    "ffmpegGrade": "teal-orange",
+    "halationOpacity": 0.12,
+    "grainStrength": 2,
+    "crtScanlines": false
+  },
+  "requires_gpu_barrier": false
+}

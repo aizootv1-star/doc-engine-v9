@@ -205,9 +205,9 @@ export const AnatomyXRay3D: React.FC<SceneModuleProps> = ({ beat, palette }) => 
     <AbsoluteFill style={{ backgroundColor: palette.carbonBg, overflow: "hidden" }}>
       <PhysicalWorld3D
         preset={beat.visualData?.worldPreset || "stratosphere-noon"}
-        cameraPos={[0, 0.45, 5.1]}
-        fov={35}
-        lensCombo={beat.visualData?.lensCombo}
+        cameraPos={isVertical ? [0, 0.35, 6.6] : [0, 0.45, 5.2]}
+        cameraTarget={[0, 0, 0]}
+        fov={isVertical ? 44 : 35}
         showFloor={false}
       >
         <ProceduralAnatomyInner

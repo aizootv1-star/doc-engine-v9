@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "gpu_barrier.v1",
+  "dispatch_uuid": "zach-ak47-bulletproof-v2-f88c1e7e-d63cfbf4",
+  "slug": "zach-ak47-bulletproof-v2",
+  "requires_gpu_barrier": false,
+  "expectedReleaseTag": "colabsync-zach-ak47-bulletproof-v2-f88c1e7e",
+  "tasks": []
+}

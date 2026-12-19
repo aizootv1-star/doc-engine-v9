@@ -5,6 +5,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { DestructibleMesh, FractureOptions } from "@dgreenheck/three-pinata";
 import RAPIER from "@dimforge/rapier3d-compat";
+import { applyHumanoitCharacterMaterials } from "../../core/humanoitShaders";
 
 const _glbCache = new Map<string, { scene: THREE.Group; animations: THREE.AnimationClip[] }>();
 const _texCache = new Map<string, THREE.Texture>();
@@ -104,29 +105,31 @@ const LoadedGlbModel: React.FC<{
     cloned.position.set(-center.x * s, -box.min.y * s, -center.z * s);
     cloned.scale.setScalar(s);
 
-    cloned.traverse((obj) => {
-      if ((obj as THREE.Mesh).isMesh) {
-        const mesh = obj as THREE.Mesh;
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        if (applySkinSss && mesh.material && !Array.isArray(mesh.material)) {
-          const mat = mesh.material as THREE.MeshStandardMaterial;
-          if ((mat.metalness ?? 0) < 0.25) {
-            mesh.material = new THREE.MeshPhysicalMaterial({
-              color: mat.color ? mat.color.clone() : new THREE.Color("#E2A890"),
-              map: mat.map || null,
-              normalMap: mat.normalMap || null,
-              roughness: 0.48,
-              metalness: 0.02,
-              sheen: 0.35,
-              sheenRoughness: 0.55,
-              sheenColor: new THREE.Color("#ff7b6b"),
-              clearcoat: 0.08,
-            });
+    if (applySkinSss) {
+      applyHumanoitCharacterMaterials(cloned, { applySkinSss: true });
+    } else {
+      cloned.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.geometry.attributes.normal) {
+            mesh.geometry.computeVertexNormals();
+          }
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          if (mesh.material && !Array.isArray(mesh.material)) {
+            const mat = mesh.material as THREE.MeshStandardMaterial;
+            if (!mat.map) {
+              // Gun-metal satin PBR fallback for untextured Shape GLBs
+              mat.metalness = Math.max(mat.metalness ?? 0, 0.72);
+              mat.roughness = Math.min(mat.roughness ?? 0.5, 0.32);
+              if (mat.color.r > 0.85 && mat.color.g > 0.85 && mat.color.b > 0.85) {
+                mat.color.set("#27303F");
+              }
+            }
           }
         }
-      }
-    });
+      });
+    }
 
     let mx: THREE.AnimationMixer | null = null;
     let act: THREE.AnimationAction | null = null;
@@ -458,16 +461,41 @@ export const GlbBallisticsStage: React.FC<{
         applySkinSss
       />
 
-      {/* Optional Real Weapon / Prop GLB (Hunyuan3D or CC0) */}
+      {/* Optional Real Weapon / Prop GLB (Hunyuan3D or CC0) + Muzzle Flash & Ejected Brass Shell */}
       {glbPropPath ? (
         <LoadedGlbModel
           glbPath={glbPropPath}
-          targetHeight={0.95}
-          position={[-0.78, 0.55, 2.05]}
-          rotation={[0, Math.PI * 0.45, 0]}
+          targetHeight={1.05}
+          position={[-0.58, 0.62, 2.02]}
+          rotation={[-0.04, -Math.PI * 0.44, 0]}
           animSec={sec}
         />
       ) : null}
+
+      {isShatter && t >= 0.04 && t <= 0.16 && (
+        <group position={[-0.28, 0.96, 1.56]}>
+          <pointLight color="#FFB020" intensity={12} distance={3.5} decay={2} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <coneGeometry args={[0.16, 0.46, 16]} />
+            <meshBasicMaterial color="#FDE047" transparent opacity={0.85} blending={THREE.AdditiveBlending} />
+          </mesh>
+        </group>
+      )}
+
+      {isShatter && t >= 0.08 && t <= 0.65 && (
+        <mesh
+          position={[
+            -0.46 + (t - 0.08) * 1.65,
+            0.98 + (t - 0.08) * 1.9 - 3.6 * Math.pow(t - 0.08, 2),
+            1.85 - (t - 0.08) * 0.5,
+          ]}
+          rotation={[t * 28, t * 19, t * 15]}
+          castShadow
+        >
+          <cylinderGeometry args={[0.018, 0.018, 0.09, 14]} />
+          <meshStandardMaterial color="#EAB308" metalness={0.94} roughness={0.18} />
+        </mesh>
+      )}
 
       {/* Poly Haven PBR Wood Stand */}
       <group position={[0, -0.25, 0]}>

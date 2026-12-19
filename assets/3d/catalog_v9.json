@@ -11,8 +11,10 @@
     "assets/3d/xbot_rigged.glb"
   ],
   "props3d": [
+    "assets/3d/ak47_rifle.glb",
     "assets/3d/cargo_lock_prop.glb",
-    "assets/3d/fintech_vault_prop.glb"
+    "assets/3d/fintech_vault_prop.glb",
+    "assets/3d/pistol_9mm.glb"
   ],
   "pbrSets": {
     "concrete_floor_worn_001": [

@@ -70,7 +70,13 @@ export const ZOcclusionCounterHero: React.FC<SceneModuleProps> = ({ beat }) => {
         }}
       >
         <CapsulePill text={beat.visualData?.statLabel || "9 OUT OF 10 CONTAINERS"} color="blue" sizePx={22} startFrame={4} />
-        <ImpactTitle3D text={displayStat} sizePx={isVertical ? 180 : 240} color="#FFFFFF" shadowColor="#1D4ED8" startFrame={2} />
+        <ImpactTitle3D
+          text={displayStat}
+          sizePx={isVertical ? Math.min(180, Math.round(900 / Math.max(4, displayStat.length * 0.65))) : 240}
+          color="#FFFFFF"
+          shadowColor="#1D4ED8"
+          startFrame={2}
+        />
       </AbsoluteFill>
 
       {/* Video 6 & 9: Pulsing radar lock ring on key hero plane */}

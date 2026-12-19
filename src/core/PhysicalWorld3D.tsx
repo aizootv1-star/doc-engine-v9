@@ -301,6 +301,7 @@ export function getProceduralCanvasTexture(
 export interface PhysicalWorld3DProps {
   preset?: WorldPresetId;
   cameraPos?: [number, number, number];
+  cameraTarget?: [number, number, number];
   fov?: number;
   lensCombo?: CineLensComboId | string;
   widthPx?: number;
@@ -475,6 +476,7 @@ const StudioCyclorama: React.FC<{ floorColor: string; floorTex: THREE.Texture | 
 export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   preset = "gallery-daylight",
   cameraPos = [0, 3.2, 7.5],
+  cameraTarget,
   fov = 38,
   lensCombo,
   widthPx,
@@ -510,6 +512,9 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
 
   const handleCreated = useCallback(
     (state: { gl: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera }) => {
+      if (cameraTarget) {
+        state.camera.lookAt(cameraTarget[0], cameraTarget[1], cameraTarget[2]);
+      }
       setStageCtx({ gl: state.gl, scene: state.scene, camera: state.camera });
       // Blender 4.x AgX Filmic Tone Mapping for natural highlight roll-off (no ACES neon crush)
       state.gl.toneMapping = THREE.AgXToneMapping;
@@ -517,6 +522,9 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
       state.gl.outputColorSpace = THREE.SRGBColorSpace;
       state.gl.shadowMap.enabled = true;
       state.gl.shadowMap.type = THREE.PCFSoftShadowMap;
+      if (enablePostFx && !state.scene.background) {
+        state.scene.background = new THREE.Color(cfg.bgBottom);
+      }
 
       if (!hdriPath) return;
       const cached = _hdriCache.get(hdriPath);
@@ -554,8 +562,14 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
         },
       );
     },
-    [hdriPath],
+    [hdriPath, enablePostFx, cfg.bgBottom, cameraTarget?.[0], cameraTarget?.[1], cameraTarget?.[2]],
   );
+
+  useEffect(() => {
+    if (stageCtx?.camera && cameraTarget) {
+      stageCtx.camera.lookAt(cameraTarget[0], cameraTarget[1], cameraTarget[2]);
+    }
+  }, [stageCtx, cameraTarget?.[0], cameraTarget?.[1], cameraTarget?.[2]]);
 
   const floorTex = useMemo(() => getProceduralCanvasTexture("concrete", 42), []);
 

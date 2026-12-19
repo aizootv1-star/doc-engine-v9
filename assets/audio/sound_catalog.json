@@ -2,10 +2,22 @@
   "version": "2.0",
   "license": "CC0 + Procedural Studio Foley",
   "moods": {
-    "hook_mystery": ["bgm_ticking.mp3", "bgm_tension.mp3"],
-    "rise_corporate": ["bgm_groove.mp3", "bgm_ticking.mp3"],
-    "suspense_crime_tension": ["bgm_tension.mp3", "bgm_ticking.mp3"],
-    "climax_outro": ["bgm_calm.mp3", "bgm_groove.mp3"]
+    "hook_mystery": [
+      "bgm_ticking.mp3",
+      "bgm_tension.mp3"
+    ],
+    "rise_corporate": [
+      "bgm_groove.mp3",
+      "bgm_ticking.mp3"
+    ],
+    "suspense_crime_tension": [
+      "bgm_tension.mp3",
+      "bgm_ticking.mp3"
+    ],
+    "climax_outro": [
+      "bgm_calm.mp3",
+      "bgm_groove.mp3"
+    ]
   },
   "bgm": [
     "bgm_groove.mp3",
@@ -31,6 +43,12 @@
     "glitch_burst.mp3",
     "radar_ping.mp3",
     "coin_clink.mp3",
-    "sub_pulse_tight.mp3"
+    "sub_pulse_tight.mp3",
+    "gunshot_pistol.mp3",
+    "ak47_shot.mp3",
+    "glass_shatter.mp3",
+    "poly_stretch.mp3",
+    "slowmo_impact.mp3",
+    "bullet_ricochet.mp3"
   ]
 }

@@ -1,0 +1,74 @@
+{
+  "episode": "zach-ak47-bulletproof-v2",
+  "crossVerified": true,
+  "claims": [
+    {
+      "id": "C01",
+      "text": "UL 752 Level 1 standard glass stops three 9mm FMJ pistol rounds (~358 m/s), but ordinary window glass shatters instantly.",
+      "type": "number",
+      "value": "9mm FMJ · 3 SHOTS",
+      "framing": "fact",
+      "sensitive": false,
+      "confidence": "high",
+      "sources": [
+        {
+          "kind": "primary",
+          "title": "UL 752 Ballistic Level 1 to Level 8 Guide — Total Security Solutions / Custom Glass",
+          "retrieved": "2026-12-19",
+          "url": "https://www.customglassmfg.net/blog/ul-752-levels"
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "text": "An AK-47 fires a 7.62x39mm copper-jacketed round at roughly 715 m/s with over 2,000 Joules of kinetic energy.",
+      "type": "number",
+      "value": "715 m/s · 2,000 J",
+      "framing": "fact",
+      "sensitive": false,
+      "confidence": "high",
+      "sources": [
+        {
+          "kind": "primary",
+          "title": "7.62x39mm Ballistics & UL 752 Rifle Threat Specifications — DefenseLite",
+          "retrieved": "2026-12-19",
+          "url": "https://www.defenselite.com/ballistic-glass/"
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "text": "Bulletproof glass uses alternating rigid glass and ductile polycarbonate layers to flatten the bullet tip and trap spall.",
+      "type": "process",
+      "value": "GLASS + POLYCARBONATE",
+      "framing": "fact",
+      "sensitive": false,
+      "confidence": "high",
+      "sources": [
+        {
+          "kind": "primary",
+          "title": "Glass-Clad Polycarbonate Lamination & Spall Shield Physics — Elixir Environmental",
+          "retrieved": "2026-12-19",
+          "url": "https://www.elixirenvironmental.com/bulletproof-glass-polycarbonate"
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "text": "UL 752 Level 8 military glass (~50–64 mm thick) is rated to stop five continuous 7.62mm AK-47 rifle shots without penetration.",
+      "type": "number",
+      "value": "LEVEL 8 · 5 SHOTS",
+      "framing": "fact",
+      "sensitive": false,
+      "confidence": "high",
+      "sources": [
+        {
+          "kind": "primary",
+          "title": "UL 752 Level 8 Multi-Shot 7.62mm Protection Standard — Iron Badger Defense",
+          "retrieved": "2026-12-19",
+          "url": "https://ironbadgerdefense.com/ul-752-levels"
+        }
+      ]
+    }
+  ]
+}

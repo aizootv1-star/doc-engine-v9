@@ -393,9 +393,16 @@ def auto_direct_episode(episode: dict[str, Any], sub_pulse_budget: bool = True) 
     est_total_sec = max(1.0, sum(min(5.4, max(2.8, float(b.get("durationSec", 4.0)))) for b in beats))
     max_sub_pulses = max(3, int(round(max(60.0, est_total_sec) / 60.0 * 2.5)))
 
+    preserve_ep = bool(episode.get("preserveAuthoredModules"))
     directed_beats: list[dict[str, Any]] = []
     for idx, raw_b in enumerate(beats):
         b = dict(raw_b)
+        vd_raw = dict(b.get("visualData") or {})
+        if preserve_ep or vd_raw.get("ballisticsShot") or vd_raw.get("preserveModule"):
+            prev_modules.append(str(b.get("visualModule") or "StudioHero3D"))
+            total_sec += float(b.get("durationSec") or 4.0)
+            directed_beats.append(b)
+            continue
         narration, parsed_meta = parse_narrative_markers(str(b.get("narration", "")).strip())
         if not narration:
             narration = str(b.get("narration", "")).strip()

@@ -310,6 +310,15 @@ def omni_direct_episode(
         chosen_mod = beat.get("visualModule")
         chosen_curve = beat.get("motionCurve")
         last_mod = prev_mods[-1] if prev_mods else None
+        preserve_beat = bool(ep.get("preserveAuthoredModules") or vd.get("ballisticsShot") or vd.get("preserveModule"))
+        if preserve_beat:
+            prev_mods.append(str(chosen_mod))
+            mod_counts[str(chosen_mod)] += 1
+            fam_counts[VISUAL_FAMILY_MAP.get(str(chosen_mod), "other")] += 1
+            running_total += dur
+            if chosen_mod in DARK_POLARITY_MODULES:
+                running_dark += dur
+            continue
         if resolved_niche == "talking_head_pro" and last_mod != "SplitTalkingHead" and (idx % 3 == 0 or (footage_paths and idx % 2 == 0)):
             chosen_mod = "SplitTalkingHead"
             chosen_curve = "SOFT_LAND"

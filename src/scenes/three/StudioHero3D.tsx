@@ -148,9 +148,16 @@ export const StudioHero3D: React.FC<SceneModuleProps> = ({ beat, palette }) => {
     <AbsoluteFill style={{ backgroundColor: palette.carbonBg, overflow: "hidden" }}>
       <PhysicalWorld3D
         preset={beat.visualData?.worldPreset || (isGlbBallistics ? "stratosphere-noon" : "noir-maquette")}
-        cameraPos={isGlbBallistics ? [0.65, 1.85, 5.4] : [0, 0.9, 5.4]}
-        fov={34}
-        lensCombo={beat.visualData?.lensCombo}
+        cameraPos={
+          isGlbBallistics
+            ? isVertical
+              ? [3.15, 2.05, 5.95]
+              : [2.25, 1.75, 5.1]
+            : [0, 0.9, 5.4]
+        }
+        cameraTarget={isGlbBallistics ? [0, 1.25, 0.25] : [0, 0, 0]}
+        fov={isGlbBallistics ? (isVertical ? 45 : 34) : isVertical ? 42 : 34}
+        lensCombo={isGlbBallistics ? undefined : beat.visualData?.lensCombo}
         showFloor={!isGlbBallistics}
         cyclorama={isGlbBallistics}
         hdriPath={beat.visualData?.hdriPath || (isGlbBallistics ? "assets/textures/hdri/studio_small_09_1k.hdr" : undefined)}

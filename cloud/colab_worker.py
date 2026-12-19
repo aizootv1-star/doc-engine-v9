@@ -362,6 +362,52 @@ def run_colab_barrier(
     return done_path
 
 
+def remote_run_via_colab_cli(
+    request_path: Path,
+    session_name: str = "v9-t4",
+    gpu: str = "T4",
+    remote_repo: str = "/content/doc-engine-v9",
+    timeout_sec: int = 300,
+) -> Path:
+    """Orchestrate GPU execution directly from Termux onto a live Colab session using `colab` CLI."""
+    import shutil
+
+    colab_bin = shutil.which("colab")
+    if not colab_bin:
+        raise RuntimeError("`colab` CLI not found. Install google-colab-cli first.")
+
+    sess_out = subprocess.run([colab_bin, "sessions"], capture_output=True, text=True)
+    if session_name not in (sess_out.stdout + sess_out.stderr):
+        subprocess.run([colab_bin, "new", "-s", session_name, "--gpu", gpu], check=True)
+
+    req_obj = json.loads(request_path.read_text(encoding="utf-8"))
+    slug = str(req_obj.get("slug") or request_path.parent.name)
+    remote_ep = f"{remote_repo}/episodes/{slug}"
+    remote_req = f"{remote_ep}/{request_path.name}"
+
+    setup_py = (
+        "import os, subprocess\n"
+        f"os.makedirs({remote_ep!r}, exist_ok=True)\n"
+        f"if not os.path.isdir({remote_repo + '/.git'!r}):\n"
+        f"    subprocess.run(['git', 'clone', '--depth=1', 'https://github.com/aizootv1-star/doc-engine-v9.git', {remote_repo!r}], check=True)\n"
+    )
+    subprocess.run([colab_bin, "exec", "-s", session_name, "--timeout", str(timeout_sec)], input=setup_py, text=True, check=True)
+    subprocess.run([colab_bin, "upload", "-s", session_name, str(request_path), remote_req], check=True)
+
+    run_py = (
+        "import subprocess\n"
+        f"subprocess.run(['python3', 'cloud/colab_worker.py', 'run', '--request', {remote_req!r}], cwd={remote_repo!r}, check=True)\n"
+    )
+    subprocess.run([colab_bin, "exec", "-s", session_name, "--timeout", str(timeout_sec)], input=run_py, text=True, check=True)
+
+    done_local = request_path.parent / "gpu_manifest_DONE.json"
+    tar_local = request_path.parent / "colab_gpu_artifacts.tar.gz"
+    subprocess.run([colab_bin, "download", "-s", session_name, f"{remote_ep}/gpu_manifest_DONE.json", str(done_local)], check=True)
+    subprocess.run([colab_bin, "download", "-s", session_name, f"{remote_ep}/colab_gpu_artifacts.tar.gz", str(tar_local)], check=True)
+    subprocess.run(["tar", "-xzf", str(tar_local), "-C", str(PROJECT_ROOT)], check=True)
+    return done_local
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Colab GPU Worker & Strict GitHub Release Barrier.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -375,12 +421,31 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--shards", type=int, default=20)
     p_run.add_argument("--cache-dir", type=Path, default=None)
 
+    p_rem = sub.add_parser("remote-run", help="Execute gpu_manifest_request.json on remote Colab T4 via `colab` CLI")
+    p_rem.add_argument("--request", required=True, type=Path)
+    p_rem.add_argument("--session", default="v9-t4")
+    p_rem.add_argument("--gpu", default="T4")
+    p_rem.add_argument("--timeout", type=int, default=300)
+
     p_ver = sub.add_parser("verify", help="Verify gpu_manifest_DONE.json against extracted artifacts")
     p_ver.add_argument("--manifest", required=True, type=Path)
     p_ver.add_argument("--base-dir", default=".", type=Path)
     p_ver.add_argument("--dispatch-uuid", default=None)
 
     args = p.parse_args(argv)
+    if args.cmd == "remote-run":
+        done_p = remote_run_via_colab_cli(
+            args.request,
+            session_name=args.session,
+            gpu=args.gpu,
+            timeout_sec=args.timeout,
+        )
+        done_obj = json.loads(done_p.read_text(encoding="utf-8"))
+        ok, errs = verify_done_manifest_against_files(done_obj, base_dir=PROJECT_ROOT, expected_dispatch_uuid=done_obj.get("dispatch_uuid"))
+        if not ok:
+            raise RuntimeError(f"Remote Colab artifacts failed verification: {errs}")
+        print(f"COLAB REMOTE BARRIER DONE -> {done_p}")
+        return 0
     if args.cmd == "run":
         done_p = run_colab_barrier(
             args.request,

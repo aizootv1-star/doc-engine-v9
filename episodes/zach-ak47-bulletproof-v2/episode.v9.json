@@ -1,0 +1,1519 @@
+{
+  "schemaVersion": "v9.0",
+  "slug": "zach-ak47-bulletproof-v2",
+  "title": "Kya Bulletproof Glass AK-47 Ki Goli Rok Sakta Hai?",
+  "niche": "medical_zach_3d",
+  "fps": 30,
+  "bgmMood": "hook_mystery",
+  "preserveAuthoredModules": true,
+  "beats": [
+    {
+      "id": "b01",
+      "durationSec": 4.499,
+      "visualModule": "StudioHero3D",
+      "motionCurve": "POP_OVER",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "crane_orbit",
+      "lightingMode": "clean_daylight",
+      "transitionType": "whip_blur",
+      "bgmStem": "bgm_tension.mp3",
+      "sfxCues": [
+        {
+          "cue": "gunshot_pistol",
+          "jCutLeadMs": -40,
+          "pan": -0.15,
+          "gainDb": -5.5
+        },
+        {
+          "cue": "glass_shatter",
+          "jCutLeadMs": 1000,
+          "pan": 0.15,
+          "gainDb": -6.0
+        }
+      ],
+      "claimRefs": [
+        "C01"
+      ],
+      "chapterTitle": "9mm vs Window Glass",
+      "chapterReset": false,
+      "voPauseAfterMs": 200,
+      "narration": "साधारण काँच पर 9 एमएम गोली मारो, तो काँच तुरंत चकनाचूर होगा। [CLAIM:C01]",
+      "typography": {
+        "headline": "9MM VS NORMAL GLASS",
+        "lineHeight": 1.24,
+        "letterSpacing": 0
+      },
+      "visualData": {
+        "heroShapePreset": "glb_ballistics",
+        "ballisticsShot": "pistol_shatter",
+        "glbPropPath": "assets/3d/pistol_9mm.glb",
+        "humanGlbPath": "assets/3d/xbot_rigged.glb",
+        "hdriPath": "assets/textures/hdri/studio_small_09_1k.hdr",
+        "worldPreset": "stratosphere-noon",
+        "enablePostFx": true,
+        "enableN8ao": true,
+        "stampText": "TEST 01 // 9MM IMPACT",
+        "statValue": "358 m/s",
+        "caption": "साधारण काँच पहली गोली में टूट गया"
+      },
+      "wordTimings": [
+        {
+          "word": "साधारण",
+          "startSec": 0.0,
+          "endSec": 0.37
+        },
+        {
+          "word": "काँच",
+          "startSec": 0.37,
+          "endSec": 0.74
+        },
+        {
+          "word": "पर",
+          "startSec": 0.74,
+          "endSec": 1.11
+        },
+        {
+          "word": "9",
+          "startSec": 1.11,
+          "endSec": 1.48
+        },
+        {
+          "word": "एमएम",
+          "startSec": 1.48,
+          "endSec": 1.85
+        },
+        {
+          "word": "गोली",
+          "startSec": 1.85,
+          "endSec": 2.22
+        },
+        {
+          "word": "मारो,",
+          "startSec": 2.22,
+          "endSec": 2.59
+        },
+        {
+          "word": "तो",
+          "startSec": 2.59,
+          "endSec": 2.96
+        },
+        {
+          "word": "काँच",
+          "startSec": 2.96,
+          "endSec": 3.33
+        },
+        {
+          "word": "तुरंत",
+          "startSec": 3.33,
+          "endSec": 3.7
+        },
+        {
+          "word": "चकनाचूर",
+          "startSec": 3.7,
+          "endSec": 4.07
+        },
+        {
+          "word": "होगा।",
+          "startSec": 4.07,
+          "endSec": 4.44
+        }
+      ]
+    },
+    {
+      "id": "b02",
+      "durationSec": 4.498,
+      "visualModule": "ZOcclusionCounterHero",
+      "motionCurve": "STAMP_DECEL",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "yoyo_focus",
+      "lightingMode": "rack_focus_dof",
+      "transitionType": "whip_blur",
+      "bgmStem": "bgm_tension.mp3",
+      "sfxCues": [
+        {
+          "cue": "sub_drop",
+          "jCutLeadMs": -50,
+          "pan": 0.0,
+          "gainDb": -7.5
+        }
+      ],
+      "claimRefs": [
+        "C01"
+      ],
+      "chapterTitle": null,
+      "chapterReset": false,
+      "voPauseAfterMs": 200,
+      "narration": "पर बुलेटप्रूफ काँच तीन 9 एमएम गोलियाँ आसानी से रोक लेता है। [CLAIM:C01]",
+      "typography": {
+        "headline": "3 SHOTS STOPPED",
+        "lineHeight": 1.24,
+        "letterSpacing": 0
+      },
+      "visualData": {
+        "statValue": "3 SHOTS",
+        "statLabel": "UL 752 LEVEL 1 HANDGUN",
+        "cutoutPath": "assets/host/char_shocked.png",
+        "caption": "UL 752 Level 1 बुलेटप्रूफ ग्लास"
+      },
+      "wordTimings": [
+        {
+          "word": "पर",
+          "startSec": 0.441,
+          "endSec": 0.768
+        },
+        {
+          "word": "बुलेटप्रूफ",
+          "startSec": 0.768,
+          "endSec": 1.094
+        },
+        {
+          "word": "काँच",
+          "startSec": 1.094,
+          "endSec": 1.421
+        },
+        {
+          "word": "तीन",
+          "startSec": 1.421,
+          "endSec": 1.748
+        },
+        {
+          "word": "9",
+          "startSec": 1.748,
+          "endSec": 2.074
+        },
+        {
+          "word": "एमएम",
+          "startSec": 2.074,
+          "endSec": 2.401
+        },
+        {
+          "word": "गोलियाँ",
+          "startSec": 2.401,
+          "endSec": 2.728
+        },
+        {
+          "word": "आसानी",
+          "startSec": 2.728,
+          "endSec": 3.054
+        },
+        {
+          "word": "से",
+          "startSec": 3.054,
+          "endSec": 3.381
+        },
+        {
+          "word": "रोक",
+          "startSec": 3.381,
+          "endSec": 3.708
+        },
+        {
+          "word": "लेता",
+          "startSec": 3.708,
+          "endSec": 4.034
+        },
+        {
+          "word": "है।",
+          "startSec": 4.034,
+          "endSec": 4.361
+        }
+      ]
+    },
+    {
+      "id": "b03",
+      "durationSec": 4.627,
+      "visualModule": "StudioHero3D",
+      "motionCurve": "SNAP_SETTLE",
+      "enterFrames": 14,
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "crane_orbit",
+      "lightingMode": "clean_daylight",
+      "transitionType": "light_leak_flash",
+      "bgmStem": "bgm_ticking.mp3",
+      "sfxCues": [
+        {
+          "cue": "whip_air_04s",
+          "jCutLeadMs": -50,
+          "pan": 0.0,
+          "gainDb": -8.0
+        }
+      ],
+      "claimRefs": [
+        "C03"
+      ],
+      "chapterTitle": "The Secret Stack",
+      "chapterReset": true,
+      "voPauseAfterMs": 220,
+      "narration": "इसकी ताकत मोटाई नहीं, बल्कि काँच और पॉलीकार्बोनेट की सैंडविच लेयर्स हैं। [CLAIM:C03]",
+      "typography": {
+        "headline": "LAYERED ARMOR STACK",
+        "lineHeight": 1.24,
+        "letterSpacing": 0
+      },
+      "visualData": {
+        "heroShapePreset": "glb_ballistics",
+        "ballisticsShot": "exploded_layers",
+        "humanGlbPath": "assets/3d/xbot_rigged.glb",
+        "hdriPath": "assets/textures/hdri/photo_studio_loft_hall_1k.hdr",
+        "worldPreset": "stratosphere-noon",
+        "enablePostFx": true,
+        "enableN8ao": true,
+        "stampText": "X-RAY CUTAWAY // LAMINATION",
+        "statValue": "GLASS + PC",
+        "caption": "कठोर काँच + लचीला पॉलीकार्बोनेट"
+      },
+      "wordTimings": [
+        {
+          "word": "इसकी",
+          "startSec": 0.343,
+          "endSec": 0.723
+        },
+        {
+          "word": "ताकत",
+          "startSec": 0.723,
+          "endSec": 1.103
+        },
+        {
+          "word": "मोटाई",
+          "startSec": 1.103,
+          "endSec": 1.483
+        },
+        {
+          "word": "नहीं,",
+          "startSec": 1.483,
+          "endSec": 1.863
+        },
+        {
+          "word": "बल्कि",
+          "startSec": 1.863,
+          "endSec": 2.243
+        },
+        {
+          "word": "काँच",
+          "startSec": 2.243,
+          "endSec": 2.623
+        },
+        {
+          "word": "और",
+          "startSec": 2.623,
+          "endSec": 3.003
+        },
+        {
+          "word": "पॉलीकार्बोनेट",
+          "startSec": 3.003,
+          "endSec": 3.383
+        },
+        {
+          "word": "की",
+          "startSec": 3.383,
+          "endSec": 3.763
+        },
+        {
+          "word": "सैंडविच",
+          "startSec": 3.763,
+          "endSec": 4.143
+        },
+        {
+          "word": "लेयर्स",
+          "startSec": 4.143,
+          "endSec": 4.523
+        },
+        {
+          "word": "हैं।",
+          "startSec": 4.523,
+          "endSec": 4.903
+        }
+      ]
+    },
+    {
+      "id": "b04",
+      "durationSec": 4.37,
+      "visualModule": "PolarityFlipXRay",
+      "motionCurve": "WHIP_PAN",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "dutch_slam",
+      "lightingMode": "polar_crimson_dark",
+      "transitionType": "whip_blur",
+      "bgmStem": "bgm_tension.mp3",
+      "sfxCues": [
+        {
+          "cue": "slowmo_impact",
+          "jCutLeadMs": -45,
+          "pan": 0.0,
+          "gainDb": -6.0
+        }
+      ],
+      "claimRefs": [
+        "C03"
+      ],
+      "chapterTitle": null,
+      "chapterReset": false,
+      "voPauseAfterMs": 200,
+      "narration": "बाहरी कठोर काँच टकराते ही गोली की नुकीली नोक चपटी कर देता है। [CLAIM:C03]",
+      "typography": {
+        "headline": "TIP FLATTENS FAST",
+        "lineHeight": 1.24,
+        "letterSpacing": 0
+      },
+      "visualData": {
+        "actionPreset": "polarity_flip_slam",
+        "gridWords": [
+          "TIP",
+          "FLATTENS",
+          "ON",
+          "GLASS"
+        ],
+        "caption": "बाहरी काँच गोली की धार खत्म करता है"
+      },
+      "wordTimings": [
+        {
+          "word": "हैं।",
+          "startSec": 0.0,
+          "endSec": 0.276
+        },
+        {
+          "word": "बाहरी",
+          "startSec": 0.276,
+          "endSec": 0.607
+        },
+        {
+          "word": "कठोर",
+          "startSec": 0.607,
+          "endSec": 0.938
+        },
+        {
+          "word": "काँच",
+          "startSec": 0.938,
+          "endSec": 1.268
+        },
+        {
+          "word": "टकराते",
+          "startSec": 1.268,
+          "endSec": 1.599
+        },
+        {
+          "word": "ही",
+          "startSec": 1.599,
+          "endSec": 1.93
+        },
+        {
+          "word": "गोली",
+          "startSec": 1.93,
+          "endSec": 2.261
+        },
+        {
+          "word": "की",
+          "startSec": 2.261,
+          "endSec": 2.591
+        },
+        {
+          "word": "नुकीली",
+          "startSec": 2.591,
+          "endSec": 2.922
+        },
+        {
+          "word": "नोक",
+          "startSec": 2.922,
+          "endSec": 3.253
+        },
+        {
+          "word": "चपटी",
+          "startSec": 3.253,
+          "endSec": 3.584
+        },
+        {
+          "word": "कर",
+          "startSec": 3.584,
+          "endSec": 3.914
+        },
+        {
+          "word": "देता",
+          "startSec": 3.914,
+          "endSec": 4.245
+        },
+        {
+          "word": "है।",
+          "startSec": 4.245,
+          "endSec": 4.576
+        }
+      ]
+    },
+    {
+      "id": "b05",
+      "durationSec": 4.628,
+      "visualModule": "StudioHero3D",
+      "motionCurve": "EASE_OUT_QUART",
+      "enterFrames": 14,
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "yoyo_focus",
+      "lightingMode": "rack_focus_dof",
+      "transitionType": "light_leak_flash",
+      "bgmStem": "bgm_tension.mp3",
+      "sfxCues": [
+        {
+          "cue": "slowmo_impact",
+          "jCutLeadMs": -30,
+          "pan": 0.0,
+          "gainDb": -5.5
+        }
+      ],
+      "claimRefs": [
+        "C03"
+      ],
+      "chapterTitle": "Mushroom Deformation",
+      "chapterReset": false,
+      "voPauseAfterMs": 220,
+      "narration": "चपटी मशरूम नोक से गोली की काटने की ताकत खत्म हो जाती है। [CLAIM:C03]",
+      "typography": {
+        "headline": "MUSHROOM DEFORM",
+        "lineHeight": 1.24,
+        "letterSpacing": 0
+      },
+      "visualData": {
+        "heroShapePreset": "glb_ballistics",
+        "ballisticsShot": "slowmo_flatten",
+        "humanGlbPath": "assets/3d/xbot_rigged.glb",
+        "hdriPath": "assets/textures/hdri/studio_small_09_1k.hdr",
+        "worldPreset": "stratosphere-noon",
+        "enablePostFx": true,
+        "enableN8ao": true,
+        "enableDof": true,
+        "stampText": "MACRO SLOW-MO // DEFORMATION",
+        "statValue": "ENERGY SPREAD",
+        "caption": "कॉपर बुलेट मशरूम जैसी चपटी हुई"
+      },
+      "wordTimings": [
+        {
+          "word": "है।",
+          "startSec": 0.0,
+          "endSec": 0.206
+        },
+        {
+          "word": "चपटी",
+          "startSec": 0.806,
+          "endSec": 1.091
+        },
+        {
+          "word": "मशरूम",
+          "startSec": 1.091,
+          "endSec": 1.375
+        },
+        {
+          "word": "नोक",
+          "startSec": 1.375,
+          "endSec": 1.66
+        },
+        {
+          "word": "से",
+          "startSec": 1.66,
+          "endSec": 1.944
+        },
+        {
+          "word": "गोली",
+          "startSec": 1.944,
+          "endSec": 2.229
+        },
+        {
+          "word": "की",
+          "startSec": 2.229,
+          "endSec": 2.514
+        },
+        {
+          "word": "काटने",
+          "startSec": 2.514,
+          "endSec": 2.798
+        },
+        {
+          "word": "की",
+          "startSec": 2.798,
+          "endSec": 3.083
+        },
+        {
+          "word": "ताकत",
+          "startSec": 3.083,
+          "endSec": 3.368
+        },
+        {
+          "word": "खत्म",
+          "startSec": 3.368,
+          "endSec": 3.652
+        },
+        {
+          "word": "हो",
+          "startSec": 3.652,
+          "endSec": 3.937
+        },
+        {
+          "word": "जाती",
+          "startSec": 3.937,
+          "endSec": 4.221
+        },
+        {
+          "word": "है।",
+          "startSec": 4.221,
+          "endSec": 4.506
+        }
+      ]
+    },
+    {
+      "id": "b06",
+      "durationSec": 4.627,
+      "visualModule": "StudioHero3D",
+      "motionCurve": "SOFT_LAND",
+      "enterFrames": 14,
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "crane_orbit",
+      "lightingMode": "clean_daylight",
+      "transitionType": "whip_blur",
+      "bgmStem": "bgm_ticking.mp3",
+      "sfxCues": [
+        {
+          "cue": "poly_stretch",
+          "jCutLeadMs": -35,
+          "pan": 0.0,
+          "gainDb": -5.5
+        }
+      ],
+      "claimRefs": [
+        "C03"
+      ],
+      "chapterTitle": "Polycarbonate Catch",
+      "chapterReset": false,
+      "voPauseAfterMs": 220,
+      "narration": "फिर अंदर का पॉलीकार्बोनेट रबर जैसा खिंचकर बची ऊर्जा सोख लेता है। [CLAIM:C03]",
+      "typography": {
+        "headline": "POLYCARBONATE CATCH",
+        "lineHeight": 1.24,
+        "letterSpacing": 0
+      },
+      "visualData": {
+        "heroShapePreset": "glb_ballistics",
+        "ballisticsShot": "poly_stretch",
+        "humanGlbPath": "assets/3d/xbot_rigged.glb",
+        "hdriPath": "assets/textures/hdri/studio_small_09_1k.hdr",
+        "worldPreset": "stratosphere-noon",
+        "enablePostFx": true,
+        "enableN8ao": true,
+        "stampText": "SPALL SHIELD // POLYCARBONATE",
+        "statValue": "ZERO SPALL",
+        "caption": "पॉलीकार्बोनेट लेयर गोली पकड़ लेती है"
+      },
+      "wordTimings": [
+        {
+          "word": "फिर",
+          "startSec": 0.278,
+          "endSec": 0.631
+        },
+        {
+          "word": "अंदर",
+          "startSec": 0.631,
+          "endSec": 0.985
+        },
+        {
+          "word": "का",
+          "startSec": 0.985,
+          "endSec": 1.338
+        },
+        {
+          "word": "पॉलीकार्बोनेट",
+          "startSec": 1.338,
+          "endSec": 1.691
+        },
+        {
+          "word": "रबर",
+          "startSec": 1.691,
+          "endSec": 2.045
+        },
+        {
+          "word": "जैसा",
+          "startSec": 2.045,
+          "endSec": 2.398
+        },
+        {
+          "word": "खिंचकर",
+          "startSec": 2.398,
+          "endSec": 2.751
+        },
+        {
+          "word": "बची",
+          "startSec": 2.751,
+          "endSec": 3.105
+        },
+        {
+          "word": "ऊर्जा",
+          "startSec": 3.105,
+          "endSec": 3.458
+        },
+        {
+          "word": "सोख",
+          "startSec": 3.458,
+          "endSec": 3.811
+        },
+        {
+          "word": "लेता",
+          "startSec": 3.811,
+          "endSec": 4.165
+        },
+        {
+          "word": "है।",
+          "startSec": 4.165,
+          "endSec": 4.518
+        },
+        {
+          "word": "नॉर्मल",
+          "startSec": 4.518,
+          "endSec": 4.813
+        }
+      ]
+    },
+    {
+      "id": "b07",
+      "durationSec": 4.498,
+      "visualModule": "ChartDataRaceStage",
+      "motionCurve": "SNAP_SETTLE",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "static_drift",
+      "lightingMode": "clean_daylight",
+      "transitionType": "polaroid_morph",
+      "bgmStem": "bgm_ticking.mp3",
+      "sfxCues": [
+        {
+          "cue": "splitflap_clack",
+          "jCutLeadMs": -45,
+          "pan": 0.0,
+          "gainDb": -7.0
+        }
+      ],
+      "claimRefs": [
+        "C01",
+        "C04"
+      ],
+      "chapterTitle": "UL 752 Ratings",
+      "chapterReset": true,
+      "voPauseAfterMs": 220,
+      "narration": "नॉर्मल बैंक ग्लास सिर्फ लेवल 1 या 3 पिस्टल ग्रेड होते हैं। [CLAIM:C01]",
+      "typography": {
+        "headline": "UL 752 PROTECTION",
+        "lineHeight": 1.24,
+        "letterSpacing": 0
+      },
+      "visualData": {
+        "stampText": "BALLISTIC RATINGS // UL 752",
+        "statValue": "LEVEL 1 -> 8",
+        "items": [
+          {
+            "label": "LEVEL 1 (9MM)",
+            "value": "32 mm",
+            "highlight": false
+          },
+          {
+            "label": "LEVEL 3 (.44 MAG)",
+            "value": "38 mm",
+            "highlight": false
+          },
+          {
+            "label": "LEVEL 8 (AK-47)",
+            "value": "64 mm",
+            "highlight": true
+          }
+        ]
+      },
+      "wordTimings": [
+        {
+          "word": "नॉर्मल",
+          "startSec": 0.0,
+          "endSec": 0.186
+        },
+        {
+          "word": "बैंक",
+          "startSec": 0.186,
+          "endSec": 0.481
+        },
+        {
+          "word": "ग्लास",
+          "startSec": 0.481,
+          "endSec": 0.776
+        },
+        {
+          "word": "सिर्फ",
+          "startSec": 0.776,
+          "endSec": 1.071
+        },
+        {
+          "word": "लेवल",
+          "startSec": 1.071,
+          "endSec": 1.366
+        },
+        {
+          "word": "1",
+          "startSec": 1.366,
+          "endSec": 1.661
+        },
+        {
+          "word": "या",
+          "startSec": 1.661,
+          "endSec": 1.956
+        },
+        {
+          "word": "3",
+          "startSec": 1.956,
+          "endSec": 2.251
+        },
+        {
+          "word": "पिस्टल",
+          "startSec": 2.251,
+          "endSec": 2.546
+        },
+        {
+          "word": "ग्रेड",
+          "startSec": 2.546,
+          "endSec": 2.841
+        },
+        {
+          "word": "होते",
+          "startSec": 2.841,
+          "endSec": 3.136
+        },
+        {
+          "word": "हैं।",
+          "startSec": 3.136,
+          "endSec": 3.431
+        },
+        {
+          "word": "पर",
+          "startSec": 3.931,
+          "endSec": 4.338
+        },
+        {
+          "word": "एके-47",
+          "startSec": 4.338,
+          "endSec": 4.745
+        }
+      ]
+    },
+    {
+      "id": "b08",
+      "durationSec": 4.627,
+      "visualModule": "ZOcclusionCounterHero",
+      "motionCurve": "CRASH_IN",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "dutch_slam",
+      "lightingMode": "polar_crimson_dark",
+      "transitionType": "whip_blur",
+      "bgmStem": "bgm_tension.mp3",
+      "sfxCues": [
+        {
+          "cue": "ak47_shot",
+          "jCutLeadMs": -40,
+          "pan": 0.0,
+          "gainDb": -5.0
+        }
+      ],
+      "claimRefs": [
+        "C02"
+      ],
+      "chapterTitle": "AK-47 Speed & Energy",
+      "chapterReset": false,
+      "voPauseAfterMs": 200,
+      "narration": "पर एके-47 की 7.62 एमएम गोली सात सौ पंद्रह मीटर प्रति सेकंड चलती है। [CLAIM:C02]",
+      "typography": {
+        "headline": "715 M/S VELOCITY",
+        "lineHeight": 1.24,
+        "letterSpacing": 0
+      },
+      "visualData": {
+        "statValue": "715 m/s",
+        "statLabel": "AK-47 7.62x39MM · 2,000 JOULES",
+        "cutoutPath": "assets/host/char_pointing_side.png",
+        "caption": "दो हजार जूल की भयानक ऊर्जा"
+      },
+      "wordTimings": [
+        {
+          "word": "एके-47",
+          "startSec": 0.0,
+          "endSec": 0.247
+        },
+        {
+          "word": "की",
+          "startSec": 0.247,
+          "endSec": 0.654
+        },
+        {
+          "word": "7.62",
+          "startSec": 0.654,
+          "endSec": 1.062
+        },
+        {
+          "word": "एमएम",
+          "startSec": 1.062,
+          "endSec": 1.469
+        },
+        {
+          "word": "गोली",
+          "startSec": 1.469,
+          "endSec": 1.876
+        },
+        {
+          "word": "सात",
+          "startSec": 1.876,
+          "endSec": 2.283
+        },
+        {
+          "word": "सौ",
+          "startSec": 2.283,
+          "endSec": 2.69
+        },
+        {
+          "word": "पंद्रह",
+          "startSec": 2.69,
+          "endSec": 3.097
+        },
+        {
+          "word": "मीटर",
+          "startSec": 3.097,
+          "endSec": 3.504
+        },
+        {
+          "word": "प्रति",
+          "startSec": 3.504,
+          "endSec": 3.912
+        },
+        {
+          "word": "सेकंड",
+          "startSec": 3.912,
+          "endSec": 4.319
+        },
+        {
+          "word": "चलती",
+          "startSec": 4.319,
+          "endSec": 4.726
+        }
+      ]
+    },
+    {
+      "id": "b09",
+      "durationSec": 4.885,
+      "visualModule": "StudioHero3D",
+      "motionCurve": "SPRING_SLAM",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "crane_orbit",
+      "lightingMode": "clean_daylight",
+      "transitionType": "whip_blur",
+      "bgmStem": "bgm_tension.mp3",
+      "sfxCues": [
+        {
+          "cue": "ak47_shot",
+          "jCutLeadMs": -40,
+          "pan": -0.1,
+          "gainDb": -5.0
+        },
+        {
+          "cue": "glass_shatter",
+          "jCutLeadMs": 1100,
+          "pan": 0.1,
+          "gainDb": -5.5
+        }
+      ],
+      "claimRefs": [
+        "C01",
+        "C02"
+      ],
+      "chapterTitle": "AK-47 vs Level 1 Glass",
+      "chapterReset": false,
+      "voPauseAfterMs": 220,
+      "narration": "इसलिए पिस्टल वाले बुलेटप्रूफ काँच को यह पहले वार में चीर देती है। [CLAIM:C02]",
+      "typography": {
+        "headline": "AK-47 PIERCES LVL 1",
+        "lineHeight": 1.24,
+        "letterSpacing": 0
+      },
+      "visualData": {
+        "heroShapePreset": "glb_ballistics",
+        "ballisticsShot": "ak47_pierce",
+        "glbPropPath": "assets/3d/ak47_rifle.glb",
+        "humanGlbPath": "assets/3d/soldier_rigged.glb",
+        "hdriPath": "assets/textures/hdri/empty_warehouse_01_1k.hdr",
+        "worldPreset": "stratosphere-noon",
+        "enablePostFx": true,
+        "enableN8ao": true,
+        "stampText": "TEST 02 // 7.62MM BREACH",
+        "statValue": "PENETRATED",
+        "caption": "लेवल 1 ग्लास राइफल नहीं रोक पाता"
+      },
+      "wordTimings": [
+        {
+          "word": "चलती",
+          "startSec": 0.0,
+          "endSec": 0.099
+        },
+        {
+          "word": "है।",
+          "startSec": 0.099,
+          "endSec": 0.506
+        },
+        {
+          "word": "इसलिए",
+          "startSec": 0.866,
+          "endSec": 1.14
+        },
+        {
+          "word": "पिस्टल",
+          "startSec": 1.14,
+          "endSec": 1.414
+        },
+        {
+          "word": "वाले",
+          "startSec": 1.414,
+          "endSec": 1.688
+        },
+        {
+          "word": "बुलेटप्रूफ",
+          "startSec": 1.688,
+          "endSec": 1.961
+        },
+        {
+          "word": "काँच",
+          "startSec": 1.961,
+          "endSec": 2.235
+        },
+        {
+          "word": "को",
+          "startSec": 2.235,
+          "endSec": 2.509
+        },
+        {
+          "word": "यह",
+          "startSec": 2.509,
+          "endSec": 2.783
+        },
+        {
+          "word": "पहले",
+          "startSec": 2.783,
+          "endSec": 3.057
+        },
+        {
+          "word": "वार",
+          "startSec": 3.057,
+          "endSec": 3.331
+        },
+        {
+          "word": "में",
+          "startSec": 3.331,
+          "endSec": 3.604
+        },
+        {
+          "word": "चीर",
+          "startSec": 3.604,
+          "endSec": 3.878
+        },
+        {
+          "word": "देती",
+          "startSec": 3.878,
+          "endSec": 4.152
+        },
+        {
+          "word": "है।",
+          "startSec": 4.152,
+          "endSec": 4.426
+        },
+        {
+          "word": "और",
+          "startSec": 4.426,
+          "endSec": 4.769
+        },
+        {
+          "word": "बिना",
+          "startSec": 4.769,
+          "endSec": 5.113
+        }
+      ]
+    },
+    {
+      "id": "b10",
+      "durationSec": 4.498,
+      "visualModule": "AnatomyXRay3D",
+      "motionCurve": "EASE_IN_OUT_EXPO",
+      "enterFrames": 14,
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "yoyo_focus",
+      "lightingMode": "clean_daylight",
+      "transitionType": "light_leak_flash",
+      "bgmStem": "bgm_tension.mp3",
+      "sfxCues": [
+        {
+          "cue": "bullet_ricochet",
+          "jCutLeadMs": -35,
+          "pan": 0.15,
+          "gainDb": -7.0
+        }
+      ],
+      "claimRefs": [
+        "C03"
+      ],
+      "chapterTitle": "Spall Risk",
+      "chapterReset": false,
+      "voPauseAfterMs": 200,
+      "narration": "और बिना पॉलीकार्बोनेट शील्ड के टूटता काँच इंसान को घायल कर देगा। [CLAIM:C03]",
+      "typography": {
+        "headline": "SPALL IMPACT RISK",
+        "lineHeight": 1.24,
+        "letterSpacing": 0
+      },
+      "visualData": {
+        "organPreset": "lungs",
+        "xraySlice": true,
+        "impactRipple": true,
+        "stampText": "ANATOMY X-RAY // SPALL RISK",
+        "caption": "अंदरूनी स्पॉल शील्ड जान बचाती है"
+      },
+      "wordTimings": [
+        {
+          "word": "बिना",
+          "startSec": 0.0,
+          "endSec": 0.228
+        },
+        {
+          "word": "पॉलीकार्बोनेट",
+          "startSec": 0.228,
+          "endSec": 0.571
+        },
+        {
+          "word": "शील्ड",
+          "startSec": 0.571,
+          "endSec": 0.914
+        },
+        {
+          "word": "के",
+          "startSec": 0.914,
+          "endSec": 1.258
+        },
+        {
+          "word": "टूटता",
+          "startSec": 1.258,
+          "endSec": 1.601
+        },
+        {
+          "word": "काँच",
+          "startSec": 1.601,
+          "endSec": 1.944
+        },
+        {
+          "word": "इंसान",
+          "startSec": 1.944,
+          "endSec": 2.288
+        },
+        {
+          "word": "को",
+          "startSec": 2.288,
+          "endSec": 2.631
+        },
+        {
+          "word": "घायल",
+          "startSec": 2.631,
+          "endSec": 2.974
+        },
+        {
+          "word": "कर",
+          "startSec": 2.974,
+          "endSec": 3.318
+        },
+        {
+          "word": "देगा।",
+          "startSec": 3.318,
+          "endSec": 3.661
+        },
+        {
+          "word": "एके-47",
+          "startSec": 4.081,
+          "endSec": 4.449
+        },
+        {
+          "word": "रोकने",
+          "startSec": 4.449,
+          "endSec": 4.816
+        }
+      ]
+    },
+    {
+      "id": "b11",
+      "durationSec": 4.884,
+      "visualModule": "StudioHero3D",
+      "motionCurve": "TACTILE_SNAP",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "crane_orbit",
+      "lightingMode": "clean_daylight",
+      "transitionType": "whip_blur",
+      "bgmStem": "bgm_tension.mp3",
+      "sfxCues": [
+        {
+          "cue": "ak47_shot",
+          "jCutLeadMs": -40,
+          "pan": 0.0,
+          "gainDb": -5.5
+        },
+        {
+          "cue": "slowmo_impact",
+          "jCutLeadMs": 1150,
+          "pan": 0.0,
+          "gainDb": -6.0
+        }
+      ],
+      "claimRefs": [
+        "C04"
+      ],
+      "chapterTitle": "Level 8 Military Armor",
+      "chapterReset": true,
+      "voPauseAfterMs": 220,
+      "narration": "एके-47 रोकने के लिए 64 मिलीमीटर मोटा लेवल 8 मिलिट्री ग्लास लगता है। [CLAIM:C04]",
+      "typography": {
+        "headline": "LEVEL 8 MILITARY STOP",
+        "lineHeight": 1.24,
+        "letterSpacing": 0
+      },
+      "visualData": {
+        "heroShapePreset": "glb_ballistics",
+        "ballisticsShot": "military_stop",
+        "glbPropPath": "assets/3d/ak47_rifle.glb",
+        "humanGlbPath": "assets/3d/soldier_rigged.glb",
+        "hdriPath": "assets/textures/hdri/studio_small_09_1k.hdr",
+        "worldPreset": "stratosphere-noon",
+        "enablePostFx": true,
+        "enableN8ao": true,
+        "stampText": "TEST 03 // UL 752 LEVEL 8",
+        "statValue": "5 ROUNDS SAFE",
+        "caption": "64mm मिलिट्री ग्लास ने गोली रोकी"
+      },
+      "wordTimings": [
+        {
+          "word": "रोकने",
+          "startSec": 0.0,
+          "endSec": 0.318
+        },
+        {
+          "word": "के",
+          "startSec": 0.318,
+          "endSec": 0.686
+        },
+        {
+          "word": "लिए",
+          "startSec": 0.686,
+          "endSec": 1.054
+        },
+        {
+          "word": "64",
+          "startSec": 1.054,
+          "endSec": 1.421
+        },
+        {
+          "word": "मिलीमीटर",
+          "startSec": 1.421,
+          "endSec": 1.789
+        },
+        {
+          "word": "मोटा",
+          "startSec": 1.789,
+          "endSec": 2.157
+        },
+        {
+          "word": "लेवल",
+          "startSec": 2.157,
+          "endSec": 2.525
+        },
+        {
+          "word": "8",
+          "startSec": 2.525,
+          "endSec": 2.892
+        },
+        {
+          "word": "मिलिट्री",
+          "startSec": 2.892,
+          "endSec": 3.26
+        },
+        {
+          "word": "ग्लास",
+          "startSec": 3.26,
+          "endSec": 3.628
+        },
+        {
+          "word": "लगता",
+          "startSec": 3.628,
+          "endSec": 3.995
+        },
+        {
+          "word": "है।",
+          "startSec": 3.995,
+          "endSec": 4.363
+        },
+        {
+          "word": "जो",
+          "startSec": 4.823,
+          "endSec": 5.187
+        }
+      ]
+    },
+    {
+      "id": "b12",
+      "durationSec": 4.499,
+      "visualModule": "ZOcclusionCounterHero",
+      "motionCurve": "POP_OVER",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "yoyo_focus",
+      "lightingMode": "rack_focus_dof",
+      "transitionType": "light_leak_flash",
+      "bgmStem": "bgm_ticking.mp3",
+      "sfxCues": [
+        {
+          "cue": "sub_drop",
+          "jCutLeadMs": -45,
+          "pan": 0.0,
+          "gainDb": -7.5
+        }
+      ],
+      "claimRefs": [
+        "C04"
+      ],
+      "chapterTitle": "Five Shot Limit",
+      "chapterReset": false,
+      "voPauseAfterMs": 200,
+      "narration": "जो लगातार पाँच एके-47 राउंड बिना आर-पार हुए झेल सकता है। [CLAIM:C04]",
+      "typography": {
+        "headline": "5 SHOTS RATED",
+        "lineHeight": 1.24,
+        "letterSpacing": 0
+      },
+      "visualData": {
+        "statValue": "5 SHOTS",
+        "statLabel": "UL 752 LEVEL 8 RIFLE RATING",
+        "cutoutPath": "assets/host/char_shocked.png",
+        "caption": "पाँच राइफल राउंड रोकने की क्षमता"
+      },
+      "wordTimings": [
+        {
+          "word": "जो",
+          "startSec": 0.0,
+          "endSec": 0.303
+        },
+        {
+          "word": "लगातार",
+          "startSec": 0.303,
+          "endSec": 0.666
+        },
+        {
+          "word": "पाँच",
+          "startSec": 0.666,
+          "endSec": 1.03
+        },
+        {
+          "word": "एके-47",
+          "startSec": 1.03,
+          "endSec": 1.394
+        },
+        {
+          "word": "राउंड",
+          "startSec": 1.394,
+          "endSec": 1.757
+        },
+        {
+          "word": "बिना",
+          "startSec": 1.757,
+          "endSec": 2.121
+        },
+        {
+          "word": "आर-पार",
+          "startSec": 2.121,
+          "endSec": 2.484
+        },
+        {
+          "word": "हुए",
+          "startSec": 2.484,
+          "endSec": 2.848
+        },
+        {
+          "word": "झेल",
+          "startSec": 2.848,
+          "endSec": 3.212
+        },
+        {
+          "word": "सकता",
+          "startSec": 3.212,
+          "endSec": 3.575
+        },
+        {
+          "word": "है।",
+          "startSec": 3.575,
+          "endSec": 3.939
+        },
+        {
+          "word": "पर",
+          "startSec": 3.939,
+          "endSec": 4.319
+        },
+        {
+          "word": "एक",
+          "startSec": 4.319,
+          "endSec": 4.699
+        }
+      ]
+    },
+    {
+      "id": "b13",
+      "durationSec": 4.884,
+      "visualModule": "SplitTalkingHead",
+      "motionCurve": "SNAP_SETTLE",
+      "enterFrames": 14,
+      "hostMode": "SPLIT_EVIDENCE",
+      "hostPose": "skeptical_hands",
+      "cameraMode": "static_drift",
+      "lightingMode": "clean_daylight",
+      "transitionType": "whip_blur",
+      "bgmStem": "bgm_calm.mp3",
+      "sfxCues": [
+        {
+          "cue": "stamp_slam",
+          "jCutLeadMs": -45,
+          "pan": 0.0,
+          "gainDb": -7.5
+        }
+      ],
+      "claimRefs": [
+        "C03",
+        "C04"
+      ],
+      "chapterTitle": "Final Verdict",
+      "chapterReset": false,
+      "voPauseAfterMs": 260,
+      "narration": "पर एक ही जगह लगातार गोलियाँ लगें, तो वह भी कमजोर पड़ जाता है। [CLAIM:C04]",
+      "typography": {
+        "headline": "VERDICT: LEVEL 8 ONLY",
+        "lineHeight": 1.24,
+        "letterSpacing": 0
+      },
+      "visualData": {
+        "stampText": "FINAL FORENSIC VERDICT",
+        "statValue": "LEVEL 8 ONLY",
+        "items": [
+          {
+            "label": "9MM HANDGUN",
+            "value": "STOPPED BY LVL 1",
+            "highlight": false
+          },
+          {
+            "label": "AK-47 7.62MM",
+            "value": "NEEDS UL 752 LVL 8",
+            "highlight": true
+          },
+          {
+            "label": "SECRET LAYER",
+            "value": "GLASS + POLYCARBONATE",
+            "highlight": false
+          }
+        ]
+      },
+      "wordTimings": [
+        {
+          "word": "एक",
+          "startSec": 0.0,
+          "endSec": 0.2
+        },
+        {
+          "word": "ही",
+          "startSec": 0.2,
+          "endSec": 0.58
+        },
+        {
+          "word": "जगह",
+          "startSec": 0.58,
+          "endSec": 0.96
+        },
+        {
+          "word": "लगातार",
+          "startSec": 0.96,
+          "endSec": 1.34
+        },
+        {
+          "word": "गोलियाँ",
+          "startSec": 1.34,
+          "endSec": 1.72
+        },
+        {
+          "word": "लगें,",
+          "startSec": 1.72,
+          "endSec": 2.1
+        },
+        {
+          "word": "तो",
+          "startSec": 2.1,
+          "endSec": 2.48
+        },
+        {
+          "word": "वह",
+          "startSec": 2.48,
+          "endSec": 2.86
+        },
+        {
+          "word": "भी",
+          "startSec": 2.86,
+          "endSec": 3.24
+        },
+        {
+          "word": "कमजोर",
+          "startSec": 3.24,
+          "endSec": 3.62
+        },
+        {
+          "word": "पड़",
+          "startSec": 3.62,
+          "endSec": 4.0
+        },
+        {
+          "word": "जाता",
+          "startSec": 4.0,
+          "endSec": 4.38
+        },
+        {
+          "word": "है।",
+          "startSec": 4.38,
+          "endSec": 4.76
+        }
+      ]
+    }
+  ],
+  "mode": "shorts-9x16",
+  "renderMode": "auto",
+  "formatPack": "medical-xray-3d",
+  "captionPreset": "hormozi_pop",
+  "channelPalette": {
+    "bg": "#0B162C",
+    "sheet": "#132240",
+    "accent": "#38BDF8",
+    "danger": "#EF4444",
+    "ink": "#F8FAFC",
+    "carbonBg": "#060D1A"
+  },
+  "postProcessing": {
+    "lutPreset": "teal_orange",
+    "ffmpegGrade": "teal-orange",
+    "halationOpacity": 0.12,
+    "grainStrength": 2,
+    "crtScanlines": false
+  }
+}

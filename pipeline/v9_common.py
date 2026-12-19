@@ -178,6 +178,13 @@ FOLEY_CUES = (
     "radar_ping",
     "coin_clink",
     "sub_pulse_tight",
+    "sub_drop",
+    "gunshot_pistol",
+    "ak47_shot",
+    "glass_shatter",
+    "poly_stretch",
+    "slowmo_impact",
+    "bullet_ricochet",
 )
 
 PLACEHOLDER_PATTERNS = (
