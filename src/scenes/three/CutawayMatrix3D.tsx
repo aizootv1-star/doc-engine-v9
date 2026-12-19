@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { HinglishText } from "../../core/HinglishTypography";
-import { PhysicalWorld3D, RoundedBevelBox } from "../../core/PhysicalWorld3D";
+import { PhysicalWorld3D, RoundedBevelBox, WaveRibbon3D } from "../../core/PhysicalWorld3D";
 import { analyticalSpring } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
 
@@ -53,14 +53,23 @@ const CutawayMatrixInner: React.FC<{ beatFrames: number; fps: number }> = ({ bea
           <meshStandardMaterial color={tok.color} roughness={0.35} metalness={0.35} />
         </RoundedBevelBox>
       ))}
-      {/* Glowing Attention / Electron Arc */}
+      {/* Glowing Attention / Electron Arc (depthWrite safe under DoF) */}
       <mesh geometry={tubeGeo}>
-        <meshBasicMaterial color="#FACC15" />
+        <meshBasicMaterial color="#FACC15" depthWrite />
       </mesh>
+      <WaveRibbon3D
+        from={[-1.35, 0.52, 0]}
+        to={[1.35, 0.52, 0]}
+        amplitude={0.18 + explode * 0.08}
+        frequency={2.5}
+        phase={sec * 5.0}
+        radius={0.02}
+        color="#38BDF8"
+      />
       {/* Traveling Data Packet */}
       <mesh position={[packetPt.x, packetPt.y, packetPt.z]}>
         <sphereGeometry args={[0.09, 12, 12]} />
-        <meshBasicMaterial color="#FFFFFF" />
+        <meshBasicMaterial color="#FFFFFF" depthWrite />
       </mesh>
     </group>
   );

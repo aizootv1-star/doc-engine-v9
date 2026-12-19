@@ -64,6 +64,17 @@ def run_preflight(episode: dict[str, Any], render_plan: dict[str, Any] | None = 
                 content_issues.append(f"{bid}: placeholder marker '{ph}'")
         if banned_mods and vmod in banned_mods:
             content_issues.append(f"{bid}: visualModule '{vmod}' is banned for niche '{niche}'")
+        # Advisory TTS plain-text hygiene (adapted from realistic-3d-explainers/scripts/check_script.py)
+        spoken = re.sub(r"\[CLAIM:[^\]]+\]", "", str(b.get("ttsPhoneticText") or nar)).strip()
+        spoken_words = spoken.split()
+        if len(spoken_words) > 26:
+            content_notes.append(f"{bid}: long narration ({len(spoken_words)} words; split for cleaner captions/TTS)")
+        if re.search(r"—|--", spoken):
+            content_notes.append(f"{bid}: em-dash in narration (use comma/full stop for smoother TTS cadence)")
+        if re.search(r"\b(?:e\.g|i\.e|etc)\b", spoken, re.I):
+            content_notes.append(f"{bid}: unexpanded abbreviation in narration (spell out for TTS)")
+        if re.search(r"[{}\[\]<>|]", spoken):
+            content_notes.append(f"{bid}: stray bracket/symbol left in spoken text")
         vd = b.get("visualData") or {}
         if vd.get("renderEngine") and vd.get("renderEngine") not in {"remotion", "remotion-v9", "three"}:
             pres = str(vd.get("brollPresentation") or "full_stage")

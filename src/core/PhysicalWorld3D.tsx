@@ -344,6 +344,46 @@ export const RoundedBevelBox: React.FC<{
 };
 
 /**
+ * Glowing EM / Signal / Trajectory Wave Ribbon (`realistic-3d-explainers` lesson):
+ * Enforces `depthWrite: true` so `DepthOfFieldEffect` never blurs or erases glowing waves
+ * as far-plane background pixels.
+ */
+export const WaveRibbon3D: React.FC<{
+  from: [number, number, number];
+  to: [number, number, number];
+  amplitude?: number;
+  frequency?: number;
+  phase?: number;
+  radius?: number;
+  color?: string;
+  opacity?: number;
+}> = ({ from, to, amplitude = 0.22, frequency = 3.0, phase = 0, radius = 0.024, color = "#38BDF8", opacity = 0.92 }) => {
+  const geo = useMemo(() => {
+    const start = new THREE.Vector3(...from);
+    const end = new THREE.Vector3(...to);
+    const pts: THREE.Vector3[] = [];
+    const steps = 40;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const p = new THREE.Vector3().lerpVectors(start, end, u);
+      const env = Math.sin(u * Math.PI);
+      p.y += Math.sin(u * Math.PI * 2 * frequency - phase) * amplitude * env;
+      pts.push(p);
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    return new THREE.TubeGeometry(curve, 48, radius, 8, false);
+  }, [from[0], from[1], from[2], to[0], to[1], to[2], amplitude, frequency, phase, radius]);
+
+  useEffect(() => () => geo.dispose(), [geo]);
+
+  return (
+    <mesh geometry={geo}>
+      <meshBasicMaterial color={color} transparent={opacity < 1} opacity={opacity} depthWrite />
+    </mesh>
+  );
+};
+
+/**
  * Imperative Blender 4.x EEVEE-Next post-processing bridge (`n8ao` AO + Bloom + optional DoF + AgX).
  * Pure Remotion frame-driven (`useCurrentFrame` + `useEffect`, ZERO R3F `useFrame` dependency).
  */

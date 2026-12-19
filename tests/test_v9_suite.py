@@ -1693,6 +1693,46 @@ class V9UltimateSuiteTests(unittest.TestCase):
         wf_src = (ROOT_DIR / ".github" / "workflows" / "v9-factory.yml").read_text(encoding="utf-8")
         self.assertIn("critic_5still_gate.py", wf_src)
 
+    def test_48_realistic_3d_explainers_script_check_and_wave_ribbon(self) -> None:
+        from preflight_v9 import run_preflight  # type: ignore
+        from skill_vault_v9 import audit_pinned_tokens, discover_skills  # type: ignore
+
+        # 1. Deduplicated custom skills indexed lazily with 0 extra pinned token overhead
+        skills = discover_skills(write_index=True)
+        ids = {s["id"] for s in skills}
+        if (Path.home() / ".cache" / "skills_hub" / "custom" / "realistic-3d-explainers" / "SKILL.md").is_file():
+            self.assertIn("custom-realistic-3d-explainers", ids)
+        if (Path.home() / ".cache" / "skills_hub" / "custom" / "motion-design" / "SKILL.md").is_file():
+            self.assertIn("custom-motion-design", ids)
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+
+        # 2. Advisory TTS plain-text hygiene warnings in preflight_v9 (never false-fails [CLAIM:C01])
+        syn_ep = {
+            "slug": "tts-hygiene-check",
+            "niche": "science",
+            "fps": 30,
+            "beats": [
+                {
+                    "id": "b01",
+                    "durationSec": 4.0,
+                    "visualModule": "CutawayMatrix3D",
+                    "narration": "Microwave waves bounce inside metal — e.g. water molecules heat up [CLAIM:C01].",
+                }
+            ],
+        }
+        rep = run_preflight(syn_ep)
+        self.assertEqual(rep["verdict"], "pass", rep)
+        notes_blob = " ".join(rep["gates"]["content"]["notes"])
+        self.assertIn("em-dash", notes_blob)
+        self.assertIn("unexpanded abbreviation", notes_blob)
+
+        # 3. WaveRibbon3D uses depthWrite=true (prevents DoF erase bug from lessons.md)
+        world_src = (ROOT_DIR / "src" / "core" / "PhysicalWorld3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("export const WaveRibbon3D", world_src)
+        self.assertIn("depthWrite", world_src)
+        cut_src = (ROOT_DIR / "src" / "scenes" / "three" / "CutawayMatrix3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("WaveRibbon3D", cut_src)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
