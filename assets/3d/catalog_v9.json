@@ -4,8 +4,7 @@
     "assets/textures/hdri/empty_warehouse_01_1k.hdr",
     "assets/textures/hdri/industrial_sunset_puresky_1k.hdr",
     "assets/textures/hdri/photo_studio_loft_hall_1k.hdr",
-    "assets/textures/hdri/studio_small_09_1k.hdr",
-    "assets/textures/studio_small_09_1k.hdr"
+    "assets/textures/hdri/studio_small_09_1k.hdr"
   ],
   "riggedHumans": [
     "assets/3d/soldier_rigged.glb",

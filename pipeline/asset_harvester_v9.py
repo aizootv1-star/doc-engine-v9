@@ -161,11 +161,6 @@ def sync_core(force: bool = False) -> dict[str, Any]:
     for h in CORE_HDRIS:
         p = fetch_polyhaven_hdri(h, out_dir=HDRI_DIR, force=force)
         print(f"HDRI OK: {p.relative_to(PROJECT_ROOT)} ({p.stat().st_size} B)")
-    # Keep studio_small_09_1k.hdr directly in assets/textures/ as well for default path compatibility
-    legacy_hdr = TEX_DIR / "studio_small_09_1k.hdr"
-    core_hdr = HDRI_DIR / "studio_small_09_1k.hdr"
-    if core_hdr.is_file() and not legacy_hdr.is_file():
-        legacy_hdr.write_bytes(core_hdr.read_bytes())
 
     for pbr in CORE_POLYHAVEN_PBR:
         maps = fetch_polyhaven_pbr(pbr, out_dir=TEX_DIR, force=force)
