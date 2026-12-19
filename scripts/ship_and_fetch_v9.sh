@@ -76,7 +76,11 @@ done
   cd "$WORKTREE_DIR"
   git add -f "$EP_DIR"
   git commit -m "chore(stage): ephemeral render payload $SLUG [$DISPATCH_UUID]" --allow-empty
-  git push -u origin "$STAGE_BRANCH"
+  git -c http.postBuffer=524288000 -c http.version=HTTP/1.1 push -u origin "$STAGE_BRANCH" || {
+    echo "Retrying stage push after transient network error..." >&2
+    sleep 3
+    git -c http.postBuffer=524288000 -c http.version=HTTP/1.1 push -u origin "$STAGE_BRANCH"
+  }
 )
 
 echo "==> Dispatching v9-factory.yml on GitHub Actions..."

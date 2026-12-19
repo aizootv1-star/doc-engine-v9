@@ -186,10 +186,14 @@ def omni_direct_episode(
 
     resolved_niche = niche
     if resolved_niche == "auto":
-        source_blob = script_text or " ".join(str(b.get("narration", "")) for b in (episode or {}).get("beats", []))
-        resolved_niche = detect_channel_from_text(source_blob, default_niche="business")
-        if footage_paths and resolved_niche in {"business", "wealth"}:
-            resolved_niche = "talking_head_pro"
+        ep_niche = str((episode or {}).get("niche") or "").strip()
+        if ep_niche and ep_niche != "auto":
+            resolved_niche = ep_niche
+        else:
+            source_blob = script_text or " ".join(str(b.get("narration", "")) for b in (episode or {}).get("beats", []))
+            resolved_niche = detect_channel_from_text(source_blob, default_niche="business")
+            if footage_paths and resolved_niche in {"business", "wealth"}:
+                resolved_niche = "talking_head_pro"
 
     channel_cfg = load_channel_config(resolved_niche)
 
