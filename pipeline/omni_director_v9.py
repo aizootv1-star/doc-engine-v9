@@ -493,6 +493,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--render-mode", default="hybrid", choices=["off", "auto", "mix", "hybrid"])
     p.add_argument("--fps", type=int, default=None)
     p.add_argument("--footage", nargs="*", default=None, help="Optional raw camera footage clip paths")
+    p.add_argument("--ledger", type=Path, default=None, help="Optional verified claim_ledger.json (auto-detected inside --out-dir)")
     p.add_argument("--prefer-gpu-3d", action="store_true", help="Route heavy optics/studio 3D to Colab GPU barrier")
     p.add_argument("--allow-ltx", action="store_true", help="[DISABLED by policy: 0 AI video diffusion]")
     p.add_argument("--out-dir", required=True, type=Path)
@@ -500,6 +501,8 @@ def main(argv: list[str] | None = None) -> int:
 
     script_text = args.script.read_text(encoding="utf-8") if args.script else None
     ep_in = load_json(args.episode) if args.episode else None
+    ledger_path = args.ledger or ((args.out_dir / "claim_ledger.json") if (args.out_dir / "claim_ledger.json").is_file() else None)
+    ledger_in = load_json(ledger_path) if ledger_path and ledger_path.is_file() else None
 
     result = omni_direct_episode(
         script_text=script_text,
@@ -512,6 +515,7 @@ def main(argv: list[str] | None = None) -> int:
         footage_paths=args.footage,
         prefer_gpu_3d=args.prefer_gpu_3d,
         allow_ltx=args.allow_ltx,
+        ledger=ledger_in,
         episode_dir=args.out_dir,
     )
 
@@ -520,7 +524,7 @@ def main(argv: list[str] | None = None) -> int:
     atomic_write_json(out_dir / "episode.v9.json", result["episode"])
     atomic_write_json(out_dir / "render_plan.json", result["render_plan"])
     atomic_write_json(out_dir / "gpu_manifest_request.json", result["gpu_manifest_request"])
-    if result["ledger"].get("claims"):
+    if result["ledger"].get("claims") and ledger_in is None:
         atomic_write_json(out_dir / "claim_ledger.json", result["ledger"])
 
     plan = result["render_plan"]
