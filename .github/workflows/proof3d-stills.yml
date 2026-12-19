@@ -1,0 +1,97 @@
+name: Proof 3D Continuous Camera (5 Stills or 30s MP4)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "stills or video"
+        required: true
+        default: "stills"
+      stage_ref:
+        description: "Branch containing proof assets"
+        required: true
+      dispatch_uuid:
+        description: "Unique ID"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  render-proof3d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.stage_ref }}
+          fetch-depth: 1
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install System Chromium/FFmpeg & Deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fontconfig libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libgbm1 libasound2t64 || true
+          fc-cache -f || true
+          pnpm install --frozen-lockfile
+          python3 -m pip install -q numpy pillow
+
+      - name: Render 5 Real 3D Stills (0s, 6s, 13s, 21s, 28s) + Critic Gate
+        if: inputs.mode == 'stills'
+        run: |
+          mkdir -p proof_stills
+          for pair in "0:00s" "180:06s" "390:13s" "630:21s" "840:28s"; do
+            FR="${pair%%:*}"
+            LB="${pair##*:}"
+            echo "Rendering frame $FR ($LB)..."
+            npx remotion still src/index.ts ContinuousProof3D-9x16 "proof_stills/still_${LB}_f${FR}.png" \
+              --frame="$FR" \
+              --gl=swangle \
+              --timeout=120000
+          done
+          python3 pipeline/critic_5still_gate.py --dir proof_stills
+          ls -lh proof_stills/
+
+      - name: Render Full 30s Continuous 3D Proof MP4
+        if: inputs.mode == 'video'
+        run: |
+          mkdir -p proof_out
+          npx remotion render src/index.ts ContinuousProof3D-9x16 proof_out/proof3d_raw.mp4 \
+            --codec=h264 \
+            --crf=16 \
+            --x264-preset=fast \
+            --gl=swangle \
+            --concurrency="$(nproc || echo 4)" \
+            --timeout=120000
+          AUDIO="episodes/upi-04s-secret-90s/audio/master_v9.wav"
+          if [ -f "$AUDIO" ]; then
+            ffmpeg -y -v error -i proof_out/proof3d_raw.mp4 -i "$AUDIO" \
+              -map 0:v:0 -map 1:a:0 -c:v libx264 -crf 18 -preset fast -pix_fmt yuv420p \
+              -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
+              -c:a aac -b:a 256k -ar 48000 -movflags +faststart -t 30.0 proof_out/continuous_proof3d_30s.mp4
+          else
+            cp proof_out/proof3d_raw.mp4 proof_out/continuous_proof3d_30s.mp4
+          fi
+          rm -f proof_out/proof3d_raw.mp4
+          ls -lh proof_out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proof3d-${{ inputs.mode }}-${{ inputs.dispatch_uuid }}
+          path: |
+            proof_stills/
+            proof_out/
+
+      - name: Cleanup ephemeral staging branch
+        if: always() && startsWith(inputs.stage_ref, 'stage-')
+        run: |
+          git push origin --delete "${{ inputs.stage_ref }}" || true

@@ -6,6 +6,7 @@ import {
   ThumbnailStudioV9,
   type ThumbnailStudioV9Props,
 } from "./packaging/ThumbnailStudioV9";
+import { ContinuousProof3D, type ContinuousProof3DProps } from "./scenes/three/ContinuousProof3D";
 
 function totalFramesOf(ep: MainV9Props["episode"]): number {
   const fps = ep.fps || 30;
@@ -71,6 +72,16 @@ export const RemotionRoot: React.FC = () => {
         width={1280}
         height={720}
         defaultProps={defaultThumbProps as unknown as Record<string, unknown>}
+      />
+
+      <Composition
+        id="ContinuousProof3D-9x16"
+        component={ContinuousProof3D as unknown as React.ComponentType<Record<string, unknown>>}
+        width={1080}
+        height={1920}
+        fps={30}
+        durationInFrames={900}
+        defaultProps={{} as ContinuousProof3DProps as unknown as Record<string, unknown>}
       />
     </>
   );
