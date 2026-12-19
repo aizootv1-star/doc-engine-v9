@@ -29,6 +29,33 @@ from hybrid_director_v9 import NATIVE_FIRST_MODULES, build_hybrid_render_plan
 from style_director_v9 import auto_direct_episode, build_from_raw_script
 from v9_common import DARK_POLARITY_MODULES, atomic_write_json, load_channel_config, load_json
 
+VISUAL_FAMILY_MAP: dict[str, str] = {
+    "TornStripUnroll": "editorial",
+    "ThermalReceiptPrinter": "editorial",
+    "GoboDarkDesk": "editorial",
+    "PolarityFlipXRay": "editorial",
+    "ZOcclusionCounterHero": "editorial",
+    "SubSecondMontage": "editorial",
+    "DetectiveDeskHost": "host_narrative",
+    "SplitEvidencePresenter": "host_narrative",
+    "SplitTalkingHead": "host_narrative",
+    "GlobeChokepoint3D": "3d_world",
+    "IsometricDiorama3D": "3d_world",
+    "CityScaleCubes3D": "3d_world",
+    "CutawayMatrix3D": "3d_world",
+    "DepthParallaxMesh3D": "3d_world",
+    "TerrainMap3D": "3d_world",
+    "StudioHero3D": "3d_world",
+    "AnatomyXRay3D": "3d_world",
+    "GeoLayers3DFlight": "3d_world",
+    "ChartDataRaceStage": "data_ui",
+    "CodeIdeStage": "data_ui",
+    "PaperDoodleStage": "motion_vector",
+    "GsapMotionStage": "motion_vector",
+    "CanvasGenerativeStage": "motion_vector",
+    "LottieRiveStage": "motion_vector",
+}
+
 CHANNEL_KEYWORD_SCORES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("medical_zach_3d", ("heart", "lung", "lungs", "brain", "kidney", "liver", "organ", "anatomy", "x-ray", "xray", "what happens if", "inside the body", "skeleton", "artery", "vein", "zack", "medical")),
     ("tech_fireship", ("javascript", "python", "rust", "react", "api", "benchmark", "framework", "dev", "fireship", "github", "docker", "llm", "agent", "bug", "latency", "code", "terminal", "typescript")),
@@ -211,8 +238,14 @@ def omni_direct_episode(
     def _eng_ok(eng_name: str) -> bool:
         return (not allowed_engines) or (eng_name in allowed_engines)
 
-    # Inject Omni Modules + Advanced Engines deterministically under strict Channel DNA & stage exclusivity
+    # Inject Omni Modules + Advanced Engines deterministically under strict Channel DNA & anti-slop diversity
+    from collections import Counter
+
     prev_mods: list[str] = []
+    mod_counts: Counter[str] = Counter()
+    fam_counts: Counter[str] = Counter()
+    total_beats = max(1, len(ep.get("beats", [])))
+    mod_cap = max(2, 2 * ((total_beats + 9) // 10))
     running_total = 0.0
     running_dark = 0.0
     for idx, beat in enumerate(ep.get("beats", [])):
@@ -280,12 +313,26 @@ def omni_direct_episode(
             if non_dark:
                 chosen_mod = non_dark[idx % len(non_dark)]
 
-        # Break consecutive repeats using rotating non-repetitive channel pool (prevents AA or ABAB ping-pong)
-        if (last_mod and chosen_mod == last_mod) or (len(prev_mods) >= 2 and prev_mods[-2] == chosen_mod and len(eligible_pool) >= 4):
+        # Break consecutive repeats, ABAB ping-pong & lazy >cap repetition across underrepresented visual families
+        needs_swap = (
+            (last_mod and chosen_mod == last_mod)
+            or (len(prev_mods) >= 2 and prev_mods[-2] == chosen_mod and len(eligible_pool) >= 4)
+            or (len(eligible_pool) >= 6 and mod_counts[str(chosen_mod)] >= mod_cap)
+        )
+        if needs_swap:
             recent = set(prev_mods[-2:])
-            alt = [m for m in eligible_pool if m not in recent and (m not in DARK_POLARITY_MODULES or dark_cap >= 0.45)]
-            if alt:
-                chosen_mod = alt[idx % len(alt)]
+            candidates = [
+                m for m in eligible_pool
+                if m not in recent
+                and mod_counts[m] < mod_cap
+                and (m not in DARK_POLARITY_MODULES or (running_dark + dur) / max(1.0, running_total + dur) <= dark_cap)
+            ]
+            if not candidates:
+                candidates = [m for m in eligible_pool if m not in recent and (m not in DARK_POLARITY_MODULES or dark_cap >= 0.45)]
+            if candidates:
+                # Prefer least-used visual family first, then least-used module (zero lazy template lock-in!)
+                candidates.sort(key=lambda m: (fam_counts[VISUAL_FAMILY_MAP.get(m, "other")], mod_counts[m], (idx + hash(m) * 0)))
+                chosen_mod = candidates[0]
 
         # Channel-aware cinematography lens, transition rhythm & static-hold cap (<= 2.0s)
         ch_transitions = {
@@ -356,6 +403,8 @@ def omni_direct_episode(
         if chosen_mod in DARK_POLARITY_MODULES and beat.get("bgmStem") == "bgm_ticking.mp3":
             beat["bgmStem"] = "bgm_tension.mp3"
         prev_mods.append(str(chosen_mod))
+        mod_counts[str(chosen_mod)] += 1
+        fam_counts[VISUAL_FAMILY_MAP.get(str(chosen_mod), "other")] += 1
         running_total += dur
         if chosen_mod in DARK_POLARITY_MODULES:
             running_dark += dur

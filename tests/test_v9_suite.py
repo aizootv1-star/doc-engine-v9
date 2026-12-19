@@ -1733,6 +1733,63 @@ class V9UltimateSuiteTests(unittest.TestCase):
         cut_src = (ROOT_DIR / "src" / "scenes" / "three" / "CutawayMatrix3D.tsx").read_text(encoding="utf-8")
         self.assertIn("WaveRibbon3D", cut_src)
 
+    def test_49_factory_manifest_main_channel_anti_slop_and_storyboard(self) -> None:
+        from omni_director_v9 import omni_direct_episode  # type: ignore
+        from storyboard_planner_v9 import audit_anti_slop, build_storyboard_plan  # type: ignore
+
+        # 1. Central factory manifest + Main multi-niche channel unlocks all 24 canonical modules
+        mf = load_json(ROOT_DIR / "config" / "factory_manifest.json")
+        self.assertEqual(mf["schemaVersion"], "factory.v1")
+        self.assertEqual(len(mf["specialistChannels"]), 11)
+        self.assertEqual(set(mf["languages"].keys()), {"hinglish", "hi", "en"})
+        self.assertIn("instagram_reels", mf["platforms"])
+        self.assertIn("facebook_reels", mf["platforms"])
+        main_cfg = load_json(ROOT_DIR / "config" / "channels" / "main.json")
+        self.assertEqual(len(main_cfg["allowedModules"]), 24)
+        self.assertEqual(main_cfg["bannedModules"], [])
+        self.assertNotIn("ltx-video", main_cfg["allowedEngines"])
+
+        # 2. Main channel multi-niche script gets high visual diversity across >=3 families & passes anti-slop gate
+        script = (
+            "[ACT:1][HOOK] Ek 2-inch valve ne ₹40,000 crore ka port supply chain rok diya. [CLAIM:C01]\n"
+            "[ACT:2][ANCHOR] Stock market Nifty candlestick comparison shows huge crash vs rally. [CLAIM:C01]\n"
+            "[ACT:2][MYTH] Inside human lungs and heart on X-ray blood pressure spikes fast. [CLAIM:C01]\n"
+            "[ACT:3][REHOOK] Hardware lens wafer schematic in blueprint mode can take apart layers. [CLAIM:C01]\n"
+            "[ACT:3][MICRO_PAYOFF] Python API benchmark function latency hits 14ms in terminal code. [CLAIM:C01]\n"
+            "[ACT:4][CLIMAX] Chatbot prompt query hits the global terrain mountain corridor. [CLAIM:C01]\n"
+            "[ACT:4][CHEKHOV_PAYOFF] Receipt bill shows 42% freight surcharge across maritime routes. [CLAIM:C01]\n"
+            "[ACT:5][ECHO] Ek chhota bottleneck poori duniya ki keemat decide karta hai. [CLAIM:C01]\n"
+        )
+        res = omni_direct_episode(script_text=script, slug="main-factory-check", niche="main")
+        with tempfile.TemporaryDirectory() as td:
+            plan = build_storyboard_plan(
+                res["episode"],
+                Path(td) / "plan",
+                language="hinglish",
+                platforms=["youtube_long", "youtube_shorts", "instagram_reels"],
+            )
+            aud = plan["antiSlopAudit"]
+            self.assertEqual(aud["verdict"], "PASS", aud)
+            self.assertGreaterEqual(aud["uniqueModules"], 5, aud)
+            self.assertGreaterEqual(len(aud["familiesUsed"]), 3, aud)
+            sheet = Path(plan["storyboardSheet"])
+            self.assertTrue(sheet.is_file() and sheet.stat().st_size > 15000)
+            self.assertTrue((Path(td) / "plan" / "director_plan.md").is_file())
+
+        # 3. Anti-slop gate catches lazy clichés & repetitive templates
+        slop_ep = {
+            "slug": "slop-test",
+            "niche": "main",
+            "beats": [
+                {"id": f"b{i}", "durationSec": 4.0, "visualModule": "TornStripUnroll", "narration": "Did you know in this video like aur subscribe."}
+                for i in range(6)
+            ],
+        }
+        bad_aud = audit_anti_slop(slop_ep)
+        self.assertEqual(bad_aud["verdict"], "NEEDS_REVISION")
+        self.assertTrue(bad_aud["clicheHits"])
+        self.assertTrue(any("Consecutive repeat" in x for x in bad_aud["issues"]))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

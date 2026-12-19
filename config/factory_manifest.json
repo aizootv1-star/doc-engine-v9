@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "factory.v1",
+  "name": "doc-engine-v9 Multi-Channel Omni-Video Factory",
+  "executionPolicy": {
+    "phoneRole": "brain_only (intake, script, DAG hash, JSON routing, PIL storyboard preview, TTS HTTP, cloud dispatch)",
+    "cloudRole": "heavy_compute (Colab T4 GPU .glb/pathtrace + GitHub Actions 1-20 PCs CRF14 render + 5-still critic)",
+    "blenderDisabled": true,
+    "aiVideoDiffusionDisabled": true,
+    "requireStoryboardApprovalBeforeRender": true
+  },
+  "intakeQuestions": [
+    "Channel: Main Multi-Niche (`main`) ya koi Specialist Channel (`medical_zach_3d`, `tech_fireship`, `wealth`, `product_3d_ad`, etc.)?",
+    "Language: `hinglish`, `hi` (Hindi Devanagari), ya `en` (English)?",
+    "Target Platforms: `youtube_long` (16:9), `youtube_shorts` (9:16), `instagram_reels` (9:16), `facebook_reels` (9:16 / 4:5)?"
+  ],
+  "mainChannel": {
+    "id": "main",
+    "config": "config/channels/main.json",
+    "mode": "script_driven_full_studio",
+    "rule": "Never restrict Main channel to 1-2 templates. Select modules across ALL 5 visual families dynamically from the script + anti-slop diversity rules."
+  },
+  "visualFamilies": {
+    "editorial": ["TornStripUnroll", "ThermalReceiptPrinter", "GoboDarkDesk", "PolarityFlipXRay", "ZOcclusionCounterHero", "SubSecondMontage"],
+    "host_narrative": ["DetectiveDeskHost", "SplitEvidencePresenter", "SplitTalkingHead"],
+    "3d_world": ["GlobeChokepoint3D", "IsometricDiorama3D", "CityScaleCubes3D", "CutawayMatrix3D", "DepthParallaxMesh3D", "TerrainMap3D", "StudioHero3D", "AnatomyXRay3D", "GeoLayers3DFlight"],
+    "data_ui": ["ChartDataRaceStage", "CodeIdeStage"],
+    "motion_vector": ["PaperDoodleStage", "GsapMotionStage", "CanvasGenerativeStage", "LottieRiveStage"]
+  },
+  "antiSlopPolicy": {
+    "noConsecutiveIdenticalModules": true,
+    "noAbabPingPong": true,
+    "maxSameModulePer10Beats": 2,
+    "minUniqueModulesFor6PlusBeats": 4,
+    "minVisualFamiliesFor6PlusBeats": 2,
+    "minVisualFamiliesMainChannel": 3,
+    "maxStaticHoldSecWithoutHost": 2.2,
+    "hookMaxSec": 6.0,
+    "bannedClichePhrases": [
+      "did you know",
+      "in this video",
+      "let's dive in",
+      "lets dive in",
+      "welcome back to",
+      "without further ado",
+      "smash that like",
+      "subscribe to our channel",
+      "don't forget to like",
+      "fascinating fact",
+      "aaj ke is video mein",
+      "dosto aaj hum",
+      "like aur subscribe"
+    ]
+  },
+  "languages": {
+    "hinglish": {"label": "Hinglish", "ttsVoice": "Enceladus", "wpsTarget": 2.55, "captionScript": "latin+devanagari", "devanagariScale": 0.9},
+    "hi": {"label": "Hindi (Devanagari)", "ttsVoice": "Enceladus", "wpsTarget": 2.45, "captionScript": "devanagari", "devanagariScale": 0.9},
+    "en": {"label": "English (Global High-RPM)", "ttsVoice": "Enceladus", "wpsTarget": 2.75, "captionScript": "latin", "devanagariScale": 1.0}
+  },
+  "platforms": {
+    "youtube_long": {"label": "YouTube Long-Form", "composition": "MasterV9-16x9", "width": 1920, "height": 1080, "conform": "2560x1440", "bottomClearPx": 120},
+    "youtube_shorts": {"label": "YouTube Shorts", "composition": "ShortsV9-9x16", "width": 1080, "height": 1920, "conform": "1080x1920", "bottomClearPx": 260},
+    "instagram_reels": {"label": "Instagram Reels", "composition": "ShortsV9-9x16", "width": 1080, "height": 1920, "conform": "1080x1920", "bottomClearPx": 320},
+    "facebook_reels": {"label": "Facebook Reels", "composition": "ShortsV9-9x16", "width": 1080, "height": 1920, "conform": "1080x1920", "bottomClearPx": 300}
+  },
+  "specialistChannels": [
+    {"id": "wealth", "rpmTier": "HIGH", "competition": "MEDIUM", "audienceGeo": "India/US/UK", "bestFormats": ["youtube_long", "youtube_shorts"], "hookStyle": "Contradiction + Exact Rupee/Dollar Number"},
+    {"id": "business", "rpmTier": "HIGH", "competition": "MEDIUM", "audienceGeo": "Global/India", "bestFormats": ["youtube_long", "youtube_shorts"], "hookStyle": "Hidden Monopoly + Status Mismatch"},
+    {"id": "tech_fireship", "rpmTier": "HIGH", "competition": "MEDIUM_LOW", "audienceGeo": "Global Devs", "bestFormats": ["youtube_long", "youtube_shorts", "instagram_reels"], "hookStyle": "Benchmark Shock + Live Code Proof"},
+    {"id": "product_3d_ad", "rpmTier": "HIGH", "competition": "LOW", "audienceGeo": "Global", "bestFormats": ["youtube_shorts", "instagram_reels", "facebook_reels"], "hookStyle": "Macro Exploded Teardown + Spec Reveal"},
+    {"id": "postmortem", "rpmTier": "HIGH", "competition": "LOW", "audienceGeo": "Global/India", "bestFormats": ["youtube_long", "youtube_shorts"], "hookStyle": "Exact Collapse Timestamp + Mistake"},
+    {"id": "medical_zach_3d", "rpmTier": "HIGH", "competition": "LOW_MEDIUM", "audienceGeo": "Global/India", "bestFormats": ["youtube_shorts", "instagram_reels", "facebook_reels"], "hookStyle": "Strange Physical What-If + X-Ray Inside"},
+    {"id": "geopolitics", "rpmTier": "MEDIUM_HIGH", "competition": "MEDIUM", "audienceGeo": "India/Global", "bestFormats": ["youtube_long", "youtube_shorts"], "hookStyle": "Chokepoint Map + Household Impact"},
+    {"id": "science", "rpmTier": "MEDIUM_HIGH", "competition": "LOW_MEDIUM", "audienceGeo": "Global", "bestFormats": ["youtube_long", "youtube_shorts"], "hookStyle": "Looks Wrong At First Glance + Physics Proof"},
+    {"id": "mystery", "rpmTier": "MEDIUM", "competition": "MEDIUM", "audienceGeo": "India/Global", "bestFormats": ["youtube_long", "youtube_shorts"], "hookStyle": "Forensic Clue + Time Jump"},
+    {"id": "cartoon_story", "rpmTier": "MEDIUM", "competition": "LOW", "audienceGeo": "Global/India", "bestFormats": ["youtube_shorts", "instagram_reels", "facebook_reels"], "hookStyle": "Ridiculed Genius / Weird Recipe"},
+    {"id": "talking_head_pro", "rpmTier": "HIGH", "competition": "MEDIUM", "audienceGeo": "Global/India", "bestFormats": ["youtube_long", "instagram_reels", "facebook_reels"], "hookStyle": "Contrarian Take + Evidence Overlay"}
+  ]
+}
