@@ -26,6 +26,7 @@ import { TerrainMap3D } from "./three/TerrainMap3D";
 import { AnatomyXRay3D } from "./three/AnatomyXRay3D";
 import { CanvasGenerativeStage } from "./CanvasGenerativeStage";
 import { ChartDataRaceStage } from "./ChartDataRaceStage";
+import { CinematicDocStage } from "./CinematicDocStage";
 import { CodeIdeStage } from "./CodeIdeStage";
 import { SplitTalkingHead } from "./SplitTalkingHead";
 import { LottieRiveStage } from "./LottieRiveStage";
@@ -100,6 +101,9 @@ function renderPrimaryScene(props: SceneModuleProps): React.ReactNode {
   }
   if (actionPreset === "tv_news_lock") {
     return <LivingRoomTvNewsLock {...props} />;
+  }
+  if (props.beat.visualData?.cinematicVariant) {
+    return <CinematicDocStage {...props} />;
   }
 
   switch (props.beat.visualModule) {

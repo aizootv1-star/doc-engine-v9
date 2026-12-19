@@ -258,6 +258,14 @@ export interface VisualDataSpec {
   enableN8ao?: boolean;
   fullBleedPlate?: boolean;
   plateMotion?: "zoom_in" | "zoom_out" | "pan_up" | "pan_down" | "macro_top" | "macro_mid";
+  cinematicVariant?: string;
+  accentTone?: "cyan" | "gold" | "emerald" | "red" | "cream";
+  hudMode?: "minimal" | "sonar" | "particles" | "mapper_arc" | "gold_split";
+  hideTopBadge?: boolean;
+  odometerTarget?: number;
+  odometerPrefix?: string;
+  odometerSuffix?: string;
+  odometerDecimals?: number;
 }
 
 export interface BeatV9 {
