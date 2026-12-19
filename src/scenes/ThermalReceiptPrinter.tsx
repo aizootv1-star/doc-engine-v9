@@ -21,8 +21,8 @@ export const ThermalReceiptPrinter: React.FC<SceneModuleProps> = ({ beat, palett
   const items = beat.visualData?.items?.length
     ? beat.visualData.items
     : [
-        { label: "ITEMIZED ENTRY A", value: "127", highlight: false },
-        { label: "ITEMIZED ENTRY B", value: "257", highlight: true },
+        { label: (beat.typography?.headline || "EVENT SUMMARY").slice(0, 26), value: "VERIFIED", highlight: false },
+        { label: (beat.visualData?.statLabel || "KEY FIGURE").slice(0, 26), value: (beat.visualData?.statValue || "ACTIVE").slice(0, 14), highlight: true },
       ];
 
   const surgeP = interpolate(frame, [4, Math.max(24, beatFrames * 0.72)], [0, 1], {

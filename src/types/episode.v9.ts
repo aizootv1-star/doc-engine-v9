@@ -256,6 +256,8 @@ export interface VisualDataSpec {
   enablePostFx?: boolean;
   enableDof?: boolean;
   enableN8ao?: boolean;
+  fullBleedPlate?: boolean;
+  plateMotion?: "zoom_in" | "zoom_out" | "pan_up" | "pan_down" | "macro_top" | "macro_mid";
 }
 
 export interface BeatV9 {
@@ -327,6 +329,7 @@ export interface EpisodeV9 {
   coreStory?: string;
   nextEpisodeBridge?: string;
   fps: number;
+  userApprovedLock?: boolean;
   beats: BeatV9[];
 }
 

@@ -102,14 +102,25 @@ export const TornStripUnroll: React.FC<SceneModuleProps> = ({ beat }) => {
   });
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#0B192C", overflow: "hidden" }}>
-      <AbsoluteFill style={{ transform: `scale(1.1) translate3d(${panX.toFixed(1)}px, 0, 0)` }}>
-        <Img
-          src={staticFile(beat.visualData?.bgImagePath || "assets/host/scene_imec_port_corridor.jpg")}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+    <AbsoluteFill style={{ backgroundColor: "#111827", overflow: "hidden" }}>
+      {beat.visualData?.bgImagePath ? (
+        <AbsoluteFill style={{ transform: `scale(1.1) translate3d(${panX.toFixed(1)}px, 0, 0)` }}>
+          <Img
+            src={staticFile(beat.visualData.bgImagePath)}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+          <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(11,25,44,0.45) 0%, rgba(11,25,44,0.12) 55%, rgba(11,25,44,0.68) 100%)" }} />
+        </AbsoluteFill>
+      ) : (
+        <AbsoluteFill
+          style={{
+            background: "linear-gradient(160deg, #111827 0%, #1E293B 60%, #0F172A 100%)",
+            backgroundImage:
+              "radial-gradient(circle at 22% 18%, rgba(200,50,26,0.22) 0%, rgba(0,0,0,0) 45%), linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px)",
+            backgroundSize: "100% 100%, 64px 64px, 64px 64px",
+          }}
         />
-        <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(11,25,44,0.45) 0%, rgba(11,25,44,0.12) 55%, rgba(11,25,44,0.68) 100%)" }} />
-      </AbsoluteFill>
+      )}
 
       {/* Center Glossy Strategic Insurance Banner + Highlighter + Dymo */}
       <div
@@ -125,8 +136,8 @@ export const TornStripUnroll: React.FC<SceneModuleProps> = ({ beat }) => {
           zIndex: 18,
         }}
       >
-        <CapsulePill text="STRATEGIC INSURANCE" color="green" sizePx={22} startFrame={4} />
-        <ImpactTitle3D text={beat.typography?.headline || "IMEC CORRIDOR"} sizePx={isVertical ? 72 : 68} startFrame={6} />
+        <CapsulePill text={beat.visualData?.stampText || "VERIFIED RECORD"} color="green" sizePx={22} startFrame={4} />
+        <ImpactTitle3D text={beat.typography?.headline || "KEY EVIDENCE"} sizePx={isVertical ? 72 : 68} startFrame={6} />
         {beat.visualData?.highlighterText && (
           <AnimatedHighlighterStreak text={beat.visualData.highlighterText} sizePx={20} startFrame={8} />
         )}
@@ -147,7 +158,7 @@ export const TornStripUnroll: React.FC<SceneModuleProps> = ({ beat }) => {
       {beat.visualData?.breakOutCutout && (
         <div style={{ position: "absolute", right: isVertical ? 56 : 90, bottom: isVertical ? 428 : 132, zIndex: 22 }}>
           <BreakOutPolaroid
-            photoPath={beat.visualData.bgImagePath || "assets/host/scene_imec_port_corridor.jpg"}
+            photoPath={beat.visualData.bgImagePath || "assets/host/detective_corkboard_bg.jpg"}
             cutoutPath={beat.visualData.cutoutPath}
             caption={beat.typography?.headline || "RECORD"}
             breakOut

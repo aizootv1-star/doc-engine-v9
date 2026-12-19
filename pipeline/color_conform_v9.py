@@ -262,12 +262,25 @@ def main(argv: list[str] | None = None) -> int:
     if args.dub_only:
         cmd = build_dub_remux_command(args.video, args.audio, args.out, args.duration)
     else:
+        effective_dur = float(args.duration)
+        if args.video.is_file():
+            try:
+                vid_out = subprocess.check_output(
+                    ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=duration", "-of", "default=nw=1:nk=1", str(args.video)],
+                    text=True,
+                ).strip()
+                if vid_out and vid_out != "N/A":
+                    vid_d = float(vid_out)
+                    if vid_d > 0.5 and vid_d < effective_dur:
+                        effective_dur = vid_d
+            except Exception:
+                pass
         lut_path = Path(args.lut) if args.lut and Path(args.lut).is_file() else resolve_lut_path(args.lut)
         cmd = build_conform_command(
             raw_video=args.video,
             master_audio=args.audio,
             out_mp4=args.out,
-            exact_duration_sec=args.duration,
+            exact_duration_sec=effective_dur,
             target_width=args.width,
             target_height=args.height,
             grain_strength=args.grain,

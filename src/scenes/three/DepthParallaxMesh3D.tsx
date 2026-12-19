@@ -79,9 +79,60 @@ export const DepthParallaxMesh3D: React.FC<SceneModuleProps> = ({ beat, palette 
   });
 
   const cutout = beat.visualData?.bgImagePath || beat.visualData?.cutoutPath;
+  const fullBleedPlate = Boolean(beat.visualData?.fullBleedPlate && cutout);
+  const plateMotion = beat.visualData?.plateMotion || "zoom_in";
   const stamp = beat.visualData?.stampText || "2.5D DEPTH PARALLAX";
   const headline = beat.typography?.headline || beat.visualData?.statValue || "DEPTH LAYER";
   const statLabel = beat.visualData?.statLabel || "Z-PLANE RECONSTRUCTION";
+
+  if (fullBleedPlate && cutout) {
+    const p = Math.min(1, Math.max(0, frame / Math.max(1, beatFrames)));
+    const scale =
+      plateMotion === "zoom_out"
+        ? interpolate(p, [0, 1], [1.14, 1.02])
+        : plateMotion === "macro_top" || plateMotion === "macro_mid"
+          ? interpolate(p, [0, 1], [1.22, 1.32])
+          : interpolate(p, [0, 1], [1.02, 1.13]);
+    const tx =
+      plateMotion === "pan_up"
+        ? interpolate(p, [0, 1], [-8, 8])
+        : plateMotion === "pan_down"
+          ? interpolate(p, [0, 1], [10, -10])
+          : interpolate(p, [0, 1], [-12, 12]);
+    const ty =
+      plateMotion === "pan_up"
+        ? interpolate(p, [0, 1], [44, -22])
+        : plateMotion === "pan_down"
+          ? interpolate(p, [0, 1], [-22, 34])
+          : plateMotion === "macro_top"
+            ? interpolate(p, [0, 1], [115, 75])
+            : plateMotion === "macro_mid"
+              ? interpolate(p, [0, 1], [-20, 28])
+              : interpolate(p, [0, 1], [10, -14]);
+    const rotDeg = interpolate(p, [0, 1], [-0.45, 0.45]);
+    return (
+      <AbsoluteFill style={{ backgroundColor: palette.carbonBg, overflow: "hidden" }}>
+        <Img
+          src={staticFile(cutout)}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            transformOrigin: "center 42%",
+            transform: `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)}) rotate(${rotDeg.toFixed(2)}deg)`,
+          }}
+        />
+        {/* Crisp localized bottom scrim so word-synced captions pop cleanly without crushing artwork */}
+        <AbsoluteFill
+          style={{
+            pointerEvents: "none",
+            background:
+              "linear-gradient(180deg, rgba(17,18,21,0.0) 0%, rgba(17,18,21,0.0) 64%, rgba(17,18,21,0.42) 84%, rgba(17,18,21,0.72) 100%)",
+          }}
+        />
+      </AbsoluteFill>
+    );
+  }
 
   return (
     <AbsoluteFill style={{ backgroundColor: palette.carbonBg, overflow: "hidden" }}>

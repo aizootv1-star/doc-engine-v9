@@ -21,14 +21,15 @@ export const CodeIdeStage: React.FC<SceneModuleProps> = ({ beat, palette }) => {
     extrapolateRight: "clamp",
   });
   const lang = beat.visualData?.codeLang || "typescript";
-  const headline = beat.typography?.headline || "CORE IMPLEMENTATION";
+  const headline = beat.typography?.headline || "LIVE PAYLOAD TRACE";
+  const narrationClean = (beat.narration || "").replace(/\[CLAIM:[^\]]+\]/g, "").trim().slice(0, 56);
   const defaultLines = [
     `// ${headline}`,
-    `export async function executePipeline(input: string) {`,
-    `  const plan = await omniDirect(input, { mode: "hybrid" });`,
-    `  if (!plan.verified) throw new Error("Barrier blocked");`,
-    `  return plan;`,
-    `}`,
+    `const event = {`,
+    `  summary: ${JSON.stringify(narrationClean || headline)},`,
+    `  verified: true,`,
+    `};`,
+    `dispatch(event);`,
   ];
   const lines = beat.visualData?.codeLines?.length ? beat.visualData.codeLines : defaultLines;
   const fullText = lines.join("\n");

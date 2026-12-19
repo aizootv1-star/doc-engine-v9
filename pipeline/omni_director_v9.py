@@ -197,6 +197,51 @@ def omni_direct_episode(
 
     channel_cfg = load_channel_config(resolved_niche)
 
+    # Honor explicitly locked/approved storyboards so ship_and_fetch never clobbers curated beats
+    if episode is not None and bool(episode.get("userApprovedLock", False)):
+        ep_locked = dict(episode)
+        ep_locked["mode"] = mode if mode in {"full", "pilot", "shorts-9x16"} else ep_locked.get("mode", "pilot")
+        ep_locked["renderMode"] = render_mode
+        ep_locked["fps"] = int(fps or ep_locked.get("fps") or channel_cfg.get("fps") or 30)
+        ep_locked.setdefault("formatPack", str(channel_cfg.get("formatPack") or "doc-forensic-16x9"))
+        ep_locked.setdefault("captionPreset", str(channel_cfg.get("captionPreset") or "museum_bar"))
+        ep_locked.setdefault("channelPalette", channel_cfg.get("palette"))
+        ep_locked.setdefault("postProcessing", {
+            "lutPreset": str(channel_cfg.get("lutPreset") or "clean_daylight"),
+            "ffmpegGrade": str(channel_cfg.get("ffmpegGrade") or ""),
+            "halationOpacity": float(channel_cfg.get("halationOpacity") or 0.08),
+            "grainStrength": int(channel_cfg.get("grainStrength") or 3),
+            "crtScanlines": bool(channel_cfg.get("crtScanlines", False)),
+        })
+        plan = build_hybrid_render_plan(ep_locked, mode=render_mode, prefer_vork=prefer_gpu_3d, episode_dir=episode_dir)
+        dispatch_seed = hashlib.sha1(f"{ep_locked['slug']}:{resolved_niche}:{len(ep_locked.get('beats', []))}".encode()).hexdigest()[:8]
+        beats_sig = hashlib.sha1(json.dumps(plan.get("beats") or [], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:8]
+        dispatch_uuid = f"{ep_locked['slug']}-{dispatch_seed}-{beats_sig}"
+        gpu_tasks = _needs_gpu_barrier(plan)
+        plan["dispatch_uuid"] = dispatch_uuid
+        plan["formatPack"] = ep_locked["formatPack"]
+        plan["captionPreset"] = ep_locked["captionPreset"]
+        plan["postProcessing"] = ep_locked["postProcessing"]
+        plan["requires_gpu_barrier"] = len(gpu_tasks) > 0
+        plan["workloads"]["manim_cpu_shots"] = [b for b in plan.get("beats", []) if b.get("render_engine") == "manim-ce"]
+        plan["workloads"]["rust_3d_shots"] = [b for b in plan.get("beats", []) if b.get("render_engine") in {"sculta-bonedry", "jolteon"}]
+        plan["workloads"]["colab_gpu_shots"] = gpu_tasks
+        gpu_manifest_request = {
+            "schemaVersion": "gpu_barrier.v1",
+            "dispatch_uuid": dispatch_uuid,
+            "slug": ep_locked["slug"],
+            "requires_gpu_barrier": len(gpu_tasks) > 0,
+            "expectedReleaseTag": f"colabsync-{ep_locked['slug']}-{dispatch_seed}",
+            "tasks": gpu_tasks,
+        }
+        return {
+            "episode": ep_locked,
+            "ledger": ledger or {"episode": slug, "claims": []},
+            "render_plan": plan,
+            "gpu_manifest_request": gpu_manifest_request,
+            "channel_config": channel_cfg,
+        }
+
     if episode is not None:
         base_ep = dict(episode)
         base_ep["niche"] = resolved_niche
