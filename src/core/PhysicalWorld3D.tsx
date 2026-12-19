@@ -1,9 +1,12 @@
 import { ThreeCanvas } from "@remotion/three";
-import React, { useCallback, useEffect, useMemo, useRef } from "react";
-import { continueRender, delayRender, staticFile, useVideoConfig } from "remotion";
-import { verticalFovFromLensCombo, type CineLensComboId } from "./cineLensPresets";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
+import { SplatBackdrop3D } from "../scenes/three/SplatBackdrop3D";
+import { createBlenderEeveeComposer } from "./blenderPostFx";
+import { verticalFovFromLensCombo, type CineLensComboId } from "./cineLensPresets";
 
 export type WorldPresetId =
   | "gallery-daylight"
@@ -305,8 +308,81 @@ export interface PhysicalWorld3DProps {
   showFloor?: boolean;
   cyclorama?: boolean;
   hdriPath?: string;
+  splatPath?: string;
+  enablePostFx?: boolean;
+  enableN8ao?: boolean;
+  enableDof?: boolean;
   children: React.ReactNode;
 }
+
+/**
+ * Beveled RoundedBoxGeometry mesh helper so procedural 3D props catch real specular edge highlights
+ * instead of razor-sharp CGI 90-degree corners.
+ */
+export const RoundedBevelBox: React.FC<{
+  args: [number, number, number];
+  radius?: number;
+  smoothness?: number;
+  position?: [number, number, number];
+  rotation?: [number, number, number];
+  castShadow?: boolean;
+  receiveShadow?: boolean;
+  children: React.ReactNode;
+}> = ({ args, radius, smoothness = 3, position, rotation, castShadow = true, receiveShadow = true, children }) => {
+  const [w, h, d] = args;
+  const safeRadius = radius ?? Math.min(w, h, d) * 0.08;
+  const geo = useMemo(
+    () => new RoundedBoxGeometry(w, h, d, smoothness, Math.max(0.005, safeRadius)),
+    [w, h, d, smoothness, safeRadius],
+  );
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh geometry={geo} position={position} rotation={rotation} castShadow={castShadow} receiveShadow={receiveShadow}>
+      {children}
+    </mesh>
+  );
+};
+
+/**
+ * Imperative Blender 4.x EEVEE-Next post-processing bridge (`n8ao` AO + Bloom + optional DoF + AgX).
+ * Pure Remotion frame-driven (`useCurrentFrame` + `useEffect`, ZERO R3F `useFrame` dependency).
+ */
+const BlenderPostFxBridge: React.FC<{
+  gl: THREE.WebGLRenderer | null;
+  scene: THREE.Scene | null;
+  camera: THREE.Camera | null;
+  width: number;
+  height: number;
+  enableN8ao?: boolean;
+  enableDof?: boolean;
+}> = ({ gl, scene, camera, width, height, enableN8ao = true, enableDof = false }) => {
+  const frame = useCurrentFrame();
+  const composer = useMemo(() => {
+    if (!gl || !scene || !camera) return null;
+    gl.toneMapping = THREE.NoToneMapping;
+    return createBlenderEeveeComposer(gl, scene, camera, {
+      width: Math.max(1, width),
+      height: Math.max(1, height),
+      enableN8ao,
+      enableDof,
+    });
+  }, [gl, scene, camera, width, height, enableN8ao, enableDof]);
+
+  useEffect(() => {
+    return () => {
+      if (composer) composer.dispose();
+      if (gl) gl.toneMapping = THREE.AgXToneMapping;
+    };
+  }, [composer, gl]);
+
+  useEffect(() => {
+    if (composer) {
+      composer.render();
+    }
+  }, [composer, frame]);
+
+  return null;
+};
 
 const _hdriCache = new Map<string, THREE.Texture>();
 
@@ -366,6 +442,10 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   showFloor = true,
   cyclorama = false,
   hdriPath,
+  splatPath,
+  enablePostFx = false,
+  enableN8ao = true,
+  enableDof = false,
   children,
 }) => {
   const { width, height } = useVideoConfig();
@@ -374,6 +454,7 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   const h = heightPx ?? height;
   const resolvedFov = lensCombo ? verticalFovFromLensCombo(lensCombo, fov) : fov;
   const handleRef = useRef<number | null>(null);
+  const [stageCtx, setStageCtx] = useState<{ gl: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera } | null>(null);
 
   useEffect(() => {
     if (!hdriPath || _hdriCache.has(hdriPath)) return;
@@ -388,7 +469,8 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   }, [hdriPath]);
 
   const handleCreated = useCallback(
-    (state: { gl: THREE.WebGLRenderer; scene: THREE.Scene }) => {
+    (state: { gl: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera }) => {
+      setStageCtx({ gl: state.gl, scene: state.scene, camera: state.camera });
       // Blender 4.x AgX Filmic Tone Mapping for natural highlight roll-off (no ACES neon crush)
       state.gl.toneMapping = THREE.AgXToneMapping;
       state.gl.toneMappingExposure = 1.05;
@@ -479,7 +561,19 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
             />
           </mesh>
         ) : null}
+        {splatPath && stageCtx ? <SplatBackdrop3D scene={stageCtx.scene} splatPath={splatPath} /> : null}
         {children}
+        {enablePostFx && stageCtx ? (
+          <BlenderPostFxBridge
+            gl={stageCtx.gl}
+            scene={stageCtx.scene}
+            camera={stageCtx.camera}
+            width={w}
+            height={h}
+            enableN8ao={enableN8ao}
+            enableDof={enableDof}
+          />
+        ) : null}
       </ThreeCanvas>
     </div>
   );

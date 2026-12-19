@@ -40,10 +40,20 @@ def verify_single_artifact(path: Path, media_type: str = "video", min_duration_s
     if not path.is_file() or path.stat().st_size < 128:
         return False, f"Missing or tiny file: {path}"
     if media_type == "glb":
-        head = path.read_bytes()[:4]
-        if head != b"glTF":
-            return False, f"Invalid GLB magic header ({head!r}) in {path.name}"
-        return True, f"GLB verified ({path.stat().st_size} bytes)"
+        if str(PROJECT_ROOT / "pipeline") not in sys.path:
+            sys.path.insert(0, str(PROJECT_ROOT / "pipeline"))
+        try:
+            from validate_glb import validate_glb  # type: ignore
+
+            rep = validate_glb(path)
+            if not rep["ok"]:
+                return False, f"GLB validation failed in {path.name}: {'; '.join(rep['issues'])}"
+            return True, f"GLB verified ({rep['triangles']} tris, {rep['meshes']} meshes, PBR={rep['hasPBR']}, {rep['sizeBytes']} bytes)"
+        except Exception as exc:
+            head = path.read_bytes()[:4]
+            if head != b"glTF":
+                return False, f"Invalid GLB magic header ({head!r}) in {path.name}"
+            return False, f"GLB deep validator error on {path.name}: {exc}"
     if media_type == "video":
         try:
             out = subprocess.check_output(

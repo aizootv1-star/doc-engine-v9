@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { HinglishText } from "../../core/HinglishTypography";
-import { getThreeLookMaterialProps, PhysicalWorld3D, StylizedNatureBackdrop, type LookStyle3dId } from "../../core/PhysicalWorld3D";
+import { getThreeLookMaterialProps, PhysicalWorld3D, RoundedBevelBox, StylizedNatureBackdrop, type LookStyle3dId } from "../../core/PhysicalWorld3D";
 import { apartExplodeK, getCurveProgress, gravityJumpCurve, lockImpactShake, squishWeightK, stretchWeightK } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
 import { GlbBallisticsStage } from "./GlbBallisticsStage";
@@ -99,10 +99,9 @@ const StudioProductInner: React.FC<{
           </>
         ) : shapePreset === "monolith" ? (
           <>
-            <mesh>
-              <boxGeometry args={[1.1, 2.0, 0.28]} />
+            <RoundedBevelBox args={[1.1, 2.0, 0.28]} radius={0.04}>
               <meshStandardMaterial {...getThreeLookMaterialProps(lookStyle, "#0F172A", accentHex)} />
-            </mesh>
+            </RoundedBevelBox>
             <mesh position={[0, 0.15 + 0.35 * explodeOffset, 0.155 + 0.25 * explodeOffset]}>
               <planeGeometry args={[0.88, 1.48]} />
               <meshBasicMaterial color={accentHex} />
@@ -110,14 +109,12 @@ const StudioProductInner: React.FC<{
           </>
         ) : shapePreset === "chassis" ? (
           <>
-            <mesh>
-              <boxGeometry args={[2.1, 0.95, 1.2]} />
+            <RoundedBevelBox args={[2.1, 0.95, 1.2]} radius={0.07}>
               <meshStandardMaterial {...getThreeLookMaterialProps(lookStyle, "#334155", accentHex)} />
-            </mesh>
-            <mesh position={[0, 0.52 + 0.55 * explodeOffset, 0]}>
-              <boxGeometry args={[1.45, 0.12, 0.85]} />
+            </RoundedBevelBox>
+            <RoundedBevelBox args={[1.45, 0.12, 0.85]} radius={0.025} position={[0, 0.52 + 0.55 * explodeOffset, 0]}>
               <meshStandardMaterial color={dangerHex} roughness={0.2} metalness={0.85} />
-            </mesh>
+            </RoundedBevelBox>
           </>
         ) : (
           /* Default: Faceted Studio Prism */
@@ -157,6 +154,10 @@ export const StudioHero3D: React.FC<SceneModuleProps> = ({ beat, palette }) => {
         showFloor={!isGlbBallistics}
         cyclorama={isGlbBallistics}
         hdriPath={beat.visualData?.hdriPath || (isGlbBallistics ? "assets/textures/hdri/studio_small_09_1k.hdr" : undefined)}
+        splatPath={beat.visualData?.splatPath}
+        enablePostFx={Boolean(beat.visualData?.enablePostFx)}
+        enableN8ao={beat.visualData?.enableN8ao}
+        enableDof={beat.visualData?.enableDof}
       >
         {beat.visualData?.worldEnv === "nature_day" || beat.visualData?.worldEnv === "nature_golden" ? (
           <StylizedNatureBackdrop golden={beat.visualData.worldEnv === "nature_golden"} />

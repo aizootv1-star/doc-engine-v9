@@ -1648,6 +1648,51 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertEqual(hero_beats[0]["visualData"].get("lookStyle3d"), "blueprint")
         self.assertEqual(hero_beats[0]["visualData"].get("moveWeight"), "apart")
 
+    def test_47_validate_glb_critic_5still_postfx_bevels_and_spark_splat(self) -> None:
+        from critic_5still_gate import evaluate_still_png  # type: ignore
+        from validate_glb import validate_glb  # type: ignore
+        import numpy as np  # type: ignore
+        from PIL import Image  # type: ignore
+
+        # 1. Deep GLB validator passes real rigged GLB and rejects corrupt/empty files
+        soldier = ROOT_DIR / "assets" / "3d" / "soldier_rigged.glb"
+        if soldier.is_file():
+            rep = validate_glb(soldier)
+            self.assertTrue(rep["ok"], rep)
+            self.assertGreater(rep["triangles"], 100)
+            self.assertTrue(rep["hasNormals"])
+        cargo = ROOT_DIR / "assets" / "3d" / "cargo_lock_prop.glb"
+        if cargo.is_file():
+            self.assertTrue(validate_glb(cargo)["ok"])
+        with tempfile.TemporaryDirectory() as td:
+            bad_glb = Path(td) / "bad.glb"
+            bad_glb.write_bytes(b"glTF" + b"\x00" * 160)
+            self.assertFalse(validate_glb(bad_glb)["ok"])
+
+            # 2. 5-still critic fails on dead-black PNG and passes on textured scene PNG
+            black = Path(td) / "black.png"
+            Image.fromarray(np.zeros((90, 160, 3), dtype=np.uint8)).save(black)
+            self.assertFalse(evaluate_still_png(black)["ok"])
+            good = Path(td) / "good.png"
+            rng = np.random.default_rng(7)
+            arr = rng.integers(30, 225, size=(180, 320, 3), dtype=np.uint8)
+            arr[:, :160, 0] = 242
+            arr[:, 160:, 2] = 200
+            Image.fromarray(arr).save(good)
+            rep_good = evaluate_still_png(good)
+            self.assertTrue(rep_good["ok"], rep_good)
+
+        # 3. Verify blenderPostFx, RoundedBevelBox, Spark SplatBackdrop3D & 5-still CI gate wiring
+        world_src = (ROOT_DIR / "src" / "core" / "PhysicalWorld3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("createBlenderEeveeComposer", world_src)
+        self.assertIn("RoundedBevelBox", world_src)
+        self.assertIn("SplatBackdrop3D", world_src)
+        splat_src = (ROOT_DIR / "src" / "scenes" / "three" / "SplatBackdrop3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("@sparkjsdev/spark", splat_src)
+        self.assertIn("SplatMesh", splat_src)
+        wf_src = (ROOT_DIR / ".github" / "workflows" / "v9-factory.yml").read_text(encoding="utf-8")
+        self.assertIn("critic_5still_gate.py", wf_src)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

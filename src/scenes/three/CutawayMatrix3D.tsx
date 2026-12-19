@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { HinglishText } from "../../core/HinglishTypography";
-import { PhysicalWorld3D } from "../../core/PhysicalWorld3D";
+import { PhysicalWorld3D, RoundedBevelBox } from "../../core/PhysicalWorld3D";
 import { analyticalSpring } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
 
@@ -40,21 +40,18 @@ const CutawayMatrixInner: React.FC<{ beatFrames: number; fps: number }> = ({ bea
   return (
     <group position={[0, -0.35, 0]} rotation={[0.28, rotY, 0]}>
       {/* Base Silicon / Substrate Wafer */}
-      <mesh position={[0, -0.55 - explode * 0.35, 0]}>
-        <boxGeometry args={[4.2, 0.22, 2.0]} />
+      <RoundedBevelBox args={[4.2, 0.22, 2.0]} radius={0.03} position={[0, -0.55 - explode * 0.35, 0]}>
         <meshStandardMaterial color="#1E293B" roughness={0.5} metalness={0.45} />
-      </mesh>
+      </RoundedBevelBox>
       {/* Mid Routing Layer */}
-      <mesh position={[0, -0.15, 0]}>
-        <boxGeometry args={[3.9, 0.16, 1.8]} />
+      <RoundedBevelBox args={[3.9, 0.16, 1.8]} radius={0.025} position={[0, -0.15, 0]}>
         <meshStandardMaterial color="#334155" roughness={0.42} metalness={0.6} />
-      </mesh>
+      </RoundedBevelBox>
       {/* 4 Active Logic / Token Cubes */}
       {tokens.map((tok, i) => (
-        <mesh key={i} position={[tok.x, 0.22 + explode * 0.25, 0]}>
-          <boxGeometry args={[0.62, 0.46, 0.62]} />
+        <RoundedBevelBox key={i} args={[0.62, 0.46, 0.62]} radius={0.04} position={[tok.x, 0.22 + explode * 0.25, 0]}>
           <meshStandardMaterial color={tok.color} roughness={0.35} metalness={0.35} />
-        </mesh>
+        </RoundedBevelBox>
       ))}
       {/* Glowing Attention / Electron Arc */}
       <mesh geometry={tubeGeo}>
@@ -79,7 +76,17 @@ export const CutawayMatrix3D: React.FC<SceneModuleProps> = ({ beat }) => {
 
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
-      <PhysicalWorld3D preset={preset} cameraPos={[0, 1.8, 6.0]} fov={36} lensCombo={beat.visualData?.lensCombo} showFloor={false}>
+      <PhysicalWorld3D
+        preset={preset}
+        cameraPos={[0, 1.8, 6.0]}
+        fov={36}
+        lensCombo={beat.visualData?.lensCombo}
+        showFloor={false}
+        splatPath={beat.visualData?.splatPath}
+        enablePostFx={Boolean(beat.visualData?.enablePostFx)}
+        enableN8ao={beat.visualData?.enableN8ao}
+        enableDof={beat.visualData?.enableDof}
+      >
         <CutawayMatrixInner beatFrames={beatFrames} fps={fps} />
       </PhysicalWorld3D>
 

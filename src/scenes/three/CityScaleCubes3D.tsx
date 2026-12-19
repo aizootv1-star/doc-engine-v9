@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { HinglishText } from "../../core/HinglishTypography";
-import { PhysicalWorld3D, getProceduralCanvasTexture } from "../../core/PhysicalWorld3D";
+import { PhysicalWorld3D, RoundedBevelBox, getProceduralCanvasTexture } from "../../core/PhysicalWorld3D";
 import { analyticalSpring } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
 
@@ -52,15 +52,13 @@ const CityScaleInner: React.FC<{ beatFrames: number; fps: number }> = ({ beatFra
         </mesh>
       ))}
       {/* Small $1M baseline stack */}
-      <mesh position={[-0.75, sideH * 0.5, 0.2]}>
-        <boxGeometry args={[0.45, sideH, 0.45]} />
+      <RoundedBevelBox args={[0.45, sideH, 0.45]} radius={0.03} position={[-0.75, sideH * 0.5, 0.2]}>
         <meshStandardMaterial color="#D97706" roughness={0.4} metalness={0.35} />
-      </mesh>
+      </RoundedBevelBox>
       {/* Towering $1B golden skyscraper monolith */}
-      <mesh position={[0.35, heroH * 0.5, 0.1]}>
-        <boxGeometry args={[0.92, heroH, 0.92]} />
+      <RoundedBevelBox args={[0.92, heroH, 0.92]} radius={0.04} position={[0.35, heroH * 0.5, 0.1]}>
         <meshStandardMaterial color="#F59E0B" emissive="#B45309" emissiveIntensity={0.22} roughness={0.32} metalness={0.55} />
-      </mesh>
+      </RoundedBevelBox>
     </group>
   );
 };
@@ -75,7 +73,17 @@ export const CityScaleCubes3D: React.FC<SceneModuleProps> = ({ beat, palette }) 
 
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
-      <PhysicalWorld3D preset={preset} cameraPos={[0, 2.8, 7.2]} fov={38} lensCombo={beat.visualData?.lensCombo} showFloor>
+      <PhysicalWorld3D
+        preset={preset}
+        cameraPos={[0, 2.8, 7.2]}
+        fov={38}
+        lensCombo={beat.visualData?.lensCombo}
+        showFloor
+        splatPath={beat.visualData?.splatPath}
+        enablePostFx={Boolean(beat.visualData?.enablePostFx)}
+        enableN8ao={beat.visualData?.enableN8ao}
+        enableDof={beat.visualData?.enableDof}
+      >
         <CityScaleInner beatFrames={beatFrames} fps={fps} />
       </PhysicalWorld3D>
 

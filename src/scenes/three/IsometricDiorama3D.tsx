@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { HinglishText } from "../../core/HinglishTypography";
-import { PhysicalWorld3D, getProceduralCanvasTexture } from "../../core/PhysicalWorld3D";
+import { PhysicalWorld3D, RoundedBevelBox, getProceduralCanvasTexture } from "../../core/PhysicalWorld3D";
 import { analyticalSpring } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
 
@@ -64,10 +64,9 @@ const IsometricRoomInner: React.FC<{ beatFrames: number; fps: number }> = ({ bea
       </group>
 
       {/* Forensic Desk / Evidence Monolith */}
-      <mesh position={[-0.75, 0.42, -0.85]}>
-        <boxGeometry args={[1.6, 0.84, 0.9]} />
+      <RoundedBevelBox args={[1.6, 0.84, 0.9]} radius={0.04} position={[-0.75, 0.42, -0.85]}>
         <meshStandardMaterial color="#0F172A" roughness={0.65} />
-      </mesh>
+      </RoundedBevelBox>
       {/* Luminous Cyan Screen on Desk */}
       <mesh position={[-0.75, 1.08, -1.05]}>
         <boxGeometry args={[0.92, 0.56, 0.06]} />
@@ -75,10 +74,9 @@ const IsometricRoomInner: React.FC<{ beatFrames: number; fps: number }> = ({ bea
       </mesh>
 
       {/* Moving Cargo/Asset Crate passing through Trip-Beam */}
-      <mesh position={[crateSlide, 0.36, 0.55]}>
-        <boxGeometry args={[0.72, 0.72, 0.72]} />
+      <RoundedBevelBox args={[0.72, 0.72, 0.72]} radius={0.045} position={[crateSlide, 0.36, 0.55]}>
         <meshStandardMaterial color="#B45309" roughness={0.55} metalness={0.2} />
-      </mesh>
+      </RoundedBevelBox>
 
       {/* Laser / Forensic Trip-Beam */}
       <mesh position={[0.1, 0.65, 0.55]} rotation={[0, 0, Math.PI / 2]}>
@@ -99,7 +97,17 @@ export const IsometricDiorama3D: React.FC<SceneModuleProps> = ({ beat }) => {
 
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
-      <PhysicalWorld3D preset={preset} cameraPos={[0, 1.65, 6.2]} fov={34} lensCombo={beat.visualData?.lensCombo} showFloor={false}>
+      <PhysicalWorld3D
+        preset={preset}
+        cameraPos={[0, 1.65, 6.2]}
+        fov={34}
+        lensCombo={beat.visualData?.lensCombo}
+        showFloor={false}
+        splatPath={beat.visualData?.splatPath}
+        enablePostFx={Boolean(beat.visualData?.enablePostFx)}
+        enableN8ao={beat.visualData?.enableN8ao}
+        enableDof={beat.visualData?.enableDof}
+      >
         <IsometricRoomInner beatFrames={beatFrames} fps={fps} />
       </PhysicalWorld3D>
 

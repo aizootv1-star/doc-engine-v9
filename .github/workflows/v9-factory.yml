@@ -151,6 +151,29 @@ jobs:
               f.write(f"has_cpu_engines={'true' if has_cpu else 'false'}\n")
           PY
 
+      - name: Pre-Render 5-Still Visual Critic Gate (0/25/50/75/95%)
+        run: |
+          EP_DIR="episodes/${{ inputs.episode_slug }}"
+          TOTAL_F="${{ steps.meta.outputs.total_frames }}"
+          mkdir -p /tmp/critic_stills
+          python3 - << 'PY'
+          import json, pathlib
+          ep_dir = pathlib.Path("episodes/${{ inputs.episode_slug }}")
+          ep = json.load(open(ep_dir / "episode.v9.json"))
+          rig_p = ep_dir / "audio" / "vo_rig_track.json"
+          rig = json.load(open(rig_p)) if rig_p.exists() else None
+          pathlib.Path("/tmp/critic_props.json").write_text(json.dumps({"episode": ep, "voRig": rig}))
+          PY
+          for PCT in 0 25 50 75 95; do
+            F=$(( (TOTAL_F - 1) * PCT / 100 ))
+            npx remotion still src/index.ts "${{ inputs.composition_id }}" \
+              "/tmp/critic_stills/still_${PCT}.png" \
+              --props=/tmp/critic_props.json \
+              --frame="$F" \
+              --gl=swangle
+          done
+          python3 pipeline/critic_5still_gate.py --dir /tmp/critic_stills
+
       - name: Upload prepared audio & props
         uses: actions/upload-artifact@v4
         with:

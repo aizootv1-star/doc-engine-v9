@@ -252,6 +252,10 @@ export interface VisualDataSpec {
   lookStyle3d?: "lit" | "clay" | "paper" | "blueprint" | "toon" | "voxel" | "thermal" | "synth" | "chrome" | "neon";
   moveWeight?: "stretch" | "squish" | "jump" | "apart";
   worldEnv?: "studio" | "nature_day" | "nature_golden" | "night_neon";
+  splatPath?: string;
+  enablePostFx?: boolean;
+  enableDof?: boolean;
+  enableN8ao?: boolean;
 }
 
 export interface BeatV9 {
