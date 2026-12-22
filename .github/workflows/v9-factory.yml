@@ -95,6 +95,7 @@ jobs:
             python3 pipeline/audio_master_v9.py --vo-raw "$EP_DIR/audio/vo_raw.wav" --out-dir "$EP_DIR/audio" --episode "$EP_DIR/episode.v9.json"
           fi
           python3 pipeline/qa_suite_v9.py --episode "$EP_DIR/episode.v9.json"
+          python3 pipeline/qa_wall_v9.py --episode "$EP_DIR/episode.v9.json"
 
       - name: Verify Strict Colab GPU Barrier (if required)
         env:
@@ -237,7 +238,7 @@ jobs:
             python3 cloud/anatomy_fetcher.py --source hubmap-mit || true
           fi
           python3 - << 'PY'
-          import concurrent.futures, json, os, pathlib, subprocess
+          import concurrent.futures, json, os, pathlib, shutil, subprocess
           ep_json = json.load(open("episodes/${{ inputs.episode_slug }}/episode.v9.json"))
           ep_beats = {str(b.get("id")): b for b in ep_json.get("beats", [])}
           plan = json.load(open("episodes/${{ inputs.episode_slug }}/render_plan.json"))
@@ -313,6 +314,13 @@ jobs:
                           subprocess.run(["python3", "cloud/effectcraft_runner.py", "--project", s["source_file"], "--out", out_rel], check=True)
                           return
                   elif eng == "codefilm-webgl":
+                      env = dict(os.environ)
+                      if not env.get("CHROME_PATH"):
+                          for cand in ("google-chrome", "chromium", "chromium-browser"):
+                              hit = shutil.which(cand)
+                              if hit:
+                                  env["CHROME_PATH"] = hit
+                                  break
                       subprocess.run([
                           "node", "cloud/webgpu_three_runner.mjs",
                           "--title", b_head[:48],
@@ -321,7 +329,7 @@ jobs:
                           "--duration", str(s.get("renderSeconds", s.get("durationSec", 3.5))),
                           "--fps", str(s.get("fps", 30)),
                           "--out", out_rel,
-                      ], check=True)
+                      ], env=env, check=True)
                       return
                   # Pure CPU animated procedural vector/motion MP4 (never a static 1-frame loop!)
                   subprocess.run([
@@ -513,6 +521,7 @@ jobs:
           mkdir -p qa_frames look_qa
           ffmpeg -y -v error -i "out_master/${{ inputs.episode_slug }}_master.mp4" -vf "fps=0.2,scale=320:-1" -frames:v 4 "qa_frames/f_%02d.png"
           python3 pipeline/look_qa_v9.py "out_master/${{ inputs.episode_slug }}_master.mp4" --artifacts-dir look_qa --strict --compact
+          python3 pipeline/qa_wall_v9.py --episode "$EP_DIR/episode.v9.json" --mp4 "out_master/${{ inputs.episode_slug }}_master.mp4"
           python3 pipeline/qa_suite_v9.py \
             --episode "$EP_DIR/episode.v9.json" \
             --mp4 "out_master/${{ inputs.episode_slug }}_master.mp4" \

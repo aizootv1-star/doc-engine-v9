@@ -28,7 +28,8 @@ CORE_PIN_SLUGS: tuple[str, ...] = (
     "remotion-best-practices",
     "explainer-video",
     "code-to-video-cpp",
-    "vork",
+    "director",
+    "3d-animator",
     "codefilm-studio",
     "claude-animation-skills-zach",
     "gsap-core",
@@ -41,8 +42,17 @@ SCAN_ROOTS: tuple[Path, ...] = (
     CACHE_DIR / "skills_hub",
     CACHE_DIR / "doorlessai",
     CACHE_DIR / "petergpt",
-    CACHE_DIR / "voyager-so",
     AGENTS_SKILLS_DIR,
+)
+
+EXCLUDED_REPO_SUBSTRINGS: tuple[str, ...] = (
+    "Jignesh-Ponamwar/skills-mcp",
+    "hussi9/skill-router",
+    "klhq/skillmux",
+    "fasterv410/design-dna",
+    "MakeMyClip/editor",
+    "mutonby/openshorts",
+    "voyager-so/vork",
 )
 
 STOPWORDS = frozenset({
@@ -109,6 +119,9 @@ def discover_skills(write_index: bool = False) -> list[dict[str, Any]]:
             except OSError:
                 continue
             if real in seen_real or ".git" in real.parts or "node_modules" in real.parts:
+                continue
+            real_posix = real.as_posix()
+            if any(bad in real_posix for bad in EXCLUDED_REPO_SUBSTRINGS):
                 continue
             seen_real.add(real)
             txt = real.read_text(encoding="utf-8", errors="replace")

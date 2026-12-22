@@ -36,10 +36,10 @@ export interface ContinuousProof3DProps {
   includeAudio?: boolean;
 }
 
-const DEFAULT_QR_PHOTO = "episodes/upi-04s-secret-90s/assets_raw/v3_p01_qr_dissolve.jpg";
-const DEFAULT_QR_DEPTH = "episodes/upi-04s-secret-90s/assets_depth/v3_p01_qr_dissolve_depth.png";
-const DEFAULT_VAULT_PHOTO = "episodes/upi-04s-secret-90s/assets_raw/v3_p07_sealed_vault.jpg";
-const DEFAULT_VAULT_DEPTH = "episodes/upi-04s-secret-90s/assets_depth/v3_p07_sealed_vault_depth.png";
+const DEFAULT_QR_PHOTO = "";
+const DEFAULT_QR_DEPTH = "";
+const DEFAULT_VAULT_PHOTO = "";
+const DEFAULT_VAULT_DEPTH = "";
 
 const DEFAULT_CAPTIONS: Array<{ text: string; startSec: number; endSec: number; highlight?: string }> = [
   { text: "Ek QR scan par paisa phone se nahi nikalta,", startSec: 0.0, endSec: 3.85, highlight: "paisa" },
@@ -55,8 +55,12 @@ const DEFAULT_CAPTIONS: Array<{ text: string; startSec: number; endSec: number; 
 const _textureCache = new Map<string, THREE.Texture>();
 
 function useLoadedTexture(relPath: string, isColor = true): THREE.Texture | null {
-  const [tex, setTex] = useState<THREE.Texture | null>(() => _textureCache.get(relPath) ?? null);
+  const [tex, setTex] = useState<THREE.Texture | null>(() => (relPath ? _textureCache.get(relPath) ?? null : null));
   useEffect(() => {
+    if (!relPath) {
+      setTex(null);
+      return;
+    }
     const cached = _textureCache.get(relPath);
     if (cached) {
       setTex(cached);

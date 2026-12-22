@@ -376,7 +376,13 @@ class V9UltimateSuiteTests(unittest.TestCase):
         ]
         # Repeat 28 blocks (~224 beats, ~900-1000 seconds / 15-16.5 minutes!)
         long_script = "\n".join(sample_lines * 28)
-        ep, ledger = build_from_raw_script(long_script, slug="test-15min-doc", niche="geopolitics")
+        # Honest no-ledger draft emits NEEDS_RESEARCH with empty sources (must NOT fake VERIFIED / example.org)
+        unverified_ep, unverified_ledger = build_from_raw_script(long_script, slug="test-15min-unverified", niche="geopolitics")
+        self.assertEqual(unverified_ledger["claims"][0]["value"], "NEEDS_RESEARCH")
+        self.assertEqual(unverified_ledger["claims"][0]["sources"], [])
+        self.assertTrue(validate_episode_claims(unverified_ep, unverified_ledger))
+
+        ep, ledger = build_from_raw_script(long_script, slug="test-15min-doc", niche="geopolitics", ledger=self.ledger)
         total_sec = sum(float(b["durationSec"]) for b in ep["beats"])
         self.assertGreaterEqual(total_sec, 880.0, f"Expected >= 15min script duration, got {total_sec:.1f}s")
 
@@ -891,8 +897,14 @@ class V9UltimateSuiteTests(unittest.TestCase):
 
         doc = run_doctor()
         self.assertTrue(doc["ok"], doc)
-        self.assertTrue(doc["engines"]["hunyuan3d_cloud_runner"])
-        self.assertTrue(doc["engines"]["mapanything_apache_runner"])
+        # Honest runtime capability probes: GPU runners must report False on non-CUDA/torch hosts instead of .is_file() false greens
+        self.assertTrue((ROOT_DIR / "cloud" / "hunyuan3d_prop_gen.py").is_file())
+        self.assertTrue((ROOT_DIR / "cloud" / "mapanything_scene.py").is_file())
+        self.assertIn("hunyuan3d_cloud_runner", doc["engines"])
+        self.assertIn("mapanything_apache_runner", doc["engines"])
+        if not doc["python_packages"]["torch"]:
+            self.assertFalse(doc["engines"]["hunyuan3d_cloud_runner"])
+            self.assertFalse(doc["engines"]["mapanything_apache_runner"])
         json.loads((ROOT_DIR / "cloud" / "colab_v9_gpu.ipynb").read_text(encoding="utf-8"))
         subprocess.run(["bash", "-n", str(ROOT_DIR / "scripts" / "kaggle_tools_push.sh")], check=True)
         subprocess.run(["bash", "-n", str(ROOT_DIR / "scripts" / "kaggle_push_v9.sh")], check=True)
@@ -1448,7 +1460,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
 
             wgl_mp4 = td_p / "wgl.mp4"
             subprocess.run(
-                ["node", str(ROOT_DIR / "cloud" / "webgpu_three_runner.mjs"), "--title", "WGL", "--width", "320", "--height", "180", "--duration", "0.6", "--fps", "15", "--out", str(wgl_mp4)],
+                ["node", str(ROOT_DIR / "cloud" / "webgpu_three_runner.mjs"), "--title", "WGL", "--width", "320", "--height", "180", "--duration", "0.6", "--fps", "15", "--allow-preview-fallback", "--out", str(wgl_mp4)],
                 check=True,
             )
             self.assertTrue(wgl_mp4.is_file() and wgl_mp4.stat().st_size > 1500)
@@ -1494,7 +1506,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
 
             out_rel = "tmp_colab_test_shot.mp4"
             res = _execute_task(
-                {"id": "gpu_b01", "beatId": "b01", "engine": "three-pathtracer", "durationSec": 0.6, "width": 320, "height": 180, "fps": 15, "expectedRelPath": out_rel},
+                {"id": "gpu_b01", "beatId": "b01", "engine": "three-pathtracer", "durationSec": 0.6, "width": 320, "height": 180, "fps": 15, "expectedRelPath": out_rel, "allowPreviewFallback": True},
                 repo_root=td_p,
             )
             self.assertTrue(res["verified"] and (td_p / out_rel).is_file())
@@ -1850,6 +1862,73 @@ class V9UltimateSuiteTests(unittest.TestCase):
         # 6. SceneRouter.tsx comma-number counter regex fix
         router_src = (ROOT_DIR / "src" / "scenes" / "SceneRouter.tsx").read_text(encoding="utf-8")
         self.assertIn("toLocaleString(\"en-US\")", router_src)
+
+    def test_51_v10_honest_registry_no_hijack_and_qa_wall(self) -> None:
+        from qa_wall_v9 import run_qa_wall  # type: ignore
+        from skill_vault_v9 import discover_skills  # type: ignore
+
+        # 1. No unconditional cinematicVariant hijack in SceneRouter
+        router_src = (ROOT_DIR / "src" / "scenes" / "SceneRouter.tsx").read_text(encoding="utf-8")
+        self.assertIn('String(props.beat.visualModule) === "CinematicDocStage"', router_src)
+
+        # 2. AnatomyXRay3D does not put sliceP in GLTFLoader useEffect deps
+        anat_src = (ROOT_DIR / "src" / "scenes" / "three" / "AnatomyXRay3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("}, [glbPath, xraySlice, clipPlane]);", anat_src)
+        self.assertIn("xrayMatsRef", anat_src)
+
+        # 3. PhysicalWorld3D upgraded to HDRLoader + PCFShadowMap + localClippingEnabled + priority-1 composer
+        world_src = (ROOT_DIR / "src" / "core" / "PhysicalWorld3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("HDRLoader", world_src)
+        self.assertIn("PCFShadowMap", world_src)
+        self.assertIn("localClippingEnabled = true", world_src)
+        self.assertNotIn("RGBELoader", world_src)
+        self.assertNotIn("PCFSoftShadowMap", world_src)
+
+        # 4. Real-sound / DA2S / RealisticStage3D present
+        self.assertTrue((ROOT_DIR / "src" / "scenes" / "three" / "RealisticStage3D.tsx").is_file())
+        depth_src = (ROOT_DIR / "src" / "scenes" / "three" / "DepthParallaxMesh3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("displacementMap={depthTex}", depth_src)
+
+        # 5. PTS monotonicity checks do NOT sort away out-of-order packets
+        qa_src = (ROOT_DIR / "pipeline" / "qa_suite_v9.py").read_text(encoding="utf-8")
+        fc_src = (ROOT_DIR / "cloud" / "film_cache_v9.py").read_text(encoding="utf-8")
+        self.assertNotIn("pts = sorted(", qa_src)
+        self.assertNotIn("pts = sorted(", fc_src)
+        self.assertIn("ratio > dark_cap + 0.01", qa_src)
+
+        # 6. No fake VERIFIED / example.org source, no ltx-video in channels, colab_worker raises on ltx-video
+        sd_src = (ROOT_DIR / "pipeline" / "style_director_v9.py").read_text(encoding="utf-8")
+        self.assertNotIn("https://example.org/source", sd_src)
+        for ch_name in ("main.json", "product_3d_ad.json"):
+            ch = load_json(ROOT_DIR / "config" / "channels" / ch_name)
+            self.assertNotIn("ltx-video", ch.get("allowedEngines") or [])
+            self.assertNotIn("ltx-video", ch.get("defaultStyles") or [])
+        cw_src = (ROOT_DIR / "cloud" / "colab_worker.py").read_text(encoding="utf-8")
+        self.assertIn("raise RuntimeError(\"ltx-video is hard-disabled", cw_src)
+        self.assertIn('"--image-folder"', cw_src)
+
+        # 7. Honest engine registry marks unavailable stubs explicitly
+        reg = load_json(ROOT_DIR / "config" / "engines_registry.json")["engines"]
+        for stub in ("ltx-video", "vork", "sculta-bonedry", "jolteon", "effectcraft", "earshot-cli", "claude-draw"):
+            self.assertEqual(reg[stub]["status"], "unavailable", stub)
+
+        # 8. Runners refuse silent CPU fallback without --allow-preview-fallback
+        pt_fail = subprocess.run(
+            ["node", str(ROOT_DIR / "cloud" / "gpu_pathtrace_runner.mjs"), "--out", "/tmp/should_fail_pt.mp4"],
+            capture_output=True, text=True,
+        )
+        self.assertNotEqual(pt_fail.returncode, 0)
+        self.assertIn("allow-preview-fallback", pt_fail.stderr + pt_fail.stdout)
+
+        # 9. Tier-3 polluting repos excluded from vault_index.json
+        skills = discover_skills(write_index=True)
+        self.assertFalse(any("skills-mcp" in s["path"] for s in skills), "skills-mcp polluted vault_index.json!")
+        self.assertFalse(any("skill-router" in s["path"] for s in skills), "skill-router polluted vault_index.json!")
+
+        # 10. 7-gate QA wall runs cleanly on sample episode without crashing
+        wall = run_qa_wall(self.sample_dir / "episode.v9.json")
+        self.assertEqual(len(wall["gates"]), 7)
+        self.assertEqual(wall["gates"][0]["gate"], "WALL-01-OPENMONTAGE")
 
 
 if __name__ == "__main__":

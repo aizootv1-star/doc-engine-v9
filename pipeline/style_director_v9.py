@@ -566,11 +566,12 @@ def build_from_raw_script(
                 "id": "C01",
                 "text": chunks[0][0][:120],
                 "type": "fact",
-                "value": "VERIFIED",
+                "value": "NEEDS_RESEARCH",
                 "framing": "fact",
                 "sensitive": False,
-                "confidence": "high",
-                "sources": [{"kind": "primary", "title": "Episode Research Notes", "retrieved": today, "url": "https://example.org/source"}],
+                "confidence": "low",
+                "needsResearch": True,
+                "sources": [],
             }
         ]
 

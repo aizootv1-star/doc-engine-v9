@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -13,13 +13,21 @@ const GlbAnatomyOverlay: React.FC<{ glbPath: string; xraySlice: boolean; sliceP:
   sliceP,
 }) => {
   const [group, setGroup] = useState<THREE.Group | null>(null);
+  const xrayMatsRef = useRef<THREE.MeshPhysicalMaterial[]>([]);
+  const clipPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(-1, 0, 0), 2.0), []);
 
+  // Load GLB ONLY once per glbPath/xraySlice (never reload on per-frame sliceP!)
   useEffect(() => {
+    let cancelled = false;
     const handle = delayRender(`Anatomy GLB load: ${glbPath}`);
     const loader = new GLTFLoader();
     loader.load(
       staticFile(glbPath),
       (gltf) => {
+        if (cancelled) {
+          continueRender(handle);
+          return;
+        }
         const root = gltf.scene;
         const box = new THREE.Box3().setFromObject(root);
         if (!box.isEmpty()) {
@@ -31,6 +39,7 @@ const GlbAnatomyOverlay: React.FC<{ glbPath: string; xraySlice: boolean; sliceP:
           root.scale.setScalar(s);
           root.position.set(-center.x * s, -center.y * s, -center.z * s);
         }
+        const mats: THREE.MeshPhysicalMaterial[] = [];
         if (xraySlice) {
           root.traverse((child) => {
             if ((child as THREE.Mesh).isMesh) {
@@ -40,20 +49,41 @@ const GlbAnatomyOverlay: React.FC<{ glbPath: string; xraySlice: boolean; sliceP:
                 roughness: 0.25,
                 metalness: 0.1,
                 transparent: true,
-                opacity: 0.42 + (1 - sliceP) * 0.45,
-                wireframe: sliceP > 0.55,
+                opacity: 0.85,
+                side: THREE.DoubleSide,
+                clippingPlanes: [clipPlane],
+                clipShadows: true,
               });
               mesh.material = mat;
+              mats.push(mat);
             }
           });
         }
+        xrayMatsRef.current = mats;
         setGroup(root);
         continueRender(handle);
       },
       undefined,
       () => continueRender(handle),
     );
-  }, [glbPath, xraySlice, sliceP]);
+    return () => {
+      cancelled = true;
+      for (const m of xrayMatsRef.current) m.dispose();
+      xrayMatsRef.current = [];
+    };
+  }, [glbPath, xraySlice, clipPlane]);
+
+  // Update cutaway plane & opacity cheaply every frame with zero GLB reload
+  useEffect(() => {
+    clipPlane.constant = interpolate(sliceP, [0, 1], [1.6, -0.15], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    });
+    for (const mat of xrayMatsRef.current) {
+      mat.opacity = 0.42 + (1 - sliceP) * 0.45;
+      mat.wireframe = sliceP > 0.72;
+    }
+  }, [sliceP, clipPlane]);
 
   if (!group) return null;
   return <primitive object={group} />;

@@ -161,19 +161,17 @@ def _execute_task(task: dict[str, Any], repo_root: Path, cache_dir: Path | None 
         cmd = [
             sys.executable,
             str(PROJECT_ROOT / "cloud" / "vork_broll_runner.py"),
-            "--beat-id",
-            bid,
-            "--duration",
-            f"{dur:.2f}",
-            "--width",
-            str(w),
-            "--height",
-            str(h),
-            "--fps",
-            str(fps),
             "--out",
             str(out_path),
+            "--profile",
+            str(task.get("profile") or "std/final"),
+            "--samples",
+            str(int(task.get("samples") or 8)),
         ]
+        if cache_dir:
+            cmd.extend(["--cache-dir", str(cache_dir / "vork")])
+        if task.get("sceneJson"):
+            cmd.extend(["--scene", str(task["sceneJson"])])
         subprocess.run(cmd, check=True)
     elif eng == "hunyuan3d" or media_type == "glb":
         ref_image = Path(str(task.get("refImage") or ""))
@@ -201,7 +199,7 @@ def _execute_task(task: dict[str, Any], repo_root: Path, cache_dir: Path | None 
         cmd = [
             sys.executable,
             str(PROJECT_ROOT / "cloud" / "mapanything_scene.py"),
-            "--images",
+            "--image-folder",
             str(photo_dir),
             "--out",
             str(out_path),
@@ -214,7 +212,7 @@ def _execute_task(task: dict[str, Any], repo_root: Path, cache_dir: Path | None 
         prompt_txt = str(task.get("prompt") or task.get("styleId") or f"cinematic documentary scene {bid}")
 
         if eng == "ltx-video":
-            print("[COLAB] ltx-video is hard-disabled by config/models.toml [video_policy]; routing to deterministic WebGL2 stage", flush=True)
+            raise RuntimeError("ltx-video is hard-disabled by config/models.toml [video_policy]; remove it from GPU request (no silent stub redirect).")
         elif eng == "mitsuba-3":
             scene_xml = str(task.get("sceneXml") or "")
             if scene_xml and Path(scene_xml).is_file():
@@ -262,6 +260,17 @@ def _execute_task(task: dict[str, Any], repo_root: Path, cache_dir: Path | None 
                 "--out",
                 str(out_path),
             ]
+            if runner_script == "gpu_pathtrace_runner.mjs":
+                if task.get("glb"):
+                    cmd.extend(["--glb", str(task["glb"])])
+                if task.get("hdri"):
+                    cmd.extend(["--hdri", str(task["hdri"])])
+                if task.get("samples"):
+                    cmd.extend(["--samples", str(int(task["samples"]))])
+                if task.get("bounces"):
+                    cmd.extend(["--bounces", str(int(task["bounces"]))])
+            if task.get("allowPreviewFallback"):
+                cmd.append("--allow-preview-fallback")
             subprocess.run(cmd, check=True)
 
     ok, detail = verify_single_artifact(out_path, media_type=media_type)

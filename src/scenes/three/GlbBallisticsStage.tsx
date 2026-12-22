@@ -139,9 +139,26 @@ const LoadedGlbModel: React.FC<{
     return { clone: cloned, scale: s, mixer: mx, clipAction: act };
   }, [loaded, targetHeight, animIndex, applySkinSss]);
 
-  if (mixer && clipAction) {
-    mixer.setTime(Math.max(0, animSec));
-  }
+  useEffect(() => {
+    if (mixer && clipAction) {
+      mixer.setTime(Math.max(0, animSec));
+    }
+  }, [mixer, clipAction, animSec]);
+
+  useEffect(() => {
+    return () => {
+      if (mixer && clone) mixer.stopAllAction();
+      if (clone) {
+        clone.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          if (applySkinSss && mesh.material && !Array.isArray(mesh.material)) {
+            mesh.material.dispose();
+          }
+        });
+      }
+    };
+  }, [mixer, clone, applySkinSss]);
 
   if (!clone) return null;
   return (
@@ -169,6 +186,8 @@ const CopperProjectile: React.FC<{
     ];
     return new THREE.LatheGeometry(pts, 48);
   }, []);
+
+  useEffect(() => () => geo.dispose(), [geo]);
 
   const sx = 1 + squash * 0.95;
   const sy = 1 - squash * 0.58;
@@ -218,6 +237,8 @@ const DeformingPolySheet: React.FC<{
     pos.needsUpdate = true;
     geo.computeVertexNormals();
   }, [geo, bulgeDepth, radius]);
+
+  useEffect(() => () => geo.dispose(), [geo]);
 
   return (
     <mesh geometry={geo} position={position} castShadow receiveShadow>
@@ -373,9 +394,23 @@ const PinataRapierGlassShatter: React.FC<{
       }
       world.step();
     }
+    world.free();
 
     return { fragments: frags, frameCount: steps, traj };
   }, [rapierLoaded, totalShatterFrames, fps, seedBase]);
+
+  useEffect(() => {
+    return () => {
+      if (!baked) return;
+      const mats = new Set<THREE.Material>();
+      for (const frag of baked.fragments) {
+        frag.geometry.dispose();
+        const ms = Array.isArray(frag.material) ? frag.material : [frag.material];
+        for (const m of ms) if (m) mats.add(m);
+      }
+      for (const m of mats) m.dispose();
+    };
+  }, [baked]);
 
   if (!baked || activeFrame < 0) return null;
   const fIdx = Math.min(baked.frameCount - 1, Math.max(0, Math.floor(activeFrame)));

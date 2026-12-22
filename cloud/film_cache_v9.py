@@ -298,14 +298,14 @@ def verify_master_stream(mp4_path: Path, expected_frames: int | None = None) -> 
             "-select_streams",
             "v:0",
             "-show_entries",
-            "packet=pts",
+            "frame=best_effort_timestamp",
             "-of",
             "csv=p=0",
             str(mp4_path),
         ],
         text=True,
     )
-    pts = sorted(int(line.split(",")[0]) for line in pts_raw.splitlines() if line.strip() and line.split(",")[0].lstrip("-").isdigit())
+    pts = [int(line.split(",")[0]) for line in pts_raw.splitlines() if line.strip() and line.split(",")[0].lstrip("-").isdigit()]
     pts_monotonic = len(pts) > 0 and all(pts[i] < pts[i + 1] for i in range(len(pts) - 1))
     frame_match = expected_frames is None or len(pts) == expected_frames
 

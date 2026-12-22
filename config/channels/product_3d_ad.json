@@ -38,7 +38,6 @@
     "depth-parallax",
     "mitsuba-3",
     "three-pathtracer",
-    "ltx-video",
     "cpp-3d"
   ],
   "darkRatioCap": 0.9,
@@ -70,7 +69,6 @@
     "mitsuba-3",
     "vork",
     "cpp-3d",
-    "effectcraft",
-    "ltx-video"
+    "effectcraft"
   ]
 }

@@ -102,7 +102,7 @@ function renderPrimaryScene(props: SceneModuleProps): React.ReactNode {
   if (actionPreset === "tv_news_lock") {
     return <LivingRoomTvNewsLock {...props} />;
   }
-  if (props.beat.visualData?.cinematicVariant) {
+  if (props.beat.visualData?.cinematicVariant && String(props.beat.visualModule) === "CinematicDocStage") {
     return <CinematicDocStage {...props} />;
   }
 

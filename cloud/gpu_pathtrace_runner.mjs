@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Tier-1 Cloud GPU Cycles Path-Tracer & Blender EEVEE-Next Runner (`cloud/gpu_pathtrace_runner.mjs`)
+ * Tier-1 Cloud GPU Path-Tracer & Blender EEVEE-Next Runner (`cloud/gpu_pathtrace_runner.mjs`)
  *
- * For Colab T4 / Kaggle 2x T4 GPU (`--use-gl=egl` / WebGPU):
- *   - Supports `three-gpu-pathtracer/webgpu` (`WebGL/WebGPUPathTracer` Cycles parity when WebGPU adapter is present)
- *   - Supports imperative `postprocessing` (`N8AOPostPass` + `DepthOfFieldEffect` + `BloomEffect` + `ToneMappingMode.AGX`)
- *     + `RGBELoader` `.hdr` studio environment + `GLTFLoader` props + `THREE.AgXToneMapping`
- *   - Falls back cleanly to `pipeline/cpu_art_bridge.py` if headless Chromium/EGL is absent.
+ * For Colab T4 / Kaggle GPU (`--use-gl=egl` / WebGPU):
+ *   - Uses real `three-gpu-pathtracer/webgpu` (`WebGPUPathTracer`) when a WebGPU adapter exists.
+ *   - Otherwise uses Three.js r187 `HDRLoader` + `GLTFLoader` + `N8AOPostPass` + `Bloom` + `DoF` + `AgX`
+ *     and truthfully reports `"mode": "webgl2-eevee-agx"`.
+ *   - NEVER silently downgrades to `cpu_art_bridge.py`! Explicit `--allow-preview-fallback` is required.
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -35,6 +35,18 @@ function parseArgs(argv) {
   return out;
 }
 
+function findChromeBin() {
+  return [
+    process.env.CHROME_BIN,
+    process.env.CHROME_PATH,
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/data/user/0/ai.antigem/files/usr/bin/chromium-browser",
+    "/data/user/0/ai.antigem/files/usr/lib/chromium/headless_shell",
+  ].find((p) => p && fs.existsSync(p));
+}
+
 export async function probeGpuPathtracer() {
   const checks = {
     three: false,
@@ -51,19 +63,14 @@ export async function probeGpuPathtracer() {
   try { await import("@dgreenheck/three-pinata"); checks.pinata = true; } catch {}
   try { await import("@dimforge/rapier3d-compat"); checks.rapier3d = true; } catch {}
 
-  const chromeBin = [
-    process.env.CHROME_BIN,
-    "/usr/bin/google-chrome",
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-    "/data/user/0/ai.antigem/files/usr/lib/chromium/headless_shell",
-  ].find((p) => p && fs.existsSync(p));
-
+  const chromeBin = findChromeBin();
   return {
     available: checks.three && checks.postprocessing && checks.n8ao,
     checks,
     chromeFound: Boolean(chromeBin),
+    chromePath: chromeBin || null,
     nodeVersion: process.version,
+    pathtracerApi: "three-gpu-pathtracer/webgpu (WebGPUPathTracer)",
     mode: "tier1-agx-pathtrace-eevee",
   };
 }
@@ -75,7 +82,12 @@ function buildGpuStageHtml({ width, height, hdriRel, glbRel, samples, bounces })
 <script type="importmap">
 { "imports": {
   "three": "/node_modules/three/build/three.module.js",
+  "three/webgpu": "/node_modules/three/build/three.webgpu.js",
+  "three/tsl": "/node_modules/three/build/three.tsl.js",
   "three/addons/": "/node_modules/three/examples/jsm/",
+  "three-mesh-bvh": "/node_modules/three-mesh-bvh/build/index.module.js",
+  "three-mesh-bvh/webgpu": "/node_modules/three-mesh-bvh/src/webgpu/index.js",
+  "three-gpu-pathtracer/webgpu": "/node_modules/three-gpu-pathtracer/src/webgpu/index.js",
   "postprocessing": "/node_modules/postprocessing/build/index.js",
   "n8ao": "/node_modules/n8ao/dist/N8AO.js"
 } }
@@ -84,105 +96,145 @@ function buildGpuStageHtml({ width, height, hdriRel, glbRel, samples, bounces })
 <body>
 <script type="module">
 import * as THREE from "three";
-import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, DepthOfFieldEffect, ToneMappingEffect, ToneMappingMode } from "postprocessing";
 import { N8AOPostPass } from "n8ao";
 
-const W = ${width}, H = ${height};
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
-renderer.setSize(W, H);
-renderer.toneMapping = THREE.AgXToneMapping;
-renderer.toneMappingExposure = 1.05;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-document.body.appendChild(renderer.domElement);
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x132240);
-const cam = new THREE.PerspectiveCamera(34, W / H, 0.05, 100);
-cam.position.set(0.6, 1.5, 4.8);
-cam.lookAt(0, 1.0, 0);
-
-// 3-Point Studio Lights + Cyclorama
-const hemi = new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.85);
-const key = new THREE.DirectionalLight(0xfff6e8, 2.4);
-key.position.set(6, 10, 6);
-key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048);
-const rim = new THREE.DirectionalLight(0x93c5fd, 1.2);
-rim.position.set(-6, 5, -6);
-scene.add(hemi, key, rim);
-
-const cycMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78, metalness: 0.05 });
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), cycMat);
-floor.rotation.x = -Math.PI / 2;
-floor.receiveShadow = true;
-scene.add(floor);
-
-// Physical Ballistic Glass + Copper Target
-const glass = new THREE.Mesh(
-  new THREE.BoxGeometry(1.6, 1.9, 0.08),
-  new THREE.MeshPhysicalMaterial({ color: 0xcfefff, roughness: 0.03, transmission: 0.96, ior: 1.52, thickness: 1.4, clearcoat: 1.0 })
-);
-glass.position.set(0, 1.0, 0);
-glass.castShadow = true;
-scene.add(glass);
-
-const hero = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.06, 0.06, 0.28, 32),
-  new THREE.MeshPhysicalMaterial({ color: 0xd97736, metalness: 0.95, roughness: 0.16, clearcoat: 0.6 })
-);
-hero.rotation.x = Math.PI / 2;
-hero.position.set(0, 1.0, 0.4);
-hero.castShadow = true;
-scene.add(hero);
-
+const W = ${width}, H = ${height}, SAMPLES = ${samples}, BOUNCES = ${bounces};
 const hdriRel = ${JSON.stringify(hdriRel || "")};
-if (hdriRel) {
-  await new Promise((resolve) => {
-    new RGBELoader().load("/" + hdriRel, (tex) => {
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      scene.environment = pmrem.fromEquirectangular(tex).texture;
-      tex.dispose(); pmrem.dispose();
-      resolve();
-    }, undefined, () => resolve());
-  });
-}
-
 const glbRel = ${JSON.stringify(glbRel || "")};
-if (glbRel) {
-  await new Promise((resolve) => {
-    new GLTFLoader().load("/" + glbRel, (g) => {
-      g.scene.position.set(0.2, 0, -1.2);
-      scene.add(g.scene);
-      resolve();
-    }, undefined, () => resolve());
-  });
+
+async function initWebGpuPathTracer() {
+  if (!navigator.gpu) return null;
+  const adapter = await navigator.gpu.requestAdapter();
+  if (!adapter) return null;
+  const THREE_WGPU = await import("three/webgpu");
+  const { WebGPUPathTracer } = await import("three-gpu-pathtracer/webgpu");
+  const renderer = new THREE_WGPU.WebGPURenderer({ antialias: true });
+  await renderer.init();
+  renderer.setSize(W, H);
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE_WGPU.Scene();
+  scene.background = new THREE_WGPU.Color(0x0b1220);
+  const cam = new THREE_WGPU.PerspectiveCamera(34, W / H, 0.05, 100);
+  cam.position.set(0.6, 1.5, 4.8);
+  cam.lookAt(0, 1.0, 0);
+
+  if (hdriRel) {
+    await new Promise((res) => new HDRLoader().load("/" + hdriRel, (t) => { scene.environment = t; scene.background = t; res(); }, undefined, () => res()));
+  }
+  if (glbRel) {
+    await new Promise((res) => new GLTFLoader().load("/" + glbRel, (g) => { scene.add(g.scene); res(); }, undefined, () => res()));
+  } else {
+    const floor = new THREE_WGPU.Mesh(new THREE_WGPU.PlaneGeometry(24, 24), new THREE_WGPU.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78 }));
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+    const orb = new THREE_WGPU.Mesh(new THREE_WGPU.SphereGeometry(0.65, 48, 36), new THREE_WGPU.MeshPhysicalMaterial({ color: 0xe0f2fe, roughness: 0.04, transmission: 0.94, ior: 1.52 }));
+    orb.position.set(0, 1.0, 0);
+    scene.add(orb);
+  }
+  const pt = new WebGPUPathTracer(renderer);
+  pt.bounces = BOUNCES;
+  await pt.setScene(scene, cam);
+  window.__MODE = "webgpu-pathtracer";
+  window.renderFrame = async (tNorm) => {
+    const ang = -0.35 + tNorm * 0.7;
+    cam.position.set(Math.sin(ang) * 4.6, 1.45, Math.cos(ang) * 4.6);
+    cam.lookAt(0, 1.0, 0);
+    pt.updateCamera();
+    for (let s = 0; s < Math.max(1, Math.min(SAMPLES, 16)); s++) {
+      pt.renderSample();
+    }
+  };
+  return true;
 }
 
-const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
-composer.addPass(new RenderPass(scene, cam));
-const n8 = new N8AOPostPass(scene, cam, W, H);
-n8.configuration.aoRadius = 1.4;
-n8.configuration.intensity = 2.4;
-composer.addPass(n8);
-composer.addPass(new EffectPass(
-  cam,
-  new DepthOfFieldEffect(cam, { focusDistance: 0.02, focalLength: 0.045, bokehScale: 2.2 }),
-  new BloomEffect({ luminanceThreshold: 0.88, intensity: 0.35, mipmapBlur: true }),
-  new ToneMappingEffect({ mode: ToneMappingMode.AGX })
-));
+let okWgpu = false;
+try { okWgpu = Boolean(await initWebGpuPathTracer()); } catch (e) { console.warn("WebGPU PT unavailable:", e); }
 
-window.__META = { samples: ${samples}, bounces: ${bounces} };
-window.renderFrame = (tNorm) => {
-  const ang = -0.35 + tNorm * 0.7;
-  cam.position.set(Math.sin(ang) * 4.6, 1.45, Math.cos(ang) * 4.6);
+if (!okWgpu) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.localClippingEnabled = true;
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b1220);
+  const cam = new THREE.PerspectiveCamera(34, W / H, 0.05, 100);
+  cam.position.set(0.6, 1.5, 4.8);
   cam.lookAt(0, 1.0, 0);
-  hero.position.z = 1.6 - tNorm * 1.45;
-  composer.render();
-};
+
+  const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e1b4b, 0.85);
+  const key = new THREE.DirectionalLight(0xfff6e8, 2.4);
+  key.position.set(6, 10, 6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+  const rim = new THREE.DirectionalLight(0x93c5fd, 1.25); rim.position.set(-6, 5, -6);
+  scene.add(hemi, key, rim);
+
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78, metalness: 0.06 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+  if (hdriRel) {
+    await new Promise((resolve) => {
+      new HDRLoader().load("/" + hdriRel, (tex) => {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromEquirectangular(tex).texture;
+        tex.dispose(); pmrem.dispose(); resolve();
+      }, undefined, () => resolve());
+    });
+  }
+
+  let heroObj = null;
+  if (glbRel) {
+    await new Promise((resolve) => {
+      new GLTFLoader().load("/" + glbRel, (g) => {
+        heroObj = g.scene;
+        const box = new THREE.Box3().setFromObject(heroObj);
+        const sz = new THREE.Vector3(), c = new THREE.Vector3();
+        box.getSize(sz); box.getCenter(c);
+        const s = 1.9 / Math.max(sz.x, sz.y, sz.z, 0.01);
+        heroObj.scale.setScalar(s);
+        heroObj.position.set(-c.x * s, -box.min.y * s, -c.z * s);
+        heroObj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        scene.add(heroObj); resolve();
+      }, undefined, () => resolve());
+    });
+  }
+  if (!heroObj) {
+    const lens = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.62, 0.62, 0.16, 64),
+      new THREE.MeshPhysicalMaterial({ color: 0xcfefff, roughness: 0.03, transmission: 0.94, ior: 1.52, thickness: 1.1, clearcoat: 1.0 })
+    );
+    lens.rotation.x = Math.PI / 2; lens.position.set(0, 1.05, 0); lens.castShadow = true;
+    scene.add(lens);
+  }
+
+  const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
+  composer.addPass(new RenderPass(scene, cam));
+  const n8 = new N8AOPostPass(scene, cam, W, H);
+  n8.configuration.aoRadius = 1.4; n8.configuration.intensity = 2.4;
+  composer.addPass(n8);
+  composer.addPass(new EffectPass(
+    cam,
+    new DepthOfFieldEffect(cam, { focusDistance: 0.02, focalLength: 0.045, bokehScale: 2.0 }),
+    new BloomEffect({ luminanceThreshold: 0.9, intensity: 0.32, mipmapBlur: true }),
+    new ToneMappingEffect({ mode: ToneMappingMode.AGX })
+  ));
+  window.__MODE = "webgl2-eevee-agx";
+  window.renderFrame = (tNorm) => {
+    const ang = -0.35 + tNorm * 0.7;
+    cam.position.set(Math.sin(ang) * 4.6, 1.45, Math.cos(ang) * 4.6);
+    cam.lookAt(0, 1.0, 0);
+    composer.render();
+  };
+}
+window.__META = { samples: SAMPLES, bounces: BOUNCES, mode: window.__MODE };
 window.__READY = true;
 </script>
 </body>
@@ -194,27 +246,19 @@ async function runFallbackCpu(outPath, title, durationSec, width, height, fps) {
   const res = spawnSync(
     "python3",
     [
-      bridge,
-      "--style", "clay_3d",
-      "--title", title,
-      "--duration", String(durationSec),
-      "--width", String(width),
-      "--height", String(height),
-      "--fps", String(fps),
-      "--out", outPath,
+      bridge, "--style", "clay_3d", "--title", title,
+      "--duration", String(durationSec), "--width", String(width),
+      "--height", String(height), "--fps", String(fps), "--out", outPath,
     ],
     { cwd: PROJECT_ROOT, encoding: "utf-8" },
   );
-  if (res.status !== 0) {
-    throw new Error(`CPU bridge fallback failed: ${res.stderr || res.stdout}`);
-  }
+  if (res.status !== 0) throw new Error(`CPU preview fallback failed: ${res.stderr || res.stdout}`);
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.probe) {
-    const info = await probeGpuPathtracer();
-    console.log(JSON.stringify(info, null, 2));
+    console.log(JSON.stringify(await probeGpuPathtracer(), null, 2));
     process.exit(0);
   }
 
@@ -228,15 +272,21 @@ async function main() {
   const bounces = Number(args.bounces || 5);
   const hdriRel = String(args.hdri || "assets/textures/hdri/studio_small_09_1k.hdr");
   const glbRel = String(args.glb || "");
+  const allowFallback = Boolean(args["allow-preview-fallback"]);
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const probe = await probeGpuPathtracer();
-
-  // Strictly only run headless Chromium on x86_64 GPU/EGL cloud hosts; fallback cleanly if absent
   const isCloudGpu = os.arch() === "x64" && probe.chromeFound && process.env.V9_ALLOW_CHROME_GPU === "1";
+
   if (!isCloudGpu) {
+    if (!allowFallback) {
+      throw new Error(
+        `GPU Path-Tracer unavailable on host (arch=${os.arch()}, chromeFound=${probe.chromeFound}, V9_ALLOW_CHROME_GPU=${process.env.V9_ALLOW_CHROME_GPU || "0"}). ` +
+        `Run on Colab T4 / x64 EGL host, or pass --allow-preview-fallback explicitly for a CPU preview plate.`
+      );
+    }
     await runFallbackCpu(outPath, title, durationSec, width, height, fps);
-    console.log(JSON.stringify({ engine: "three-gpu-pathtracer", mode: "fallback-cpu-art", out: outPath }));
+    console.log(JSON.stringify({ engine: "three-gpu-pathtracer", mode: "explicit-cpu-preview-fallback", out: outPath }));
     return;
   }
 
@@ -245,7 +295,7 @@ async function main() {
   fs.writeFileSync(htmlPath, buildGpuStageHtml({ width, height, hdriRel, glbRel, samples, bounces }), "utf-8");
 
   const server = http.createServer((req, res) => {
-    let reqPath = decodeURIComponent((req.url || "/").split("?")[0]);
+    const reqPath = decodeURIComponent((req.url || "/").split("?")[0]);
     if (reqPath === "/stage.html") {
       res.writeHead(200, { "content-type": "text/html" });
       res.end(fs.readFileSync(htmlPath));
@@ -255,17 +305,17 @@ async function main() {
     if (!p.startsWith(PROJECT_ROOT + path.sep)) { res.writeHead(403); res.end(); return; }
     fs.readFile(p, (err, data) => {
       if (err) { res.writeHead(404); res.end(); return; }
-      res.writeHead(200, { "content-type": p.endsWith(".js") ? "text/javascript" : "application/octet-stream" });
+      res.writeHead(200, { "content-type": p.endsWith(".js") || p.endsWith(".mjs") ? "text/javascript" : "application/octet-stream" });
       res.end(data);
     });
   });
 
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
   const port = server.address().port;
-  const chromeBin = process.env.CHROME_BIN || "/usr/bin/google-chrome";
+  const chromeBin = probe.chromePath;
   const proc = spawn(chromeBin, [
     "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
-    "--use-gl=egl", "--ignore-gpu-blocklist",
+    "--use-gl=egl", "--enable-unsafe-webgpu", "--ignore-gpu-blocklist",
     "--remote-debugging-port=0", `--window-size=${width},${height}`, "about:blank",
   ], { stdio: ["ignore", "pipe", "pipe"] });
 
@@ -295,6 +345,8 @@ async function main() {
       expression: "new Promise(r => { const f = () => window.__READY ? r(true) : setTimeout(f, 50); f(); })",
       awaitPromise: true,
     });
+    const metaEval = await cdp("Runtime.evaluate", { expression: "window.__META", returnByValue: true });
+    const modeUsed = metaEval?.result?.result?.value?.mode || "webgl2-eevee-agx";
 
     const totalFrames = Math.max(12, Math.round(durationSec * fps));
     const ff = spawn("ffmpeg", [
@@ -304,7 +356,7 @@ async function main() {
 
     for (let f = 0; f < totalFrames; f += 1) {
       const tNorm = totalFrames > 1 ? f / (totalFrames - 1) : 0;
-      await cdp("Runtime.evaluate", { expression: `window.renderFrame(${tNorm.toFixed(6)})` });
+      await cdp("Runtime.evaluate", { expression: `Promise.resolve(window.renderFrame(${tNorm.toFixed(6)})).then(() => true)`, awaitPromise: true });
       const shot = await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width, height, scale: 1 } });
       const buf = Buffer.from(shot.result.data, "base64");
       if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r));
@@ -312,6 +364,7 @@ async function main() {
     ff.stdin.end();
     await new Promise((r) => ff.on("close", r));
     ws.close();
+    console.log(JSON.stringify({ engine: "three-gpu-pathtracer", mode: modeUsed, out: outPath }));
   } finally {
     proc.kill();
     server.close();

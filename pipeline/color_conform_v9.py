@@ -84,8 +84,27 @@ def build_conform_command(
     use_libplacebo: bool = False,
 ) -> list[str]:
     vf_steps: list[str] = []
+    padded_w = ((target_width + 15) // 16) * 16
+    crop_step = f"crop={target_width}:{target_height}:0:0" if padded_w != target_width else None
+
     if use_libplacebo and ffmpeg_has_filter("libplacebo"):
         vf_steps.append(f"libplacebo=w={target_width}:h={target_height}:colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv")
+        if crop_step:
+            vf_steps.append(f"pad={padded_w}:{target_height}:0:0:color=black")
+    elif crop_step:
+        # Pad mod-16 BEFORE range/matrix conversion and crop AFTER final format=yuv420p so x86 AVX2 swscale never corrupts the 8px tail
+        raw_info = {}
+        try:
+            raw_info = probe_video_stream(raw_video) if raw_video.is_file() else {}
+        except Exception:
+            raw_info = {}
+        if raw_info.get("width") == target_width and raw_info.get("height") == target_height:
+            vf_steps.append(f"pad={padded_w}:{target_height}:0:0:color=black")
+            vf_steps.append(f"scale={padded_w}:{target_height}:flags=lanczos:in_range=full:out_color_matrix=bt709:out_range=tv")
+        else:
+            vf_steps.append(f"scale={target_width}:{target_height}:flags=lanczos")
+            vf_steps.append(f"pad={padded_w}:{target_height}:0:0:color=black")
+            vf_steps.append(f"scale={padded_w}:{target_height}:flags=lanczos:in_range=full:out_color_matrix=bt709:out_range=tv")
     else:
         vf_steps.append(f"scale={target_width}:{target_height}:flags=lanczos:in_range=full:out_color_matrix=bt709:out_range=tv")
 
@@ -102,6 +121,8 @@ def build_conform_command(
 
     vf_steps.append(f"noise=c0s={grain_strength}:c0f=t+u:c1s=0:c2s=0:all_seed=42")
     vf_steps.append("format=yuv420p")
+    if crop_step:
+        vf_steps.append(crop_step)
 
     is_android = "ANDROID_ROOT" in os.environ or "ai.antigem" in os.getcwd()
     resampler = "aresample=48000" if is_android else "aresample=48000:resampler=soxr:precision=28"
@@ -109,11 +130,13 @@ def build_conform_command(
 
     if halation_opacity > 0.005:
         op = max(0.02, min(0.45, float(halation_opacity)))
-        pre_chain = ",".join(vf_steps[:-1])  # before final yuv420p
+        tail_idx = -2 if crop_step else -1
+        pre_chain = ",".join(vf_steps[:tail_idx])
+        tail_chain = f"format=yuv420p,{crop_step}" if crop_step else "format=yuv420p"
         fc = (
             f"[0:v:0]{pre_chain},split=2[base][hi];"
             f"[hi]eq=brightness=-0.62:contrast=2.1,gblur=sigma=9[glow];"
-            f"[base][glow]blend=all_mode=screen:all_opacity={op:.2f},format=yuv420p[vout]"
+            f"[base][glow]blend=all_mode=screen:all_opacity={op:.2f},{tail_chain}[vout]"
         )
         return [
             "ffmpeg",

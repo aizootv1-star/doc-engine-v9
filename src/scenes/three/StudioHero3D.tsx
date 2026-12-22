@@ -5,6 +5,7 @@ import { getThreeLookMaterialProps, PhysicalWorld3D, RoundedBevelBox, StylizedNa
 import { apartExplodeK, getCurveProgress, gravityJumpCurve, lockImpactShake, squishWeightK, stretchWeightK } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
 import { GlbBallisticsStage } from "./GlbBallisticsStage";
+import { RealisticStage3D } from "./RealisticStage3D";
 
 const StudioProductInner: React.FC<{
   shapePreset: string;
@@ -136,6 +137,23 @@ const StudioProductInner: React.FC<{
 
 export const StudioHero3D: React.FC<SceneModuleProps> = ({ beat, palette }) => {
   const { width, height, fps } = useVideoConfig();
+  if (beat.visualData?.useRealisticStage) {
+    return (
+      <RealisticStage3D
+        title={beat.typography?.headline || beat.visualData?.statValue || "PRECISION CORE"}
+        eyebrow={beat.visualData?.stampText || "REALISTIC 3D // HDRI + PBR"}
+        lookStyle={beat.visualData?.lookStyle3d || "lit"}
+        worldPreset={beat.visualData?.worldPreset || "noir-maquette"}
+        hdriPath={beat.visualData?.hdriPath}
+        accentHex={palette.accent}
+        dangerHex={palette.danger}
+        enablePostFx={beat.visualData?.enablePostFx ?? true}
+        enableDof={Boolean(beat.visualData?.enableDof)}
+        cutawayClip={Boolean(beat.visualData?.xraySlice)}
+        exploded={beat.visualData?.moveWeight === "apart"}
+      />
+    );
+  }
   const isVertical = height > width;
   const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
   const shapePreset = beat.visualData?.heroShapePreset || "prism";

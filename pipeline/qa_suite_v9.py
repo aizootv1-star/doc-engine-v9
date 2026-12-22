@@ -113,6 +113,8 @@ def gate_layout_and_polarity(episode: dict[str, Any]) -> dict[str, Any]:
         dark_cap = float(ch_cfg.get("darkRatioCap", 0.90 if ch_cfg.get("houseStyle") in {"cyber-terminal", "studio-pathtrace"} else 0.32))
     except FileNotFoundError:
         dark_cap = 0.90 if isinstance(episode.get("channelPalette"), dict) else 0.32
+    if ratio > dark_cap + 0.01:
+        errs.append(f"Dark ratio {ratio:.1%} exceeds channel darkRatioCap {dark_cap:.0%}")
     return {
         "gate": "QA-LAY-01",
         "status": "PASS" if not errs else "FAIL",
@@ -218,17 +220,17 @@ def gate_stream_verify(master_mp4: Path | None, expected_frames: int | None = No
             "-select_streams",
             "v:0",
             "-show_entries",
-            "packet=pts",
+            "frame=best_effort_timestamp",
             "-of",
             "csv=p=0",
             str(master_mp4),
         ],
         text=True,
     )
-    pts = sorted(int(ln.split(",")[0]) for ln in pts_raw.splitlines() if ln.strip() and ln.split(",")[0].lstrip("-").isdigit())
+    pts = [int(ln.split(",")[0]) for ln in pts_raw.splitlines() if ln.strip() and ln.split(",")[0].lstrip("-").isdigit()]
     errs: list[str] = []
     if not pts or any(pts[i] >= pts[i + 1] for i in range(len(pts) - 1)):
-        errs.append("Duplicate or empty video PTS stream")
+        errs.append("Non-monotonic, duplicate, or empty video PTS stream")
     if expected_frames is not None and len(pts) != expected_frames:
         errs.append(f"Packet count {len(pts)} != expected {expected_frames}")
     res = subprocess.run(

@@ -191,6 +191,9 @@ importers:
       '@dimforge/rapier3d-compat':
         specifier: ^0.21.0
         version: 0.21.0
+      '@remotion/captions':
+        specifier: 4.0.548
+        version: 4.0.548
       '@remotion/cli':
         specifier: ^4.0.548
         version: 4.0.548(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
@@ -198,6 +201,15 @@ importers:
         specifier: 4.0.548
         version: 4.0.548(gsap@3.15.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/media-utils':
+        specifier: 4.0.548
+        version: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@remotion/motion-blur':
+        specifier: 4.0.548
+        version: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@remotion/noise':
+        specifier: 4.0.548
+        version: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@remotion/paths':
         specifier: 4.0.548
         version: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/shapes':
@@ -680,6 +692,9 @@ packages:
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
+
+  '@remotion/noise@4.0.548':
+    resolution: {integrity: sha512-xWCNwLt9oHPvbTtLvlhgx+1KcuEhsSj2D+N6w67yDwI8ZnU5Gj+NWS797cA2lQVEXJmNIE4IMH0cwNbDMJYLSw==}
 
   '@remotion/openai-whisper@4.0.548':
     resolution: {integrity: sha512-NxJO9/oeVsSUj5VH2vSH8ozMMVTG2bvien4LNY7v7lGSMeydONKJ+Wv7F8Rd+iPvwNizsRITSF9bIrrKX5/8kQ==}
@@ -1585,6 +1600,9 @@ packages:
   signal-exit@3.0.7:
     resolution: {integrity: sha512-wnD2ZE+l+SPC/uoS0vXeE9L1+0wuaMqKlfz9AMUo38JsyLSBWSFcHR1Rri62LZc12vLr1gb3jl7iwQhgwpAbGQ==}
 
+  simplex-noise@4.0.1:
+    resolution: {integrity: sha512-zl/+bdSqW7HJOQ0oDbxrNYaF4F5ik0i7M6YOYmEoIJNtg16NpvWaTTM1Y7oV/7T0jFljawLgYPS81Uu2rsfo1A==}
+
   sisteransi@1.0.5:
     resolution: {integrity: sha512-bLGGlR1QxBcynn2d5YmDX4MGjlZvy2MRBDRNHLJ8VI6l6+9FUiyTFNJ0IveOSP0bcXgVDPRcfGqA0pjaqUpfVg==}
 
@@ -2241,6 +2259,14 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       remotion: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+
+  '@remotion/noise@4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      remotion: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      simplex-noise: 4.0.1
+    transitivePeerDependencies:
+      - react
+      - react-dom
 
   '@remotion/openai-whisper@4.0.548':
     dependencies:
@@ -3192,6 +3218,8 @@ snapshots:
   shebang-regex@3.0.0: {}
 
   signal-exit@3.0.7: {}
+
+  simplex-noise@4.0.1: {}
 
   sisteransi@1.0.5: {}
 

@@ -1,12 +1,14 @@
 import { ThreeCanvas } from "@remotion/three";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { continueRender, delayRender, staticFile, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
+import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { SplatBackdrop3D } from "../scenes/three/SplatBackdrop3D";
 import { createBlenderEeveeComposer } from "./blenderPostFx";
 import { verticalFovFromLensCombo, type CineLensComboId } from "./cineLensPresets";
+
+export const DEFAULT_STUDIO_HDRI = "assets/textures/hdri/studio_small_09_1k.hdr";
 
 export type WorldPresetId =
   | "gallery-daylight"
@@ -385,18 +387,25 @@ export const WaveRibbon3D: React.FC<{
 
 /**
  * Imperative Blender 4.x EEVEE-Next post-processing bridge (`n8ao` AO + Bloom + optional DoF + AgX).
- * Pure Remotion frame-driven (`useCurrentFrame` + `useEffect`, ZERO R3F `useFrame` dependency).
+ * Registers a priority-1 subscriber on R3F's internal loop (passed via `onCreated`) so each frame
+ * executes `composer.render()` EXACTLY ONCE — zero double-render and zero animation math inside
+ * the render callback (all transforms stay strictly driven by Remotion `useCurrentFrame()`).
  */
+interface R3fSubscribeLike {
+  subscribe?: unknown;
+}
+
 const BlenderPostFxBridge: React.FC<{
   gl: THREE.WebGLRenderer | null;
   scene: THREE.Scene | null;
   camera: THREE.Camera | null;
+  rawState?: unknown;
+  internal?: R3fSubscribeLike;
   width: number;
   height: number;
   enableN8ao?: boolean;
   enableDof?: boolean;
-}> = ({ gl, scene, camera, width, height, enableN8ao = true, enableDof = false }) => {
-  const frame = useCurrentFrame();
+}> = ({ gl, scene, camera, rawState, internal, width, height, enableN8ao = true, enableDof = false }) => {
   const composer = useMemo(() => {
     if (!gl || !scene || !camera) return null;
     gl.toneMapping = THREE.NoToneMapping;
@@ -416,10 +425,22 @@ const BlenderPostFxBridge: React.FC<{
   }, [composer, gl]);
 
   useEffect(() => {
-    if (composer) {
-      composer.render();
+    if (!composer) return;
+    if (typeof internal?.subscribe === "function") {
+      // Match exact R3F v9 contract: subscribe(refObj, priority=1, storeLike)
+      // Priority 1 tells R3F to skip its default gl.render() -> exactly 1 composer.render() per frame
+      const refObj = { current: () => composer.render() };
+      const storeLike = Object.assign(() => rawState, { getState: () => rawState });
+      const subFn = internal.subscribe as (
+        ref: { current: () => void },
+        priority: number,
+        store: typeof storeLike,
+      ) => () => void;
+      return subFn(refObj, 1, storeLike);
     }
-  }, [composer, frame]);
+    composer.render();
+    return undefined;
+  }, [composer, internal, rawState]);
 
   return null;
 };
@@ -454,6 +475,8 @@ const StudioCyclorama: React.FC<{ floorColor: string; floorTex: THREE.Texture | 
     return g;
   }, []);
 
+  useEffect(() => () => cycGeo.dispose(), [cycGeo]);
+
   return (
     <mesh geometry={cycGeo} receiveShadow>
       <meshStandardMaterial
@@ -468,8 +491,8 @@ const StudioCyclorama: React.FC<{ floorColor: string; floorTex: THREE.Texture | 
 
 /**
  * Blender 4.x EEVEE-Next Three.js physical stage (`$0` API credit cost):
- * Enforces THREE.AgXToneMapping, SRGBColorSpace, PCFSoftShadowMap, 3-point physical lighting,
- * optional CC0 studio `.hdr` environment reflections via RGBELoader + PMREMGenerator,
+ * Enforces THREE.AgXToneMapping, SRGBColorSpace, PCFShadowMap, 3-point physical lighting,
+ * optional CC0 studio `.hdr` environment reflections via HDRLoader + PMREMGenerator,
  * and an optional 3D Infinity Studio Cyclorama Backdrop.
  */
 export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
@@ -494,7 +517,13 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   const h = heightPx ?? height;
   const resolvedFov = lensCombo ? verticalFovFromLensCombo(lensCombo, fov) : fov;
   const handleRef = useRef<number | null>(null);
-  const [stageCtx, setStageCtx] = useState<{ gl: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera } | null>(null);
+  const [stageCtx, setStageCtx] = useState<{
+    gl: THREE.WebGLRenderer;
+    scene: THREE.Scene;
+    camera: THREE.Camera;
+    rawState?: unknown;
+    internal?: R3fSubscribeLike;
+  } | null>(null);
 
   useEffect(() => {
     if (!hdriPath || _hdriCache.has(hdriPath)) return;
@@ -509,14 +538,15 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   }, [hdriPath]);
 
   const handleCreated = useCallback(
-    (state: { gl: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera }) => {
-      setStageCtx({ gl: state.gl, scene: state.scene, camera: state.camera });
+    (state: { gl: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera; internal?: R3fSubscribeLike }) => {
+      setStageCtx({ gl: state.gl, scene: state.scene, camera: state.camera, rawState: state, internal: state.internal });
       // Blender 4.x AgX Filmic Tone Mapping for natural highlight roll-off (no ACES neon crush)
       state.gl.toneMapping = THREE.AgXToneMapping;
       state.gl.toneMappingExposure = 1.05;
       state.gl.outputColorSpace = THREE.SRGBColorSpace;
       state.gl.shadowMap.enabled = true;
-      state.gl.shadowMap.type = THREE.PCFSoftShadowMap;
+      state.gl.shadowMap.type = THREE.PCFShadowMap;
+      state.gl.localClippingEnabled = true;
 
       if (!hdriPath) return;
       const cached = _hdriCache.get(hdriPath);
@@ -524,7 +554,7 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
         state.scene.environment = cached;
         return;
       }
-      const loader = new RGBELoader();
+      const loader = new HDRLoader();
       loader.load(
         staticFile(hdriPath),
         (hdrTex) => {
@@ -582,8 +612,16 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
           intensity={cfg.sunIntensity}
           color={cfg.sunColor}
           castShadow
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
+          shadow-mapSize-width={2048}
+          shadow-mapSize-height={2048}
+          shadow-camera-left={-10}
+          shadow-camera-right={10}
+          shadow-camera-top={10}
+          shadow-camera-bottom={-10}
+          shadow-camera-near={0.5}
+          shadow-camera-far={40}
+          shadow-bias={-0.0003}
+          shadow-normalBias={0.025}
         />
         {/* Warm studio fill light + crisp cool rim light */}
         <directionalLight position={[-cfg.sunPos[0] * 0.7, 5, 6]} intensity={cfg.sunIntensity * 0.32} color="#FFF3E0" />
@@ -608,6 +646,8 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
             gl={stageCtx.gl}
             scene={stageCtx.scene}
             camera={stageCtx.camera}
+            rawState={stageCtx.rawState}
+            internal={stageCtx.internal}
             width={w}
             height={h}
             enableN8ao={enableN8ao}

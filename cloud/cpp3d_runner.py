@@ -90,20 +90,38 @@ def search_cpp3d_styles(query: str, repo_root: Path | None = None) -> list[dict[
     return matches
 
 
+def _probe_duration(src_mp4: Path) -> float:
+    res = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(src_mp4)],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        return float(res.stdout.strip())
+    except ValueError:
+        return 0.0
+
+
 def _conform_clip(src_mp4: Path, out_mp4: Path, width: int, height: int, fps: int, seconds: float) -> None:
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
+    src_dur = _probe_duration(src_mp4)
+    if src_dur > 0 and src_dur + 0.6 < seconds:
+        raise RuntimeError(
+            f"cpp-3d clip duration {src_dur:.2f}s is shorter than requested {seconds:.2f}s (refusing silent -stream_loop -1)"
+        )
     vf = (
         f"scale={width}:{height}:force_original_aspect_ratio=increase,"
         f"crop={width}:{height},fps={fps},format=yuv420p"
     )
+    if src_dur > 0 and src_dur < seconds:
+        vf += f",tpad=stop_mode=clone:stop_duration={seconds - src_dur + 0.05:.3f}"
     subprocess.run(
         [
             "ffmpeg",
             "-y",
             "-v",
             "error",
-            "-stream_loop",
-            "-1",
             "-i",
             str(src_mp4),
             "-t",
@@ -186,7 +204,7 @@ def render_cpp3d_shot(
                     "-f",
                     "image2pipe",
                     "-framerate",
-                    "24",
+                    str(fps),
                     "-i",
                     "-",
                     "-an",

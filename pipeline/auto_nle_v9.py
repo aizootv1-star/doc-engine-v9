@@ -220,14 +220,30 @@ def compute_keep_ranges(
     return keeps or [(0.0, round(total_dur, 3))]
 
 
-def detect_speaker_crop_x(mp4_path: Path) -> float:
-    """Estimate active speaker horizontal center [0.15..0.85] via MediaPipe when installed (defaults to 0.50)."""
+def detect_speaker_crop_x(mp4_path: Path, strict: bool = False) -> float:
+    """Estimate active speaker horizontal center [0.15..0.85].
+
+    Honestly flags when MediaPipe/OpenCV face tracking is unavailable or unimplemented
+    instead of silently pretending `0.50` is tracked face coordinates.
+    """
+    import warnings
+
+    has_mp = False
     try:
         import mediapipe as mp  # type: ignore  # noqa: F401
-        # Probe first few frames using ffmpeg rawvideo + mediapipe face detection if needed on Cloud
-        return 0.50
+        has_mp = True
     except Exception:
-        return 0.50
+        has_mp = False
+
+    if strict:
+        raise NotImplementedError(
+            f"Active speaker face-tracking is not wired on this host (mediapipe={has_mp}) for {mp4_path.name}; refusing fake 0.50 crop."
+        )
+    warnings.warn(
+        f"detect_speaker_crop_x({mp4_path.name}): untracked center fallback 0.50 (mediapipe={has_mp})",
+        stacklevel=2,
+    )
+    return 0.50
 
 
 def export_fcpxml(episode: dict[str, Any], out_xml: Path) -> Path:

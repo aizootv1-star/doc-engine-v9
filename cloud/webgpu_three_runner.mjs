@@ -1,10 +1,8 @@
 #!/usr/bin/env node
 /**
- * Headless Three.js WebGPU / WebGL2 Runner (inspired by Apache-2.0 headless-three-webgpu).
- * - Probes Three.js + Playwright/Chromium availability.
- * - Renders deterministic 3D kinetic prism/shader frames to MP4 (`--out <clip.mp4>`) when
- *   Playwright Chromium is available (GitHub Actions x64 / Colab), cleanly falling back to
- *   animated `pipeline/cpu_art_bridge.py` MP4 if headless Chromium is absent.
+ * Headless Three.js WebGPU / WebGL2 Runner (honest no-silent-stub mode).
+ * - Uses Playwright Chromium (with CHROME_PATH / Termux chromium fallback + --no-sandbox).
+ * - Refuses silent fallback to `cpu_art_bridge.py` unless `--allow-preview-fallback` is passed explicitly.
  */
 
 import { spawnSync } from "node:child_process";
@@ -32,25 +30,28 @@ function parseArgs(argv) {
   return out;
 }
 
+function findChromeBin() {
+  return [
+    process.env.CHROME_PATH,
+    process.env.CHROME_BIN,
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/data/user/0/ai.antigem/files/usr/bin/chromium-browser",
+  ].find((p) => p && fs.existsSync(p)) || null;
+}
+
 export async function probeHeadlessThree() {
   let hasThree = false;
   let hasPlaywright = false;
-  try {
-    await import("three");
-    hasThree = true;
-  } catch {
-    hasThree = false;
-  }
-  try {
-    await import("playwright-core");
-    hasPlaywright = true;
-  } catch {
-    hasPlaywright = false;
-  }
+  try { await import("three"); hasThree = true; } catch { hasThree = false; }
+  try { await import("playwright-core"); hasPlaywright = true; } catch { hasPlaywright = false; }
+  const chromePath = findChromeBin();
   return {
-    available: hasThree,
+    available: hasThree && (hasPlaywright || Boolean(chromePath)),
     hasThree,
     hasPlaywright,
+    chromePath,
     nodeVersion: process.version,
     mode: "headless-three-webgpu-bridge",
   };
@@ -104,31 +105,29 @@ window.renderAtTime(0);
 </script></body></html>`;
 }
 
-async function renderWebglVideo({ outPath, width, height, durationSec, fps, styleTitle }) {
+async function renderWebglVideo({ outPath, width, height, durationSec, fps, styleTitle, allowFallback }) {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   let playwright = null;
-  try {
-    playwright = await import("playwright-core");
-  } catch {
-    playwright = null;
-  }
+  try { playwright = await import("playwright-core"); } catch { playwright = null; }
 
   if (playwright?.chromium) {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "v9_wgl_"));
     let browser;
     try {
-      browser = await playwright.chromium.launch({
+      const launchOpts = {
         headless: true,
-        args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"],
-      });
+        args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"],
+      };
+      const chromeBin = findChromeBin();
+      if (chromeBin) launchOpts.executablePath = chromeBin;
+      browser = await playwright.chromium.launch(launchOpts);
       const page = await browser.newPage({ viewport: { width, height } });
       await page.setContent(buildWebglStageHtml(width, height, styleTitle));
       const nFrames = Math.max(12, Math.round(durationSec * fps));
       for (let f = 0; f < nFrames; f += 1) {
         const t = f / Math.max(1, fps);
         await page.evaluate((sec) => window.renderAtTime(sec), t);
-        const frameFile = path.join(tmpDir, `f_${String(f).padStart(5, "0")}.png`);
-        await page.screenshot({ path: frameFile });
+        await page.screenshot({ path: path.join(tmpDir, `f_${String(f).padStart(5, "0")}.png`) });
       }
       const enc = spawnSync(
         "ffmpeg",
@@ -137,14 +136,17 @@ async function renderWebglVideo({ outPath, width, height, durationSec, fps, styl
       );
       if (enc.status !== 0) throw new Error(`ffmpeg failed (${enc.status})`);
       return { engine: "codefilm-webgl", mode: "chromium-webgl2-swangle", out: outPath };
-    } catch {
-      // Fall through to procedural animated CPU MP4 fallback
     } finally {
       if (browser) await browser.close().catch(() => {});
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   }
 
+  if (!allowFallback) {
+    throw new Error(
+      "Headless Playwright/Chromium WebGL2 unavailable on this host. Pass --allow-preview-fallback explicitly for a CPU preview plate."
+    );
+  }
   const pyBridge = path.join(PROJECT_ROOT, "pipeline", "cpu_art_bridge.py");
   const fb = spawnSync(
     "python3",
@@ -152,13 +154,12 @@ async function renderWebglVideo({ outPath, width, height, durationSec, fps, styl
     { stdio: "inherit" },
   );
   if (fb.status !== 0) throw new Error(`cpu_art_bridge fallback failed (${fb.status})`);
-  return { engine: "codefilm-webgl", mode: "animated-cpu-fallback", out: outPath };
+  return { engine: "codefilm-webgl", mode: "explicit-cpu-preview-fallback", out: outPath };
 }
 
 const args = parseArgs(process.argv.slice(2));
 if (args.probe) {
-  const rep = await probeHeadlessThree();
-  console.log(JSON.stringify(rep, null, 2));
+  console.log(JSON.stringify(await probeHeadlessThree(), null, 2));
   process.exit(0);
 }
 
@@ -170,6 +171,7 @@ if (args.out) {
     durationSec: Number(args.duration || 3.5),
     fps: Number(args.fps || 30),
     styleTitle: String(args.title || "WEBGL2 KINETIC STAGE"),
+    allowFallback: Boolean(args["allow-preview-fallback"]),
   });
   console.log(JSON.stringify(rep));
 }
@@ -181,7 +183,7 @@ if (outManifest) {
     outManifest,
     JSON.stringify({
       engine: "three-pathtracer",
-      renderer: "WebGPURenderer/SwangleFallback",
+      renderer: "WebGPUPathTracer/WebGL2AgX",
       timestamp: new Date().toISOString(),
     }, null, 2),
   );

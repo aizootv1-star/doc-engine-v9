@@ -26,21 +26,36 @@ from typing import Any
 
 from v9_common import atomic_write_json, load_channel_config, load_json
 
+# Only strictly host/paper/IDE stages stay permanently locked to native Remotion;
+# 3D/data/motion stages may pull specialized external B-roll (`pip_exhibit`) when script cues match.
 NATIVE_FIRST_MODULES = frozenset({
     "DetectiveDeskHost",
     "ThermalReceiptPrinter",
     "TornStripUnroll",
     "SplitEvidencePresenter",
+    "CodeIdeStage",
+    "SplitTalkingHead",
+})
+
+NATIVE_PROTECTED_NO_CLOBBER = NATIVE_FIRST_MODULES | frozenset({
     "AnatomyXRay3D",
     "ChartDataRaceStage",
-    "CodeIdeStage",
-    "GsapMotionStage",
     "LottieRiveStage",
-    "CanvasGenerativeStage",
+    "GsapMotionStage",
     "PaperDoodleStage",
-    "SplitTalkingHead",
+    "CanvasGenerativeStage",
     "DepthParallaxMesh3D",
 })
+
+ENGINES_REGISTRY_PATH = Path(__file__).resolve().parent.parent / "config" / "engines_registry.json"
+
+
+def _load_registry_unavailable() -> set[str]:
+    try:
+        data = json.loads(ENGINES_REGISTRY_PATH.read_text(encoding="utf-8"))
+        return {k for k, v in (data.get("engines") or {}).items() if v.get("status") == "unavailable"}
+    except Exception:
+        return set()
 
 # Curated verified IDs from `$HOME/.cache/doorlessai/explainer-video/styles/`
 EXPLAINER_STYLE_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
@@ -222,7 +237,12 @@ def _classify_beat_hybrid(
             "reason": f"Native Remotion V9 owns stage ({vmod})",
         }
 
+    unavailable_engines = _load_registry_unavailable()
+    pres_default = "pip_exhibit" if vmod in NATIVE_PROTECTED_NO_CLOBBER else "full_stage"
+
     def _eng_allowed(name: str) -> bool:
+        if name in unavailable_engines:
+            return False
         return not allowed_engines or name in allowed_engines
 
     if prefer_vork and _eng_allowed("vork") and vork_score >= 2:
@@ -233,11 +253,11 @@ def _classify_beat_hybrid(
             "engine_style_id": "std/final",
             "source_file": "",
             "compute_target": "colab_gpu",
-            "fallback_engine": "remotion-v9",
-            "presentation": "full_stage",
+            "fallbackPolicy": "FAIL",
+            "presentation": pres_default,
             "video_broll_rel": f"episodes/{slug}/assets_raw/engine_shots/{bid}.mp4",
             "recommended_skills": ["vork"],
-            "reason": f"Path-traced VFX/physics signals (score={vork_score}; falls back to Remotion V9)",
+            "reason": f"Path-traced VFX/physics signals (score={vork_score})",
         }
 
     if _eng_allowed("cpp-3d") and cpp_score >= 1 and cpp_score >= exp_score:
@@ -248,7 +268,8 @@ def _classify_beat_hybrid(
             "engine_style_id": cpp_best_id,
             "source_file": "",
             "compute_target": "github_cpu",
-            "presentation": "full_stage",
+            "fallbackPolicy": "FAIL",
+            "presentation": pres_default,
             "video_broll_rel": f"episodes/{slug}/assets_raw/engine_shots/{bid}.mp4",
             "recommended_skills": ["code-to-video-cpp"],
             "reason": f"Pure-CPU C++20 optics/atmosphere match -> #{cpp_best_id} (score={cpp_score})",
@@ -262,7 +283,8 @@ def _classify_beat_hybrid(
             "engine_style_id": exp_best_id,
             "source_file": "",
             "compute_target": "github_cpu",
-            "presentation": "full_stage",
+            "fallbackPolicy": "FAIL",
+            "presentation": pres_default,
             "video_broll_rel": f"episodes/{slug}/assets_raw/engine_shots/{bid}.mp4",
             "recommended_skills": ["explainer-video"],
             "reason": f"132-template explainer match -> {exp_best_id} (score={exp_score})",

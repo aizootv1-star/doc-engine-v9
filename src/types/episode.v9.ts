@@ -233,7 +233,9 @@ export interface VisualDataSpec {
   brollPresentation?: "full_stage" | "pip_exhibit";
   captionPreset?: CaptionPreset;
   depthMapPath?: string;
+  inpaintedPath?: string;
   lottieJsonPath?: string;
+  useRealisticStage?: boolean;
   heroShapePreset?: "prism" | "monolith" | "wafer" | "orb" | "chassis" | "glb_ballistics";
   terrainPeaks?: number[];
   svgPathData?: string;

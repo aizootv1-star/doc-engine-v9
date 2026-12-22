@@ -479,11 +479,6 @@ def omni_direct_episode(
                 vd["engineStyleId"] = "procedural-rig"
                 vd["computeTarget"] = "github_cpu"
                 vd["brollPresentation"] = "pip_exhibit"
-            elif False and allow_ltx and _eng_ok("ltx-video") and _has_kw(blob, LTX_VIDEO_KWS):  # Hard-locked off per video_policy.allow_ai_video_diffusion=false
-                vd["renderEngine"] = "ltx-video"
-                vd["engineStyleId"] = "ltx-t2v"
-                vd["computeTarget"] = "colab_gpu"
-                vd["brollPresentation"] = default_pres
         elif vd.get("renderEngine") not in {"remotion", "remotion-v9", "three"} and str(chosen_mod) in NATIVE_FIRST_MODULES:
             if vd.get("brollPresentation") == "full_stage":
                 vd["brollPresentation"] = "pip_exhibit"
@@ -506,7 +501,10 @@ def omni_direct_episode(
     rust_3d_shots = [b for b in plan.get("beats", []) if b.get("render_engine") in {"sculta-bonedry", "jolteon"}]
 
     plan["dispatch_uuid"] = dispatch_uuid
-    plan["formatPack"] = ep["formatPack"]
+    fp = str(ep.get("formatPack") or "doc-forensic-16x9")
+    if str(ep.get("mode") or "") == "shorts-9x16" and fp.endswith("-16x9"):
+        fp = fp.replace("-16x9", "-9x16")
+    plan["formatPack"] = fp
     plan["captionPreset"] = ep["captionPreset"]
     plan["postProcessing"] = ep["postProcessing"]
     plan["requires_gpu_barrier"] = len(gpu_tasks) > 0

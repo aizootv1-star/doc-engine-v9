@@ -1,49 +1,135 @@
-import React, { useMemo } from "react";
-import { AbsoluteFill, Img, interpolate, random, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import React, { useEffect, useMemo, useState } from "react";
+import { AbsoluteFill, Img, continueRender, delayRender, interpolate, random, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { HinglishText } from "../../core/HinglishTypography";
 import { PhysicalWorld3D } from "../../core/PhysicalWorld3D";
 import { getCurveProgress } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
 
+function useOptionalTexture(relPath: string | undefined, isColor: boolean): THREE.Texture | null {
+  const [tex, setTex] = useState<THREE.Texture | null>(null);
+
+  useEffect(() => {
+    if (!relPath) {
+      setTex(null);
+      return;
+    }
+    let cancelled = false;
+    let loadedTex: THREE.Texture | null = null;
+    const handle = delayRender(`DepthParallax texture: ${relPath}`);
+    const loader = new THREE.TextureLoader();
+    loader.load(
+      staticFile(relPath),
+      (t) => {
+        if (cancelled) {
+          t.dispose();
+          continueRender(handle);
+          return;
+        }
+        t.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        t.wrapS = THREE.ClampToEdgeWrapping;
+        t.wrapT = THREE.ClampToEdgeWrapping;
+        t.needsUpdate = true;
+        loadedTex = t;
+        setTex(t);
+        continueRender(handle);
+      },
+      undefined,
+      () => {
+        if (!cancelled) setTex(null);
+        continueRender(handle);
+      },
+    );
+    return () => {
+      cancelled = true;
+      if (loadedTex) loadedTex.dispose();
+    };
+  }, [relPath, isColor]);
+
+  return tex;
+}
+
 const DisplacedParallaxMeshInner: React.FC<{
   seed: string;
+  colorPath?: string;
+  depthMapPath?: string;
   accentHex: string;
   beatFrames: number;
   fps: number;
-}> = ({ seed, accentHex, beatFrames, fps }) => {
+  isVertical: boolean;
+}> = ({ seed, colorPath, depthMapPath, accentHex, beatFrames, fps, isVertical }) => {
   const frame = useCurrentFrame();
   const t = Math.min(1, frame / Math.max(1, beatFrames));
   const enter = getCurveProgress(frame, fps, "SOFT_LAND", 16, 0);
 
+  const colorTex = useOptionalTexture(colorPath, true);
+  const depthTex = useOptionalTexture(depthMapPath, false);
+
+  const hasRealDepth = Boolean(depthTex);
+  const planeW = isVertical ? 3.2 : 5.6;
+  const planeH = isVertical ? 5.6 : 3.2;
+
   const reliefGeo = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(5.6, 3.4, 28, 18);
+    if (hasRealDepth) {
+      return new THREE.PlaneGeometry(planeW, planeH, 128, isVertical ? 224 : 128);
+    }
+    const geo = new THREE.PlaneGeometry(planeW, planeH, 28, 18);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i += 1) {
       const x = pos.getX(i);
       const y = pos.getY(i);
-      const r1 = random(`${seed}-v-${i}`) * 0.14;
+      const r1 = random(`${seed}-v-${i}`) * 0.1;
       const hill =
-        Math.sin(x * 1.15 + 0.5) * Math.cos(y * 1.4) * 0.42 +
-        Math.exp(-(x * x + y * y) * 0.35) * 0.55;
-      pos.setZ(i, (hill + r1) * 0.85);
+        Math.sin(x * 1.15 + 0.5) * Math.cos(y * 1.4) * 0.25 +
+        Math.exp(-(x * x + y * y) * 0.35) * 0.35;
+      pos.setZ(i, (hill + r1) * 0.75);
     }
     geo.computeVertexNormals();
     return geo;
-  }, [seed]);
+  }, [hasRealDepth, planeW, planeH, isVertical, seed]);
 
-  const camYaw = interpolate(t, [0, 1], [-0.24, 0.22], {
+  useEffect(() => () => reliefGeo.dispose(), [reliefGeo]);
+
+  const camYaw = interpolate(t, [0, 1], hasRealDepth ? [-0.14, 0.14] : [-0.22, 0.2], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const camPitch = interpolate(t, [0, 1], [-0.42, -0.28], {
+  const camPitch = interpolate(t, [0, 1], hasRealDepth ? [-0.06, 0.05] : [-0.36, -0.24], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const zPush = interpolate(t, [0, 1], [-0.4, 0.65], {
+  const zPush = interpolate(t, [0, 1], hasRealDepth ? [0.15, 0.78] : [-0.35, 0.58], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
+
+  if (colorTex && depthTex) {
+    return (
+      <group position={[0, 0, zPush * enter]} rotation={[camPitch, camYaw, 0]}>
+        <mesh geometry={reliefGeo} receiveShadow>
+          <meshStandardMaterial
+            map={colorTex}
+            displacementMap={depthTex}
+            displacementScale={0.92}
+            displacementBias={-0.36}
+            roughness={0.82}
+            metalness={0.05}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      </group>
+    );
+  }
+
+  if (colorTex) {
+    return (
+      <group position={[0, 0, zPush * enter]} rotation={[camPitch * 0.5, camYaw * 0.7, 0]}>
+        <mesh geometry={reliefGeo}>
+          <meshStandardMaterial map={colorTex} roughness={0.78} metalness={0.08} />
+        </mesh>
+      </group>
+    );
+  }
 
   return (
     <group position={[0, -0.1, zPush * enter]} rotation={[camPitch, camYaw, 0]}>
@@ -52,11 +138,6 @@ const DisplacedParallaxMeshInner: React.FC<{
       </mesh>
       <mesh geometry={reliefGeo} position={[0, 0, 0.015]}>
         <meshBasicMaterial color={accentHex} wireframe transparent opacity={0.34} />
-      </mesh>
-      {/* Floating depth parallax focal slab */}
-      <mesh position={[0, 0.15, 0.65]}>
-        <boxGeometry args={[1.6, 0.96, 0.08]} />
-        <meshStandardMaterial color={accentHex} roughness={0.25} metalness={0.65} />
       </mesh>
     </group>
   );
@@ -78,12 +159,14 @@ export const DepthParallaxMesh3D: React.FC<SceneModuleProps> = ({ beat, palette 
     extrapolateRight: "clamp",
   });
 
-  const cutout = beat.visualData?.bgImagePath || beat.visualData?.cutoutPath;
-  const fullBleedPlate = Boolean(beat.visualData?.fullBleedPlate && cutout);
+  const cutout = beat.visualData?.inpaintedPath || beat.visualData?.bgImagePath || beat.visualData?.cutoutPath;
+  const depthMapPath = beat.visualData?.depthMapPath;
+  const hasRealDepth = Boolean(depthMapPath && cutout);
+  const fullBleedPlate = Boolean(beat.visualData?.fullBleedPlate && cutout && !hasRealDepth);
   const plateMotion = beat.visualData?.plateMotion || "zoom_in";
-  const stamp = beat.visualData?.stampText || "2.5D DEPTH PARALLAX";
+  const stamp = beat.visualData?.stampText || (hasRealDepth ? "DA2S 3D PARALLAX" : "2.5D DEPTH PARALLAX");
   const headline = beat.typography?.headline || beat.visualData?.statValue || "DEPTH LAYER";
-  const statLabel = beat.visualData?.statLabel || "Z-PLANE RECONSTRUCTION";
+  const statLabel = beat.visualData?.statLabel || (hasRealDepth ? "DISPLACEMENT MESH" : "Z-PLANE RECONSTRUCTION");
 
   if (fullBleedPlate && cutout) {
     const p = Math.min(1, Math.max(0, frame / Math.max(1, beatFrames)));
@@ -122,7 +205,6 @@ export const DepthParallaxMesh3D: React.FC<SceneModuleProps> = ({ beat, palette 
             transform: `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)}) rotate(${rotDeg.toFixed(2)}deg)`,
           }}
         />
-        {/* Crisp localized bottom scrim so word-synced captions pop cleanly without crushing artwork */}
         <AbsoluteFill
           style={{
             pointerEvents: "none",
@@ -137,21 +219,26 @@ export const DepthParallaxMesh3D: React.FC<SceneModuleProps> = ({ beat, palette 
   return (
     <AbsoluteFill style={{ backgroundColor: palette.carbonBg, overflow: "hidden" }}>
       <PhysicalWorld3D
-        preset={beat.visualData?.worldPreset || "stratosphere-noon"}
-        cameraPos={[0, 1.35, 5.4]}
+        preset={beat.visualData?.worldPreset || "noir-maquette"}
+        cameraPos={hasRealDepth ? [0, 0, isVertical ? 5.6 : 4.2] : [0, 1.35, 5.4]}
         fov={36}
         lensCombo={beat.visualData?.lensCombo}
+        hdriPath={beat.visualData?.hdriPath}
         showFloor={false}
+        enablePostFx={Boolean(beat.visualData?.enablePostFx)}
       >
         <DisplacedParallaxMeshInner
           seed={beat.id}
+          colorPath={cutout}
+          depthMapPath={depthMapPath}
           accentHex={palette.accent}
           beatFrames={beatFrames}
           fps={fps}
+          isVertical={isVertical}
         />
       </PhysicalWorld3D>
 
-      {cutout && (
+      {cutout && !hasRealDepth && (
         <div
           style={{
             position: "absolute",

@@ -7,6 +7,7 @@ import {
   type ThumbnailStudioV9Props,
 } from "./packaging/ThumbnailStudioV9";
 import { ContinuousProof3D, type ContinuousProof3DProps } from "./scenes/three/ContinuousProof3D";
+import { RealisticStage3D, type RealisticStage3DProps } from "./scenes/three/RealisticStage3D";
 
 function totalFramesOf(ep: MainV9Props["episode"]): number {
   const fps = ep.fps || 30;
@@ -82,6 +83,16 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         durationInFrames={900}
         defaultProps={{} as ContinuousProof3DProps as unknown as Record<string, unknown>}
+      />
+
+      <Composition
+        id="RealisticStage3D-9x16"
+        component={RealisticStage3D as unknown as React.ComponentType<Record<string, unknown>>}
+        width={1080}
+        height={1920}
+        fps={30}
+        durationInFrames={300}
+        defaultProps={{ cutawayClip: true, exploded: true } as RealisticStage3DProps as unknown as Record<string, unknown>}
       />
     </>
   );

@@ -2,7 +2,7 @@
   "schemaVersion": "dna.v2",
   "id": "main",
   "name": "Main Multi-Niche Flagship Studio (Script-Driven Full Engine)",
-  "houseStyle": "praman-rekha-omni",
+  "houseStyle": "omni-script-driven",
   "formatPack": "doc-forensic-16x9",
   "isMainChannel": true,
   "palette": {
@@ -77,18 +77,16 @@
   "bannedModules": [],
   "allowedEngines": [
     "remotion-v9",
+    "realistic-stage-3d",
     "explainer-video",
     "cpp-3d",
     "manim-ce",
-    "claude-draw",
     "codefilm-webgl",
-    "earshot",
-    "effectcraft",
+    "real-sound",
+    "motion-design-cdp",
+    "director-gate",
     "mitsuba-3",
     "three-pathtracer",
-    "jolteon",
-    "sculta-bonedry",
-    "raw-edl",
-    "vork"
+    "raw-edl"
   ]
 }

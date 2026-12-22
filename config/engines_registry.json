@@ -1,0 +1,150 @@
+{
+  "schemaVersion": "engines.v1",
+  "updated": "2026-12-22",
+  "policy": {
+    "zeroSilentFallbacks": true,
+    "allowPreviewFallbackFlag": "--allow-preview-fallback",
+    "aiVideoDiffusion": "disabled",
+    "blender": "removed"
+  },
+  "engines": {
+    "remotion-v9": {
+      "status": "local_ok",
+      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "runner": "src/index.ts",
+      "notes": "24 canonical modules + RealisticStage3D + ContinuousProof3D, Remotion 4.0.548, @remotion/{captions,motion-blur,noise,paths,gsap,three}."
+    },
+    "realistic-stage-3d": {
+      "status": "github_cpu_ok",
+      "computeTargets": ["github_cpu", "colab_gpu"],
+      "runner": "src/scenes/three/RealisticStage3D.tsx",
+      "notes": "Three.js r187 HDRLoader + PMREM + real PBR textures + RoundedBoxGeometry + PCFShadowMap 2048 + localClippingEnabled + optional N8AO/Bloom/AgX."
+    },
+    "three-pathtracer": {
+      "status": "colab_gpu_ok",
+      "computeTargets": ["colab_gpu"],
+      "runner": "cloud/gpu_pathtrace_runner.mjs",
+      "notes": "Uses three-gpu-pathtracer/webgpu (WebGPUPathTracer) when WebGPU adapter present, else WebGL2 HDR+N8AO+AgX. Throws without --allow-preview-fallback on CPU/ARM hosts."
+    },
+    "explainer-video": {
+      "status": "github_cpu_ok",
+      "computeTargets": ["github_cpu", "colab_gpu"],
+      "runner": "cloud/explainer_beat_runner.mjs",
+      "notes": "132 verified styles in ~/.cache/doorlessai/explainer-video/styles/."
+    },
+    "cpp-3d": {
+      "status": "local_ok",
+      "computeTargets": ["local_cpu", "github_cpu", "colab_gpu"],
+      "runner": "cloud/cpp3d_runner.py",
+      "notes": "630 SQLite-indexed pure-CPU C++20 styles; clang++/g++ present locally. Dynamic fps and no silent -stream_loop -1."
+    },
+    "real-sound": {
+      "status": "github_cpu_ok",
+      "computeTargets": ["local_cpu", "github_cpu"],
+      "runner": "pipeline/earshot_bridge.py",
+      "notes": "Wires cached earshot/skills/real-sound scripts + 3d-animator/kit/mix.py (asetpts fix) + explicit sfx_synth_v9 fallback."
+    },
+    "codefilm-webgl": {
+      "status": "github_cpu_ok",
+      "computeTargets": ["github_cpu", "colab_gpu"],
+      "runner": "cloud/webgpu_three_runner.mjs",
+      "notes": "Playwright Chromium WebGL2 runner; requires --allow-preview-fallback when Chromium/Playwright absent."
+    },
+    "motion-design-cdp": {
+      "status": "github_cpu_ok",
+      "computeTargets": ["github_cpu", "colab_gpu"],
+      "runner": "~/.cache/skills_hub/custom/motion-design/scripts/render.mjs",
+      "notes": "Zero-npm WebSocket CDP renderer supporting --scale 2 (4K) and --alpha ProRes 4444."
+    },
+    "director-gate": {
+      "status": "local_ok",
+      "computeTargets": ["local_cpu", "github_cpu"],
+      "runner": "~/.cache/skills_hub/custom/director/scripts/direct.mjs",
+      "notes": "Zero-npm 4-pass hard-gate validator & pipe CDP renderer."
+    },
+    "qa-wall-v9": {
+      "status": "local_ok",
+      "computeTargets": ["local_cpu", "github_cpu"],
+      "runner": "pipeline/qa_wall_v9.py",
+      "notes": "7-gate empirical anti-slop wall wrapping OpenMontage, director, readcheck, layout-check, film_gate, verify_film, and screenmotion."
+    },
+    "raw-edl": {
+      "status": "local_ok",
+      "computeTargets": ["local_cpu", "github_cpu"],
+      "runner": "pipeline/auto_nle_v9.py",
+      "notes": "FFmpeg silence-trim, beat onset detection, FCPXML v1.9 export. Speaker face-crop tracking requires MediaPipe (honestly flagged untracked otherwise)."
+    },
+    "manim-ce": {
+      "status": "github_cpu_ok",
+      "computeTargets": ["github_cpu", "colab_gpu"],
+      "runner": "cloud/manim_runner.py",
+      "notes": "Requires Python `manim` package (installed on Cloud/Colab; absent on Termux)."
+    },
+    "hunyuan3d": {
+      "status": "colab_gpu_ok",
+      "computeTargets": ["colab_gpu"],
+      "runner": "cloud/hunyuan3d_prop_gen.py",
+      "notes": "Requires CUDA GPU (Colab T4+ with Hunyuan3D-2mini)."
+    },
+    "mapanything": {
+      "status": "colab_gpu_ok",
+      "computeTargets": ["colab_gpu"],
+      "runner": "cloud/mapanything_scene.py",
+      "notes": "Requires CUDA GPU (facebook/map-anything-apache)."
+    },
+    "mitsuba-3": {
+      "status": "colab_gpu_ok",
+      "computeTargets": ["colab_gpu"],
+      "runner": "cloud/colab_worker.py",
+      "notes": "Requires Python `mitsuba` package with CUDA variant on Colab."
+    },
+    "anatomy-glb": {
+      "status": "github_cpu_ok",
+      "computeTargets": ["github_cpu", "colab_gpu"],
+      "runner": "cloud/anatomy_fetcher.py",
+      "notes": "CC BY 4.0 @nirmitee/human-body via git sparse-checkout + jsDelivr v0.2.0 fallback."
+    },
+    "ltx-video": {
+      "status": "unavailable",
+      "computeTargets": [],
+      "runner": null,
+      "notes": "Hard-disabled by zero-AI-video policy (config/models.toml). Colab worker raises RuntimeError if requested."
+    },
+    "vork": {
+      "status": "unavailable",
+      "computeTargets": [],
+      "runner": "cloud/vork_broll_runner.py",
+      "notes": "Vulkan ray-query binary not installed on Termux/GitHub CPU; requires Linux x86_64 NVIDIA Vulkan ICD."
+    },
+    "sculta-bonedry": {
+      "status": "unavailable",
+      "computeTargets": [],
+      "runner": "cloud/rust_3d_runner.py",
+      "notes": "Rust CLI binary not installed locally or in CI."
+    },
+    "jolteon": {
+      "status": "unavailable",
+      "computeTargets": [],
+      "runner": "cloud/rust_3d_runner.py",
+      "notes": "Rust CLI binary not installed locally or in CI."
+    },
+    "effectcraft": {
+      "status": "unavailable",
+      "computeTargets": [],
+      "runner": "cloud/effectcraft_runner.py",
+      "notes": "effectcraft-cli binary not installed."
+    },
+    "earshot-cli": {
+      "status": "unavailable",
+      "computeTargets": [],
+      "runner": null,
+      "notes": "CLI absent; earshot_bridge.py uses cached real-sound scripts + sfx_synth_v9 fallback truthfully."
+    },
+    "claude-draw": {
+      "status": "unavailable",
+      "computeTargets": [],
+      "runner": "pipeline/cpu_art_bridge.py",
+      "notes": "Preview-only Pillow/NumPy procedural motion bridge, NOT a replacement for 3D or vector engines."
+    }
+  }
+}

@@ -161,8 +161,17 @@ def render_vork_scene(
 ) -> dict[str, Any]:
     vork_bin = ensure_vork_installed(cache_root)
     subprocess.run([str(vork_bin), "check", str(scene_json)], check=True)
-    # Ask screen bounds of hero nodes before rendering (`vork ask` guardrail)
-    ask_q = json.dumps([{"node": "SM_Monolith", "read": "screen", "at": 0.0}])
+    # Ask screen bounds of first hero mesh node in scene (`vork ask` guardrail — never hardcode SM_Monolith)
+    hero_node = "SM_Monolith"
+    try:
+        sc_data = json.loads(scene_json.read_text(encoding="utf-8"))
+        nodes = sc_data.get("nodes") or []
+        first_mesh = next((n.get("name") for n in nodes if isinstance(n, dict) and n.get("type") == "mesh" and n.get("name")), None)
+        if first_mesh:
+            hero_node = str(first_mesh)
+    except Exception:
+        pass
+    ask_q = json.dumps([{"node": hero_node, "read": "screen", "at": 0.0}])
     ask_res = subprocess.run([str(vork_bin), "ask", str(scene_json), "-"], input=ask_q, text=True, capture_output=True)
     out_media.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
