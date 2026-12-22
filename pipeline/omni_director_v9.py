@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from format_router_v9 import route_episode_formats
 from hybrid_director_v9 import NATIVE_FIRST_MODULES, build_hybrid_render_plan
 from style_director_v9 import auto_direct_episode, build_from_raw_script
 from v9_common import DARK_POLARITY_MODULES, atomic_write_json, load_channel_config, load_json
@@ -234,10 +235,18 @@ def omni_direct_episode(
             "expectedReleaseTag": f"colabsync-{ep_locked['slug']}-{dispatch_seed}",
             "tasks": gpu_tasks,
         }
+        fmt_plan = route_episode_formats(ep_locked)
+        plan["formatPlanSummary"] = {
+            "dominant_track": fmt_plan["dominant_track"],
+            "is_hybrid_multi_format": fmt_plan["is_hybrid_multi_format"],
+            "anti_toy_passed": fmt_plan["anti_toy_passed"],
+            "track_counts": fmt_plan["track_counts"],
+        }
         return {
             "episode": ep_locked,
             "ledger": ledger or {"episode": slug, "claims": []},
             "render_plan": plan,
+            "format_plan": fmt_plan,
             "gpu_manifest_request": gpu_manifest_request,
             "channel_config": channel_cfg,
         }
@@ -521,10 +530,19 @@ def omni_direct_episode(
         "tasks": gpu_tasks,
     }
 
+    fmt_plan = route_episode_formats(ep)
+    plan["formatPlanSummary"] = {
+        "dominant_track": fmt_plan["dominant_track"],
+        "is_hybrid_multi_format": fmt_plan["is_hybrid_multi_format"],
+        "anti_toy_passed": fmt_plan["anti_toy_passed"],
+        "track_counts": fmt_plan["track_counts"],
+    }
+
     return {
         "episode": ep,
         "ledger": out_ledger,
         "render_plan": plan,
+        "format_plan": fmt_plan,
         "gpu_manifest_request": gpu_manifest_request,
         "channel_config": channel_cfg,
     }
@@ -570,6 +588,7 @@ def main(argv: list[str] | None = None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     atomic_write_json(out_dir / "episode.v9.json", result["episode"])
     atomic_write_json(out_dir / "render_plan.json", result["render_plan"])
+    atomic_write_json(out_dir / "format_plan.json", result["format_plan"])
     atomic_write_json(out_dir / "gpu_manifest_request.json", result["gpu_manifest_request"])
     if result["ledger"].get("claims") and ledger_in is None:
         atomic_write_json(out_dir / "claim_ledger.json", result["ledger"])

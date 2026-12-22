@@ -153,6 +153,9 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
     )
     real_sound_dir = Path.home() / ".cache" / "skills_hub" / "Leonxlnx" / "earshot" / "skills" / "real-sound" / "scripts"
     director_mjs = Path.home() / ".cache" / "skills_hub" / "custom" / "director" / "scripts" / "direct.mjs"
+    from format_router_v9 import probe_multi_format_hubs  # type: ignore
+
+    mf_hubs = probe_multi_format_hubs()
     rust_bins = {"sculta": bool(shutil.which("sculta")), "jolteon": bool(shutil.which("jolteon"))}
     nvidia_gpu = bool(shutil.which("nvidia-smi"))
 
@@ -190,6 +193,11 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
             "earshot_cli": bool(shutil.which("earshot")),
             "director_gate": director_mjs.is_file() and bins["node"],
             "anatomy_glb_cached": hubmap_ready,
+            "openmontage_tools_py": mf_hubs["openmontage_tools_py"],
+            "shotcraft_demos_tsx": mf_hubs["shotcraft_demos_tsx"],
+            "talkcraft_cached": mf_hubs["talkcraft_cached"],
+            "real_media_fetcher": (PROJECT_ROOT / "pipeline" / "real_media_fetcher.py").is_file(),
+            "format_router_v9": (PROJECT_ROOT / "pipeline" / "format_router_v9.py").is_file(),
             "effectcraft_cli": bool(shutil.which("effectcraft-cli")),
             "vork_vulkan_cli": bool(shutil.which("vork")) and Path("/usr/share/vulkan/icd.d/nvidia_icd.json").exists(),
         },

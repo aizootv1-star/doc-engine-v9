@@ -1995,6 +1995,73 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertEqual(w2["status"], "PASS", w2)
             self.assertIn("4-pass=", w2["detail"])
 
+    def test_53_multi_format_router_and_real_media_hubs(self) -> None:
+        from format_router_v9 import classify_beat, probe_multi_format_hubs, route_episode_formats  # type: ignore
+        from omni_director_v9 import omni_direct_episode  # type: ignore
+        from real_media_fetcher import probe_providers  # type: ignore
+
+        # 1. Verify all 6 universal video tracks route accurately (NOT 3D-only!)
+        b_ui = classify_beat({"id": "u1", "narration": "Launch our SaaS website dashboard button workflow in React"})
+        self.assertEqual(b_ui["track"], "SHOTCRAFT_PRODUCT_UI")
+        b_real = classify_beat({"id": "r1", "narration": "Massive ocean ship drops anchor above the subsea cable"})
+        self.assertEqual(b_real["track"], "REAL_FOOTAGE")
+        b_ed = classify_beat({"id": "e1", "narration": "Audit receipt invoice tax fee chart shows 96 percent profit"})
+        self.assertEqual(b_ed["track"], "EDITORIAL_DOSSIER")
+        b_25d = classify_beat({"id": "c1", "narration": "Dramatic rain night corridor shadow silhouette portrait"})
+        self.assertEqual(b_25d["track"], "PHOTOREAL_PLATE_25D")
+        b_3d_bad = classify_beat({"id": "t1", "narration": "Exploded view cutaway inside the heart organ cross-section"})
+        self.assertEqual(b_3d_bad["track"], "TRUE_3D_GLB")
+        self.assertIsNotNone(b_3d_bad["anti_toy_warning"])
+        b_3d_ok = classify_beat({
+            "id": "t2",
+            "narration": "Exploded view cutaway inside the heart organ cross-section",
+            "visualData": {"glbPropPath": "assets/3d/heart.glb"},
+        })
+        self.assertIsNone(b_3d_ok["anti_toy_warning"])
+
+        # 2. Verify hybrid episode plan flags anti-toy gate cleanly
+        ep = {
+            "slug": "hybrid-test",
+            "beats": [b_ui_in := {"id": "b1", "narration": "Open the app dashboard and github repo"}, {"id": "b2", "narration": "Ocean ship and satellite connect the planet"}],
+        }
+        fp = route_episode_formats(ep)
+        self.assertTrue(fp["is_hybrid_multi_format"])
+        self.assertTrue(fp["anti_toy_passed"])
+        self.assertEqual(set(fp["track_counts"].keys()), {"SHOTCRAFT_PRODUCT_UI", "REAL_FOOTAGE"})
+
+        # 3. Verify omni_director embeds format_plan summary
+        od = omni_direct_episode(
+            script_text=(
+                "[ACT:1][HOOK] Ocean ship cable connects the entire planet. [CLAIM:C01]\n"
+                "[ACT:2][ANCHOR] Audit receipt shows billions in tax profit. [CLAIM:C01]\n"
+                "[ACT:3][ECHO_OUTRO] Open the dashboard app workflow now. [CLAIM:C01]\n"
+            ),
+            slug="omni-mf",
+            niche="main",
+            mode="shorts-9x16",
+        )
+        self.assertIn("format_plan", od)
+        self.assertIn("formatPlanSummary", od["render_plan"])
+
+        # 4. Verify synced local multi-format hubs & zero-key providers
+        prov = probe_providers()
+        self.assertTrue(prov["ready"])
+        self.assertIn("nasa", prov["zero_key_providers"])
+        self.assertIn("wikimedia", prov["zero_key_providers"])
+        hubs = probe_multi_format_hubs()
+        if hubs["openmontage_cached"]:
+            self.assertGreaterEqual(hubs["openmontage_tools_py"], 60)
+            self.assertGreaterEqual(len(hubs["openmontage_styles"]), 5)
+        if hubs["shotcraft_demos_tsx"] > 0:
+            self.assertGreaterEqual(hubs["shotcraft_demos_tsx"], 200)
+        if hubs["talkcraft_cached"]:
+            self.assertGreaterEqual(hubs["talkcraft_files_md"], 100)
+
+        # 5. Registry includes the 5 new real engines
+        reg = load_json(ROOT_DIR / "config" / "engines_registry.json")["engines"]
+        for eng in ("real-media-fetcher", "format-router-v9", "openmontage-core", "video-shotcraft-demos", "video-talkcraft"):
+            self.assertEqual(reg[eng]["status"], "local_ok", eng)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

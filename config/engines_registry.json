@@ -68,6 +68,36 @@
       "runner": "pipeline/qa_wall_v9.py",
       "notes": "7-gate empirical anti-slop wall wrapping OpenMontage, director, readcheck, layout-check, film_gate, verify_film, and screenmotion."
     },
+    "real-media-fetcher": {
+      "status": "local_ok",
+      "computeTargets": ["local_cpu", "github_cpu", "colab_gpu"],
+      "runner": "pipeline/real_media_fetcher.py",
+      "notes": "Zero-key NASA Images/Video, Wikimedia Commons, and Archive.org retriever + optional Pexels/Pixabay keys with SHA-256 provenance."
+    },
+    "format-router-v9": {
+      "status": "local_ok",
+      "computeTargets": ["local_cpu", "github_cpu"],
+      "runner": "pipeline/format_router_v9.py",
+      "notes": "Universal 6-track router (REAL_FOOTAGE, PHOTOREAL_PLATE_25D, TALKCRAFT_EXPLAINER, SHOTCRAFT_PRODUCT_UI, EDITORIAL_DOSSIER, TRUE_3D_GLB) with hard anti-toy gate."
+    },
+    "openmontage-core": {
+      "status": "local_ok",
+      "computeTargets": ["local_cpu", "github_cpu", "colab_gpu"],
+      "runner": "~/.cache/skills_hub/OpenMontageInc/OpenMontage/pipeline_defs/",
+      "notes": "13 pipelines, 68 synced Python tools (stock retrieval, enhancement, analysis, editing), 5 style playbooks, and full lib/."
+    },
+    "video-shotcraft-demos": {
+      "status": "local_ok",
+      "computeTargets": ["github_cpu", "colab_gpu"],
+      "runner": "~/.cache/skills_hub/Vincentwei1021/video-shotcraft/demos/",
+      "notes": "226 polished Remotion TSX shot demos + 124 recipe cards + jianying-export (CapCut draft) for SaaS/app/UI promos."
+    },
+    "video-talkcraft": {
+      "status": "local_ok",
+      "computeTargets": ["github_cpu", "colab_gpu"],
+      "runner": "~/.cache/skills_hub/Vincentwei1021/video-talkcraft/SKILL.md",
+      "notes": "Voiceover-driven explainer studio (109 motion recipe cards, word-level sync, anti-slideshow camera system)."
+    },
     "raw-edl": {
       "status": "local_ok",
       "computeTargets": ["local_cpu", "github_cpu"],
