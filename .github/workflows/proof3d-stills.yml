@@ -1,4 +1,4 @@
-name: Proof 3D Continuous Camera (5 Stills or MP4)
+name: Proof 3D Continuous Camera (5 Stills or Sharded MP4)
 
 on:
   workflow_dispatch:
@@ -8,11 +8,11 @@ on:
         required: true
         default: "stills"
       comp_id:
-        description: "Remotion composition ID (e.g. RealisticStage3D-9x16 or ContinuousProof3D-9x16)"
+        description: "Remotion composition ID (e.g. Showcase30sV10-9x16, RealisticStage3D-9x16)"
         required: false
         default: "ContinuousProof3D-9x16"
       duration_sec:
-        description: "Output clip duration in seconds (for audio conform)"
+        description: "Output clip duration in seconds"
         required: false
         default: "30"
       audio_rel:
@@ -30,25 +30,22 @@ permissions:
   contents: write
 
 jobs:
-  render-proof3d:
+  render-stills:
+    if: inputs.mode == 'stills'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.stage_ref }}
           fetch-depth: 1
-
       - uses: pnpm/action-setup@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "pnpm"
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
       - name: Install System Chromium/FFmpeg & Deps
         run: |
           sudo apt-get update -qq
@@ -56,60 +53,129 @@ jobs:
           fc-cache -f || true
           pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true || pnpm install --no-frozen-lockfile
           python3 -m pip install -q numpy pillow
-
       - name: Render 5 Real 3D Stills + Critic Gate
-        if: inputs.mode == 'stills'
         run: |
           COMP="${{ inputs.comp_id || 'ContinuousProof3D-9x16' }}"
           mkdir -p proof_stills
           for pair in "0:00s" "180:06s" "390:13s" "630:21s" "840:28s"; do
             FR="${pair%%:*}"
             LB="${pair##*:}"
-            echo "Rendering frame $FR ($LB)..."
             npx remotion still src/index.ts "$COMP" "proof_stills/still_${LB}_f${FR}.png" \
-              --frame="$FR" \
-              --gl=swangle \
-              --timeout=120000
+              --frame="$FR" --gl=swangle --timeout=120000
           done
           python3 pipeline/critic_5still_gate.py --dir proof_stills
-          ls -lh proof_stills/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proof3d-stills-${{ inputs.dispatch_uuid }}
+          path: proof_stills/
 
-      - name: Render Proof 3D MP4
-        if: inputs.mode == 'video'
+  plan-shards:
+    if: inputs.mode == 'video'
+    runs-on: ubuntu-latest
+    outputs:
+      shard_matrix: ${{ steps.calc.outputs.shard_matrix }}
+    steps:
+      - id: calc
+        run: |
+          python3 - << 'PY'
+          import json, math, os
+          dur = float("${{ inputs.duration_sec || '30' }}")
+          total = max(30, int(round(dur * 30)))
+          n_shards = 1 if total <= 330 else (3 if total <= 960 else 5)
+          step = math.ceil(total / n_shards)
+          m = []
+          for i in range(n_shards):
+              s = i * step
+              e = min(total - 1, (i + 1) * step - 1)
+              if s <= e:
+                  m.append({"idx": i, "start": s, "end": e})
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"shard_matrix={json.dumps(m)}\n")
+          PY
+
+  render-shard:
+    needs: plan-shards
+    if: inputs.mode == 'video'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: ${{ fromJson(needs.plan-shards.outputs.shard_matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.stage_ref }}
+          fetch-depth: 1
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - name: Install System Chromium/FFmpeg & Deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fontconfig libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libgbm1 libasound2t64 || true
+          fc-cache -f || true
+          pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true || pnpm install --no-frozen-lockfile
+      - name: Render Shard ${{ matrix.shard.idx }} (${{ matrix.shard.start }}-${{ matrix.shard.end }})
+        run: |
+          COMP="${{ inputs.comp_id || 'ContinuousProof3D-9x16' }}"
+          npx remotion render src/index.ts "$COMP" "shard_${{ matrix.shard.idx }}.mp4" \
+            --frames="${{ matrix.shard.start }}-${{ matrix.shard.end }}" \
+            --codec=h264 \
+            --crf=15 \
+            --x264-preset=fast \
+            --gl=swangle \
+            --concurrency="$(nproc || echo 4)" \
+            --timeout=180000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proofshard-${{ inputs.dispatch_uuid }}-${{ matrix.shard.idx }}
+          path: shard_${{ matrix.shard.idx }}.mp4
+
+  stitch-proof:
+    needs: render-shard
+    if: always() && inputs.mode == 'video' && needs.render-shard.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.stage_ref }}
+          fetch-depth: 1
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: proofshard-${{ inputs.dispatch_uuid }}-*
+          merge-multiple: true
+          path: shards
+      - name: Concat, Conform bt709 tv & Apply -1.8dB AAC Headroom
         run: |
           COMP="${{ inputs.comp_id || 'ContinuousProof3D-9x16' }}"
           DUR="${{ inputs.duration_sec || '30' }}"
           AUDIO="${{ inputs.audio_rel || 'episodes/upi-04s-secret-90s/audio/master_v9.wav' }}"
           OUT_NAME="proof3d_${COMP}_${DUR}s.mp4"
           mkdir -p proof_out
-          npx remotion render src/index.ts "$COMP" proof_out/proof3d_raw.mp4 \
-            --codec=h264 \
-            --crf=16 \
-            --x264-preset=fast \
-            --gl=swangle \
-            --concurrency="$(nproc || echo 4)" \
-            --timeout=180000
+          ls -1v shards/shard_*.mp4 | sed "s|^|file '$PWD/|;s|$|'|" > concat.txt
+          ffmpeg -y -v error -f concat -safe 0 -i concat.txt -c copy raw_concat.mp4
           if [ -f "$AUDIO" ]; then
-            ffmpeg -y -v error -i proof_out/proof3d_raw.mp4 -i "$AUDIO" \
+            ffmpeg -y -v error -i raw_concat.mp4 -i "$AUDIO" \
               -map 0:v:0 -map 1:a:0 -c:v libx264 -crf 17 -preset fast -pix_fmt yuv420p \
               -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
+              -af "alimiter=limit=0.72:attack=5:release=60:level=false" \
               -c:a aac -b:a 256k -ar 48000 -movflags +faststart -t "$DUR" "proof_out/$OUT_NAME"
           else
-            ffmpeg -y -v error -i proof_out/proof3d_raw.mp4 \
+            ffmpeg -y -v error -i raw_concat.mp4 \
               -c:v libx264 -crf 17 -preset fast -pix_fmt yuv420p \
               -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
               -movflags +faststart -t "$DUR" "proof_out/$OUT_NAME"
           fi
-          rm -f proof_out/proof3d_raw.mp4
           ls -lh proof_out/
-
       - uses: actions/upload-artifact@v4
         with:
-          name: proof3d-${{ inputs.mode }}-${{ inputs.dispatch_uuid }}
-          path: |
-            proof_stills/
-            proof_out/
-
+          name: proof3d-video-${{ inputs.dispatch_uuid }}
+          path: proof_out/
       - name: Cleanup ephemeral staging branch
         if: always() && startsWith(inputs.stage_ref, 'stage-')
         run: |
