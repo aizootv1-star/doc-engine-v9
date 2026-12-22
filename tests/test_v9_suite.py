@@ -2057,10 +2057,15 @@ class V9UltimateSuiteTests(unittest.TestCase):
         if hubs["talkcraft_cached"]:
             self.assertGreaterEqual(hubs["talkcraft_files_md"], 100)
 
-        # 5. Registry includes the 5 new real engines
+        # 5. Registry includes the 5 new real engines + passive optional google-flow entry
         reg = load_json(ROOT_DIR / "config" / "engines_registry.json")["engines"]
         for eng in ("real-media-fetcher", "format-router-v9", "openmontage-core", "video-shotcraft-demos", "video-talkcraft"):
             self.assertEqual(reg[eng]["status"], "local_ok", eng)
+        self.assertEqual(reg["google-flow"]["status"], "optional_on_demand")
+        self.assertFalse(reg["google-flow"]["autoTrigger"])
+        self.assertTrue(b_25d["flow_eligible"])
+        self.assertFalse(b_ui["flow_eligible"])
+        self.assertFalse(b_ed["flow_eligible"])
 
 
 if __name__ == "__main__":

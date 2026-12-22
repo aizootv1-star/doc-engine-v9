@@ -156,6 +156,7 @@ def classify_beat(beat: dict[str, Any]) -> dict[str, Any]:
         "media_queries": _extract_queries(blob) if best_track in {"REAL_FOOTAGE", "PHOTOREAL_PLATE_25D"} else [],
         "shotcraft_card": _pick_shotcraft_demo(blob) if best_track == "SHOTCRAFT_PRODUCT_UI" else None,
         "talkcraft_sync": best_track in {"TALKCRAFT_EXPLAINER", "EDITORIAL_DOSSIER"},
+        "flow_eligible": best_track == "PHOTOREAL_PLATE_25D",
         "anti_toy_warning": anti_toy_warning,
     }
 
