@@ -9,6 +9,7 @@ import {
 import { ContinuousProof3D, type ContinuousProof3DProps } from "./scenes/three/ContinuousProof3D";
 import { RealisticStage3D, type RealisticStage3DProps } from "./scenes/three/RealisticStage3D";
 import { Showcase30sV10, type Showcase30sV10Props } from "./scenes/three/Showcase30sV10";
+import { SubseaCableShort60s, type SubseaCableShort60sProps } from "./scenes/three/SubseaCableShort60s";
 
 function totalFramesOf(ep: MainV9Props["episode"]): number {
   const fps = ep.fps || 30;
@@ -104,6 +105,16 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         durationInFrames={900}
         defaultProps={{} as Showcase30sV10Props as unknown as Record<string, unknown>}
+      />
+
+      <Composition
+        id="SubseaCableShort60s-9x16"
+        component={SubseaCableShort60s as unknown as React.ComponentType<Record<string, unknown>>}
+        width={1080}
+        height={1920}
+        fps={30}
+        durationInFrames={1800}
+        defaultProps={{} as SubseaCableShort60sProps as unknown as Record<string, unknown>}
       />
     </>
   );

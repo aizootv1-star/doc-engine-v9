@@ -314,6 +314,7 @@ export interface PhysicalWorld3DProps {
   enablePostFx?: boolean;
   enableN8ao?: boolean;
   enableDof?: boolean;
+  syncCamera?: boolean;
   children: React.ReactNode;
 }
 
@@ -509,6 +510,7 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   enablePostFx = false,
   enableN8ao = true,
   enableDof = false,
+  syncCamera = false,
   children,
 }) => {
   const { width, height } = useVideoConfig();
@@ -588,6 +590,17 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   );
 
   const floorTex = useMemo(() => getProceduralCanvasTexture("concrete", 42), []);
+
+  if (syncCamera && stageCtx?.camera) {
+    const cam = stageCtx.camera;
+    cam.position.set(cameraPos[0], cameraPos[1], cameraPos[2]);
+    if (cam instanceof THREE.PerspectiveCamera && Math.abs(cam.fov - resolvedFov) > 0.01) {
+      cam.fov = resolvedFov;
+      cam.updateProjectionMatrix();
+    }
+    cam.lookAt(0, 0, 0);
+    cam.updateMatrixWorld(true);
+  }
 
   return (
     <div

@@ -81,7 +81,7 @@ jobs:
           import json, math, os
           dur = float("${{ inputs.duration_sec || '30' }}")
           total = max(30, int(round(dur * 30)))
-          n_shards = 1 if total <= 330 else (3 if total <= 960 else 5)
+          n_shards = 1 if total <= 330 else (3 if total <= 960 else (6 if total <= 1900 else 8))
           step = math.ceil(total / n_shards)
           m = []
           for i in range(n_shards):
