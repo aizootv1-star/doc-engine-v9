@@ -88,7 +88,7 @@ interface BeatDef {
 const BEATS: BeatDef[] = [
   { id: "b1", start: 0.0, end: 7.05, tag: "01 · GLOBAL INTERNET", title: "99% UNDER THE SEA", sub: "NOT SATELLITES", accent: "#38BDF8", bgHex: "#030A1C", camPos: [0, 0.35, 7.6], fov: 40 },
   { id: "b2", start: 7.05, end: 13.75, tag: "02 · REAL SCALE", title: "17–21 mm CABLE", sub: "GARDEN HOSE THICK", accent: "#38BDF8", bgHex: "#070E1B", camPos: [0.25, 0.5, 6.9], fov: 38 },
-  { id: "b3", start: 13.75, end: 21.65, tag: "03 · GLASS PHYSICS", title: "9 µm LASER CORE", sub: "125 µm SILICA CLAD", accent: "#22D3EE", bgHex: "#030916", camPos: [0.0, 0.35, 6.3], fov: 38 },
+  { id: "b3", start: 13.75, end: 21.65, tag: "03 · GLASS PHYSICS", title: "9 µm LASER CORE", sub: "125 µm SILICA CLAD", accent: "#22D3EE", bgHex: "#030916", camPos: [0.0, 0.45, 7.6], fov: 40 },
   { id: "b4", start: 21.65, end: 29.0, tag: "04 · MYTH BUSTED", title: "SHARK BITES: 0", sub: "ICPC 2007–2014 DATA", accent: "#E11D48", bgHex: "#111215", camPos: [0, 0.2, 6.8], fov: 38 },
   { id: "b5", start: 29.0, end: 35.8, tag: "05 · TRUE ENEMY", title: "70–86% ANCHORS", sub: "FISHING & VESSELS", accent: "#F59E0B", bgHex: "#020813", camPos: [0.2, 0.45, 7.2], fov: 40 },
   { id: "b6", start: 35.8, end: 41.8, tag: "06 · YEARLY TOLL", title: "150–200 CUTS / YR", sub: "$1M–$3M · 20–21 DAYS", accent: "#F43F5E", bgHex: "#060B18", camPos: [0, 0.35, 7.6], fov: 40 },
@@ -415,9 +415,9 @@ const GlobeScene: React.FC<{
           });
   const yCenter = mode === "faults" ? 0.62 : 0.14;
 
-  // Satellite arc crossing out in Beat 1 (0.8..3.6s)
-  const satX = -1.9 + sp * 2.2;
-  const satFade = mode === "hook" ? interpolate(tSec, [2.4, 3.6], [1, 0.18], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
+  // Beat 1 dimmed satellite in upper-right orbit (clear of top-left header!)
+  const satX = 1.05 + sp * 0.72;
+  const satFade = mode === "hook" ? interpolate(tSec, [2.4, 3.6], [1, 0.22], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
 
   // Pulsing fault nodes for Beat 6
   const faultPts: Array<[number, number]> = [
@@ -484,7 +484,7 @@ const GlobeScene: React.FC<{
 
         {/* Beat 1 dimmed satellite in orbit (crossed out by caption/UI) */}
         {mode === "hook" && satFade > 0.05 && (
-          <group position={[satX, 1.55, 0.6]} rotation={[0.4, tSec * 0.6, 0.2]} scale={0.55}>
+          <group position={[satX, 1.38, 0.65]} rotation={[0.4, tSec * 0.6, 0.2]} scale={0.48}>
             <mesh>
               <boxGeometry args={[0.24, 0.24, 0.24]} />
               <meshStandardMaterial color="#CBD5E1" metalness={0.85} roughness={0.25} transparent opacity={satFade} />
@@ -574,15 +574,16 @@ const CableExplodeScene: React.FC<{ tSec: number; bgHex: string }> = ({ tSec, bg
           <meshStandardMaterial color="#D97736" metalness={0.95} roughness={0.2} />
         </mesh>
 
-        {/* Translucent Polycarbonate Insulation Tube */}
+        {/* Translucent Polycarbonate Insulation Tube (alpha-blend: SwANGLE-fast & crystal clear!) */}
         <mesh position={[1.05 * explode, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.31, 0.31, 1.65, 40]} />
-          <meshPhysicalMaterial
-            color="#DBEAFE"
-            transmission={0.86}
-            roughness={0.08}
-            ior={1.49}
-            thickness={0.4}
+          <meshStandardMaterial
+            color="#93C5FD"
+            transparent
+            opacity={0.32}
+            roughness={0.14}
+            metalness={0.2}
+            depthWrite={false}
           />
         </mesh>
 
@@ -601,72 +602,103 @@ const CableExplodeScene: React.FC<{ tSec: number; bgHex: string }> = ({ tSec, bg
   );
 };
 
-/** BEAT 3: Macro Optical Fiber Core (125um cladding + 9um core + 3 bouncing laser WaveRibbon3D!) */
+/** BEAT 3: Macro Optical Fiber Core (crystal-clear 125um glass tube + 9um glowing core + 3 bouncing laser beams!) */
 const OpticalCoreScene: React.FC<{ tSec: number; bgHex: string }> = ({ tSec, bgHex }) => {
   const localT = Math.max(0, tSec - 13.75);
-  const pulseOn = interpolate(localT, [0.4, 1.3], [0.4, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const zoomZ = interpolate(localT, [0, 4.2, 7.9], [-0.4, 0.4, 0.72], {
+  const pulseOn = interpolate(localT, [0.25, 1.0], [0.55, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const zoomZ = interpolate(localT, [0, 4.2, 7.9], [-0.3, 0.25, 0.55], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.bezier(0.16, 1, 0.3, 1),
   });
+  const photonX1 = -2.2 + ((tSec * 2.4) % 4.4);
+  const photonX2 = -2.2 + (((tSec * 2.4) + 1.5) % 4.4);
+  const photonX3 = -2.2 + (((tSec * 2.4) + 3.0) % 4.4);
 
   return (
-    <group position={[0, 0.05, zoomZ]} rotation={[0.08, -0.35 + localT * 0.07, 0.06]}>
+    <group position={[0, 0.08, zoomZ]} rotation={[0.14, -0.22 + localT * 0.04, 0.05]}>
       <color attach="background" args={[bgHex]} />
-      <fog attach="fog" args={[bgHex, 8, 22]} />
-      <MarineSnow tSec={tSec} color="#67E8F9" count={75} />
-      <ambientLight intensity={0.35} />
-      <pointLight position={[0, 0, 2]} intensity={2.4} color="#22D3EE" />
+      <fog attach="fog" args={[bgHex, 9, 24]} />
+      <MarineSnow tSec={tSec} color="#67E8F9" count={70} />
+      <ambientLight intensity={0.45} />
+      <pointLight position={[0, 0.2, 2.2]} intensity={2.2} color="#22D3EE" />
 
-      {/* Outer 125 µm Silica Glass Cladding (transmissive glass cylinder!) */}
+      {/* Outer 125 µm Silica Glass Cladding (alpha-blend: crisp see-through glass on SwANGLE!) */}
       <mesh rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[1.05, 1.05, 5.2, 64, 1, true]} />
-        <meshPhysicalMaterial
-          color="#BAE6FD"
-          roughness={0.04}
-          metalness={0.05}
-          transmission={0.92}
-          ior={1.52}
-          thickness={0.6}
-          side={THREE.DoubleSide}
+        <cylinderGeometry args={[0.66, 0.66, 4.5, 56, 1, true]} />
+        <meshStandardMaterial
+          color="#38BDF8"
+          emissive="#0C4A6E"
+          emissiveIntensity={0.45}
+          roughness={0.08}
+          metalness={0.15}
           transparent
-          opacity={0.42}
+          opacity={0.16}
+          depthWrite={false}
+          side={THREE.DoubleSide}
         />
       </mesh>
       {/* Cladding boundary caliper rings */}
-      {[-2.2, 0, 2.2].map((x) => (
+      {[-2.22, -0.74, 0.74, 2.22].map((x) => (
         <mesh key={x} position={[x, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <torusGeometry args={[1.06, 0.022, 12, 64]} />
-          <meshBasicMaterial color="#38BDF8" transparent opacity={0.65} />
+          <torusGeometry args={[0.67, 0.022, 12, 56]} />
+          <meshBasicMaterial color="#38BDF8" transparent opacity={0.72} />
         </mesh>
       ))}
 
       {/* Inner 9 µm Glowing Core Guide */}
       <mesh rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.3, 0.3, 5.4, 36, 1, true]} />
-        <meshBasicMaterial color="#22D3EE" transparent opacity={0.22 * pulseOn} side={THREE.DoubleSide} />
+        <cylinderGeometry args={[0.24, 0.24, 4.6, 36, 1, true]} />
+        <meshBasicMaterial color="#22D3EE" transparent opacity={0.22 * pulseOn} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
+      {[-2.25, 2.25].map((x) => (
+        <mesh key={`c-${x}`} position={[x, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <torusGeometry args={[0.25, 0.018, 10, 40]} />
+          <meshBasicMaterial color="#FDE68A" transparent opacity={0.9} />
+        </mesh>
+      ))}
 
       {/* 3 Total-Internal-Reflection Laser Wave Ribbons (`depthWrite: true`!) */}
-      <WaveRibbon3D from={[-2.6, 0.08, 0]} to={[2.6, 0.08, 0]} amplitude={0.24} frequency={4.0} phase={tSec * 9.5} radius={0.036} color="#22D3EE" opacity={0.95} />
-      <WaveRibbon3D from={[-2.6, 0.0, 0.06]} to={[2.6, 0.0, -0.06]} amplitude={0.18} frequency={5.2} phase={tSec * 11.2 + 1.6} radius={0.03} color="#FDE68A" opacity={0.92} />
-      <WaveRibbon3D from={[-2.6, -0.08, -0.05]} to={[2.6, -0.08, 0.05]} amplitude={0.22} frequency={3.6} phase={tSec * 8.6 + 3.0} radius={0.028} color="#38BDF8" opacity={0.9} />
+      <WaveRibbon3D from={[-2.25, 0.04, 0]} to={[2.25, 0.04, 0]} amplitude={0.2} frequency={4.0} phase={tSec * 9.5} radius={0.042} color="#22D3EE" opacity={0.98} />
+      <WaveRibbon3D from={[-2.25, 0.0, 0.05]} to={[2.25, 0.0, -0.05]} amplitude={0.16} frequency={5.0} phase={tSec * 11.2 + 1.6} radius={0.036} color="#FDE68A" opacity={0.96} />
+      <WaveRibbon3D from={[-2.25, -0.04, -0.05]} to={[2.25, -0.04, 0.05]} amplitude={0.19} frequency={3.5} phase={tSec * 8.6 + 3.0} radius={0.032} color="#F43F5E" opacity={0.92} />
+
+      {/* Traveling photon packets zipping inside the 9 µm core */}
+      {[photonX1, photonX2, photonX3].map((px, i) => (
+        <mesh key={`ph-${i}`} position={[px, Math.sin(px * 4.5 + i * 2) * 0.12, 0]}>
+          <sphereGeometry args={[0.075, 14, 12]} />
+          <meshBasicMaterial color={i === 1 ? "#FEF08A" : "#FFFFFF"} />
+        </mesh>
+      ))}
     </group>
   );
 };
 
-/** BEAT 4: Hard Polarity Flip (#111215 + #E11D48) — Shark Myth Smash 3D Stage */
+/** BEAT 4: Hard Polarity Flip (#111215 + #E11D48) — Shark Dorsal Fin Myth Smash 3D Stage */
 const SharkMythScene: React.FC<{ tSec: number; bgHex: string }> = ({ tSec, bgHex }) => {
   const localT = Math.max(0, tSec - 21.65);
   const slam = tSec >= 28.25 ? Math.exp(-(tSec - 28.25) * 9) * Math.sin((tSec - 28.25) * 45) : 0;
+
+  const finGeo = useMemo(() => {
+    const s = new THREE.Shape();
+    s.moveTo(-0.95, -0.6);
+    s.quadraticCurveTo(-0.42, 0.45, 0.18, 1.15);
+    s.quadraticCurveTo(0.08, 0.3, 0.72, -0.35);
+    s.quadraticCurveTo(0.42, -0.6, -0.95, -0.6);
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.24, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.07, bevelSegments: 4 });
+    g.translate(0, 0, -0.12);
+    g.computeVertexNormals();
+    return g;
+  }, []);
+  useEffect(() => () => finGeo.dispose(), [finGeo]);
 
   return (
     <group position={[slam * 0.08, slam * 0.05 + 0.15, 0]}>
       <color attach="background" args={[bgHex]} />
       <fog attach="fog" args={[bgHex, 8, 22]} />
-      <ambientLight intensity={0.3} />
-      <pointLight position={[0, 1.5, 2.5]} intensity={3.2} color="#E11D48" />
+      <ambientLight intensity={0.38} />
+      <pointLight position={[0, 1.5, 2.8]} intensity={3.2} color="#E11D48" />
+      <directionalLight position={[-3, 2, 3]} intensity={1.1} color="#94A3B8" />
 
       {/* Horizontal armored seabed fiber cable (unbroken & glowing!) */}
       <mesh position={[0, -0.68, 0]} rotation={[0, 0, Math.PI / 2]}>
@@ -674,26 +706,25 @@ const SharkMythScene: React.FC<{ tSec: number; bgHex: string }> = ({ tSec, bgHex
         <meshStandardMaterial color="#38BDF8" emissive="#0284C7" emissiveIntensity={0.95} metalness={0.6} roughness={0.28} />
       </mesh>
 
-      {/* Stylized dorsal fin / danger wireframe prism hovering & fading on ZERO slam */}
+      {/* Curved extruded Shark Dorsal Fin hovering & fading behind ZERO stamp */}
       <group
-        position={[0, 0.45 + Math.sin(localT * 2.5) * 0.1, 0]}
-        rotation={[0, -0.5 + localT * 0.35, 0]}
-        scale={tSec >= 28.25 ? 0.85 : 1.05}
+        position={[0, 0.18 + Math.sin(localT * 2.3) * 0.08, 0]}
+        rotation={[0, -0.22 + Math.sin(localT * 0.9) * 0.18, 0]}
+        scale={tSec >= 28.25 ? 0.92 : 1.08}
       >
-        <mesh>
-          <coneGeometry args={[0.88, 1.75, 4]} />
-          <meshStandardMaterial color="#1F2937" metalness={0.7} roughness={0.3} emissive="#881337" emissiveIntensity={0.5} />
-        </mesh>
-        <mesh scale={1.12}>
-          <octahedronGeometry args={[1.05, 1]} />
-          <meshBasicMaterial color="#E11D48" wireframe transparent opacity={tSec >= 28.25 ? 0.22 : 0.55} />
+        <mesh geometry={finGeo}>
+          <meshStandardMaterial color="#475569" metalness={0.55} roughness={0.36} emissive="#7F1D1D" emissiveIntensity={0.35} />
         </mesh>
       </group>
 
-      {/* Crimson X warning halo */}
-      <mesh rotation={[0, 0, Math.PI / 4]} position={[0, 0.45, 0.5]}>
-        <torusGeometry args={[1.28, 0.032, 10, 64]} />
-        <meshBasicMaterial color="#E11D48" transparent opacity={0.72} />
+      {/* Crimson warning ring & slash */}
+      <mesh position={[0, 0.25, 0.48]}>
+        <torusGeometry args={[1.18, 0.055, 12, 64]} />
+        <meshBasicMaterial color="#E11D48" transparent opacity={0.82} />
+      </mesh>
+      <mesh position={[0, 0.25, 0.48]} rotation={[0, 0, Math.PI / 4]}>
+        <boxGeometry args={[2.32, 0.085, 0.04]} />
+        <meshBasicMaterial color="#E11D48" transparent opacity={0.82} />
       </mesh>
     </group>
   );
@@ -750,10 +781,19 @@ const AnchorAbyssScene: React.FC<{ tSec: number; bgHex: string }> = ({ tSec, bgH
         <RoundedBevelBox args={[0.2, 1.38, 0.2]} radius={0.04} position={[0, -0.05, 0]}>
           <meshStandardMaterial map={metal.map || undefined} color="#CBD5E1" metalness={0.92} roughness={0.28} />
         </RoundedBevelBox>
-        {/* Curved fluke crown */}
-        <mesh position={[0, -0.58, 0]} rotation={[0, 0, Math.PI]}>
-          <torusGeometry args={[0.62, 0.11, 14, 36, Math.PI]} />
+        {/* Curved fluke crown joined cleanly to main shank bottom (-0.74) */}
+        <mesh position={[0, -0.18, 0]} rotation={[0, 0, Math.PI]}>
+          <torusGeometry args={[0.58, 0.1, 14, 36, Math.PI]} />
           <meshStandardMaterial color="#CBD5E1" metalness={0.92} roughness={0.26} />
+        </mesh>
+        {/* Twin sharpened fluke palms */}
+        <mesh position={[-0.6, -0.14, 0]} rotation={[0, 0, 0.4]}>
+          <coneGeometry args={[0.16, 0.36, 4]} />
+          <meshStandardMaterial color="#E2E8F0" metalness={0.92} roughness={0.22} />
+        </mesh>
+        <mesh position={[0.6, -0.14, 0]} rotation={[0, 0, -0.4]}>
+          <coneGeometry args={[0.16, 0.36, 4]} />
+          <meshStandardMaterial color="#E2E8F0" metalness={0.92} roughness={0.22} />
         </mesh>
         {/* Shackle ring */}
         <mesh position={[0, 0.72, 0]}>
@@ -789,7 +829,7 @@ const RepairShipScene: React.FC<{ tSec: number; bgHex: string }> = ({ tSec, bgHe
   useEffect(() => () => liftGeo.dispose(), [liftGeo]);
 
   return (
-    <group position={[0, 0.35, 0]}>
+    <group position={[0, -0.48, 0]} scale={0.82}>
       <color attach="background" args={[bgHex]} />
       <fog attach="fog" args={[bgHex, 8, 24]} />
       <MarineSnow tSec={tSec} color="#7DD3FC" count={65} />
@@ -973,10 +1013,10 @@ export const SubseaCableShort60s: React.FC<SubseaCableShort60sProps> = ({
   const callouts = useMemo(() => {
     if (beat.id !== "b2") return [];
     const pts: Array<{ label: string; col: string; lp: THREE.Vector3; tx: number; ty: number }> = [
-      { label: "PE JACKET", col: "#94A3B8", lp: new THREE.Vector3(-1.05 * b2Explode, 0.88, 0), tx: 190, ty: 545 },
-      { label: "STEEL ARMOR", col: "#E2E8F0", lp: new THREE.Vector3(-0.25 * b2Explode, -0.72, 0), tx: 220, ty: 1185 },
-      { label: "COPPER TUBE", col: "#F59E0B", lp: new THREE.Vector3(0.45 * b2Explode, 0.48, 0), tx: 810, ty: 560 },
-      { label: "9µm GLASS", col: "#22D3EE", lp: new THREE.Vector3(1.55 * b2Explode, -0.1, 0), tx: 805, ty: 1170 },
+      { label: "PE JACKET", col: "#94A3B8", lp: new THREE.Vector3(-0.78 * b2Explode, 0.85, 0), tx: 195, ty: 545 },
+      { label: "STEEL ARMOR", col: "#E2E8F0", lp: new THREE.Vector3(-0.22 * b2Explode, -0.72, 0), tx: 225, ty: 1185 },
+      { label: "COPPER TUBE", col: "#F59E0B", lp: new THREE.Vector3(0.86 * b2Explode, 0.36, 0.1), tx: 810, ty: 560 },
+      { label: "9µm GLASS", col: "#22D3EE", lp: new THREE.Vector3(1.58 * b2Explode, -0.05, 0), tx: 805, ty: 1170 },
     ];
     return pts.map((p) => {
       const scr = projectWorldPoint(p.lp, CABLE_EX_POS, CABLE_EX_ROT, 1.0, beat.camPos, beat.fov, width, height);
@@ -1171,8 +1211,8 @@ export const SubseaCableShort60s: React.FC<SubseaCableShort60sProps> = ({
                 strokeDashoffset={`${(-415 * 0.78 * donutP).toFixed(1)}`}
                 transform="rotate(-90 125 95)"
               />
-              <text x={125} y={92} textAnchor="middle" fill="#FDE68A" fontSize={32} fontFamily={V9_FONTS.stackDisplay}>70–86%</text>
-              <text x={125} y={114} textAnchor="middle" fill="#CBD5E1" fontSize={13} fontFamily={V9_FONTS.stackMono} fontWeight={700}>ANCHORS/NETS</text>
+              <text x={125} y={93} textAnchor="middle" fill="#FDE68A" fontSize={26} fontFamily={V9_FONTS.stackDisplay}>70–86%</text>
+              <text x={125} y={114} textAnchor="middle" fill="#CBD5E1" fontSize={12} fontFamily={V9_FONTS.stackMono} fontWeight={700}>ANCHORS/NETS</text>
             </svg>
             <div style={{ fontFamily: V9_FONTS.stackMono, fontSize: 14, color: "#CBD5E1", display: "flex", justifyContent: "space-between" }}>
               <span>● QUAKES 7–14%</span>
