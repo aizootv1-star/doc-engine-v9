@@ -1,4 +1,4 @@
-name: Proof 3D Continuous Camera (5 Stills or 30s MP4)
+name: Proof 3D Continuous Camera (5 Stills or MP4)
 
 on:
   workflow_dispatch:
@@ -7,6 +7,18 @@ on:
         description: "stills or video"
         required: true
         default: "stills"
+      comp_id:
+        description: "Remotion composition ID (e.g. RealisticStage3D-9x16 or ContinuousProof3D-9x16)"
+        required: false
+        default: "ContinuousProof3D-9x16"
+      duration_sec:
+        description: "Output clip duration in seconds (for audio conform)"
+        required: false
+        default: "30"
+      audio_rel:
+        description: "Optional repo-relative WAV/MP3 soundtrack path"
+        required: false
+        default: "episodes/upi-04s-secret-90s/audio/master_v9.wav"
       stage_ref:
         description: "Branch containing proof assets"
         required: true
@@ -45,15 +57,16 @@ jobs:
           pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true || pnpm install --no-frozen-lockfile
           python3 -m pip install -q numpy pillow
 
-      - name: Render 5 Real 3D Stills (0s, 6s, 13s, 21s, 28s) + Critic Gate
+      - name: Render 5 Real 3D Stills + Critic Gate
         if: inputs.mode == 'stills'
         run: |
+          COMP="${{ inputs.comp_id || 'ContinuousProof3D-9x16' }}"
           mkdir -p proof_stills
           for pair in "0:00s" "180:06s" "390:13s" "630:21s" "840:28s"; do
             FR="${pair%%:*}"
             LB="${pair##*:}"
             echo "Rendering frame $FR ($LB)..."
-            npx remotion still src/index.ts ContinuousProof3D-9x16 "proof_stills/still_${LB}_f${FR}.png" \
+            npx remotion still src/index.ts "$COMP" "proof_stills/still_${LB}_f${FR}.png" \
               --frame="$FR" \
               --gl=swangle \
               --timeout=120000
@@ -61,25 +74,31 @@ jobs:
           python3 pipeline/critic_5still_gate.py --dir proof_stills
           ls -lh proof_stills/
 
-      - name: Render Full 30s Continuous 3D Proof MP4
+      - name: Render Proof 3D MP4
         if: inputs.mode == 'video'
         run: |
+          COMP="${{ inputs.comp_id || 'ContinuousProof3D-9x16' }}"
+          DUR="${{ inputs.duration_sec || '30' }}"
+          AUDIO="${{ inputs.audio_rel || 'episodes/upi-04s-secret-90s/audio/master_v9.wav' }}"
+          OUT_NAME="proof3d_${COMP}_${DUR}s.mp4"
           mkdir -p proof_out
-          npx remotion render src/index.ts ContinuousProof3D-9x16 proof_out/proof3d_raw.mp4 \
+          npx remotion render src/index.ts "$COMP" proof_out/proof3d_raw.mp4 \
             --codec=h264 \
             --crf=16 \
             --x264-preset=fast \
             --gl=swangle \
             --concurrency="$(nproc || echo 4)" \
-            --timeout=120000
-          AUDIO="episodes/upi-04s-secret-90s/audio/master_v9.wav"
+            --timeout=180000
           if [ -f "$AUDIO" ]; then
             ffmpeg -y -v error -i proof_out/proof3d_raw.mp4 -i "$AUDIO" \
-              -map 0:v:0 -map 1:a:0 -c:v libx264 -crf 18 -preset fast -pix_fmt yuv420p \
+              -map 0:v:0 -map 1:a:0 -c:v libx264 -crf 17 -preset fast -pix_fmt yuv420p \
               -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
-              -c:a aac -b:a 256k -ar 48000 -movflags +faststart -t 30.0 proof_out/continuous_proof3d_30s.mp4
+              -c:a aac -b:a 256k -ar 48000 -movflags +faststart -t "$DUR" "proof_out/$OUT_NAME"
           else
-            cp proof_out/proof3d_raw.mp4 proof_out/continuous_proof3d_30s.mp4
+            ffmpeg -y -v error -i proof_out/proof3d_raw.mp4 \
+              -c:v libx264 -crf 17 -preset fast -pix_fmt yuv420p \
+              -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
+              -movflags +faststart -t "$DUR" "proof_out/$OUT_NAME"
           fi
           rm -f proof_out/proof3d_raw.mp4
           ls -lh proof_out/
