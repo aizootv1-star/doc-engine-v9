@@ -101,9 +101,12 @@
     "google-flow": {
       "status": "optional_on_demand",
       "autoTrigger": false,
-      "computeTargets": ["browser_mcp"],
+      "mediaType": "image_only",
+      "videoAllowed": false,
+      "computeTargets": ["google_flow_mcp", "browser_mcp"],
+      "mcpServers": ["extension_deepx-google-flow", "google_flow_mcp"],
       "runner": "pipeline/flow_manifest.py",
-      "notes": "On-demand ONLY (never auto-wired). Use via flow_generate_image / browser_mcp when NASA/Wikimedia/CC0 lack a specific photoreal plate (`PHOTOREAL_PLATE_25D`) or storyboard hero. Video generation remains opt-in only per explicit user request."
+      "notes": "IMAGE-ONLY, on-demand (never auto-wired, zero Flow video). Primary: Google Flow MCP plugin (`flow_status` / `flow_generate_image` / `deepx_generate_image`); fall back to `browser_mcp` only if Flow MCP returns settings:null (Agent Mode). Ingest outputs via `pipeline/flow_manifest.py`."
     },
     "raw-edl": {
       "status": "local_ok",

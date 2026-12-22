@@ -2063,6 +2063,8 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertEqual(reg[eng]["status"], "local_ok", eng)
         self.assertEqual(reg["google-flow"]["status"], "optional_on_demand")
         self.assertFalse(reg["google-flow"]["autoTrigger"])
+        self.assertEqual(reg["google-flow"]["mediaType"], "image_only")
+        self.assertFalse(reg["google-flow"]["videoAllowed"])
         self.assertTrue(b_25d["flow_eligible"])
         self.assertFalse(b_ui["flow_eligible"])
         self.assertFalse(b_ed["flow_eligible"])
