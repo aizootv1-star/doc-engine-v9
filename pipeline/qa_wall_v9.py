@@ -75,21 +75,23 @@ def gate_openmontage_plan(episode: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def gate_director_sheet(film_js: Path | None) -> dict[str, Any]:
-    if not DIRECTOR_MJS.is_file():
-        return {"gate": "WALL-02-DIRECTOR", "status": "SKIP_HOST_DEP", "detail": "director direct.mjs not cached"}
-    if not film_js or not film_js.is_file():
-        res = subprocess.run(["node", str(DIRECTOR_MJS), "doctor"], capture_output=True, text=True)
+def gate_director_sheet(episode: dict[str, Any], film_js: Path | None) -> dict[str, Any]:
+    from director_4pass_v9 import evaluate_director_4pass
+
+    d4 = evaluate_director_4pass(episode)
+    if film_js and film_js.is_file() and DIRECTOR_MJS.is_file():
+        res = subprocess.run(["node", str(DIRECTOR_MJS), "check", str(film_js)], capture_output=True, text=True)
+        ok = d4["passed"] and res.returncode == 0
         return {
             "gate": "WALL-02-DIRECTOR",
-            "status": "PASS" if res.returncode == 0 else "FAIL",
-            "detail": "director CLI ready (pass --film-js to check choreography sheet)" if res.returncode == 0 else res.stderr.strip()[:200],
+            "status": "PASS" if ok else "FAIL",
+            "detail": f"4-pass={d4['score']}/10; direct.mjs={(res.stdout + res.stderr).strip()[:240]}",
         }
-    res = subprocess.run(["node", str(DIRECTOR_MJS), "check", str(film_js)], capture_output=True, text=True)
     return {
         "gate": "WALL-02-DIRECTOR",
-        "status": "PASS" if res.returncode == 0 else "FAIL",
-        "detail": (res.stdout + "\n" + res.stderr).strip()[:400],
+        "status": "PASS" if d4["passed"] else "FAIL",
+        "detail": f"4-pass={d4['score']}/10 ({', '.join(c['rule'] for c in d4['checks'] if not c['pass']) or 'all passed'})",
+        "metrics": d4["checks"],
     }
 
 
@@ -175,7 +177,7 @@ def run_qa_wall(
     episode = load_json(episode_path)
     gates = [
         gate_openmontage_plan(episode),
-        gate_director_sheet(film_js),
+        gate_director_sheet(episode, film_js),
         gate_readcheck(episode_path, html_shot),
         gate_layout_check(html_shot),
         gate_film_gate(mp4_path),

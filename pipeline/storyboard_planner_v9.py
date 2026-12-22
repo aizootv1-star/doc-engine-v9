@@ -22,6 +22,7 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
+from director_4pass_v9 import evaluate_director_4pass
 from v9_common import CONFIG_DIR, DARK_POLARITY_MODULES, atomic_write_json, load_json
 
 MANIFEST_PATH = CONFIG_DIR / "factory_manifest.json"
@@ -313,7 +314,11 @@ def build_storyboard_plan(
     mf = load_factory_manifest()
     plats = platforms or ["youtube_long"]
     audit = audit_anti_slop(episode, mf)
+    dir_check = evaluate_director_4pass(episode)
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    dir_sheet_path = out_dir / "direction_sheet.md"
+    dir_sheet_path.write_text(dir_check["markdown"], encoding="utf-8")
 
     sheet_path = render_storyboard_sheet(episode, audit, out_dir / "storyboard_sheet.png", language=language, platforms=plats)
     plan_json = {
@@ -324,6 +329,13 @@ def build_storyboard_plan(
         "language": language,
         "platforms": plats,
         "antiSlopAudit": audit,
+        "director4Pass": {
+            "score": dir_check["score"],
+            "maxScore": dir_check["maxScore"],
+            "passed": dir_check["passed"],
+            "directionSheet": str(dir_sheet_path),
+            "checks": dir_check["checks"],
+        },
         "storyboardSheet": str(sheet_path),
         "beats": [
             {
@@ -351,6 +363,7 @@ def build_storyboard_plan(
         f"- **Channel / Niche:** `{episode.get('niche')}`",
         f"- **Language:** `{language}` · **Platforms:** `{', '.join(plats)}`",
         f"- **Anti-Slop Audit:** **{audit['verdict']} ({audit['diversityScore']}/100)** · Unique Modules: `{audit['uniqueModules']}` · Families: `{', '.join(audit['familiesUsed'])}`",
+        f"- **4-Pass Director Self-Check:** **{'PASS' if dir_check['passed'] else 'FAIL'} ({dir_check['score']}/10)** · Sheet: `{dir_sheet_path}`",
         f"- **Preview Image:** `{sheet_path}`",
         "",
         "| # | Beat | Sec | Family | Module | Host | Extras |",

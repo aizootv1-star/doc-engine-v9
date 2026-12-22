@@ -1,7 +1,7 @@
 # `doc-engine-v9` — Master Agent Constitution (`AGENTS.md`)
 
 **Workspace Root:** `/data/user/0/ai.antigem/files/home/doc-engine-v9`
-**Single Source of Truth:** Read [STUDIO_SPEC_V9.md](STUDIO_SPEC_V9.md), `.agents/skills/remotion-best-practices/SKILL.md`, and `.agents/skills/documentary-master-26/SKILL.md`.
+**Single Source of Truth:** Read [STUDIO_SPEC_V9.md](STUDIO_SPEC_V9.md), [.agents/skills/director/SKILL.md](.agents/skills/director/SKILL.md), `.agents/skills/remotion-best-practices/SKILL.md`, and `.agents/skills/documentary-master-26/SKILL.md`.
 
 ## Mandatory Rules for Every AI Agent Working Here
 1. **Zero Card-Deck Slop:** NEVER build flat multi-second static slide boxes or sequential `<Sequence>` cards without `MasterCameraWorld` + sub-beats (`<= 2.20s` hold, `>= 10.5%` motion).
@@ -18,7 +18,7 @@
 7. **2-Pass Web-Search Script Lock:** Always run `search_web` before drafting AND a second independent `search_web` cross-check after drafting, setting `"crossVerified": true` on `claim_ledger.json` and verifying with `python3 pipeline/claim_gate.py --strict`.
 8. **Omni-Video Multi-Channel Stack (Zero Blender, Zero Silent Fallbacks):**
    - **Single Honest Engine Registry:** Check [config/engines_registry.json](config/engines_registry.json) and `pnpm doctor -- --compact` (`pipeline/doctor_v9.py` uses real runtime probes, never `.is_file()` false greens). Unavailable stubs (`ltx-video`, `vork`, `sculta-bonedry`, `jolteon`, `effectcraft`, `earshot-cli`, `claude-draw`) MUST NOT be silently substituted for real 3D/vector renders (`--allow-preview-fallback` required for explicit CPU previews).
-   - **4-Pass Director Gate:** Load `director` (`~/.cache/skills_hub/custom/director/scripts/direct.mjs`) for Movement, Light, Camera, and Sound direction sheets before building any custom animation.
+   - **4-Pass Director Gate:** Vendored at [.agents/skills/director/SKILL.md](.agents/skills/director/SKILL.md) and enforced programmatically via `pipeline/director_4pass_v9.py` (`>= 8/10` 10-point self-check + auto-emitted `plan/direction_sheet.md` in `storyboard_planner_v9.py` & `qa_wall_v9.py` `WALL-02-DIRECTOR`), plus `~/.cache/skills_hub/custom/director/scripts/direct.mjs` for standalone `film.js` sheets.
    - **Active Verified Stack:** `remotion-v9` (`24` canonical modules + `RealisticStage3D` + `ContinuousProof3D`, `@remotion/{captions,motion-blur,noise,paths,gsap,three}`, Three.js `r187` `HDRLoader` + `PCFShadowMap` + `localClippingEnabled`), `three-gpu-pathtracer/webgpu` (Colab T4 GPU via `cloud/gpu_pathtrace_runner.mjs`), `explainer-video` (`132` styles), `cpp-3d` (`630` C++20 styles), `motion-design-cdp` (zero-npm WebSocket CDP 4K/ProRes), `3d-animator` (`kit/*` + 50 procedural GLSL looks), `master-animated-shorts` (`lightkit.tsx` + `audit/*`), `video-shotcraft` (BGM + SFX + themes), `OpenMontage` pure-code anti-slideshow libs, `real-sound` (`pipeline/earshot_bridge.py` + `asetpts` `mix.py`), `manim-ce` (Cloud), and `raw-edl` (`pipeline/auto_nle_v9.py` + FCPXML).
    - **3D Anatomy assets (`cloud/anatomy_fetcher.py`):** `@nirmitee/human-body` (`BodyParts3D` + `HuBMAP` CC BY 4.0) with jsDelivr `v0.2.0` fallback default; `yihalem123/Human-Organ3D` optional cloud cache when requested.
    - **Dual QA Gates:** Run 0-token `pipeline/preflight_v9.py --strict` + `pipeline/qa_wall_v9.py` (7-gate empirical wall: OpenMontage, director, readcheck, layout-check, film_gate, verify_film, screenmotion), apply `assets/luts/*.cube` or `pipeline/ffmpeg_grade_presets.py`, and verify `pipeline/look_qa_v9.py`.

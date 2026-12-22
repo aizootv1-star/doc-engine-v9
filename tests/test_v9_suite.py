@@ -1930,6 +1930,71 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertEqual(len(wall["gates"]), 7)
         self.assertEqual(wall["gates"][0]["gate"], "WALL-01-OPENMONTAGE")
 
+    def test_52_director_4pass_production_integration(self) -> None:
+        from director_4pass_v9 import evaluate_director_4pass  # type: ignore
+        from omni_director_v9 import omni_direct_episode  # type: ignore
+        from qa_wall_v9 import run_qa_wall  # type: ignore
+        from storyboard_planner_v9 import build_storyboard_plan  # type: ignore
+
+        # 1. Vendored SKILL.md exists inside repo for Cloud/CI & every agent
+        skill_md = ROOT_DIR / ".agents" / "skills" / "director" / "SKILL.md"
+        self.assertTrue(skill_md.is_file())
+        self.assertIn("Direction sheet", skill_md.read_text(encoding="utf-8"))
+
+        # 2. Good omni-directed episode scores >= 8/10 & generates 7-column Direction Sheet
+        res = omni_direct_episode(
+            script_text=(
+                "[ACT:1][HOOK] Ek 2-inch steel valve ne ₹40,000 crore ka port supply rok diya. [CLAIM:C01]\n"
+                "[ACT:2][ANCHOR] Hardware optical lens blueprint disassemble karke core dikhao. [CLAIM:C01]\n"
+                "[ACT:3][REHOOK] Lekin silent fracture twist ne poora system band kar diya. [CLAIM:C01]\n"
+                "[ACT:4][CLIMAX] [2 SEC SILENCE] Final pressure drop ne sab badal diya. [CLAIM:C01]\n"
+                "[ACT:5][ECHO_OUTRO] Agli baar pressure gauge zaroor dekhna. [CLAIM:C01]\n"
+            ),
+            slug="dir4p-good",
+            niche="main",
+            mode="shorts-9x16",
+        )
+        d_good = evaluate_director_4pass(res["episode"])
+        self.assertTrue(d_good["passed"], d_good)
+        self.assertGreaterEqual(d_good["score"], 8)
+        self.assertIn("| Beat | Time | On screen | Movement | Light | Camera | Sound |", d_good["markdown"])
+        self.assertIn("top 250px & bottom 400px", d_good["markdown"])
+
+        # 3. Sloppy linear/silent/no-contrast episode fails (< 8/10)
+        sloppy = {
+            "slug": "slop",
+            "mode": "shorts-9x16",
+            "fps": 30,
+            "beats": [
+                {
+                    "id": "b1",
+                    "durationSec": 0.8,
+                    "visualModule": "SubSecondMontage",
+                    "motionCurve": "LINEAR_TICK",
+                    "enterFrames": 40,
+                    "hostMode": "CORNER_PIP",
+                    "pipYpx": 980,
+                    "narration": "",
+                    "typography": {"headline": "one two three four five six seven eight nine ten eleven twelve"},
+                }
+            ],
+        }
+        d_bad = evaluate_director_4pass(sloppy)
+        self.assertFalse(d_bad["passed"], d_bad)
+        self.assertLess(d_bad["score"], 8)
+
+        # 4. Storyboard planner emits plan/direction_sheet.md + qa_wall runs real 4-pass check
+        with tempfile.TemporaryDirectory() as td:
+            ep_p = Path(td) / "ep.json"
+            atomic_write_json(ep_p, res["episode"])
+            plan = build_storyboard_plan(res["episode"], Path(td) / "plan", platforms=["youtube_shorts"])
+            self.assertTrue((Path(td) / "plan" / "direction_sheet.md").is_file())
+            self.assertTrue(plan["director4Pass"]["passed"])
+            wall = run_qa_wall(ep_p)
+            w2 = next(g for g in wall["gates"] if g["gate"] == "WALL-02-DIRECTOR")
+            self.assertEqual(w2["status"], "PASS", w2)
+            self.assertIn("4-pass=", w2["detail"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
