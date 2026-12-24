@@ -237,6 +237,38 @@
       "runner": "scripts/tone_offline_bed.mjs",
       "notes": "Tone.js@15.1.22 Tone.Offline() HTML harness generator for 48kHz stereo procedural music beds (with 1-beat pre-climax silence) rendered inside Chromium/Playwright."
     },
+    "lemo-opuscar-mit": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_cpu", "github_cpu", "colab_gpu"],
+      "runner": "~/.cache/skills_hub/custom/lemo-opuscar-mit/",
+      "notes": "MIT-only code extracted from lemo-opuscar v2.0.0 (22 core files + 168 demo code files across 9 doc/explainer styles, 2.1 MB). Zero CC BY-NC docs/prompts, zero binary stubs, zero disputed map borders."
+    },
+    "mux-limiter-v9": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_cpu", "github_cpu"],
+      "runner": "pipeline/mux_limiter_v9.sh",
+      "notes": "MIT port of core/render/mux.sh: two-pass loudnorm (-14 LUFS / TP -1.2) + 4x oversampled limiter (-1.6 dBFS) with up to 3x auto-retry for AAC inter-sample peaks <= -1 dBTP and decode integrity checks."
+    },
+    "crt-dof-shaders": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "runner": "src/core/crtPostShader.ts",
+      "notes": "Deterministic MIT ports: crtPostShader.ts (VHS chroma bleed, scanlines, RGB grille, power-on beam, tracking noise) and lemoDofPost.ts (physical CoC spiral-bokeh DoF w/ foreground bleed guard)."
+    },
+    "code-bible-checklist": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_cpu"],
+      "runner": "config/CODE_BIBLE_CHECKLIST.md",
+      "notes": "Distilled user-authored Universal Video Code Bible operating manual (5 core laws, 8 video types, named technique ladder, fixed 1080x1920 grid, 17 anti-patterns, 12-point pre-code self-check)."
+    },
     "lygia-skipped": {
       "status": "unavailable",
       "autoTrigger": false,

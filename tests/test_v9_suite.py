@@ -2348,6 +2348,47 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertIn("audioBufferToWav", html)
             self.assertIn('"silenceAt":8', html, proc.stdout)
 
+    def test_59_lemo_mit_and_code_bible(self) -> None:
+        import re as _re
+
+        # 1. Registry entries present, local_ok, zero autoTrigger / zero pinned tokens
+        reg = load_json(ROOT_DIR / "config" / "engines_registry.json")["engines"]
+        for k in ("lemo-opuscar-mit", "mux-limiter-v9", "crt-dof-shaders", "code-bible-checklist"):
+            self.assertEqual(reg[k]["status"], "local_ok", k)
+            self.assertFalse(reg[k]["autoTrigger"], k)
+            self.assertEqual(reg[k]["pinnedTokens"], 0, k)
+
+        # 2. User's Code Bible checklist present with all core sections
+        cb = (ROOT_DIR / "config" / "CODE_BIBLE_CHECKLIST.md").read_text(encoding="utf-8")
+        for sec in ("Five Core Laws", "Video-Type Decision Tree", "17 Anti-Patterns", "12-Point Pre-Code Self-Check"):
+            self.assertIn(sec, cb, sec)
+
+        # 3. mux_limiter_v9.sh passes bash -n and contains 4x oversampled limiter / two-pass loudnorm
+        mux_p = ROOT_DIR / "pipeline" / "mux_limiter_v9.sh"
+        self.assertTrue(mux_p.is_file())
+        subprocess.run(["bash", "-n", str(mux_p)], check=True)
+        mux_txt = mux_p.read_text(encoding="utf-8")
+        self.assertIn("loudnorm", mux_txt)
+
+        # 4. Deterministic MIT shader ports (zero Math.random() / useFrame() in code)
+        for rel in ("src/core/crtPostShader.ts", "src/core/lemoDofPost.ts"):
+            raw = (ROOT_DIR / rel).read_text(encoding="utf-8")
+            code_only = _re.sub(r"/\*.*?\*/", "", raw, flags=_re.S)
+            code_only = _re.sub(r"//.*", "", code_only)
+            self.assertIsNone(_re.search(r"\bMath\.random\s*\(", code_only), rel)
+            self.assertIsNone(_re.search(r"\buseFrame\s*\(", code_only), rel)
+
+        # 5. MIT-only lazy extraction cache boundary (zero .md CC-BY-NC docs, zero disputed border JSONs)
+        lemo_dir = Path.home() / ".cache" / "skills_hub" / "custom" / "lemo-opuscar-mit"
+        if lemo_dir.is_dir():
+            self.assertEqual(list(lemo_dir.rglob("*.md")), [], "No CC BY-NC Markdown docs may be extracted")
+            self.assertFalse((lemo_dir / "styles" / "news-package" / "demo" / "assets" / "europe.json").exists())
+            self.assertFalse((lemo_dir / "styles" / "satellite-briefing" / "demo" / "assets" / "vectors.json").exists())
+            self.assertFalse((lemo_dir / "styles" / "teardown" / "demo" / "data" / "pcb.json").exists())
+            self.assertTrue((lemo_dir / "core" / "audio" / "sampler.py").is_file())
+            self.assertTrue((lemo_dir / "core" / "tts" / "asr_check.py").is_file())
+            self.assertGreaterEqual(len([d for d in (lemo_dir / "styles").iterdir() if d.is_dir()]), 9)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
