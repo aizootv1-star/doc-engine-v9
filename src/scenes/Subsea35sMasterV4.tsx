@@ -239,73 +239,96 @@ const BEATS = [
 const FONT_SANS = "'Inter', 'DejaVu Sans', 'Liberation Sans', 'Noto Sans', Arial, sans-serif";
 const FONT_MONO = "'JetBrains Mono', 'DejaVu Sans Mono', monospace";
 
-/** Deterministic Remotion-safe texture loader: flushes `img.decode()` + 3 rAF ticks before `continueRender`
- *  so BOTH single-frame `remotion still` AND shard `remotion render` capture textured WebGL frames! */
+/** Bulletproof parent-level texture preloader (runs OUTSIDE `<ThreeCanvas>` R3F reconciler!).
+ *  Uses a single `delayRender` gate in the DOM component so `<ThreeCanvas>` only mounts
+ *  when every `THREE.Texture` for the active beat is ALREADY decoded & cached. */
 const _texCache = new Map<string, THREE.Texture>();
-function useCachedTexture(relPath: string | undefined, isColor: boolean): THREE.Texture | null {
-  const [tex, setTex] = useState<THREE.Texture | null>(() => (relPath ? _texCache.get(relPath) ?? null : null));
-
-  useEffect(() => {
-    if (!relPath) {
-      setTex(null);
-      return;
-    }
-    const hit = _texCache.get(relPath);
-    if (hit) {
-      setTex(hit);
-      return;
-    }
-    let cancelled = false;
-    const handle = delayRender(`v4 tex: ${relPath}`);
+function loadOneTexture(relPath: string, isColor: boolean): Promise<THREE.Texture> {
+  const hit = _texCache.get(relPath);
+  if (hit) return Promise.resolve(hit);
+  return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
-    const finish = () => {
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => continueRender(handle)),
-        ),
-      );
-    };
     img.onload = async () => {
       try {
         if (typeof img.decode === "function") await img.decode();
       } catch {
-        // Proceed with decoded bitmap if decode() rejects on older codecs
+        // Ignore decode() rejection on older decoders; bitmap is already loaded.
       }
-      if (cancelled) {
-        continueRender(handle);
-        return;
-      }
-      const loaded = new THREE.Texture(img);
-      loaded.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-      loaded.wrapS = THREE.ClampToEdgeWrapping;
-      loaded.wrapT = THREE.ClampToEdgeWrapping;
-      loaded.flipY = true;
-      loaded.needsUpdate = true;
-      _texCache.set(relPath, loaded);
-      setTex(loaded);
-      finish();
+      const tex = new THREE.Texture(img);
+      tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.flipY = true;
+      tex.needsUpdate = true;
+      _texCache.set(relPath, tex);
+      resolve(tex);
     };
-    img.onerror = () => {
-      if (cancelled) {
-        continueRender(handle);
-        return;
-      }
-      cancelRender(new Error(`Missing texture asset: ${relPath}`));
-    };
+    img.onerror = () => reject(new Error(`Missing texture asset: ${relPath}`));
     img.src = staticFile(relPath);
-    return () => {
-      cancelled = true;
-    };
-  }, [relPath, isColor]);
-
-  return tex;
+  });
 }
 
-/** Real DA2S Depth-Displaced 3D Mesh (IBL + ACES + Fog + God Rays + 3D Instanced Marine Snow). */
+function useBeatTextures(specs: ReadonlyArray<{ path: string; isColor: boolean }>): Record<string, THREE.Texture> | null {
+  const key = specs.map((s) => `${s.path}:${s.isColor ? 1 : 0}`).join("|");
+  const allCached = specs.every((s) => _texCache.has(s.path));
+  const [loadedKey, setLoadedKey] = useState<string>(() => (allCached ? key : ""));
+
+  useEffect(() => {
+    if (specs.length === 0) {
+      setLoadedKey(key);
+      return;
+    }
+    if (specs.every((s) => _texCache.has(s.path))) {
+      setLoadedKey(key);
+      return;
+    }
+    let alive = true;
+    const handle = delayRender(`v4.3 preload textures: ${key}`);
+    Promise.all(specs.map((s) => loadOneTexture(s.path, s.isColor)))
+      .then(() => {
+        if (alive) setLoadedKey(key);
+        continueRender(handle);
+      })
+      .catch((err) => {
+        cancelRender(err);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+
+  if (specs.length === 0) return {};
+  if (loadedKey !== key && !specs.every((s) => _texCache.has(s.path))) return null;
+  const out: Record<string, THREE.Texture> = {};
+  for (const s of specs) {
+    const t = _texCache.get(s.path);
+    if (!t) return null;
+    out[s.path] = t;
+  }
+  return out;
+}
+
+const BEAT_TEXTURE_SPECS: Record<string, ReadonlyArray<{ path: string; isColor: boolean }>> = {
+  b03: [{ path: "subsea-v4/earth_equirect_2k.jpg", isColor: true }],
+  b04: [
+    { path: "subsea-v4/plate_cable_cutaway.jpg", isColor: true },
+    { path: "subsea-v4/plate_cable_cutaway_depth.png", isColor: false },
+  ],
+  b07: [
+    { path: "subsea-v4/plate_shark_cable.jpg", isColor: true },
+    { path: "subsea-v4/plate_shark_cable_depth.png", isColor: false },
+  ],
+  b08: [
+    { path: "subsea-v4/plate_anchor_threat.jpg", isColor: true },
+    { path: "subsea-v4/plate_anchor_threat_depth.png", isColor: false },
+  ],
+};
+
+/** Real DA2S Depth-Displaced 3D Mesh (textures passed PRE-DECODED as props — zero R3F async race!). */
 const Da2sReliefScene: React.FC<{
-  colorPath: string;
-  depthPath: string;
+  colorTex: THREE.Texture;
+  depthTex: THREE.Texture;
   localF: number;
   durF: number;
   fps: number;
@@ -319,8 +342,8 @@ const Da2sReliefScene: React.FC<{
   impactYOffset?: number;
   burstStrength?: number;
 }> = ({
-  colorPath,
-  depthPath,
+  colorTex,
+  depthTex,
   localF,
   durF,
   fps,
@@ -334,8 +357,6 @@ const Da2sReliefScene: React.FC<{
   impactYOffset = 0,
   burstStrength = 0,
 }) => {
-  const colorTex = useCachedTexture(colorPath, true);
-  const depthTex = useCachedTexture(depthMapOrFallback(depthPath), false);
   const geo = useMemo(() => new THREE.PlaneGeometry(3.55, 6.3, 96, 168), []);
   useEffect(() => () => geo.dispose(), [geo]);
 
@@ -440,19 +461,19 @@ const OceanWavesScene: React.FC<{ localF: number; durF: number; fps: number; fx:
         <meshStandardMaterial color="#07273C" roughness={0.92} metalness={0.05} />
       </mesh>
       {/* Armored subsea fiber cable running cleanly across foreground seabed */}
-      <mesh rotation={[0, 0.22, Math.PI / 2]} position={[0, -1.46, 1.3]} castShadow={fx.softShadows} receiveShadow={fx.softShadows}>
-        <cylinderGeometry args={[0.17, 0.17, 10, 28]} />
+      <mesh rotation={[0, 0.22, Math.PI / 2]} position={[0, -0.95, 0.9]} castShadow={fx.softShadows} receiveShadow={fx.softShadows}>
+        <cylinderGeometry args={[0.16, 0.16, 10, 28]} />
         <meshStandardMaterial color="#475569" roughness={0.32} metalness={0.85} envMapIntensity={1.3} />
       </mesh>
-      {/* Glowing data pulse racing along the cable */}
-      <mesh position={[fiberX, -1.46, 1.3 - fiberX * 0.22]}>
-        <sphereGeometry args={[0.22, 18, 18]} />
+      {/* Glowing data pulse racing along the cable (cleanly above caption pill!) */}
+      <mesh position={[fiberX * 0.72, -0.95, 0.9 - fiberX * 0.16]}>
+        <sphereGeometry args={[0.18, 18, 18]} />
         <meshBasicMaterial color="#F0F9FF" />
       </mesh>
       {fx.selectiveGlow && (
-        <mesh position={[fiberX, -1.46, 1.3 - fiberX * 0.22]}>
-          <sphereGeometry args={[0.64, 18, 18]} />
-          <meshBasicMaterial color="#38BDF8" transparent opacity={0.48} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <mesh position={[fiberX * 0.72, -0.95, 0.9 - fiberX * 0.16]}>
+          <sphereGeometry args={[0.42, 18, 18]} />
+          <meshBasicMaterial color="#38BDF8" transparent opacity={0.44} depthWrite={false} blending={THREE.AdditiveBlending} />
         </mesh>
       )}
       {fx.godRays && <VolumetricGodRays3D tSec={tSec} color="#7DD3FC" opacity={0.20} />}
@@ -461,15 +482,15 @@ const OceanWavesScene: React.FC<{ localF: number; durF: number; fps: number; fx:
   );
 };
 
-/** B03: Verified NASA 2:1 Equirectangular Blue Marble Globe + India/Asia Front Framing + 35x Rings. */
-const Globe3DScene: React.FC<{ localF: number; durF: number; fps: number; fx: CodeBible3dToggles }> = ({
+/** B03: Verified NASA 2:1 Equirectangular Blue Marble Globe (pre-decoded texture prop!). */
+const Globe3DScene: React.FC<{ earthTex: THREE.Texture; localF: number; durF: number; fps: number; fx: CodeBible3dToggles }> = ({
+  earthTex,
   localF,
   durF,
   fps,
   fx,
 }) => {
   const tSec = localF / Math.max(1, fps);
-  const earthTex = useCachedTexture("subsea-v4/earth_equirect_2k.jpg", true);
   const atmosMat = useMemo(() => createGlassRefractionMaterial({ tint: "#38BDF8", opacity: 0.03, rimIntensity: 0.52 }), []);
   const p = Math.max(0, Math.min(1, localF / Math.max(1, durF)));
   // Start rotated so India / Indian Ocean / Asia face directly toward the camera!
@@ -704,6 +725,9 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
     [activeSeg],
   );
 
+  // Preload active beat's textures in DOM React tree BEFORE mounting `<ThreeCanvas>`!
+  const beatTex = useBeatTextures(BEAT_TEXTURE_SPECS[activeBeat.id] ?? []);
+
   // B09 "poora desh offline" blackout flicker (47.8s - 48.55s)
   const offlineFlicker =
     activeBeat.id === "b09" && t >= 47.8 && t <= 48.55
@@ -772,16 +796,18 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
       {/* ==================== B03: REAL 3D GLOBE (NASA BLUE MARBLE 2K) + 35x LAPS ==================== */}
       {activeBeat.id === "b03" && (
         <AbsoluteFill>
-          <ThreeCanvas
-            width={width}
-            height={height}
-            camera={{ position: [0, 0.22, 6.9], fov: 40 }}
-            shadows={fx.softShadows}
-            gl={{ antialias: true }}
-            onCreated={(st) => configureBibleRenderer(st, fx, 1.18)}
-          >
-            <Globe3DScene localF={localF} durF={durF} fps={fps} fx={fx} />
-          </ThreeCanvas>
+          {beatTex?.["subsea-v4/earth_equirect_2k.jpg"] && (
+            <ThreeCanvas
+              width={width}
+              height={height}
+              camera={{ position: [0, 0.22, 6.9], fov: 40 }}
+              shadows={fx.softShadows}
+              gl={{ antialias: true }}
+              onCreated={(st) => configureBibleRenderer(st, fx, 1.18)}
+            >
+              <Globe3DScene earthTex={beatTex["subsea-v4/earth_equirect_2k.jpg"]} localF={localF} durF={durF} fps={fps} fx={fx} />
+            </ThreeCanvas>
+          )}
           <div style={{ position: "absolute", top: 96, left: 68, right: 68 }}>
             <div style={{ display: "inline-block", padding: "8px 16px", background: "rgba(4,16,28,0.85)", border: "2px solid #38BDF8", borderRadius: 6, fontSize: 22, fontWeight: 800, color: "#38BDF8", fontFamily: FONT_MONO }}>
               GLOBAL SCALE · NASA 2K
@@ -799,28 +825,30 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
       {/* ==================== B04: REAL DA2S 2.5D DISPLACED 3D CABLE CUTAWAY ==================== */}
       {activeBeat.id === "b04" && (
         <AbsoluteFill>
-          <ThreeCanvas
-            width={width}
-            height={height}
-            camera={{ position: [0, 0, 5.8], fov: 42 }}
-            shadows={fx.softShadows}
-            gl={{ antialias: true }}
-            onCreated={(st) => configureBibleRenderer(st, fx, 1.12)}
-          >
-            <Da2sReliefScene
-              colorPath="subsea-v4/plate_cable_cutaway.jpg"
-              depthPath="subsea-v4/plate_cable_cutaway_depth.png"
-              localF={localF}
-              durF={durF}
-              fps={fps}
-              fx={fx}
-              fogColor="#04101A"
-              fogDensity={0.07}
-              dispScale={1.15}
-              yawRange={[-0.22, 0.20]}
-              pitchRange={[-0.08, 0.06]}
-            />
-          </ThreeCanvas>
+          {beatTex?.["subsea-v4/plate_cable_cutaway.jpg"] && beatTex?.["subsea-v4/plate_cable_cutaway_depth.png"] && (
+            <ThreeCanvas
+              width={width}
+              height={height}
+              camera={{ position: [0, 0, 5.8], fov: 42 }}
+              shadows={fx.softShadows}
+              gl={{ antialias: true }}
+              onCreated={(st) => configureBibleRenderer(st, fx, 1.12)}
+            >
+              <Da2sReliefScene
+                colorTex={beatTex["subsea-v4/plate_cable_cutaway.jpg"]}
+                depthTex={beatTex["subsea-v4/plate_cable_cutaway_depth.png"]}
+                localF={localF}
+                durF={durF}
+                fps={fps}
+                fx={fx}
+                fogColor="#04101A"
+                fogDensity={0.07}
+                dispScale={1.15}
+                yawRange={[-0.22, 0.20]}
+                pitchRange={[-0.08, 0.06]}
+              />
+            </ThreeCanvas>
+          )}
           {/* Animated @remotion/paths leader-line callouts (nudged cleanly off the fiber tip!) */}
           <svg viewBox={`0 0 ${width} ${height}`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}>
             {[
@@ -951,28 +979,30 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
       {/* ==================== B07: REAL DA2S 3D SHARK + GSAP WIGGLE STAMP ==================== */}
       {activeBeat.id === "b07" && (
         <AbsoluteFill>
-          <ThreeCanvas
-            width={width}
-            height={height}
-            camera={{ position: [0, 0, 5.7], fov: 42 }}
-            shadows={fx.softShadows}
-            gl={{ antialias: true }}
-            onCreated={(st) => configureBibleRenderer(st, fx, 1.1)}
-          >
-            <Da2sReliefScene
-              colorPath="subsea-v4/plate_shark_cable.jpg"
-              depthPath="subsea-v4/plate_shark_cable_depth.png"
-              localF={localF}
-              durF={durF}
-              fps={fps}
-              fx={fx}
-              fogColor="#03111B"
-              fogDensity={0.09}
-              dispScale={0.95}
-              yawRange={[-0.18, 0.16]}
-              pitchRange={[-0.04, 0.04]}
-            />
-          </ThreeCanvas>
+          {beatTex?.["subsea-v4/plate_shark_cable.jpg"] && beatTex?.["subsea-v4/plate_shark_cable_depth.png"] && (
+            <ThreeCanvas
+              width={width}
+              height={height}
+              camera={{ position: [0, 0, 5.7], fov: 42 }}
+              shadows={fx.softShadows}
+              gl={{ antialias: true }}
+              onCreated={(st) => configureBibleRenderer(st, fx, 1.1)}
+            >
+              <Da2sReliefScene
+                colorTex={beatTex["subsea-v4/plate_shark_cable.jpg"]}
+                depthTex={beatTex["subsea-v4/plate_shark_cable_depth.png"]}
+                localF={localF}
+                durF={durF}
+                fps={fps}
+                fx={fx}
+                fogColor="#03111B"
+                fogDensity={0.09}
+                dispScale={0.95}
+                yawRange={[-0.18, 0.16]}
+                pitchRange={[-0.04, 0.04]}
+              />
+            </ThreeCanvas>
+          )}
           <div style={{ position: "absolute", top: 120, left: 68, right: 68 }}>
             <GsapWiggleStamp label="SHARK?" accentHex="#C8321A" />
             <div style={{ marginTop: 18, fontSize: 34, fontWeight: 800, color: "#FACC15", fontFamily: FONT_MONO }}>
@@ -985,30 +1015,32 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
       {/* ==================== B08: REAL DA2S 3D ANCHOR + PHYSICS DROP + ICPC BAR CHART ==================== */}
       {activeBeat.id === "b08" && (
         <AbsoluteFill>
-          <ThreeCanvas
-            width={width}
-            height={height}
-            camera={{ position: [0, 0, 5.6], fov: 42 }}
-            shadows={fx.softShadows}
-            gl={{ antialias: true }}
-            onCreated={(st) => configureBibleRenderer(st, fx, 1.14)}
-          >
-            <Da2sReliefScene
-              colorPath="subsea-v4/plate_anchor_threat.jpg"
-              depthPath="subsea-v4/plate_anchor_threat_depth.png"
-              localF={localF}
-              durF={durF}
-              fps={fps}
-              fx={fx}
-              fogColor="#041822"
-              fogDensity={0.08}
-              dispScale={1.15}
-              yawRange={[-0.14, 0.14]}
-              pitchRange={[-0.05, 0.05]}
-              impactYOffset={anchorDrop ? anchorDrop.y * 0.45 : 0}
-              burstStrength={anchorDrop ? anchorDrop.impactStrength : 0}
-            />
-          </ThreeCanvas>
+          {beatTex?.["subsea-v4/plate_anchor_threat.jpg"] && beatTex?.["subsea-v4/plate_anchor_threat_depth.png"] && (
+            <ThreeCanvas
+              width={width}
+              height={height}
+              camera={{ position: [0, 0, 5.6], fov: 42 }}
+              shadows={fx.softShadows}
+              gl={{ antialias: true }}
+              onCreated={(st) => configureBibleRenderer(st, fx, 1.14)}
+            >
+              <Da2sReliefScene
+                colorTex={beatTex["subsea-v4/plate_anchor_threat.jpg"]}
+                depthTex={beatTex["subsea-v4/plate_anchor_threat_depth.png"]}
+                localF={localF}
+                durF={durF}
+                fps={fps}
+                fx={fx}
+                fogColor="#041822"
+                fogDensity={0.08}
+                dispScale={1.15}
+                yawRange={[-0.14, 0.14]}
+                pitchRange={[-0.05, 0.05]}
+                impactYOffset={anchorDrop ? anchorDrop.y * 0.45 : 0}
+                burstStrength={anchorDrop ? anchorDrop.impactStrength : 0}
+              />
+            </ThreeCanvas>
+          )}
           <div style={{ position: "absolute", top: 88, left: 68, right: 68 }}>
             <div style={{ fontSize: 104, fontWeight: 900, color: "#FFFFFF", lineHeight: 0.96, fontVariantNumeric: "tabular-nums" }}>
               {Math.round(70 * evalCubicBezier(Math.min(1, localF / 24), AE_EASE_PRESETS.expoOut))}%+ FAULTS
