@@ -4,6 +4,7 @@ import { evolvePath } from "@remotion/paths";
 import { noise2D } from "@remotion/noise";
 import {
   AbsoluteFill,
+  cancelRender,
   continueRender,
   delayRender,
   interpolate,
@@ -238,7 +239,8 @@ const BEATS = [
 const FONT_SANS = "'Inter', 'DejaVu Sans', 'Liberation Sans', 'Noto Sans', Arial, sans-serif";
 const FONT_MONO = "'JetBrains Mono', 'DejaVu Sans Mono', monospace";
 
-/** Synchronous Remotion-safe texture loader with cache + disposal guard. */
+/** Deterministic Remotion-safe texture loader: flushes `img.decode()` + 3 rAF ticks before `continueRender`
+ *  so BOTH single-frame `remotion still` AND shard `remotion render` capture textured WebGL frames! */
 const _texCache = new Map<string, THREE.Texture>();
 function useCachedTexture(relPath: string | undefined, isColor: boolean): THREE.Texture | null {
   const [tex, setTex] = useState<THREE.Texture | null>(() => (relPath ? _texCache.get(relPath) ?? null : null));
@@ -255,29 +257,43 @@ function useCachedTexture(relPath: string | undefined, isColor: boolean): THREE.
     }
     let cancelled = false;
     const handle = delayRender(`v4 tex: ${relPath}`);
-    const loader = new THREE.TextureLoader();
-    loader.load(
-      staticFile(relPath),
-      (loaded) => {
-        if (cancelled) {
-          loaded.dispose();
-          continueRender(handle);
-          return;
-        }
-        loaded.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-        loaded.wrapS = THREE.ClampToEdgeWrapping;
-        loaded.wrapT = THREE.ClampToEdgeWrapping;
-        loaded.needsUpdate = true;
-        _texCache.set(relPath, loaded);
-        setTex(loaded);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const finish = () => {
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => continueRender(handle)),
+        ),
+      );
+    };
+    img.onload = async () => {
+      try {
+        if (typeof img.decode === "function") await img.decode();
+      } catch {
+        // Proceed with decoded bitmap if decode() rejects on older codecs
+      }
+      if (cancelled) {
         continueRender(handle);
-      },
-      undefined,
-      () => {
-        if (!cancelled) setTex(null);
+        return;
+      }
+      const loaded = new THREE.Texture(img);
+      loaded.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      loaded.wrapS = THREE.ClampToEdgeWrapping;
+      loaded.wrapT = THREE.ClampToEdgeWrapping;
+      loaded.flipY = true;
+      loaded.needsUpdate = true;
+      _texCache.set(relPath, loaded);
+      setTex(loaded);
+      finish();
+    };
+    img.onerror = () => {
+      if (cancelled) {
         continueRender(handle);
-      },
-    );
+        return;
+      }
+      cancelRender(new Error(`Missing texture asset: ${relPath}`));
+    };
+    img.src = staticFile(relPath);
     return () => {
       cancelled = true;
     };
@@ -408,35 +424,35 @@ const OceanWavesScene: React.FC<{ localF: number; durF: number; fps: number; fx:
   return (
     <>
       <color attach="background" args={["#062134"]} />
-      {fx.heightFog && <fogExp2 attach="fog" args={["#062134", 0.055]} />}
-      <ambientLight intensity={0.75} color="#BAE6FD" />
-      <directionalLight position={[4, 8, 5]} intensity={2.2} color="#F0F9FF" castShadow={fx.softShadows} />
-      {/* Real 3D Gerstner ocean surface sloping away toward horizon */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, waveY, -4.5]} material={oceanMat}>
-        <planeGeometry args={[28, 22, 96, 96]} />
+      {fx.heightFog && <fogExp2 attach="fog" args={["#062134", 0.042]} />}
+      <ambientLight intensity={0.82} color="#BAE6FD" />
+      <directionalLight position={[4, 8, 5]} intensity={2.35} color="#F0F9FF" castShadow={fx.softShadows} />
+      {/* Real 3D Gerstner ocean surface positioned cleanly in upper-middle horizon */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, waveY + 0.55, -5.2]} material={oceanMat}>
+        <planeGeometry args={[28, 18, 96, 96]} />
       </mesh>
       {/* Illuminated seabed caustic floor clearly framed in lower half */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.05, 0.2]} material={causticMat}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.65, 0.4]} material={causticMat}>
         <planeGeometry args={[12, 10]} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.12, 0.2]} receiveShadow={fx.softShadows}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.72, 0.4]} receiveShadow={fx.softShadows}>
         <planeGeometry args={[16, 14]} />
-        <meshStandardMaterial color="#051B2B" roughness={0.94} metalness={0.05} />
+        <meshStandardMaterial color="#07273C" roughness={0.92} metalness={0.05} />
       </mesh>
       {/* Armored subsea fiber cable running cleanly across foreground seabed */}
-      <mesh rotation={[0, 0.22, Math.PI / 2]} position={[0, -1.86, 1.3]} castShadow={fx.softShadows} receiveShadow={fx.softShadows}>
-        <cylinderGeometry args={[0.16, 0.16, 10, 28]} />
-        <meshStandardMaterial color="#334155" roughness={0.35} metalness={0.82} envMapIntensity={1.2} />
+      <mesh rotation={[0, 0.22, Math.PI / 2]} position={[0, -1.46, 1.3]} castShadow={fx.softShadows} receiveShadow={fx.softShadows}>
+        <cylinderGeometry args={[0.17, 0.17, 10, 28]} />
+        <meshStandardMaterial color="#475569" roughness={0.32} metalness={0.85} envMapIntensity={1.3} />
       </mesh>
       {/* Glowing data pulse racing along the cable */}
-      <mesh position={[fiberX, -1.86, 1.3 - fiberX * 0.22]}>
-        <sphereGeometry args={[0.20, 18, 18]} />
+      <mesh position={[fiberX, -1.46, 1.3 - fiberX * 0.22]}>
+        <sphereGeometry args={[0.22, 18, 18]} />
         <meshBasicMaterial color="#F0F9FF" />
       </mesh>
       {fx.selectiveGlow && (
-        <mesh position={[fiberX, -1.86, 1.3 - fiberX * 0.22]}>
-          <sphereGeometry args={[0.56, 18, 18]} />
-          <meshBasicMaterial color="#38BDF8" transparent opacity={0.42} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <mesh position={[fiberX, -1.46, 1.3 - fiberX * 0.22]}>
+          <sphereGeometry args={[0.64, 18, 18]} />
+          <meshBasicMaterial color="#38BDF8" transparent opacity={0.48} depthWrite={false} blending={THREE.AdditiveBlending} />
         </mesh>
       )}
       {fx.godRays && <VolumetricGodRays3D tSec={tSec} color="#7DD3FC" opacity={0.20} />}
@@ -461,7 +477,7 @@ const Globe3DScene: React.FC<{ localF: number; durF: number; fps: number; fx: Co
   const ringGeos = useMemo(() => {
     const arr: THREE.TorusGeometry[] = [];
     for (let i = 0; i < 6; i++) {
-      arr.push(new THREE.TorusGeometry(1.24 + i * 0.042, 0.012, 8, 96, Math.PI * 2));
+      arr.push(new THREE.TorusGeometry(1.16 + i * 0.038, 0.011, 8, 96, Math.PI * 2));
     }
     return arr;
   }, []);
@@ -476,19 +492,17 @@ const Globe3DScene: React.FC<{ localF: number; durF: number; fps: number; fx: Co
       <ambientLight intensity={0.95} color="#E0F2FE" />
       <directionalLight position={[4, 3, 6]} intensity={2.15} color="#FFFFFF" />
       <directionalLight position={[-4, -1, 3]} intensity={0.78} color="#38BDF8" />
-      {/* Sized & lowered so full globe + rings breathe cleanly BELOW "35x EARTH" headline & ABOVE captions */}
-      <group position={[0, -0.10, 0.05]}>
+      {/* Sized & lowered so full globe + rings breathe cleanly inside 9:16 width */}
+      <group position={[0, -0.08, -0.25]}>
         <mesh rotation={[0.28, spin, 0.04]}>
-          <sphereGeometry args={[1.14, 64, 64]} />
-          {earthTex ? (
-            <meshStandardMaterial map={earthTex} roughness={0.62} metalness={0.08} envMapIntensity={0.7} />
-          ) : (
-            <meshStandardMaterial color="#0E3A5C" roughness={0.6} />
+          <sphereGeometry args={[1.05, 64, 64]} />
+          {earthTex && (
+            <meshStandardMaterial map={earthTex} roughness={0.60} metalness={0.08} envMapIntensity={0.7} />
           )}
         </mesh>
         {fx.selectiveGlow && (
           <mesh material={atmosMat}>
-            <sphereGeometry args={[1.20, 48, 48]} />
+            <sphereGeometry args={[1.11, 48, 48]} />
           </mesh>
         )}
         {ringGeos.map((rg, idx) => (
@@ -631,7 +645,7 @@ const Titanic3DScene: React.FC<{ localF: number; durF: number; fps: number; fx: 
       <directionalLight position={[2.8, 5.2, 4.5]} intensity={2.1} color="#E0F2FE" castShadow={fx.softShadows} />
       <directionalLight position={[-3.5, 1.0, 2.2]} intensity={0.9} color="#38BDF8" />
       <pointLight position={[0, 1.1, 2.2]} intensity={2.4} color="#FACC15" distance={9} />
-      <group position={[0, -0.35 + (camY - 0.8) * 0.25, 0]} rotation={[0.14, yaw, 0]} scale={[0.92, 0.92, 0.92]}>
+      <group position={[0, -0.22 + (camY - 0.8) * 0.18, 0]} rotation={[0.16, yaw, 0]} scale={[0.72, 0.72, 0.72]}>
         <primitive object={build.root} />
       </group>
       {fx.godRays && <VolumetricGodRays3D tSec={tSec} color="#7DD3FC" opacity={0.18} />}
@@ -734,7 +748,7 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
           <ThreeCanvas
             width={width}
             height={height}
-            camera={{ position: [0, 3.2, 6.4], fov: 46 }}
+            camera={{ position: [0, 2.25, 7.6], fov: 46 }}
             shadows={fx.softShadows}
             gl={{ antialias: true }}
             onCreated={(st) => configureBibleRenderer(st, fx, 1.18)}
@@ -761,10 +775,10 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
           <ThreeCanvas
             width={width}
             height={height}
-            camera={{ position: [0, 0.25, 5.8], fov: 40 }}
+            camera={{ position: [0, 0.22, 6.9], fov: 40 }}
             shadows={fx.softShadows}
             gl={{ antialias: true }}
-            onCreated={(st) => configureBibleRenderer(st, fx, 1.14)}
+            onCreated={(st) => configureBibleRenderer(st, fx, 1.18)}
           >
             <Globe3DScene localF={localF} durF={durF} fps={fps} fx={fx} />
           </ThreeCanvas>
@@ -896,31 +910,31 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
           <ThreeCanvas
             width={width}
             height={height}
-            camera={{ position: [0, 1.35, 6.4], fov: 44 }}
+            camera={{ position: [0, 1.45, 9.2], fov: 44 }}
             shadows={fx.softShadows}
             gl={{ antialias: true }}
-            onCreated={(st) => configureBibleRenderer(st, fx, 1.18)}
+            onCreated={(st) => configureBibleRenderer(st, fx, 1.2)}
           >
             <Titanic3DScene localF={localF} durF={durF} fps={fps} fx={fx} />
           </ThreeCanvas>
-          {/* Vertical sonar depth ruler safely ABOVE caption zone (top 180..1280px) */}
-          <div style={{ position: "absolute", left: 72, top: 200, height: 1080, width: 6, backgroundColor: "rgba(148,163,184,0.42)" }} />
+          {/* Vertical sonar depth ruler safely ABOVE caption zone (top 180..1180px) */}
+          <div style={{ position: "absolute", left: 72, top: 200, height: 980, width: 6, backgroundColor: "rgba(148,163,184,0.45)" }} />
           {[
             { m: 0, label: "SURFACE 0m", color: "#7DD3FC" },
             { m: 3800, label: "TITANIC ~3,800m", color: "#FACC15" },
             { m: 8000, label: "JAPAN TRENCH ~8,000m", color: "#F97316" },
           ].map((mk) => {
-            const my = interpolate(mk.m, [0, 8000], [200, 1260]);
+            const my = interpolate(mk.m, [0, 8000], [200, 1180]);
             const lit = depthMeters >= mk.m - 300;
             return (
-              <div key={mk.m} style={{ position: "absolute", left: 100, top: my - 20, opacity: lit ? 1 : 0.58, display: "flex", alignItems: "center", gap: 14 }}>
+              <div key={mk.m} style={{ position: "absolute", left: 100, top: my - 20, opacity: lit ? 1 : 0.72, display: "flex", alignItems: "center", gap: 14 }}>
                 <div style={{ width: 26, height: 4, backgroundColor: mk.color }} />
-                <div style={{ fontSize: 28, fontWeight: 900, color: mk.color, fontFamily: FONT_MONO, textShadow: "0 3px 12px rgba(0,0,0,0.9)" }}>{mk.label}</div>
+                <div style={{ fontSize: 28, fontWeight: 900, color: mk.color, fontFamily: FONT_MONO, textShadow: "0 3px 12px rgba(0,0,0,0.95)" }}>{mk.label}</div>
               </div>
             );
           })}
           {/* Live descending cable probe marker */}
-          <div style={{ position: "absolute", left: 50, top: interpolate(depthMeters, [0, 8000], [200, 1260]) - 22, width: 50, height: 44, borderRadius: 22, backgroundColor: "#38BDF8", boxShadow: "0 0 36px #38BDF8", display: "flex", alignItems: "center", justifyContent: "center", color: "#04101A", fontSize: 22, fontWeight: 900 }}>
+          <div style={{ position: "absolute", left: 50, top: interpolate(depthMeters, [0, 8000], [200, 1180]) - 22, width: 50, height: 44, borderRadius: 22, backgroundColor: "#38BDF8", boxShadow: "0 0 36px #38BDF8", display: "flex", alignItems: "center", justifyContent: "center", color: "#04101A", fontSize: 22, fontWeight: 900 }}>
             ▼
           </div>
           <div style={{ position: "absolute", top: 96, right: 68, textAlign: "right" }}>
@@ -1073,7 +1087,7 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
           position: "absolute",
           left: 56,
           right: 56,
-          bottom: 300,
+          bottom: 315,
           display: "flex",
           justifyContent: "center",
           pointerEvents: "none",
@@ -1089,9 +1103,9 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
             maxWidth: 940,
             padding: "16px 26px",
             borderRadius: 18,
-            backgroundColor: "rgba(3,10,18,0.82)",
-            border: "1.5px solid rgba(148,163,184,0.28)",
-            boxShadow: "0 14px 34px rgba(0,0,0,0.65)",
+            backgroundColor: "rgba(3,10,18,0.86)",
+            border: "1.5px solid rgba(148,163,184,0.30)",
+            boxShadow: "0 14px 34px rgba(0,0,0,0.68)",
           }}
         >
           {segWords.map((w, wi) => {
@@ -1101,7 +1115,7 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
             const isFut = t < w.start;
             const isKw = KEYWORDS.has(clean);
             const ageF = Math.max(0, (t - w.start) * fps);
-            const op = isFut ? 0.28 : isPast && !isKw ? 0.90 : Math.min(1, 0.5 + ageF / 4);
+            const op = isFut ? 0.42 : isPast ? 0.94 : Math.min(1, 0.72 + ageF / 3);
             const pop = isKw && isCur ? 1.07 : isCur ? 1.03 : 1;
 
             return (
@@ -1111,7 +1125,7 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
                   display: "inline-block",
                   fontSize: 44,
                   fontWeight: isCur || isKw ? 900 : 700,
-                  color: isKw && !isFut ? "#FACC15" : isCur ? "#FFFFFF" : "#E2E8F0",
+                  color: isKw && !isFut ? "#FACC15" : isCur ? "#FFFFFF" : "#F1F5F9",
                   opacity: op,
                   transform: `scale(${pop.toFixed(3)})`,
                   textShadow: "0 3px 10px rgba(0,0,0,0.95)",
