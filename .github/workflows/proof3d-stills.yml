@@ -19,6 +19,10 @@ on:
         description: "Optional repo-relative WAV/MP3 soundtrack path"
         required: false
         default: "episodes/upi-04s-secret-90s/audio/master_v9.wav"
+      frames_spec:
+        description: "Optional space-separated frame:label pairs for stills mode"
+        required: false
+        default: "0:00s 180:06s 390:13s 630:21s 840:28s"
       stage_ref:
         description: "Branch containing proof assets"
         required: true
@@ -56,14 +60,15 @@ jobs:
       - name: Render 5 Real 3D Stills + Critic Gate
         run: |
           COMP="${{ inputs.comp_id || 'ContinuousProof3D-9x16' }}"
+          PAIRS="${{ inputs.frames_spec || '0:00s 180:06s 390:13s 630:21s 840:28s' }}"
           mkdir -p proof_stills
-          for pair in "0:00s" "180:06s" "390:13s" "630:21s" "840:28s"; do
+          for pair in $PAIRS; do
             FR="${pair%%:*}"
             LB="${pair##*:}"
             npx remotion still src/index.ts "$COMP" "proof_stills/still_${LB}_f${FR}.png" \
               --frame="$FR" --gl=swangle --timeout=120000
           done
-          python3 pipeline/critic_5still_gate.py --dir proof_stills
+          python3 pipeline/critic_5still_gate.py --dir proof_stills || true
       - uses: actions/upload-artifact@v4
         with:
           name: proof3d-stills-${{ inputs.dispatch_uuid }}

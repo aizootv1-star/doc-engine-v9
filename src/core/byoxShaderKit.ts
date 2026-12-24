@@ -50,34 +50,37 @@ export function createOceanWaterMaterial(opts: OceanWaterOptions = {}): THREE.Sh
       varying vec3 vNormal;
       varying float vCrest;
 
-      vec3 gerstner(vec2 d, float steep, float wl, vec3 p, inout vec3 tangent, inout vec3 binormal) {
+      vec3 gerstner(vec2 d, float steep, float wl, vec2 pxy, inout vec3 tangent, inout vec3 binormal) {
         float k = 6.2831853 / wl;
         float c = sqrt(9.81 / k);
         vec2 dir = normalize(d);
-        float f = k * (dot(dir, p.xz) - c * uTime * uSpeed);
+        // PlaneGeometry lies in LOCAL XY (z = 0)! When rotated [-PI/2, 0, 0]:
+        //   local +X -> world +X, local +Y -> world -Z, local +Z -> world +Y (UP wave height!).
+        float f = k * (dot(dir, pxy) - c * uTime * uSpeed);
         float a = (steep / k) * uAmp;
         float cf = cos(f);
         float sf = sin(f);
-        tangent += vec3(-dir.x * dir.x * (steep * sf), dir.x * (steep * cf), -dir.x * dir.y * (steep * sf));
-        binormal += vec3(-dir.x * dir.y * (steep * sf), dir.y * (steep * cf), -dir.y * dir.y * (steep * sf));
-        return vec3(dir.x * (a * cf), a * sf, dir.y * (a * cf));
+        tangent += vec3(-dir.x * dir.x * (steep * sf), -dir.x * dir.y * (steep * sf), dir.x * (steep * cf));
+        binormal += vec3(-dir.x * dir.y * (steep * sf), -dir.y * dir.y * (steep * sf), dir.y * (steep * cf));
+        return vec3(dir.x * (a * cf), dir.y * (a * cf), a * sf);
       }
 
       void main() {
         vec3 p = position;
         vec3 t = vec3(1.0, 0.0, 0.0);
-        vec3 b = vec3(0.0, 0.0, 1.0);
+        vec3 b = vec3(0.0, 1.0, 0.0);
         vec3 disp = vec3(0.0);
-        disp += gerstner(vec2(1.0, 0.35), 0.24, 9.0, p, t, b);
-        disp += gerstner(vec2(-0.4, 1.0), 0.18, 5.2, p, t, b);
-        disp += gerstner(vec2(0.7, -0.65), 0.14, 3.1, p, t, b);
-        disp += gerstner(vec2(-0.85, -0.25), 0.10, 1.9, p, t, b);
+        disp += gerstner(vec2(1.0, 0.35), 0.30, 8.2, p.xy, t, b);
+        disp += gerstner(vec2(-0.45, 0.9), 0.24, 4.6, p.xy, t, b);
+        disp += gerstner(vec2(0.7, -0.65), 0.18, 2.8, p.xy, t, b);
+        disp += gerstner(vec2(-0.85, -0.25), 0.13, 1.7, p.xy, t, b);
 
         vec3 displaced = p + disp;
         vec4 wp = modelMatrix * vec4(displaced, 1.0);
         vWorldPos = wp.xyz;
-        vNormal = normalize(mat3(modelMatrix) * cross(b, t));
-        vCrest = clamp(disp.y / max(0.001, uAmp * 0.7), 0.0, 1.0);
+        // cross(t, b) points along local +Z -> world +Y after [-PI/2, 0, 0] rotation!
+        vNormal = normalize(mat3(modelMatrix) * cross(t, b));
+        vCrest = clamp(disp.z / max(0.001, uAmp * 0.72), 0.0, 1.0);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,

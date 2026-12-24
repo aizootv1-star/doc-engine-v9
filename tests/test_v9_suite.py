@@ -2434,6 +2434,49 @@ class V9UltimateSuiteTests(unittest.TestCase):
             for s in ("artcraft", "effectcraft", "filmcraft", "anicraft", "soundcraft", "photocraft"):
                 self.assertTrue((ac_dir / s / "SKILL.md").is_file(), s)
 
+    def test_61_img2threejs_bridge_and_equirect_gate(self) -> None:
+        import sys as _sys
+        from PIL import Image
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import img2threejs_bridge as i2t  # type: ignore
+
+        reg = load_json(ROOT_DIR / "config" / "engines_registry.json")["engines"]
+        self.assertIn("img2threejs", reg)
+        self.assertEqual(reg["img2threejs"]["status"], "local_ok")
+
+        # Verify procedural img2threejs hero factories exist & use measured PBR
+        for rel in (
+            "src/core/img2threejsMaterials.ts",
+            "src/scenes/three/img2threejs/Smartphone3D.ts",
+            "src/scenes/three/img2threejs/TitanicWreck3D.ts",
+        ):
+            src = (ROOT_DIR / rel).read_text(encoding="utf-8")
+            self.assertNotIn("Math.random()", src, rel)
+            self.assertNotIn("useFrame", src, rel)
+
+        # Equirectangular gate MUST pass verified NASA 2:1 earth texture
+        earth_ok = ROOT_DIR / "public" / "subsea-v4" / "earth_equirect_2k.jpg"
+        if earth_ok.is_file():
+            res_ok = i2t.check_equirectangular_texture(earth_ok)
+            self.assertTrue(res_ok["ok"], res_ok)
+
+        # Equirectangular gate MUST fail square black-corner planet photo
+        tmp_bad = ROOT_DIR / "episodes" / "_tmp_bad_sphere.png"
+        try:
+            Image.new("RGB", (128, 128), (0, 0, 0)).save(tmp_bad)
+            res_bad = i2t.check_equirectangular_texture(tmp_bad)
+            self.assertFalse(res_bad["ok"])
+            self.assertGreaterEqual(len(res_bad["issues"]), 1)
+        finally:
+            if tmp_bad.exists():
+                tmp_bad.unlink()
+
+        probe = i2t.probe_img2threejs()
+        if probe["available"]:
+            self.assertEqual(probe["materialsCount"], 27)
+            self.assertTrue(probe["hasComparisonSheet"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

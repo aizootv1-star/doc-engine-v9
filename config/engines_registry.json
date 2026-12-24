@@ -22,6 +22,12 @@
       "runner": "src/scenes/three/RealisticStage3D.tsx",
       "notes": "Three.js r187 HDRLoader + PMREM + real PBR textures + RoundedBoxGeometry + PCFShadowMap 2048 + localClippingEnabled + optional N8AO/Bloom/AgX."
     },
+    "img2threejs": {
+      "status": "local_ok",
+      "computeTargets": ["local_cpu", "github_cpu", "colab_gpu"],
+      "runner": "pipeline/img2threejs_bridge.py",
+      "notes": "Apache-2.0 pure-code procedural Three.js core (~6.7 MB lazy cache at ~/.cache/skills_hub/img2threejs/img2threejs): 27 measured PBR priors (src/core/img2threejsMaterials.ts), stdlib comparison sheets, diagnose_render, and check-equirect texture gate. Hyper3D/Tripo paid generators skipped; three pinned exact at 0.187.0."
+    },
     "three-pathtracer": {
       "status": "colab_gpu_ok",
       "computeTargets": ["colab_gpu"],

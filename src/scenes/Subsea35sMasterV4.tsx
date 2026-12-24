@@ -22,6 +22,8 @@ import { mulberry32, solveDropBounce } from "../core/deterministicPhysics";
 import { GsapWiggleStamp } from "../core/GsapMotionKit";
 import { AE_EASE_PRESETS, evalCubicBezier, evalNumberTrack } from "../core/keyframeTrack";
 import { SHADER_NAMES } from "../core/shaderTransitions/registry";
+import { buildProceduralSmartphone3D } from "./three/img2threejs/Smartphone3D";
+import { buildProceduralTitanicWreck3D } from "./three/img2threejs/TitanicWreck3D";
 import timestampsData from "../data/subseaV4Timestamps.json";
 
 /** Code Bible §2 Rule 2: Independent on/off switches for every named 3D technique. */
@@ -222,15 +224,15 @@ const KEYWORDS = new Set([
 ]);
 
 const BEATS = [
-  { id: "b01", start: 0.0, end: 6.31, seam: "cinematic-zoom", engine: "CODE_3D_PHONE + KEYFRAME_TRACK" },
-  { id: "b02", start: 6.31, end: 11.417, seam: "ripple-waves", engine: "BYOX_GERSTNER_OCEAN + CAUSTICS" },
-  { id: "b03", start: 11.417, end: 17.427, seam: "sdf-iris", engine: "THREE_GLOBE_2K + PATHS_35X" },
+  { id: "b01", start: 0.0, end: 6.31, seam: "cinematic-zoom", engine: "IMG2THREEJS_SMARTPHONE_3D" },
+  { id: "b02", start: 6.31, end: 11.417, seam: "ripple-waves", engine: "BYOX_GERSTNER_OCEAN_FIXED" },
+  { id: "b03", start: 11.417, end: 17.427, seam: "sdf-iris", engine: "THREE_GLOBE_EQUIRECT_2K" },
   { id: "b04", start: 17.427, end: 23.436, seam: "domain-warp", engine: "DA2S_3D_MESH + DRAW_CALLOUTS" },
   { id: "b05", start: 23.436, end: 29.144, seam: "light-leak", engine: "BYOX_SILICA_TUNNEL + CALLBACK" },
-  { id: "b06", start: 29.144, end: 35.454, seam: "whip-pan", engine: "DEPTH_SHAFT_8000M_VS_TITANIC" },
+  { id: "b06", start: 29.144, end: 35.454, seam: "whip-pan", engine: "IMG2THREEJS_TITANIC_WRECK_3D" },
   { id: "b07", start: 35.454, end: 40.562, seam: "chromatic-split", engine: "DA2S_SHARK_3D + GSAP_WIGGLE" },
   { id: "b08", start: 40.562, end: 46.571, seam: "chromatic-split", engine: "DA2S_ANCHOR_3D + PHYSICS_DROP" },
-  { id: "b09", start: 46.571, end: 52.58, seam: "cinematic-zoom", engine: "BLACKOUT + LOOP_TO_B01_PHONE" },
+  { id: "b09", start: 46.571, end: 52.58, seam: "cinematic-zoom", engine: "IMG2THREEJS_PHONE_LOOP_RETURN" },
 ] as const;
 
 const FONT_SANS = "'Inter', 'DejaVu Sans', 'Liberation Sans', 'Noto Sans', Arial, sans-serif";
@@ -368,7 +370,7 @@ function depthMapOrFallback(p: string): string {
   return p;
 }
 
-/** B02: Real 3D Gerstner Ocean Surface + Underwater Caustics + God Rays + 3D Instanced Snow. */
+/** B02: Fixed 3D Gerstner Ocean Surface + Underwater Caustics + Seabed Fiber Cable (camera looks DOWN cleanly!). */
 const OceanWavesScene: React.FC<{ localF: number; durF: number; fps: number; fx: CodeBible3dToggles }> = ({
   localF,
   durF,
@@ -376,8 +378,19 @@ const OceanWavesScene: React.FC<{ localF: number; durF: number; fps: number; fx:
   fx,
 }) => {
   const tSec = localF / Math.max(1, fps);
-  const oceanMat = useMemo(() => createOceanWaterMaterial({ waveAmplitude: 0.46, waveSpeed: 1.3 }), []);
-  const causticMat = useMemo(() => createUnderwaterCausticMaterial({ intensity: 0.56, scale: 1.65 }), []);
+  const oceanMat = useMemo(
+    () =>
+      createOceanWaterMaterial({
+        deepColor: "#04253B",
+        shallowColor: "#0E7490",
+        foamColor: "#E0F2FE",
+        sunDirection: [0.35, 0.85, 0.4],
+        waveAmplitude: 0.42,
+        waveSpeed: 1.35,
+      }),
+    [],
+  );
+  const causticMat = useMemo(() => createUnderwaterCausticMaterial({ intensity: 0.72, scale: 1.85 }), []);
   useEffect(() => () => {
     oceanMat.dispose();
     causticMat.dispose();
@@ -388,43 +401,51 @@ const OceanWavesScene: React.FC<{ localF: number; durF: number; fps: number; fx:
 
   const p = Math.max(0, Math.min(1, localF / Math.max(1, durF)));
   const e = evalCubicBezier(p, AE_EASE_PRESETS.easyEase);
-  const waveY = interpolate(e, [0, 1], [-0.35, 2.35], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  // Subtle swell below camera (NEVER rises above camera!)
+  const waveY = interpolate(e, [0, 1], [0.45, 0.12], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const fiberX = interpolate(p, [0, 1], [-3.2, 3.2]);
 
   return (
     <>
-      <color attach="background" args={["#041522"]} />
-      {fx.heightFog && <fogExp2 attach="fog" args={["#041522", 0.08]} />}
-      <ambientLight intensity={0.55} color="#7DD3FC" />
-      <directionalLight position={[3, 7, 4]} intensity={1.9} color="#E0F2FE" castShadow={fx.softShadows} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, waveY, -2]} material={oceanMat}>
-        <planeGeometry args={[28, 28, 92, 92]} />
+      <color attach="background" args={["#062134"]} />
+      {fx.heightFog && <fogExp2 attach="fog" args={["#062134", 0.055]} />}
+      <ambientLight intensity={0.75} color="#BAE6FD" />
+      <directionalLight position={[4, 8, 5]} intensity={2.2} color="#F0F9FF" castShadow={fx.softShadows} />
+      {/* Real 3D Gerstner ocean surface sloping away toward horizon */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, waveY, -4.5]} material={oceanMat}>
+        <planeGeometry args={[28, 22, 96, 96]} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.15, -1.5]} material={causticMat}>
-        <planeGeometry args={[14, 14]} />
+      {/* Illuminated seabed caustic floor clearly framed in lower half */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.05, 0.2]} material={causticMat}>
+        <planeGeometry args={[12, 10]} />
       </mesh>
-      <mesh rotation={[0, 0.25, Math.PI / 2]} position={[0, -1.9, -0.4]} castShadow={fx.softShadows} receiveShadow={fx.softShadows}>
-        <cylinderGeometry args={[0.17, 0.17, 12, 28]} />
-        <meshStandardMaterial color="#1E293B" roughness={0.38} metalness={0.78} envMapIntensity={1.2} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.12, 0.2]} receiveShadow={fx.softShadows}>
+        <planeGeometry args={[16, 14]} />
+        <meshStandardMaterial color="#051B2B" roughness={0.94} metalness={0.05} />
       </mesh>
-      {/* Selective emissive fiber light pulse */}
-      <mesh position={[fiberX, -1.9, -0.4 + fiberX * 0.25]}>
+      {/* Armored subsea fiber cable running cleanly across foreground seabed */}
+      <mesh rotation={[0, 0.22, Math.PI / 2]} position={[0, -1.86, 1.3]} castShadow={fx.softShadows} receiveShadow={fx.softShadows}>
+        <cylinderGeometry args={[0.16, 0.16, 10, 28]} />
+        <meshStandardMaterial color="#334155" roughness={0.35} metalness={0.82} envMapIntensity={1.2} />
+      </mesh>
+      {/* Glowing data pulse racing along the cable */}
+      <mesh position={[fiberX, -1.86, 1.3 - fiberX * 0.22]}>
         <sphereGeometry args={[0.20, 18, 18]} />
-        <meshBasicMaterial color="#E0F2FE" />
+        <meshBasicMaterial color="#F0F9FF" />
       </mesh>
       {fx.selectiveGlow && (
-        <mesh position={[fiberX, -1.9, -0.4 + fiberX * 0.25]}>
-          <sphereGeometry args={[0.52, 18, 18]} />
-          <meshBasicMaterial color="#38BDF8" transparent opacity={0.32} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <mesh position={[fiberX, -1.86, 1.3 - fiberX * 0.22]}>
+          <sphereGeometry args={[0.56, 18, 18]} />
+          <meshBasicMaterial color="#38BDF8" transparent opacity={0.42} depthWrite={false} blending={THREE.AdditiveBlending} />
         </mesh>
       )}
-      {fx.godRays && <VolumetricGodRays3D tSec={tSec} color="#7DD3FC" opacity={0.18} />}
+      {fx.godRays && <VolumetricGodRays3D tSec={tSec} color="#7DD3FC" opacity={0.20} />}
       {fx.instancedParticles && <InstancedMarineSnow3D tSec={tSec} count={90} />}
     </>
   );
 };
 
-/** B03: Real 3D Rotating Earth Globe (NASA Blue Marble 2K + Fresnel Atmosphere + Orbital Rings). */
+/** B03: Verified NASA 2:1 Equirectangular Blue Marble Globe + India/Asia Front Framing + 35x Rings. */
 const Globe3DScene: React.FC<{ localF: number; durF: number; fps: number; fx: CodeBible3dToggles }> = ({
   localF,
   durF,
@@ -432,14 +453,15 @@ const Globe3DScene: React.FC<{ localF: number; durF: number; fps: number; fx: Co
   fx,
 }) => {
   const tSec = localF / Math.max(1, fps);
-  const earthTex = useCachedTexture("subsea-v4/earth_blue_marble_2k.jpg", true);
-  const atmosMat = useMemo(() => createGlassRefractionMaterial({ tint: "#38BDF8", opacity: 0.04, rimIntensity: 0.72 }), []);
+  const earthTex = useCachedTexture("subsea-v4/earth_equirect_2k.jpg", true);
+  const atmosMat = useMemo(() => createGlassRefractionMaterial({ tint: "#38BDF8", opacity: 0.03, rimIntensity: 0.52 }), []);
   const p = Math.max(0, Math.min(1, localF / Math.max(1, durF)));
-  const spin = p * Math.PI * 0.9 + 0.4;
+  // Start rotated so India / Indian Ocean / Asia face directly toward the camera!
+  const spin = -Math.PI * 0.92 + p * Math.PI * 0.58;
   const ringGeos = useMemo(() => {
     const arr: THREE.TorusGeometry[] = [];
     for (let i = 0; i < 6; i++) {
-      arr.push(new THREE.TorusGeometry(1.80 + i * 0.045, 0.015, 8, 96, Math.PI * 2));
+      arr.push(new THREE.TorusGeometry(1.24 + i * 0.042, 0.012, 8, 96, Math.PI * 2));
     }
     return arr;
   }, []);
@@ -450,37 +472,38 @@ const Globe3DScene: React.FC<{ localF: number; durF: number; fps: number; fx: Co
 
   return (
     <>
-      <color attach="background" args={["#02060D"]} />
-      <ambientLight intensity={0.62} color="#CBEBFF" />
-      <directionalLight position={[4, 3, 5]} intensity={1.85} color="#FFFFFF" />
-      <directionalLight position={[-4, -2, -3]} intensity={0.58} color="#38BDF8" />
-      <group position={[0, -0.15, interpolate(p, [0, 1], [-0.4, 0.55])]}>
-        <mesh rotation={[0.24, spin, 0.08]}>
-          <sphereGeometry args={[1.68, 64, 64]} />
+      <color attach="background" args={["#02060E"]} />
+      <ambientLight intensity={0.95} color="#E0F2FE" />
+      <directionalLight position={[4, 3, 6]} intensity={2.15} color="#FFFFFF" />
+      <directionalLight position={[-4, -1, 3]} intensity={0.78} color="#38BDF8" />
+      {/* Sized & lowered so full globe + rings breathe cleanly BELOW "35x EARTH" headline & ABOVE captions */}
+      <group position={[0, -0.10, 0.05]}>
+        <mesh rotation={[0.28, spin, 0.04]}>
+          <sphereGeometry args={[1.14, 64, 64]} />
           {earthTex ? (
-            <meshStandardMaterial map={earthTex} roughness={0.58} metalness={0.12} envMapIntensity={0.85} />
+            <meshStandardMaterial map={earthTex} roughness={0.62} metalness={0.08} envMapIntensity={0.7} />
           ) : (
             <meshStandardMaterial color="#0E3A5C" roughness={0.6} />
           )}
         </mesh>
         {fx.selectiveGlow && (
           <mesh material={atmosMat}>
-            <sphereGeometry args={[1.76, 48, 48]} />
+            <sphereGeometry args={[1.20, 48, 48]} />
           </mesh>
         )}
         {ringGeos.map((rg, idx) => (
-          <mesh key={idx} geometry={rg} rotation={[0.45 + idx * 0.34, spin * 0.4 + idx * 0.55, idx * 0.28]}>
+          <mesh key={idx} geometry={rg} rotation={[0.45 + idx * 0.34, spin * 0.35 + idx * 0.55, idx * 0.28]}>
             <meshBasicMaterial
               color={idx % 2 === 0 ? "#38BDF8" : "#FACC15"}
               transparent
-              opacity={Math.min(0.9, Math.max(0, p * 1.4 - idx * 0.14))}
+              opacity={Math.min(0.88, Math.max(0.12, p * 1.4 - idx * 0.12))}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
             />
           </mesh>
         ))}
       </group>
-      {fx.instancedParticles && <InstancedMarineSnow3D tSec={tSec} count={80} color="#E0F2FE" />}
+      {fx.instancedParticles && <InstancedMarineSnow3D tSec={tSec} count={70} color="#E0F2FE" />}
     </>
   );
 };
@@ -526,144 +549,94 @@ const FiberTunnelScene: React.FC<{ localF: number; durF: number; fps: number; fx
   );
 };
 
-/** Code-drawn 3D tilted smartphone UI (used identically in B01 Opening & B09 Seamless Loop!). */
-const PhoneHeroUI: React.FC<{ progress: number; isLoopReturn: boolean; localF: number; fps: number }> = ({
-  progress,
-  isLoopReturn,
-  localF,
-  fps,
-}) => {
-  const scrollY = -interpolate(progress, [0, 0.65], [0, 260], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const msgPop = isLoopReturn ? 1 : evalCubicBezier(Math.max(0, Math.min(1, (localF - 46) / 14)), AE_EASE_PRESETS.backOvershoot);
-  const upiPop = isLoopReturn ? 1 : evalCubicBezier(Math.max(0, Math.min(1, (localF - 88) / 14)), AE_EASE_PRESETS.backOvershoot);
+/** B01 & B09: Real `img2threejs` Multi-Part Procedural 3D Smartphone (`Smartphone3D.ts`). */
+const Smartphone3DScene: React.FC<{
+  progress: number;
+  isLoopReturn: boolean;
+  localF: number;
+  fps: number;
+  offline: boolean;
+  fx: CodeBible3dToggles;
+}> = ({ progress, isLoopReturn, localF, fps, offline, fx }) => {
+  const build = useMemo(() => buildProceduralSmartphone3D(), []);
+  useEffect(() => () => build.dispose(), [build]);
 
-  // Dive straight INTO the phone screen at end of B01; inverse fly OUT at end of B09!
-  const zoomDive = isLoopReturn
+  const tSec = localF / Math.max(1, fps);
+  const scrollY = interpolate(progress, [0, 0.65], [0, 260], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const msgPop = isLoopReturn ? 1 : evalCubicBezier(Math.max(0, Math.min(1, (localF - 38) / 14)), AE_EASE_PRESETS.backOvershoot);
+  const upiPop = isLoopReturn ? 1 : evalCubicBezier(Math.max(0, Math.min(1, (localF - 78) / 14)), AE_EASE_PRESETS.backOvershoot);
+  build.drawScreen({ scrollY, msgPop, upiPop, offline });
+
+  const dive = isLoopReturn
     ? evalNumberTrack(localF, [
-        { frame: 0, value: 4.8, ease: "expoOut" },
-        { frame: Math.round(fps * 1.4), value: 1.0, ease: "cinematicDrift" },
-        { frame: Math.round(fps * 4.5), value: 1.02 },
+        { frame: 0, value: 2.35, ease: "expoOut" },
+        { frame: Math.round(fps * 1.4), value: 0.94, ease: "cinematicDrift" },
+        { frame: Math.round(fps * 4.8), value: 0.97 },
       ])
     : evalNumberTrack(localF, [
-        { frame: 0, value: 0.96, ease: "expoOut" },
-        { frame: Math.round(fps * 4.6), value: 1.04, ease: "power2In" },
-        { frame: Math.round(fps * 6.3), value: 4.8 },
+        { frame: 0, value: 0.92, ease: "expoOut" },
+        { frame: Math.round(fps * 4.6), value: 0.98, ease: "power2In" },
+        { frame: Math.round(fps * 6.3), value: 2.35 },
       ]);
 
-  const tiltX = isLoopReturn ? 4 : interpolate(progress, [0, 0.72, 1], [12, 5, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const tiltY = isLoopReturn ? -4 : interpolate(progress, [0, 0.72, 1], [-14, -4, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const rotY = isLoopReturn
+    ? -0.22 + Math.sin(tSec * 0.8) * 0.08
+    : interpolate(progress, [0, 0.72, 1], [-0.40, -0.10, 0.0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const rotX = isLoopReturn
+    ? 0.08
+    : interpolate(progress, [0, 0.72, 1], [0.16, 0.06, 0.0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   return (
-    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", background: "radial-gradient(circle at 50% 45%, #0D2A3D 0%, #030910 72%)" }}>
-      <div
-        style={{
-          width: 470,
-          height: 860,
-          borderRadius: 56,
-          backgroundColor: "#0B111A",
-          border: "8px solid #1E293B",
-          boxShadow: "0 45px 90px rgba(0,0,0,0.75), 0 0 60px rgba(56,189,248,0.22)",
-          padding: 18,
-          overflow: "hidden",
-          transform: `perspective(1200px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) scale(${zoomDive.toFixed(4)})`,
-        }}
-      >
-        {/* Inner Glowing Screen */}
-        <div style={{ width: "100%", height: "100%", borderRadius: 40, overflow: "hidden", position: "relative", backgroundColor: "#050E18" }}>
-          {/* Scrolling Reel Feed Cards */}
-          <div style={{ transform: `translateY(${scrollY.toFixed(1)}px)` }}>
-            {[
-              { bg: "linear-gradient(160deg,#0EA5E9 0%,#0F172A 100%)", tag: "REEL #1", txt: "Ocean Fiber Network" },
-              { bg: "linear-gradient(160deg,#14B8A6 0%,#09131C 100%)", tag: "REEL #2", txt: "Next Video Loading..." },
-            ].map((card, i) => (
-              <div
-                key={i}
-                style={{
-                  height: 760,
-                  margin: 14,
-                  borderRadius: 28,
-                  background: card.bg,
-                  padding: 28,
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                }}
-              >
-                <div style={{ alignSelf: "flex-start", padding: "6px 14px", borderRadius: 20, backgroundColor: "rgba(0,0,0,0.45)", color: "#F8FAFC", fontSize: 18, fontWeight: 800, fontFamily: FONT_MONO }}>
-                  {card.tag}
-                </div>
-                <div>
-                  <div style={{ width: 64, height: 64, borderRadius: "50%", backgroundColor: "rgba(255,255,255,0.2)", marginBottom: 14, display: "flex", alignItems: "center", justifyContent: "center", color: "#FFFFFF", fontSize: 28 }}>
-                    ▶
-                  </div>
-                  <div style={{ fontSize: 34, fontWeight: 900, color: "#FFFFFF" }}>{card.txt}</div>
-                </div>
-              </div>
-            ))}
-          </div>
+    <>
+      <color attach="background" args={["#040C16"]} />
+      {fx.heightFog && <fogExp2 attach="fog" args={["#040C16", 0.045]} />}
+      <ambientLight intensity={0.68} color="#CBEBFF" />
+      <directionalLight position={[3.5, 4.5, 5.0]} intensity={2.1} color="#FFFFFF" castShadow={fx.softShadows} />
+      <directionalLight position={[-3.2, 1.5, 2.5]} intensity={1.15} color="#38BDF8" />
+      <directionalLight position={[0.0, -3.0, -2.5]} intensity={0.85} color="#FACC15" />
+      {/* Positioned comfortably UP (`y: 0.42`) so bottom UPI ₹250 badge NEVER touches captions! */}
+      <group position={[0, 0.42, 0]} rotation={[rotX, rotY, Math.sin(tSec * 0.9) * 0.012]} scale={[dive, dive, dive]}>
+        <primitive object={build.root} />
+      </group>
+      {fx.godRays && <VolumetricGodRays3D tSec={tSec} color="#38BDF8" opacity={0.11} />}
+      {fx.instancedParticles && <InstancedMarineSnow3D tSec={tSec} count={72} color="#BAE6FD" />}
+    </>
+  );
+};
 
-          {/* Friend Message Notification Pop */}
-          {msgPop > 0.02 && (
-            <div
-              style={{
-                position: "absolute",
-                left: 18,
-                right: 18,
-                top: 44,
-                padding: "16px 20px",
-                borderRadius: 20,
-                backgroundColor: "rgba(15,23,42,0.95)",
-                border: "2px solid #38BDF8",
-                boxShadow: "0 12px 30px rgba(0,0,0,0.5)",
-                transform: `translateY(${((1 - msgPop) * -40).toFixed(1)}px) scale(${(0.85 + 0.15 * msgPop).toFixed(3)})`,
-                opacity: Math.min(1, msgPop),
-                display: "flex",
-                alignItems: "center",
-                gap: 14,
-              }}
-            >
-              <div style={{ width: 42, height: 42, borderRadius: "50%", backgroundColor: "#38BDF8", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, color: "#04101A", fontSize: 22 }}>
-                R
-              </div>
-              <div>
-                <div style={{ fontSize: 16, fontWeight: 800, color: "#38BDF8", fontFamily: FONT_MONO }}>MESSAGE RECEIVED</div>
-                <div style={{ fontSize: 21, fontWeight: 700, color: "#FFFFFF" }}>Bhai ₹250 bhej de!</div>
-              </div>
-            </div>
-          )}
+/** B06: Real `img2threejs` Multi-Part Procedural 3D Titanic Wreck at 3,800m -> 8,000m Trench. */
+const Titanic3DScene: React.FC<{ localF: number; durF: number; fps: number; fx: CodeBible3dToggles }> = ({
+  localF,
+  durF,
+  fps,
+  fx,
+}) => {
+  const build = useMemo(() => buildProceduralTitanicWreck3D(), []);
+  useEffect(() => () => build.dispose(), [build]);
 
-          {/* UPI Green Check Slam */}
-          {upiPop > 0.02 && (
-            <div
-              style={{
-                position: "absolute",
-                left: 24,
-                right: 24,
-                bottom: 54,
-                padding: "18px 22px",
-                borderRadius: 22,
-                backgroundColor: "#052E16",
-                border: "2.5px solid #22C55E",
-                boxShadow: "0 14px 36px rgba(34,197,94,0.35)",
-                transform: `scale(${(0.7 + 0.3 * upiPop).toFixed(3)})`,
-                opacity: Math.min(1, upiPop),
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <div>
-                <div style={{ fontSize: 16, fontWeight: 800, color: "#86EFAC", fontFamily: FONT_MONO }}>UPI INSTANT PAY</div>
-                <div style={{ fontSize: 30, fontWeight: 900, color: "#FFFFFF", fontVariantNumeric: "tabular-nums" }}>₹250 SENT</div>
-              </div>
-              <div style={{ width: 52, height: 52, borderRadius: "50%", backgroundColor: "#22C55E", color: "#052E16", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, fontWeight: 900 }}>
-                ✓
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </AbsoluteFill>
+  const tSec = localF / Math.max(1, fps);
+  const p = Math.max(0, Math.min(1, localF / Math.max(1, durF)));
+  const curve = build.pulseMesh.userData.curve as THREE.CatmullRomCurve3 | undefined;
+  if (curve) {
+    build.pulseMesh.position.copy(curve.getPoint((p * 1.45) % 1));
+  }
+  const yaw = interpolate(p, [0, 1], [-0.45, 0.28], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const camY = interpolate(p, [0, 1], [1.25, 0.42], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
+  return (
+    <>
+      <color attach="background" args={["#02101A"]} />
+      {fx.heightFog && <fogExp2 attach="fog" args={["#02101A", 0.075]} />}
+      <ambientLight intensity={0.72} color="#93C5FD" />
+      <directionalLight position={[2.8, 5.2, 4.5]} intensity={2.1} color="#E0F2FE" castShadow={fx.softShadows} />
+      <directionalLight position={[-3.5, 1.0, 2.2]} intensity={0.9} color="#38BDF8" />
+      <pointLight position={[0, 1.1, 2.2]} intensity={2.4} color="#FACC15" distance={9} />
+      <group position={[0, -0.35 + (camY - 0.8) * 0.25, 0]} rotation={[0.14, yaw, 0]} scale={[0.92, 0.92, 0.92]}>
+        <primitive object={build.root} />
+      </group>
+      {fx.godRays && <VolumetricGodRays3D tSec={tSec} color="#7DD3FC" opacity={0.18} />}
+      {fx.instancedParticles && <InstancedMarineSnow3D tSec={tSec} count={95} color="#BAE6FD" />}
+    </>
   );
 };
 
@@ -729,7 +702,6 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
 
   // B06 vertical depth shaft metrics (0m -> 3,800m Titanic -> 8,000m Japan Trench!)
   const depthMeters = Math.round(evalCubicBezier(beatProg, AE_EASE_PRESETS.easyEase) * 8000);
-  const depthY = interpolate(depthMeters, [0, 8000], [180, 1460]);
 
   return (
     <AbsoluteFill
@@ -740,21 +712,32 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
         transform: `translate3d(${shakeX.toFixed(1)}px, ${shakeY.toFixed(1)}px, 0)`,
       }}
     >
-      {/* ==================== B01: 3D CODE-DRAWN PHONE DIVE ==================== */}
+      {/* ==================== B01: IMG2THREEJS PROCEDURAL 3D PHONE DIVE ==================== */}
       {activeBeat.id === "b01" && (
-        <PhoneHeroUI progress={beatProg} isLoopReturn={false} localF={localF} fps={fps} />
+        <AbsoluteFill>
+          <ThreeCanvas
+            width={width}
+            height={height}
+            camera={{ position: [0, 0.35, 7.2], fov: 42 }}
+            shadows={fx.softShadows}
+            gl={{ antialias: true }}
+            onCreated={(st) => configureBibleRenderer(st, fx, 1.16)}
+          >
+            <Smartphone3DScene progress={beatProg} isLoopReturn={false} localF={localF} fps={fps} offline={false} fx={fx} />
+          </ThreeCanvas>
+        </AbsoluteFill>
       )}
 
-      {/* ==================== B02: REAL 3D GERSTNER OCEAN + CAUSTICS ==================== */}
+      {/* ==================== B02: FIXED 3D GERSTNER OCEAN + CAUSTICS ==================== */}
       {activeBeat.id === "b02" && (
         <AbsoluteFill>
           <ThreeCanvas
             width={width}
             height={height}
-            camera={{ position: [0, 1.4, 5.2], fov: 44 }}
+            camera={{ position: [0, 3.2, 6.4], fov: 46 }}
             shadows={fx.softShadows}
             gl={{ antialias: true }}
-            onCreated={(st) => configureBibleRenderer(st, fx, 1.16)}
+            onCreated={(st) => configureBibleRenderer(st, fx, 1.18)}
           >
             <OceanWavesScene localF={localF} durF={durF} fps={fps} fx={fx} />
           </ThreeCanvas>
@@ -907,47 +890,44 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
         </AbsoluteFill>
       )}
 
-      {/* ==================== B06: 0m -> 3,800m TITANIC -> 8,000m JAPAN TRENCH SHAFT ==================== */}
+      {/* ==================== B06: IMG2THREEJS 3D TITANIC WRECK + 8,000m DEPTH RULER ==================== */}
       {activeBeat.id === "b06" && (
-        <AbsoluteFill
-          style={{
-            background: `linear-gradient(180deg, ${
-              depthMeters < 2000 ? "#0D5D78" : depthMeters < 4500 ? "#062A3E" : "#02060C"
-            } 0%, #010408 100%)`,
-          }}
-        >
-          {/* Vertical sonar depth ruler */}
-          <div style={{ position: "absolute", left: 118, top: 180, bottom: 420, width: 6, backgroundColor: "rgba(148,163,184,0.32)" }} />
+        <AbsoluteFill>
+          <ThreeCanvas
+            width={width}
+            height={height}
+            camera={{ position: [0, 1.35, 6.4], fov: 44 }}
+            shadows={fx.softShadows}
+            gl={{ antialias: true }}
+            onCreated={(st) => configureBibleRenderer(st, fx, 1.18)}
+          >
+            <Titanic3DScene localF={localF} durF={durF} fps={fps} fx={fx} />
+          </ThreeCanvas>
+          {/* Vertical sonar depth ruler safely ABOVE caption zone (top 180..1280px) */}
+          <div style={{ position: "absolute", left: 72, top: 200, height: 1080, width: 6, backgroundColor: "rgba(148,163,184,0.42)" }} />
           {[
             { m: 0, label: "SURFACE 0m", color: "#7DD3FC" },
             { m: 3800, label: "TITANIC ~3,800m", color: "#FACC15" },
             { m: 8000, label: "JAPAN TRENCH ~8,000m", color: "#F97316" },
           ].map((mk) => {
-            const my = interpolate(mk.m, [0, 8000], [180, 1460]);
+            const my = interpolate(mk.m, [0, 8000], [200, 1260]);
             const lit = depthMeters >= mk.m - 300;
             return (
-              <div key={mk.m} style={{ position: "absolute", left: 146, top: my - 22, opacity: lit ? 1 : 0.35, display: "flex", alignItems: "center", gap: 16 }}>
-                <div style={{ width: 28, height: 4, backgroundColor: mk.color }} />
-                <div style={{ fontSize: 30, fontWeight: 900, color: mk.color, fontFamily: FONT_MONO }}>{mk.label}</div>
+              <div key={mk.m} style={{ position: "absolute", left: 100, top: my - 20, opacity: lit ? 1 : 0.58, display: "flex", alignItems: "center", gap: 14 }}>
+                <div style={{ width: 26, height: 4, backgroundColor: mk.color }} />
+                <div style={{ fontSize: 28, fontWeight: 900, color: mk.color, fontFamily: FONT_MONO, textShadow: "0 3px 12px rgba(0,0,0,0.9)" }}>{mk.label}</div>
               </div>
             );
           })}
-          {/* Crisp Titanic Wreck Silhouette at 3,800m */}
-          <svg viewBox="0 0 420 120" style={{ position: "absolute", right: 72, top: interpolate(3800, [0, 8000], [180, 1460]) - 50, width: 340, opacity: depthMeters > 2200 ? 0.72 : 0.15 }}>
-            <path d="M 20 85 L 365 85 L 400 50 L 340 50 L 320 62 L 60 62 L 20 85 Z" fill="#1E293B" stroke="#FACC15" strokeWidth="2.5" />
-            <rect x="130" y="34" width="22" height="28" fill="#1E293B" stroke="#FACC15" strokeWidth="2" />
-            <rect x="182" y="30" width="22" height="32" fill="#1E293B" stroke="#FACC15" strokeWidth="2" />
-            <rect x="234" y="34" width="22" height="28" fill="#1E293B" stroke="#FACC15" strokeWidth="2" />
-          </svg>
           {/* Live descending cable probe marker */}
-          <div style={{ position: "absolute", left: 96, top: depthY - 22, width: 50, height: 44, borderRadius: 22, backgroundColor: "#38BDF8", boxShadow: "0 0 36px #38BDF8", display: "flex", alignItems: "center", justifyContent: "center", color: "#04101A", fontSize: 22, fontWeight: 900 }}>
+          <div style={{ position: "absolute", left: 50, top: interpolate(depthMeters, [0, 8000], [200, 1260]) - 22, width: 50, height: 44, borderRadius: 22, backgroundColor: "#38BDF8", boxShadow: "0 0 36px #38BDF8", display: "flex", alignItems: "center", justifyContent: "center", color: "#04101A", fontSize: 22, fontWeight: 900 }}>
             ▼
           </div>
           <div style={{ position: "absolute", top: 96, right: 68, textAlign: "right" }}>
-            <div style={{ fontSize: 108, fontWeight: 900, color: "#FFFFFF", fontVariantNumeric: "tabular-nums", lineHeight: 0.95 }}>
+            <div style={{ fontSize: 104, fontWeight: 900, color: "#FFFFFF", fontVariantNumeric: "tabular-nums", lineHeight: 0.95, textShadow: "0 6px 24px rgba(0,0,0,0.85)" }}>
               {depthMeters.toLocaleString()}m
             </div>
-            <div style={{ fontSize: 30, fontWeight: 800, color: "#F97316", fontFamily: FONT_MONO }}>
+            <div style={{ fontSize: 28, fontWeight: 800, color: "#F97316", fontFamily: FONT_MONO, textShadow: "0 3px 12px rgba(0,0,0,0.9)" }}>
               {depthMeters > 3800 ? "DEEPER THAN TITANIC" : "DESCENDING..."}
             </div>
           </div>
@@ -979,7 +959,7 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
               pitchRange={[-0.04, 0.04]}
             />
           </ThreeCanvas>
-          <div style={{ position: "absolute", top: 108, left: 68, right: 68 }}>
+          <div style={{ position: "absolute", top: 120, left: 68, right: 68 }}>
             <GsapWiggleStamp label="SHARK?" accentHex="#C8321A" />
             <div style={{ marginTop: 18, fontSize: 34, fontWeight: 800, color: "#FACC15", fontFamily: FONT_MONO }}>
               SABSE BADA DUSHMAN NAHI...
@@ -1043,13 +1023,29 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
         </AbsoluteFill>
       )}
 
-      {/* ==================== B09: OFFLINE BLACKOUT + SEAMLESS LOOP BACK TO B01 PHONE ==================== */}
+      {/* ==================== B09: OFFLINE BLACKOUT + SEAMLESS LOOP TO IMG2THREEJS 3D PHONE ==================== */}
       {activeBeat.id === "b09" && (
         <AbsoluteFill>
-          <PhoneHeroUI progress={0} isLoopReturn={true} localF={localF} fps={fps} />
+          <ThreeCanvas
+            width={width}
+            height={height}
+            camera={{ position: [0, 0.35, 7.2], fov: 42 }}
+            shadows={fx.softShadows}
+            gl={{ antialias: true }}
+            onCreated={(st) => configureBibleRenderer(st, fx, 1.16)}
+          >
+            <Smartphone3DScene
+              progress={0}
+              isLoopReturn={true}
+              localF={localF}
+              fps={fps}
+              offline={offlineFlicker > 0.35}
+              fx={fx}
+            />
+          </ThreeCanvas>
           {offlineFlicker > 0.05 && (
-            <AbsoluteFill style={{ backgroundColor: "#000000", opacity: offlineFlicker, justifyContent: "center", alignItems: "center" }}>
-              <div style={{ fontSize: 78, fontWeight: 900, color: "#C8321A", fontFamily: FONT_MONO, letterSpacing: 4 }}>
+            <AbsoluteFill style={{ backgroundColor: "#000000", opacity: offlineFlicker * 0.72, justifyContent: "center", alignItems: "center" }}>
+              <div style={{ fontSize: 78, fontWeight: 900, color: "#EF4444", fontFamily: FONT_MONO, letterSpacing: 4 }}>
                 OFFLINE
               </div>
             </AbsoluteFill>
@@ -1071,61 +1067,61 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
         ))}
       </svg>
 
-      {/* Locked Word-by-Word Captions + Signature Code Bible #2E7CF6 Selection Box (bottom >= 280px safe!) */}
+      {/* Clean High-Contrast Documentary Captions (ZERO blue Figma boxes; dark pill scrim works on sand + abyss!) */}
       <div
         style={{
           position: "absolute",
-          left: 68,
-          right: 68,
-          bottom: 342,
+          left: 56,
+          right: 56,
+          bottom: 300,
           display: "flex",
-          flexWrap: "wrap",
           justifyContent: "center",
-          alignItems: "center",
-          gap: "12px 14px",
           pointerEvents: "none",
         }}
       >
-        {segWords.map((w, wi) => {
-          const clean = w.word.replace(/[.,—–!?₹]/g, "").toLowerCase();
-          const isCur = t >= w.start && t <= w.end;
-          const isPast = t > w.end;
-          const isFut = t < w.start;
-          const isKw = KEYWORDS.has(clean);
-          const ageF = Math.max(0, (t - w.start) * fps);
-          const op = isFut ? 0 : isPast && !isKw ? 0.72 : Math.min(1, ageF / 3.5);
-          const pop = isKw && !isFut ? 0.92 + 0.08 * evalCubicBezier(Math.max(0, Math.min(1, (ageF - 2) / 5)), AE_EASE_PRESETS.expoOut) : 1;
+        <div
+          style={{
+            display: "inline-flex",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: "6px 12px",
+            maxWidth: 940,
+            padding: "16px 26px",
+            borderRadius: 18,
+            backgroundColor: "rgba(3,10,18,0.82)",
+            border: "1.5px solid rgba(148,163,184,0.28)",
+            boxShadow: "0 14px 34px rgba(0,0,0,0.65)",
+          }}
+        >
+          {segWords.map((w, wi) => {
+            const clean = w.word.replace(/[.,—–!?₹]/g, "").toLowerCase();
+            const isCur = t >= w.start && t <= w.end;
+            const isPast = t > w.end;
+            const isFut = t < w.start;
+            const isKw = KEYWORDS.has(clean);
+            const ageF = Math.max(0, (t - w.start) * fps);
+            const op = isFut ? 0.28 : isPast && !isKw ? 0.90 : Math.min(1, 0.5 + ageF / 4);
+            const pop = isKw && isCur ? 1.07 : isCur ? 1.03 : 1;
 
-          return (
-            <span
-              key={`${wi}_${w.word}`}
-              style={{
-                position: "relative",
-                display: "inline-block",
-                fontSize: 46,
-                fontWeight: isCur || isKw ? 900 : 700,
-                color: isCur ? "#FFFFFF" : isPast ? "#CBD5E1" : "#FFFFFF",
-                opacity: op,
-                padding: isKw ? "4px 12px" : "2px 2px",
-                backgroundColor: isKw && !isFut ? "rgba(6,18,32,0.9)" : "transparent",
-                border: isKw && !isFut ? "2.5px solid #2E7CF6" : "2.5px solid transparent",
-                borderRadius: 4,
-                transform: `scale(${pop.toFixed(4)})`,
-                textShadow: "0 4px 14px rgba(0,0,0,0.95)",
-              }}
-            >
-              {isKw && !isFut && (
-                <>
-                  <span style={{ position: "absolute", left: -4, top: -4, width: 7, height: 7, borderRadius: "50%", backgroundColor: "#2E7CF6" }} />
-                  <span style={{ position: "absolute", right: -4, top: -4, width: 7, height: 7, borderRadius: "50%", backgroundColor: "#2E7CF6" }} />
-                  <span style={{ position: "absolute", left: -4, bottom: -4, width: 7, height: 7, borderRadius: "50%", backgroundColor: "#2E7CF6" }} />
-                  <span style={{ position: "absolute", right: -4, bottom: -4, width: 7, height: 7, borderRadius: "50%", backgroundColor: "#2E7CF6" }} />
-                </>
-              )}
-              {w.word}
-            </span>
-          );
-        })}
+            return (
+              <span
+                key={`${wi}_${w.word}`}
+                style={{
+                  display: "inline-block",
+                  fontSize: 44,
+                  fontWeight: isCur || isKw ? 900 : 700,
+                  color: isKw && !isFut ? "#FACC15" : isCur ? "#FFFFFF" : "#E2E8F0",
+                  opacity: op,
+                  transform: `scale(${pop.toFixed(3)})`,
+                  textShadow: "0 3px 10px rgba(0,0,0,0.95)",
+                }}
+              >
+                {w.word}
+              </span>
+            );
+          })}
+        </div>
       </div>
 
       {/* Subtle Bottom Progress Line */}
