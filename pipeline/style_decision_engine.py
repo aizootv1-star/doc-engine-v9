@@ -38,8 +38,34 @@ LIVE_CATALOG_ENGINES = frozenset({
 })
 
 
+STOP_TOKENS = frozenset({
+    # English + Hinglish stopwords
+    "the", "and", "for", "are", "but", "not", "you", "all", "can", "was", "one", "our", "out",
+    "has", "his", "her", "its", "who", "how", "why", "now", "new", "old", "way", "too", "use",
+    "may", "let", "get", "set", "run", "put", "see", "got", "own", "had", "did", "off", "per",
+    "from", "with", "that", "this", "then", "than", "into", "over", "also", "more", "some",
+    "hai", "nahi", "kya", "aur", "par", "bhi", "abhi", "yeh", "woh", "tera", "teri", "tere",
+    "mera", "meri", "mere", "kar", "karo", "karte", "karti", "hota", "hoti", "hain", "raha",
+    "rahi", "rahe", "sirf", "phir", "zyada", "sabse", "asli", "yahi", "wahi", "agli", "dekhega",
+    "dekh", "bhejta", "aata", "aayegi", "isi", "kuch", "bada", "se", "ke", "ka", "ki", "ko",
+    "me", "ne", "pe", "tu", "jo", "wo", "ye", "ho", "to", "hi", "ek", "of", "at", "in", "on",
+    "is", "an", "by", "or", "as", "no", "it", "be", "we", "up", "so", "do", "go",
+    # Catalog README boilerplate tokens that cause false collisions
+    "demo", "runs", "fps", "sec", "seconds", "second", "visual", "direction", "supplied",
+    "bed", "six", "four", "two", "three", "five", "fictional", "covers", "cover",
+})
+
+
 def _tokens(text: str) -> set[str]:
-    return set(re.findall(r"[a-z0-9]{2,}", text.lower()))
+    out: set[str] = set()
+    for tok in re.findall(r"[a-z0-9]{2,}", text.lower()):
+        # Drop pure numeric tokens (e.g. '70', '24', '30', '2026') so demo stats never collide with script numbers!
+        if tok.isdigit():
+            continue
+        if tok in STOP_TOKENS:
+            continue
+        out.add(tok)
+    return out
 
 
 def get_channel_primary_transition(channel: str, matrix: dict[str, Any] | None = None) -> str:
