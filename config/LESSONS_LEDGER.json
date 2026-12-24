@@ -162,6 +162,26 @@
       "fix": "Single canonical FACTORY_BIBLE.md + FACTORY_AGENTS.md + LESSONS_LEDGER.json; keep other root files as 2-line pointers.",
       "checkType": "file_exists",
       "target": "FACTORY_BIBLE.md"
+    },
+    {
+      "id": "L016",
+      "date": "2026-12-24",
+      "severity": "HIGH",
+      "title": "Flattened vendor/deepesh broke shot_lint/prompt_engine imports + hardcoded old audio path in proof3d-stills.yml",
+      "rootCause": "shot_lint.py & prompt_engine.py import 'from engine import ...'; proof3d-stills.yml defaulted to episodes/upi-04s-secret-90s/audio/master_v9.wav.",
+      "fix": "Restore vendor/deepesh/engine/ subpackage + clear default audio_rel in proof3d-stills.yml + add 4-axis STYLE_DECISION_MATRIX.json.",
+      "checkType": "file_exists",
+      "target": "vendor/deepesh/engine/variety.py"
+    },
+    {
+      "id": "L017",
+      "date": "2026-12-24",
+      "severity": "HIGH",
+      "title": "1,038-style catalog needs explicit 4-axis Channel x Act x Domain x Diversity decision engine",
+      "rootCause": "Flat keyword lookup without narrative act, channel affinity, PBR hints, or transparent whyChosen audit trail still risked poor style picks.",
+      "fix": "Wire config/STYLE_DECISION_MATRIX.json + pipeline/style_decision_engine.py into pipeline/factory_director.py and factory.py decide.",
+      "checkType": "file_exists",
+      "target": "config/STYLE_DECISION_MATRIX.json"
     }
   ]
 }

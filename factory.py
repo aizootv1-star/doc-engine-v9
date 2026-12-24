@@ -6,6 +6,7 @@ Commands:
   python3 factory.py index                      # Rebuild full multi-engine style catalog index
   python3 factory.py lessons                    # Check all 15+ persistent anti-amnesia guards
   python3 factory.py plan --script <txt> --slug <slug> [--channel main] [--lang hinglish] [--platforms youtube_shorts]
+  python3 factory.py decide "<beat narration>" [--channel main] [--act ACT3_LOOP]
   python3 factory.py audit [--episode <json>] [--mp4 <mp4>] [--require-stills-receipt]
   python3 factory.py approve-stills --episode <json> --note "9/9 stills inspected clean"
   python3 factory.py package --title <t> --tags <a,b,c> [--seed 42]
@@ -44,6 +45,11 @@ def main(argv: list[str] | None = None) -> int:
     p_plan.add_argument("--lang", default="hinglish")
     p_plan.add_argument("--platforms", default="youtube_shorts")
     p_plan.add_argument("--target-sec", type=float, default=None)
+
+    p_dec = sub.add_parser("decide")
+    p_dec.add_argument("text")
+    p_dec.add_argument("--channel", default="main")
+    p_dec.add_argument("--act", default="ACT3_LOOP")
 
     p_aud = sub.add_parser("audit")
     p_aud.add_argument("--episode", type=Path, default=None)
@@ -85,6 +91,9 @@ def main(argv: list[str] | None = None) -> int:
         if ns.target_sec is not None:
             args.extend(["--target-sec", str(ns.target_sec)])
         return _py("factory_director.py", args)
+
+    if ns.cmd == "decide":
+        return _py("style_decision_engine.py", [ns.text, "--channel", ns.channel, "--act", ns.act])
 
     if ns.cmd == "audit":
         args: list[str] = []

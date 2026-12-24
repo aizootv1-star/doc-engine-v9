@@ -2528,9 +2528,20 @@ class V9UltimateSuiteTests(unittest.TestCase):
         main_cfg = load_json(ROOT_DIR / "config" / "channels" / "main.json")
         self.assertEqual(main_cfg["formatPack"], "omni-neutral-16x9")
 
-        # 6. Persistent anti-amnesia Lessons Ledger passes 100%
+        # 6. Persistent anti-amnesia Lessons Ledger passes 100% (17/17)
         lrep = ll.run_lessons_checks(ROOT_DIR)
         self.assertTrue(lrep["ok"], f"Lessons ledger failed: {[r for r in lrep['results'] if not r['pass']]}")
+
+        # 6b. 4-Axis Style Decision Engine chooses transparently across 1,038 styles
+        import style_decision_engine as sde  # type: ignore
+        dec_geo = sde.decide_beat_style("99% internet samundar ke neeche subsea cable globe", "main", "ACT3_LOOP", 2, 9, [], fd.Counter(), fd.Counter())
+        self.assertEqual(dec_geo["domain"], "ocean_subsea_geo")
+        self.assertIn("explainer-video", dec_geo["renderEngine"])
+        self.assertTrue(dec_geo["whyChosen"])
+        self.assertGreaterEqual(len(dec_geo["pbrMaterialHints"]), 1)
+        dec_ai = sde.decide_beat_style("python llm token transformer silicon chip code", "tech_fireship", "ACT3_LOOP", 3, 9, [], fd.Counter(), fd.Counter())
+        self.assertEqual(dec_ai["domain"], "tech_ai_code")
+        self.assertTrue(dec_ai["whyChosen"])
 
         # 7. Unified factory_director generates tight cohesive plan + strict 4-pass PASS + variety budgets
         sample_script = (

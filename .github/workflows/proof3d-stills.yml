@@ -18,7 +18,7 @@ on:
       audio_rel:
         description: "Optional repo-relative WAV/MP3 soundtrack path"
         required: false
-        default: "episodes/upi-04s-secret-90s/audio/master_v9.wav"
+        default: ""
       frames_spec:
         description: "Optional space-separated frame:label pairs for stills mode"
         required: false
@@ -166,12 +166,12 @@ jobs:
         run: |
           COMP="${{ inputs.comp_id || 'ContinuousProof3D-9x16' }}"
           DUR="${{ inputs.duration_sec || '30' }}"
-          AUDIO="${{ inputs.audio_rel || 'episodes/upi-04s-secret-90s/audio/master_v9.wav' }}"
+          AUDIO="${{ inputs.audio_rel }}"
           OUT_NAME="proof3d_${COMP}_${DUR}s.mp4"
           mkdir -p proof_out
           ls -1v shards/shard_*.mp4 | sed "s|^|file '$PWD/|;s|$|'|" > concat.txt
           ffmpeg -y -v error -f concat -safe 0 -i concat.txt -c copy raw_concat.mp4
-          if [ -f "$AUDIO" ]; then
+          if [ -n "$AUDIO" ] && [ -f "$AUDIO" ]; then
             ffmpeg -y -v error -i raw_concat.mp4 -i "$AUDIO" \
               -map 0:v:0 -map 1:a:0 -c:v libx264 -crf 17 -preset fast -pix_fmt yuv420p \
               -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \

@@ -24,7 +24,13 @@ Every episode runs through **`python3 factory.py`**:
 
 ## 3. Unified Visual, Style, Editing & Camera Laws
 - **Neutral Script-Driven Main Channel (`config/channels/main.json`):** `main` unlocks ALL `24` Remotion modules + ALL catalog engines dynamically from the script (`omni-neutral-16x9`). `praman-rekha` (80% mineral paper `#F2EDE2..#FBF8F0` + 20% `#111215` + `#C8321A`) is ONE selectable style when a script calls for dossiers/receipts — NEVER forced by default.
-- **Full-Catalog Style Matching (`config/style_catalog_index.json`):** Score beats across ALL indexed `explainer-video` (`132`), `cpp-3d` (`630`), `3d-animator` (`62`), `Deepesh` (`9`), `Remotion` (`24`), `img2threejs` (`2` 3D heroes + `27` PBR priors), `video-shotcraft`, `video-talkcraft`, and `real_media_fetcher`!
+- **Full-Catalog Style Matching & 4-Axis Decision Engine (`config/style_catalog_index.json` + `config/STYLE_DECISION_MATRIX.json` + `pipeline/style_decision_engine.py`):**
+  Score beats across ALL `1,038` styles (`132` `explainer-video`, `630` `cpp-3d`, `62` `3d-animator-look`, `9` `deepesh-style`, `26` `remotion-v9`/`img2threejs`, `152` `video-shotcraft`, `27` `img2threejs-pbr`) using:
+  1. **Channel DNA (`12` channels)** → preferred engine pools, primary transition, LUT
+  2. **Narrative Act (`ACT1_HOOK`..`ACT5_ECHO`)** → hook micro-cut vs stakes vs mechanism vs climax polarity twist vs seamless loop
+  3. **Domain & Semantic Match** → `ocean_subsea_geo`, `tech_ai_code`, `finance_business_scale`, `medical_anatomy_physics`, `crime_mystery_history`, `product_phone_hardware`
+  4. **Anti-Slop Diversity Penalty** → blocks repeats, ABAB ping-pong, unavailable stubs; logs `whyChosen` + `pbrMaterialHints` + `animatorLook` on every beat!
+  - Quick test anytime: `python3 factory.py decide "<beat text>" --channel main --act ACT3_LOOP`
 - **Pacing & Asset Density (Deepesh V3 + Director + Documentary Master 26):**
   - Hook `0:00–0:06`: rapid micro-cuts (`0.5–1.5s`), mid-contradiction open, zero `"did you know" / "in this video" / "like aur subscribe"`.
   - Body rhythm: fresh visual event every **`1.0–1.5s`** (new asset, prop, camera push, chart tick, or cutaway — never dead holds `> 2.20s` when `hostMode == "NONE"`).

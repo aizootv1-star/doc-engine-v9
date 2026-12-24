@@ -1,0 +1,132 @@
+{
+  "schemaVersion": "style_decision_matrix.v1",
+  "updated": "2026-12-24",
+  "description": "Deterministic 4-axis routing matrix deciding WHICH of the 1,038 catalog styles to pick for each beat (Channel x Act/Intent x Semantic Score x Diversity/Availability).",
+  "scoringWeights": {
+    "semanticTokenHit": 3.0,
+    "idSubstringBonus": 2.0,
+    "channelAffinityBonus": 4.0,
+    "actIntentBonus": 3.0,
+    "engineReadyBonus": 2.0,
+    "repeatPenalty": -6.0,
+    "sameFamilyRecentPenalty": -2.5
+  },
+  "actProfiles": {
+    "ACT1_HOOK": {
+      "label": "Hook (0-6s, high retention interrupt)",
+      "targetBeatSec": [0.9, 2.0],
+      "preferredShotSizes": ["close-up", "medium-close", "wide"],
+      "preferredEngines": ["remotion-v9", "video-shotcraft", "explainer-video"],
+      "preferredModules": ["StudioHero3D", "DepthParallaxMesh3D", "SubSecondMontage", "ZOcclusionCounterHero"],
+      "sfxCategory": "camera",
+      "lightingBias": "high_contrast_rim"
+    },
+    "ACT2_STAKES": {
+      "label": "Personal stakes / relatable proof",
+      "targetBeatSec": [1.8, 3.2],
+      "preferredShotSizes": ["medium", "medium-close", "wide"],
+      "preferredEngines": ["remotion-v9", "deepesh-style", "explainer-video"],
+      "preferredModules": ["SplitEvidencePresenter", "PaperDoodleStage", "ThermalReceiptPrinter", "DetectiveDeskHost"],
+      "sfxCategory": "ui",
+      "lightingBias": "clean_daylight"
+    },
+    "ACT3_LOOP": {
+      "label": "Mechanism / evidence / scale escalation",
+      "targetBeatSec": [1.8, 3.8],
+      "preferredShotSizes": ["wide", "macro", "close-up", "establishing", "medium"],
+      "preferredEngines": ["explainer-video", "cpp-3d", "remotion-v9", "3d-animator-look"],
+      "preferredModules": ["GlobeChokepoint3D", "CutawayMatrix3D", "ChartDataRaceStage", "CityScaleCubes3D", "AnatomyXRay3D", "TerrainMap3D", "GsapMotionStage", "CodeIdeStage"],
+      "sfxCategory": "click",
+      "lightingBias": "domain_matched"
+    },
+    "ACT4_CLIMAX": {
+      "label": "Twist reveal / polarity flip / tension drop",
+      "targetBeatSec": [1.6, 3.4],
+      "preferredShotSizes": ["extreme-close-up", "close-up", "macro"],
+      "preferredEngines": ["remotion-v9", "cpp-3d", "explainer-video"],
+      "preferredModules": ["PolarityFlipXRay", "GoboDarkDesk", "IsometricDiorama3D", "StudioHero3D"],
+      "sfxCategory": "riser",
+      "lightingBias": "polar_crimson_dark",
+      "bgmDropMs": 650
+    },
+    "ACT5_ECHO": {
+      "label": "Payoff & seamless loop callback",
+      "targetBeatSec": [1.8, 3.6],
+      "preferredShotSizes": ["medium", "close-up", "wide"],
+      "preferredEngines": ["remotion-v9", "video-shotcraft"],
+      "preferredModules": ["StudioHero3D", "DepthParallaxMesh3D", "SplitEvidencePresenter", "ZOcclusionCounterHero"],
+      "sfxCategory": "pop",
+      "lightingBias": "clean_resolve"
+    }
+  },
+  "domainTriggers": [
+    {
+      "domain": "ocean_subsea_geo",
+      "keywords": ["ocean", "sea", "samundar", "cable", "subsea", "earth", "prithvi", "globe", "strait", "port", "shipping", "anchor", "shark", "titanic", "trench", "depth", "map", "route", "border"],
+      "explainerPreferred": ["3d-globe-network", "geopolitics-chokepoint", "nautical-diagram-cutaway", "spotlight-map-flyover", "nasa-cosmos-sim"],
+      "cpp3dMoods": ["Water", "Atmospheric", "Night"],
+      "pbrHints": ["metal.steel-brushed", "rubber.matte", "stone.natural", "metal.copper"],
+      "remotionPreferred": ["GlobeChokepoint3D", "TerrainMap3D", "DepthParallaxMesh3D", "GeoLayers3DFlight"],
+      "animatorLook": "kit-lit"
+    },
+    {
+      "domain": "tech_ai_code",
+      "keywords": ["ai", "llm", "token", "code", "python", "rust", "react", "api", "terminal", "chip", "silicon", "cpu", "gpu", "server", "network", "algorithm", "software", "github", "docker"],
+      "explainerPreferred": ["llm-transformer-3d", "branch-hardware-3d", "cli-terminal-launch", "cinema-code-diff", "system-arch-iso"],
+      "cpp3dMoods": ["Tech", "Geometric", "Neon"],
+      "pbrHints": ["metal.aluminum", "plastic.glossy", "metal.gold"],
+      "remotionPreferred": ["CodeIdeStage", "CutawayMatrix3D", "GsapMotionStage", "CanvasGenerativeStage"],
+      "animatorLook": "kit-blueprint"
+    },
+    {
+      "domain": "finance_business_scale",
+      "keywords": ["upi", "paisa", "rupee", "money", "dollar", "billion", "trillion", "crore", "lakh", "tax", "gst", "mdr", "bank", "stock", "nifty", "sensex", "revenue", "profit", "fraud", "bill", "receipt"],
+      "explainerPreferred": ["wealth-scale-skyscraper", "realdata-3d-columns", "stat-chart-race", "receipt-expose-scroll", "coldfusion-empire", "polymatter-vector-econ"],
+      "cpp3dMoods": ["Minimal", "Architectural"],
+      "pbrHints": ["metal.gold", "metal.brass", "coating.painted-metal", "ceramic.glazed"],
+      "remotionPreferred": ["ChartDataRaceStage", "CityScaleCubes3D", "ThermalReceiptPrinter", "ZOcclusionCounterHero", "TornStripUnroll"],
+      "animatorLook": "kit-clay"
+    },
+    {
+      "domain": "medical_anatomy_physics",
+      "keywords": ["heart", "brain", "lung", "blood", "organ", "anatomy", "body", "bullet", "impact", "physics", "force", "glass", "pressure", "speed", "laser", "optics", "equation", "formula"],
+      "explainerPreferred": ["amerra-medical-3d", "anatomy-orbit-tutorial", "cellular-bio-3d", "lesics-engineering-3d", "exploded-3d", "intuitive-3d-physics"],
+      "cpp3dMoods": ["Clinical", "Clean", "Refracted"],
+      "pbrHints": ["skin.human.code-only", "metal.steel-polished", "plastic.matte"],
+      "remotionPreferred": ["AnatomyXRay3D", "StudioHero3D", "CutawayMatrix3D"],
+      "animatorLook": "kit-thermal"
+    },
+    {
+      "domain": "crime_mystery_history",
+      "keywords": ["secret", "crime", "mystery", "murder", "heist", "spy", "dossier", "evidence", "war", "empire", "history", "collapse", "scam", "night", "shadow", "dark", "vault", "locked"],
+      "explainerPreferred": ["fern-3d-crime-room", "lemmino-noir-dossier", "split-timeline-heist", "magnates-corkboard", "epichistory-3d-campaign", "vox-halftone"],
+      "cpp3dMoods": ["Noir", "Moody", "Dramatic"],
+      "pbrHints": ["stone.natural", "wood.varnished", "coating.painted-metal"],
+      "remotionPreferred": ["IsometricDiorama3D", "GoboDarkDesk", "PolarityFlipXRay", "DetectiveDeskHost"],
+      "animatorLook": "kit-shadow"
+    },
+    {
+      "domain": "product_phone_hardware",
+      "keywords": ["phone", "smartphone", "mobile", "reel", "app", "screen", "camera", "lens", "device", "hardware", "macbook", "iphone", "unbox", "chassis", "launch", "commercial"],
+      "explainerPreferred": ["iphone-spatial-reel", "macbook-3d-showcase", "product-hunt-teaser", "saas-spatial-tour", "bento-keynote"],
+      "cpp3dMoods": ["Studio", "Metallic", "Polished"],
+      "pbrHints": ["metal.aluminum", "metal.steel-polished", "plastic.glossy"],
+      "remotionPreferred": ["StudioHero3D", "GsapMotionStage", "SplitEvidencePresenter"],
+      "animatorLook": "kit-chrome"
+    }
+  ],
+  "channelAffinity": {
+    "main": {"primaryTransition": "whip_blur", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "cpp-3d", "3d-animator-look", "video-shotcraft", "deepesh-style"]},
+    "wealth": {"primaryTransition": "polaroid_morph", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "video-shotcraft", "deepesh-style"]},
+    "business": {"primaryTransition": "whip_blur", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "deepesh-style", "video-shotcraft"]},
+    "tech_fireship": {"primaryTransition": "mosaic_glitch", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "video-shotcraft", "cpp-3d"]},
+    "product_3d_ad": {"primaryTransition": "light_leak_flash", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "3d-animator-look", "img2threejs-pbr", "cpp-3d", "explainer-video"]},
+    "postmortem": {"primaryTransition": "silhouette_wipe", "lut": "noir_contrast", "preferredPools": ["explainer-video", "remotion-v9", "deepesh-style", "cpp-3d"]},
+    "medical_zach_3d": {"primaryTransition": "whip_blur", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "3d-animator-look", "img2threejs-pbr"]},
+    "geopolitics": {"primaryTransition": "whip_blur", "lut": "clean_daylight", "preferredPools": ["explainer-video", "remotion-v9", "deepesh-style"]},
+    "science": {"primaryTransition": "light_leak_flash", "lut": "clean_daylight", "preferredPools": ["explainer-video", "cpp-3d", "3d-animator-look", "remotion-v9"]},
+    "mystery": {"primaryTransition": "silhouette_wipe", "lut": "noir_contrast", "preferredPools": ["explainer-video", "deepesh-style", "cpp-3d", "remotion-v9"]},
+    "cartoon_story": {"primaryTransition": "book_page_turn", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "deepesh-style", "explainer-video"]},
+    "talking_head_pro": {"primaryTransition": "whip_blur", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "video-shotcraft", "deepesh-style"]}
+  }
+}

@@ -27,6 +27,7 @@ from director_4pass_v9 import evaluate_director_4pass
 from format_router_v9 import route_episode_formats
 from storyboard_planner_v9 import audit_anti_slop, render_storyboard_sheet
 from style_catalog_v9 import match_styles
+from style_decision_engine import decide_beat_style
 from style_director_v9 import _chunk_script_beats, _extract_stat_and_headline
 from v9_common import CONFIG_DIR, DARK_POLARITY_MODULES, atomic_write_json, load_channel_config, load_json
 
@@ -153,13 +154,35 @@ def build_unified_plan(
         est_dur = round(max(1.2 if t_acc < 6.0 else 1.8, min(4.2, words_n / wps)), 2)
         stat_val, headline = _extract_stat_and_headline(text, idx)
 
-        # Query FULL multi-engine style catalog!
+        # 4-Axis deterministic Style Decision Engine across ALL 1,038 styles!
+        n_chunks = len(chunks)
+        ratio_pos = idx / max(1, n_chunks - 1) if n_chunks > 1 else 0.0
+        act = str(
+            meta.get("narrativeAct")
+            or (
+                "ACT1_HOOK" if idx == 0 or t_acc < 5.0
+                else "ACT5_ECHO" if idx == n_chunks - 1
+                else "ACT4_CLIMAX" if (not twist_used and (idx == max(1, n_chunks - 2) or bool(re.search(r"\b(twist|anchor|secret|fraud|truth|sach|lekin|magar|par)\b", text, re.I))))
+                else "ACT2_STAKES" if ratio_pos < 0.30
+                else "ACT3_LOOP"
+            )
+        )
+        decision = decide_beat_style(
+            text=text,
+            channel=channel,
+            act=act,
+            beat_idx=idx,
+            total_beats=n_chunks,
+            prev_modules=prev_mods,
+            mod_counts=mod_counts,
+            fam_counts=fam_counts,
+        )
         rem_matches = match_styles(text, engine="remotion-v9", top_k=5)
         exp_matches = match_styles(text, engine="explainer-video", top_k=3)
         cpp_matches = match_styles(text, engine="cpp-3d", top_k=3)
         look_matches = match_styles(text, engine="3d-animator-look", top_k=2)
 
-        chosen_mod = rem_matches[0]["id"] if rem_matches else ("StudioHero3D" if idx % 2 == 0 else "DepthParallaxMesh3D")
+        chosen_mod = decision["candidates"]["remotion"][0] if decision["candidates"]["remotion"] else (rem_matches[0]["id"] if rem_matches else "StudioHero3D")
         if chosen_mod in {"Smartphone3D", "TitanicWreck3D"}:
             # Map procedural img2threejs hero props onto StudioHero3D + explicit heroProp tag
             hero_prop = chosen_mod
@@ -202,12 +225,12 @@ def build_unified_plan(
         if cam == prev_cam:
             cam = CAMERA_CYCLE[(idx + 1) % len(CAMERA_CYCLE)]
 
-        is_twist = (not twist_used) and (idx == max(1, len(chunks) - 2) or bool(re.search(r"\b(twist|anchor|secret|fraud|truth|sach|lekin|magar|par)\b", text, re.I)))
+        is_twist = (not twist_used) and (act == "ACT4_CLIMAX" or idx == max(1, len(chunks) - 2) or bool(re.search(r"\b(twist|anchor|secret|fraud|truth|sach|lekin|magar|par)\b", text, re.I)))
         if is_twist:
             twist_used = True
         cohesive_trans = _choose_cohesive_transition(channel, idx, is_twist=is_twist)
 
-        sfx_cat = "riser" if is_twist else ("camera" if idx == 0 else ("click" if any(ch.isdigit() for ch in text) else "whoosh"))
+        sfx_cat = "riser" if is_twist else str(decision.get("sfxCategory") or ("camera" if idx == 0 else ("click" if any(ch.isdigit() for ch in text) else "whoosh")))
         sfx = _pick_curated_sfx(sfx_cat, idx, audio_items)
 
         # Real editorial shot-size rhythm (NEVER 70% s35-35!)
@@ -251,18 +274,21 @@ def build_unified_plan(
             "heroMoment": bool(is_twist or idx == 0),
             "textureKeywords": tex_kws,
             "postFxPreset": "blender_eevee_agx_n8ao" if "3D" in chosen_mod else "editorial_crisp",
-            "cohesiveTransitionFamily": CHANNEL_PRIMARY_TRANSITION.get(channel, "whip_blur"),
-            "catalogCandidates": {
-                "explainerVideo": [m["id"] for m in exp_matches],
-                "cpp3d": [m["id"] for m in cpp_matches],
-                "animatorLook": [m["id"] for m in look_matches],
-            },
+            "cohesiveTransitionFamily": decision.get("primaryTransition") or CHANNEL_PRIMARY_TRANSITION.get(channel, "whip_blur"),
+            "animatorLook": decision.get("animatorLook"),
+            "pbrMaterialHints": decision.get("pbrMaterialHints"),
+            "whyChosen": decision.get("whyChosen"),
+            "decisionDomain": decision.get("domain"),
+            "catalogCandidates": decision.get("candidates"),
         }
         if hero_prop:
             vd["heroProp"] = hero_prop
         if is_twist:
             vd["stampDesign"] = "rubber"
-        if exp_matches and exp_matches[0]["score"] >= 2 and chosen_mod not in {"DetectiveDeskHost", "ThermalReceiptPrinter"}:
+        if decision["renderEngine"] in {"explainer-video", "cpp-3d"} and chosen_mod not in {"DetectiveDeskHost", "ThermalReceiptPrinter"}:
+            vd["renderEngine"] = decision["renderEngine"]
+            vd["engineStyleId"] = decision["engineStyleId"]
+        elif exp_matches and exp_matches[0]["score"] >= 2 and chosen_mod not in {"DetectiveDeskHost", "ThermalReceiptPrinter"}:
             vd["renderEngine"] = "explainer-video"
             vd["engineStyleId"] = exp_matches[0]["id"]
         elif cpp_matches and cpp_matches[0]["score"] >= 3:
