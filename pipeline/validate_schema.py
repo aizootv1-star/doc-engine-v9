@@ -12,6 +12,7 @@ from typing import Any
 from v9_common import (
     BGM_STEMS,
     CAMERA_MODES,
+    CINE_LENS_COMBOS,
     DARK_POLARITY_MODULES,
     FOLEY_CUES,
     HOST_MODES,
@@ -188,6 +189,10 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
             pres = str(vd.get("brollPresentation") or "full_stage")
             if pres == "full_stage" and vmod in dedicated_native_mods:
                 errors.append(f"{bid}: external engine '{re_eng}' with brollPresentation='full_stage' clashes with native module '{vmod}' (use 'pip_exhibit')")
+
+        lens_combo = vd.get("lensCombo")
+        if lens_combo is not None and str(lens_combo) not in CINE_LENS_COMBOS:
+            errors.append(f"{bid}: invalid visualData.lensCombo '{lens_combo}' (valid: {CINE_LENS_COMBOS})")
 
         n_act = beat.get("narrativeAct")
         if n_act is not None and str(n_act) not in NARRATIVE_ACTS:

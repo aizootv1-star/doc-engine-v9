@@ -3,6 +3,18 @@
   "updated": "2026-12-24",
   "allPoolsUnlocked": true,
   "description": "Open 4-axis routing matrix across ALL 1,038 catalog styles & ALL 7 engine pools. Channel DNA is strictly a soft tie-breaker (1.0 pt) — never a lock or ban — so script/domain semantics ALWAYS win.",
+  "lutToFfmpegGrade": {
+    "clean_daylight": "kodachrome",
+    "noir_contrast": "bleach-bypass",
+    "warm_editorial": "portra",
+    "tech_cyber": "cyber",
+    "deep_ocean": "teal-orange",
+    "night_shadow": "night",
+    "golden_hero": "golden",
+    "cold_forensic": "cold",
+    "bw_archive": "bw-contrast",
+    "muted_doc": "muted"
+  },
   "scoringWeights": {
     "semanticTokenHit": 5.0,
     "idSubstringBonus": 2.5,

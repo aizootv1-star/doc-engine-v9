@@ -6,6 +6,10 @@ Commands:
   python3 factory.py index                      # Rebuild full multi-engine style catalog index
   python3 factory.py lessons                    # Check all 15+ persistent anti-amnesia guards
   python3 factory.py plan --script <txt> --slug <slug> [--channel main] [--lang hinglish] [--platforms youtube_shorts]
+  python3 factory.py visual-plan --script <txt> --slug <slug> [--channel main] [--platforms youtube_shorts|youtube_long]
+  python3 factory.py visual-fix <path/to/visual_script.v1.json> [--no-compile]
+  python3 factory.py scene-edit <path/to/visual_script.v2.json> --scene s002 --set durationSec=2.4 --set visualMode=2.5D --note "..."
+  python3 factory.py visual-compile <path/to/visual_script.v2.json>
   python3 factory.py decide "<beat narration>" [--channel main] [--act ACT3_LOOP]
   python3 factory.py audit [--episode <json>] [--mp4 <mp4>] [--require-stills-receipt]
   python3 factory.py approve-stills --episode <json> --note "9/9 stills inspected clean"
@@ -45,6 +49,27 @@ def main(argv: list[str] | None = None) -> int:
     p_plan.add_argument("--lang", default="hinglish")
     p_plan.add_argument("--platforms", default="youtube_shorts")
     p_plan.add_argument("--target-sec", type=float, default=None)
+
+    p_vp = sub.add_parser("visual-plan")
+    p_vp.add_argument("--script", type=Path, required=True)
+    p_vp.add_argument("--slug", required=True)
+    p_vp.add_argument("--channel", default="main")
+    p_vp.add_argument("--lang", default="hinglish")
+    p_vp.add_argument("--platforms", default="youtube_shorts")
+    p_vp.add_argument("--target-sec", type=float, default=None)
+
+    p_vf = sub.add_parser("visual-fix")
+    p_vf.add_argument("visual_script", type=Path)
+    p_vf.add_argument("--no-compile", action="store_true")
+
+    p_se = sub.add_parser("scene-edit")
+    p_se.add_argument("visual_script", type=Path)
+    p_se.add_argument("--scene", required=True)
+    p_se.add_argument("--set", action="append", default=[])
+    p_se.add_argument("--note", default="User override")
+
+    p_vc = sub.add_parser("visual-compile")
+    p_vc.add_argument("visual_script", type=Path)
 
     p_dec = sub.add_parser("decide")
     p_dec.add_argument("text")
@@ -87,10 +112,36 @@ def main(argv: list[str] | None = None) -> int:
         return _py("lessons_ledger.py", ["--strict"])
 
     if ns.cmd == "plan":
+        # Unified single path (zero duplicate/clash!): Pass 1 Draft -> Pass 2 Auto-Fix -> Pass 2b Re-Verify -> Compile episode.v9.json
         args = ["--script", str(ns.script), "--slug", ns.slug, "--channel", ns.channel, "--lang", ns.lang, "--platforms", ns.platforms]
         if ns.target_sec is not None:
             args.extend(["--target-sec", str(ns.target_sec)])
-        return _py("factory_director.py", args)
+        rc1 = _py("visual_script_v10.py", args)
+        if rc1 != 0:
+            return rc1
+        vs_v1 = ROOT / "episodes" / ns.slug / "plan" / "visual_script.v1.json"
+        return _py("visual_script_critic.py", ["fix", str(vs_v1)])
+
+    if ns.cmd == "visual-plan":
+        args = ["--script", str(ns.script), "--slug", ns.slug, "--channel", ns.channel, "--lang", ns.lang, "--platforms", ns.platforms]
+        if ns.target_sec is not None:
+            args.extend(["--target-sec", str(ns.target_sec)])
+        return _py("visual_script_v10.py", args)
+
+    if ns.cmd == "visual-fix":
+        args = ["fix", str(ns.visual_script)]
+        if ns.no_compile:
+            args.append("--no-compile")
+        return _py("visual_script_critic.py", args)
+
+    if ns.cmd == "scene-edit":
+        args = ["edit", str(ns.visual_script), "--scene", ns.scene, "--note", ns.note]
+        for kv in ns.set:
+            args.extend(["--set", kv])
+        return _py("visual_script_critic.py", args)
+
+    if ns.cmd == "visual-compile":
+        return _py("visual_script_critic.py", ["compile", str(ns.visual_script)])
 
     if ns.cmd == "decide":
         return _py("style_decision_engine.py", [ns.text, "--channel", ns.channel, "--act", ns.act])

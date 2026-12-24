@@ -49,6 +49,32 @@ def get_channel_primary_transition(channel: str, matrix: dict[str, Any] | None =
     return str(aff.get("primaryTransition") or "whip_blur")
 
 
+def get_channel_lut_and_grade(
+    channel: str,
+    domain: str = "general",
+    is_twist: bool = False,
+    matrix: dict[str, Any] | None = None,
+) -> tuple[str, str]:
+    """Single source of truth mapping LUT label -> real ffmpeg_grade_presets.py grade name."""
+    mx = matrix or load_json(MATRIX_PATH)
+    aff = (mx.get("channelAffinity") or {}).get(channel) or (mx.get("channelAffinity") or {}).get("main") or {}
+    lut_map = mx.get("lutToFfmpegGrade") or {}
+    if is_twist:
+        lut = "noir_contrast"
+    elif domain == "ocean_subsea_geo":
+        lut = "deep_ocean"
+    elif domain == "tech_ai_code":
+        lut = "tech_cyber"
+    elif domain == "crime_mystery_history":
+        lut = "noir_contrast"
+    elif domain == "product_phone_hardware":
+        lut = "clean_daylight"
+    else:
+        lut = str(aff.get("lut") or "clean_daylight")
+    grade = str(lut_map.get(lut) or lut_map.get("clean_daylight") or "kodachrome")
+    return lut, grade
+
+
 def decide_beat_style(
     text: str,
     channel: str,

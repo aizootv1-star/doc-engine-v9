@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "visual_script.v10",
+  "updated": "2026-12-24",
+  "description": "Single Source of Truth contract for the 18-block 2-Pass Editable Visual Script (Pass 1 Draft -> Pass 2 Proofread/Auto-Fix -> Pass 2b Re-Verify -> Compile episode.v9.json). Uses ONLY verified enums from pipeline/v9_common.py, src/core/cineLensPresets.ts, src/core/keyframeTrack.ts, and pipeline/ffmpeg_grade_presets.py.",
+  "sceneBlocks": [
+    "timingAndClock",
+    "narrativeAndRetention",
+    "physicalBrief",
+    "visualMode",
+    "styleAndEngine",
+    "progressiveBuild",
+    "assetAndLicense",
+    "mathPhysicsAndShaders",
+    "cameraRigAndContinuity",
+    "motionAndActing",
+    "lightingAndMaterials",
+    "colorGradeAndPostFx",
+    "typographyAndCaptions",
+    "editingAndTransitions",
+    "audioAndSync",
+    "multiAspectAndSafety",
+    "renderBudgetAndQA",
+    "userOverride",
+    "passHistory"
+  ],
+  "macroSheets": [
+    "masterEffectsInventory",
+    "effectsDensityMap",
+    "energyAndRetentionArc",
+    "continuityBible"
+  ],
+  "aeEasePresetsMirror": [
+    "linear",
+    "easyEase",
+    "easyEaseIn",
+    "easyEaseOut",
+    "expoOut",
+    "power2In",
+    "snapPunch",
+    "backOvershoot",
+    "cinematicDrift",
+    "heavySettle"
+  ],
+  "pacingProfiles": {
+    "shorts_9x16": {
+      "label": "Vertical Shorts / Reels (9:16, 20-75s)",
+      "hookWindowSec": 5.0,
+      "hookBeatRangeSec": [0.9, 1.8],
+      "listBeatRangeSec": [0.8, 1.4],
+      "stakesBeatRangeSec": [1.8, 2.8],
+      "mechanismBeatRangeSec": [1.6, 3.4],
+      "climaxBeatRangeSec": [1.2, 2.2],
+      "climaxHoldSec": [0.4, 0.8],
+      "echoBeatRangeSec": [1.5, 2.6],
+      "maxStaticHoldSec": 1.8,
+      "minDurationCv": 0.2,
+      "safeBottomPx": {
+        "youtube_shorts": 260,
+        "instagram_reels": 320,
+        "facebook_reels": 300
+      },
+      "safeTopPx": 250
+    },
+    "long_16x9": {
+      "label": "Long-Form YouTube Documentary (16:9, 3-20 min)",
+      "hookWindowSec": 30.0,
+      "hookBeatRangeSec": [0.9, 2.2],
+      "setupBeatRangeSec": [2.5, 4.5],
+      "deepExplainBeatRangeSec": [4.0, 8.5],
+      "dataBeatRangeSec": [2.5, 5.0],
+      "patternInterruptIntervalSec": [45.0, 75.0],
+      "patternInterruptRangeSec": [1.2, 2.0],
+      "climaxBeatRangeSec": [3.0, 6.0],
+      "climaxHoldSec": [0.6, 1.2],
+      "echoBeatRangeSec": [3.5, 6.0],
+      "maxStaticHoldSec": 2.2,
+      "minDurationCv": 0.2,
+      "midrollMinStartSec": 90.0,
+      "midrollMinGapSec": 120.0,
+      "midrollMinPauseMs": 500,
+      "safeRect": [96, 72, 1824, 988]
+    }
+  },
+  "bannedVagueWords": [
+    "make it realistic",
+    "looks realistic",
+    "cinematic look",
+    "very cinematic",
+    "smooth animation",
+    "cool effect",
+    "awesome transition",
+    "nice lighting",
+    "just make it pop",
+    "ai magic",
+    "photorealistic vibe"
+  ],
+  "pass2Thresholds": {
+    "minScoreToCompile": 9.0,
+    "maxScore": 10.0,
+    "maxBlockers": 0,
+    "maxAccentMoveRatio": 0.34,
+    "maxOnScreenWords": 8,
+    "maxTextOnlyRatio": 0.3,
+    "maxSameVisualModeRun": 2,
+    "maxPushInRun": 2,
+    "maxSameCameraMoveRun": 2
+  }
+}

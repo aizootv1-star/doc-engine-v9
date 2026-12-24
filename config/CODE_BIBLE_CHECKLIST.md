@@ -34,7 +34,7 @@ Zero pinned token bloat (`0` tokens in `~/.agents/skills/`). Read before buildin
 
 - **Subject zone:** centre `x=540`, width `920–1020px` (`85–95%`), `y ≈ 1060–1150px` (`55–60%`).
 - **Caption zone:** locked `y ≈ 335–395px` (or channel safe zone above bottom `>= 260–280px` UI). Never jumps between beats!
-- **Word-by-word sync:** blur-in `4f` (`0.13s`), land `0.1–0.2s` before visual action; signature `#2E7CF6` keyword selection box (`2px` border, `6px` pad, pops `0.92→1.0` over `5f`, `+3f` delay).
+- **Word-by-word sync:** blur-in `4f` (`0.13s`), land `0.1–0.2s` before visual action; high-contrast dark pill scrim + `#FACC15` keyword pop (`L012`: NO `#2E7CF6` Figma selection boxes!).
 - **Transition timing law:** morph `0.1–0.3s`, zoom-through `0.3–0.5s`, dip-to-black `0.2s` (`6f` only on sentence pause), list rhythm `1.2–1.5s/item`, zero white flash, zero empty frames.
 - **Layer law:** generated/photoreal media owns organic look; **code always owns readable text, digits, dates, stamps, arrows, counters**.
 

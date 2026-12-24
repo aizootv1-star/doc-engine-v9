@@ -182,6 +182,27 @@
       "fix": "Wire config/STYLE_DECISION_MATRIX.json + pipeline/style_decision_engine.py into pipeline/factory_director.py and factory.py decide.",
       "checkType": "file_exists",
       "target": "config/STYLE_DECISION_MATRIX.json"
+    },
+    {
+      "id": "L018",
+      "date": "2026-12-24",
+      "severity": "CRITICAL",
+      "title": "2-Pass Visual Script ('my name ws' -> 'My name is' -> Re-Verify) with reusable vendor critics & locked user overrides",
+      "rootCause": "1-shot planning skipped Pass 2 proofreading/auto-fix, left 7+ vendor critics unused, and lacked Shorts/Long-Form dynamic pacing or locked scene edits.",
+      "fix": "Add config/VISUAL_SCRIPT_SCHEMA.json + pipeline/visual_script_v10.py (Pass 1) + pipeline/visual_script_critic.py (Pass 2 + Pass 2b re-verify + scene-edit) wired directly into factory.py plan.",
+      "checkType": "file_exists",
+      "target": "pipeline/visual_script_critic.py"
+    },
+    {
+      "id": "L019",
+      "date": "2026-12-24",
+      "severity": "CRITICAL",
+      "title": "factory_gate must enforce validate_episode_schema & valid lens/BGM/FOLEY/FFmpeg grade enums (zero TS<->Python drift)",
+      "rootCause": "factory_director emitted invalid bgmStem/sfxCue/s35-18/s35-100 while factory_gate skipped validate_episode_schema.",
+      "fix": "Add CINE_LENS_COMBOS mirror + validate_episode_schema inside factory_gate (GATE-03B-SCHEMA-STRICT) + lutToFfmpegGrade map in STYLE_DECISION_MATRIX.json.",
+      "checkType": "code_note",
+      "target": "pipeline/factory_gate.py",
+      "requiredPattern": "GATE-03B-SCHEMA-STRICT"
     }
   ]
 }

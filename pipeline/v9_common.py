@@ -96,6 +96,16 @@ CAMERA_MODES = (
     "vertical_scroll",
     "crane_orbit",
 )
+# Exact mirror of src/core/cineLensPresets.ts CineLensComboId (checked by test_63!)
+CINE_LENS_COMBOS = (
+    "s35-24",
+    "s35-35",
+    "s35-50",
+    "s35-85",
+    "ff-24",
+    "ff-50",
+    "ff-85",
+)
 
 LIGHTING_MODES = (
     "clean_daylight",

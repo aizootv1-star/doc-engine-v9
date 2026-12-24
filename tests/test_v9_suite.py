@@ -2603,6 +2603,95 @@ class V9UltimateSuiteTests(unittest.TestCase):
             if out_tmp.exists():
                 shutil.rmtree(out_tmp)
 
+    def test_63_visual_script_2pass_reverify_and_sync(self) -> None:
+        import re
+        import shutil
+        import factory_gate as fg  # type: ignore
+        import ffmpeg_grade_presets as fgp  # type: ignore
+        import visual_script_critic as vsc  # type: ignore
+        import visual_script_v10 as vsv  # type: ignore
+        from v9_common import CINE_LENS_COMBOS  # type: ignore
+
+        # 1. Cross-verify ZERO TS <-> Python enum/preset drift!
+        lens_ts = (ROOT_DIR / "src" / "core" / "cineLensPresets.ts").read_text(encoding="utf-8")
+        ts_lenses = sorted(re.findall(r'"((?:s35|ff)-\d+)"\s*:\s*\{', lens_ts))
+        self.assertEqual(sorted(CINE_LENS_COMBOS), ts_lenses, f"Lens drift: py={CINE_LENS_COMBOS} vs ts={ts_lenses}")
+
+        kf_ts = (ROOT_DIR / "src" / "core" / "keyframeTrack.ts").read_text(encoding="utf-8")
+        block = re.search(r"AE_EASE_PRESETS\s*=\s*\{(.*?)\}\s*as const", kf_ts, re.S)
+        self.assertIsNotNone(block)
+        ts_eases = sorted(re.findall(r"^\s*([a-zA-Z0-9_]+)\s*:\s*\[", block.group(1), re.M))
+        vs_schema = load_json(ROOT_DIR / "config" / "VISUAL_SCRIPT_SCHEMA.json")
+        self.assertEqual(sorted(vs_schema["aeEasePresetsMirror"]), ts_eases, "AE_EASE_PRESETS mirror drifted!")
+
+        mx = load_json(ROOT_DIR / "config" / "STYLE_DECISION_MATRIX.json")
+        for lut_name, ff_grade in (mx.get("lutToFfmpegGrade") or {}).items():
+            self.assertIn(ff_grade, fgp.FFMPEG_GRADE_PRESETS, f"LUT '{lut_name}' maps to unknown FFmpeg grade '{ff_grade}'")
+
+        # 2. Zero stale #2E7CF6 caption rule clash in CODE_BIBLE_CHECKLIST.md
+        cb_txt = (ROOT_DIR / "config" / "CODE_BIBLE_CHECKLIST.md").read_text(encoding="utf-8")
+        self.assertIn("NO `#2E7CF6`", cb_txt)
+
+        # 3. Shorts 9:16 AND Long-Form 16:9 full Pass 1 -> Pass 2 -> Pass 2b -> Compile -> factory_gate
+        script_txt = (
+            "Tu abhi ye reel dekh raha hai. Tera dost message bhejta hai, tu UPI se paisa bhejta hai. "
+            "99% internet samundar ke neeche bichi cables se aata hai. "
+            "550 se zyada cables, 14 lakh kilometre, Prithvi ke 35 chakkar. "
+            "Aur cable sirf 17 millimeter patli hai — baag ke pipe jitni. "
+            "Kuch cables 8,000 meter gehrai me hain — Titanic se bhi neeche. "
+            "Phir bhi sabse bada dushman shark nahi hai. "
+            "Asli dushman ek jahaz ka anchor hai — 70% faults yahi karte hain. "
+            "Agli reel jo tu dekhega wo bhi isi cable se aayegi."
+        )
+        for slug, plats in (("_tmp_vs_short", ["youtube_shorts"]), ("_tmp_vs_long", ["youtube_long"])):
+            out_dir = ROOT_DIR / "episodes" / slug
+            try:
+                v1 = vsv.generate_visual_script_pass1(script_txt, slug, channel="main", lang="hinglish", platforms=plats, out_dir=out_dir)
+                self.assertEqual(len(v1["macroSheets"]), 4)
+                res = vsc.run_pass2_and_reverify(v1, out_dir=out_dir, compile_episode=True)
+                self.assertTrue(res["pass2b"]["passed"], f"{slug} Pass 2b failed: {res['pass2b']}")
+                self.assertGreaterEqual(res["pass2b"]["score"], 9.0)
+                self.assertTrue((out_dir / "plan" / "visual_script_diff.md").is_file())
+                self.assertTrue((out_dir / "plan" / "visual_script.md").is_file())
+                self.assertTrue((out_dir / "episode.v9.json").is_file())
+                gate = fg.run_factory_gate(episode_path=out_dir / "episode.v9.json", require_stills_receipt=False)
+                self.assertTrue(gate["ok"], f"{slug} factory_gate failed: {gate}")
+            finally:
+                if out_dir.exists():
+                    shutil.rmtree(out_dir)
+
+        # 4. Intentional 'my name ws' bug injection -> Pass 2 catches & rewrites ALL flaws -> Pass 2b PASS!
+        dirty = vsv.generate_visual_script_pass1(script_txt, "_tmp_vs_dirty", channel="main", lang="hinglish", platforms=["youtube_shorts"], write_files=False)
+        dirty["scenes"][0]["timingAndClock"]["durationSec"] = 4.6
+        dirty["scenes"][0]["cameraRigAndContinuity"]["lensCombo"] = "s35-18"
+        dirty["scenes"][0]["audioAndSync"]["bgmStem"] = "hook_mystery"
+        dirty["scenes"][0]["audioAndSync"]["sfxCues"] = [{"cue": "bad_sfx"}]
+        dirty["scenes"][1]["physicalBrief"]["shotPrompt"] = "make it realistic cool vibe"
+        dirty["scenes"][1]["lightingAndMaterials"]["bgHex"] = "#FFFFFF"
+        dirty["scenes"][1]["typographyAndCaptions"]["captionStyle"] = "#2E7CF6_box"
+        dirty["scenes"][1]["typographyAndCaptions"]["headline"] = "BIG BOOM \U0001F525"
+        res_dirty = vsc.run_pass2_and_reverify(dirty, out_dir=None, compile_episode=True)
+        self.assertLess(res_dirty["pass1"]["score"], 7.0, f"Dirty pass1 should fail badly: {res_dirty['pass1']}")
+        self.assertGreaterEqual(len(res_dirty["diffs"]), 8, f"Expected >=8 rewrites: {res_dirty['diffs']}")
+        self.assertTrue(res_dirty["pass2b"]["passed"], f"Pass 2b should be clean after fixes: {res_dirty['pass2b']}")
+
+        # 5. Unavailable stub MUST stay BLOCKER (zero silent substitution!)
+        stubbed = vsv.generate_visual_script_pass1(script_txt, "_tmp_vs_stub", channel="main", write_files=False)
+        stubbed["scenes"][0]["styleAndEngine"]["renderEngine"] = "ltx-video"
+        res_stub = vsc.run_pass2_and_reverify(stubbed, out_dir=None, compile_episode=True)
+        self.assertFalse(res_stub["pass2b"]["passed"])
+        self.assertGreaterEqual(res_stub["pass2b"]["blockerCount"], 1)
+
+        # 6. User override lock (`scene-edit`) MUST survive Pass 2 + Pass 2b untouched!
+        clean = vsv.generate_visual_script_pass1(script_txt, "_tmp_vs_lock", channel="main", write_files=False)
+        edited = vsc.apply_scene_edit(clean, "s002", {"durationSec": 2.95, "visualMode": "2.5D", "lensCombo": "s35-50"}, note="User wants slow 2.5D plate")
+        res_lock = vsc.run_pass2_and_reverify(edited, out_dir=None, compile_episode=True)
+        s2 = next(s for s in res_lock["visualScript"]["scenes"] if s["sceneId"] == "s002")
+        self.assertTrue(s2["userOverride"]["locked"])
+        self.assertEqual(s2["timingAndClock"]["durationSec"], 2.95)
+        self.assertEqual(s2["visualMode"], "2.5D")
+        self.assertEqual(s2["cameraRigAndContinuity"]["lensCombo"], "s35-50")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

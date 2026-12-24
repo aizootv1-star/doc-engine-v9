@@ -23,6 +23,7 @@ from director_4pass_v9 import evaluate_director_4pass
 from lessons_ledger import run_lessons_checks
 from qa_wall_v9 import run_qa_wall
 from v9_common import PROJECT_ROOT, load_json
+from validate_schema import validate_episode_schema
 
 BANNED_SILENT_ENGINES = frozenset({"ltx-video", "vork", "sculta-bonedry", "jolteon", "effectcraft", "filmcraft", "earshot-cli", "claude-draw"})
 
@@ -93,6 +94,13 @@ def run_factory_gate(
                 "detail": "ok" if nb["ok"] else "; ".join(nb["issues"][:4]),
             })
 
+            s_errs, _s_warns = validate_episode_schema(ep)
+            checks.append({
+                "gate": "GATE-03B-SCHEMA-STRICT",
+                "ok": len(s_errs) == 0,
+                "detail": "ok" if not s_errs else "; ".join(s_errs[:4]),
+            })
+
             d4 = evaluate_director_4pass(ep)
             checks.append({
                 "gate": "GATE-04-DIRECTOR-4PASS-STRICT",
@@ -114,6 +122,17 @@ def run_factory_gate(
                     "gate": "GATE-06-STILLS-APPROVAL-RECEIPT",
                     "ok": rc_ok,
                     "detail": f"ok ({rc})" if rc_ok else f"BLOCKED: missing approved {rc} (inspect stills before full MP4 render!)",
+                })
+
+            vs_v2 = episode_path.parent / "plan" / "visual_script.v2.json"
+            if vs_v2.is_file():
+                vdoc = load_json(vs_v2)
+                p2b = vdoc.get("pass2bReverify") or {}
+                vs_ok = bool(p2b.get("passed")) and int(p2b.get("blockerCount", 99)) == 0 and float(p2b.get("score", 0)) >= 9.0
+                checks.append({
+                    "gate": "GATE-07-VISUAL-SCRIPT-PASS2B",
+                    "ok": vs_ok,
+                    "detail": f"score={p2b.get('score')}/10 blockers={p2b.get('blockerCount')} pass={p2b.get('passed')}",
                 })
 
     all_ok = all(c["ok"] for c in checks)

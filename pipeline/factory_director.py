@@ -27,23 +27,44 @@ from director_4pass_v9 import evaluate_director_4pass
 from format_router_v9 import route_episode_formats
 from storyboard_planner_v9 import audit_anti_slop, render_storyboard_sheet
 from style_catalog_v9 import match_styles
-from style_decision_engine import decide_beat_style, get_channel_primary_transition
+from style_decision_engine import decide_beat_style, get_channel_lut_and_grade, get_channel_primary_transition
 from style_director_v9 import _chunk_script_beats, _extract_stat_and_headline
-from v9_common import CONFIG_DIR, DARK_POLARITY_MODULES, atomic_write_json, load_channel_config, load_json
+from v9_common import BGM_STEMS, CINE_LENS_COMBOS, CONFIG_DIR, DARK_POLARITY_MODULES, FOLEY_CUES, atomic_write_json, load_channel_config, load_json
 
 AUDIO_CAT_PATH = CONFIG_DIR / "audio_bank_catalog.json"
 
 CAMERA_CYCLE = ("corkboard_glide", "dutch_slam", "yoyo_focus", "crane_orbit", "vertical_scroll", "tip_follow")
+CATEGORY_TO_FOLEY_CUE: dict[str, str] = {
+    "camera": "shutter_snap",
+    "riser": "sub_pulse_tight",
+    "click": "typewriter_tick",
+    "ui": "splitflap_clack",
+    "pop": "stamp_slam",
+    "whoosh": "whip_air_04s",
+}
+LENS_BY_SHOT_SIZE: dict[str, str] = {
+    "wide": "s35-24",
+    "establishing": "s35-24",
+    "medium": "s35-35",
+    "medium-close": "s35-50",
+    "close-up": "s35-85",
+    "extreme-close-up": "s35-85",
+    "macro": "s35-85",
+}
 
 
 def _pick_curated_sfx(category: str, idx: int, audio_items: list[dict[str, Any]]) -> dict[str, Any]:
+    valid_cue = CATEGORY_TO_FOLEY_CUE.get(category, "whip_air_04s")
+    if valid_cue not in FOLEY_CUES:
+        valid_cue = "whip_air_04s"
     pool = [it for it in audio_items if it.get("category") == category and it.get("kind") == "one"]
     if not pool:
-        return {"cue": "whip_air_04s", "leadMs": -50, "source": "sfx_synth_v9"}
+        return {"cue": valid_cue, "leadMs": -50, "source": "sfx_synth_v9"}
     picked = pool[idx % len(pool)]
     return {
-        "cue": Path(picked["file"]).stem,
-        "file": picked["file"],
+        "cue": valid_cue,
+        "curatedFile": picked["file"],
+        "curatedStem": Path(picked["file"]).stem,
         "category": category,
         "levelOffsetDb": picked["levelOffsetDb"],
         "leadMs": -50,
@@ -230,11 +251,13 @@ def build_unified_plan(
         sfx_cat = "riser" if is_twist else str(decision.get("sfxCategory") or ("camera" if idx == 0 else ("click" if any(ch.isdigit() for ch in text) else "whoosh")))
         sfx = _pick_curated_sfx(sfx_cat, idx, audio_items)
 
-        # Real editorial shot-size rhythm (NEVER 70% s35-35!)
+        # Real editorial shot-size rhythm using ONLY verified src/core/cineLensPresets.ts IDs!
         shot_cycle = ("wide", "medium", "close-up", "macro", "establishing", "medium-close")
-        lens_by_size = {"wide": "s35-24", "establishing": "s35-18", "medium": "s35-35", "medium-close": "s35-50", "close-up": "s35-85", "macro": "s35-100"}
         shot_size = "extreme-close-up" if is_twist else shot_cycle[idx % len(shot_cycle)]
-        lens_combo = lens_by_size.get(shot_size, "s35-85" if is_twist else "s35-35")
+        lens_combo = LENS_BY_SHOT_SIZE.get(shot_size, "s35-85" if is_twist else "s35-35")
+        if lens_combo not in CINE_LENS_COMBOS:
+            lens_combo = "s35-35"
+        lut_label, ffmpeg_grade = get_channel_lut_and_grade(channel, domain=str(decision.get("domain") or "general"), is_twist=is_twist)
 
         # Real narrative/information purpose (WHY this shot exists in the film!)
         if idx == 0:
@@ -272,6 +295,8 @@ def build_unified_plan(
             "textureKeywords": tex_kws,
             "postFxPreset": "blender_eevee_agx_n8ao" if "3D" in chosen_mod else "editorial_crisp",
             "cohesiveTransitionFamily": decision.get("primaryTransition") or get_channel_primary_transition(channel),
+            "lutPreset": lut_label,
+            "ffmpegGrade": ffmpeg_grade,
             "animatorLook": decision.get("animatorLook"),
             "pbrMaterialHints": decision.get("pbrMaterialHints"),
             "whyChosen": decision.get("whyChosen"),
@@ -284,21 +309,22 @@ def build_unified_plan(
             vd["heroProp"] = hero_prop
         if is_twist:
             vd["stampDesign"] = "rubber"
+        # Single Source of Truth: let 4-axis style_decision_engine own renderEngine/engineStyleId!
+        # (Removed legacy elif exp_matches/cpp_matches override that matched 2-char substrings like 'ai' in 'paisa'.)
         if decision["renderEngine"] != "remotion-v9" and chosen_mod not in {"DetectiveDeskHost", "ThermalReceiptPrinter"}:
             vd["renderEngine"] = decision["renderEngine"]
             vd["engineStyleId"] = decision["engineStyleId"]
-        elif exp_matches and exp_matches[0]["score"] >= 2 and chosen_mod not in {"DetectiveDeskHost", "ThermalReceiptPrinter"}:
-            vd["renderEngine"] = "explainer-video"
-            vd["engineStyleId"] = exp_matches[0]["id"]
-        elif cpp_matches and cpp_matches[0]["score"] >= 3:
-            vd["renderEngine"] = "cpp-3d"
-            vd["engineStyleId"] = cpp_matches[0]["id"]
         else:
             vd["renderEngine"] = "remotion-v9"
             vd["engineStyleId"] = chosen_mod
+        if vd["renderEngine"] not in {"remotion", "remotion-v9", "three"}:
+            vd["brollPresentation"] = "pip_exhibit"
         prev_engines.append(str(vd["renderEngine"]))
         prev_styles.append(str(vd["engineStyleId"]))
 
+        bgm_stem = "bgm_ticking.mp3" if idx == 0 else ("bgm_tension.mp3" if is_twist else "bgm_groove.mp3")
+        if bgm_stem not in BGM_STEMS:
+            bgm_stem = "bgm.mp3"
         beat: dict[str, Any] = {
             "id": f"b{idx + 1:03d}",
             "narration": text,
@@ -313,7 +339,7 @@ def build_unified_plan(
             "maxStaticHoldSec": 1.4 if t_acc < 6.0 else 1.8,
             "audioLeadMs": -50,
             "sfxCues": [sfx],
-            "bgmStem": "hook_mystery" if idx == 0 else ("tension_bed" if is_twist else "pulse_doc"),
+            "bgmStem": bgm_stem,
             "bgmDropMs": 650 if is_twist else 0,
             "tensionPeak": is_twist,
             "typography": {"headline": headline},
