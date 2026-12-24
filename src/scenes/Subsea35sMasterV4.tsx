@@ -1171,7 +1171,7 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
       </div>
 
       {/* Subtle Bottom Progress Line */}
-      <div style={{ position: "absolute", left: 68, right: 68, bottom: 280, height: 4, backgroundColor: "rgba(255,255,255,0.18)", borderRadius: 2 }}>
+      <div style={{ position: "absolute", left: 68, right: 68, bottom: 262, height: 4, backgroundColor: "rgba(255,255,255,0.18)", borderRadius: 2 }}>
         <div style={{ width: `${Math.min(100, (t / Math.max(1, TS.durationSec)) * 100)}%`, height: "100%", backgroundColor: "#38BDF8", borderRadius: 2 }} />
       </div>
 
