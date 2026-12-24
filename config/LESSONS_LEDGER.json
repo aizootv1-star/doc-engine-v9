@@ -203,6 +203,17 @@
       "checkType": "code_note",
       "target": "pipeline/factory_gate.py",
       "requiredPattern": "GATE-03B-SCHEMA-STRICT"
+    },
+    {
+      "id": "L020",
+      "date": "2026-12-24",
+      "severity": "HIGH",
+      "title": "SwANGLE blank textures inside DepthParallaxMesh3D <ThreeCanvas> + ChartDataRaceStage expects visualData.items (not chartRows)",
+      "rootCause": "airplane-round-windows V1 frames showed solid dark slate on b002/b004 (useOptionalTexture inside ThreeCanvas) and placeholder PRIMARY 69% bars on b007 (chartRows ignored).",
+      "fix": "Use fullBleedPlate=true (without depthMapPath inside ThreeCanvas) for SwANGLE-safe 2.5D photo motion until textures are hoisted above ThreeCanvas, and always pass visualData.items to ChartDataRaceStage.",
+      "checkType": "code_note",
+      "target": "src/scenes/ChartDataRaceStage.tsx",
+      "requiredPattern": "beat.visualData?.items"
     }
   ]
 }
