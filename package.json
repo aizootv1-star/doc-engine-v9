@@ -28,6 +28,7 @@
     "@remotion/captions": "4.0.548",
     "@remotion/cli": "^4.0.548",
     "@remotion/gsap": "4.0.548",
+    "@remotion/lottie": "4.0.548",
     "@remotion/media-utils": "4.0.548",
     "@remotion/motion-blur": "4.0.548",
     "@remotion/noise": "4.0.548",
@@ -36,7 +37,9 @@
     "@remotion/three": "^4.0.548",
     "@remotion/transitions": "^4.0.548",
     "@sparkjsdev/spark": "^2.4.0",
+    "@theatre/core": "0.7.2",
     "gsap": "^3.15.1",
+    "lottie-web": "^5.13.0",
     "lucide-react": "^1.87.0",
     "n8ao": "^2.1.1",
     "postprocessing": "^6.39.6",
@@ -44,10 +47,11 @@
     "react-dom": "^19.3.1",
     "remotion": "^4.0.548",
     "roughjs": "^4.6.6",
-    "three": "^0.187.0",
+    "three": "0.187.0",
     "three-custom-shader-material": "^6.4.0",
     "three-gpu-pathtracer": "^0.0.31",
-    "three-mesh-bvh": "^0.10.1"
+    "three-mesh-bvh": "^0.10.1",
+    "tone": "15.1.22"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

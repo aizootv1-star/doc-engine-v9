@@ -199,6 +199,8 @@ export interface VisualDataSpec {
   mediaCredit?: string;
   calloutPath?: string;
   shutterBlur?: boolean;
+  lottieSrc?: string;
+  lottieSpeed?: number;
   glbPropPath?: string;
   humanGlbPath?: string;
   hdriPath?: string;

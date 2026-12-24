@@ -197,6 +197,62 @@
       "runner": "src/core/deterministicPhysics.ts",
       "notes": "Closed-form seeded bounce/squash-stretch, pendulum, catenary cable, 3D AABB collision, Mulberry32 PRNG, and isometric voxel grid math."
     },
+    "keyframe-track": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "runner": "src/core/keyframeTrack.ts",
+      "notes": "Zero-dep After Effects–style multi-keyframe cubic-Bezier graph engine (Newton-Raphson solver, Vec2/Vec3/Hex/Hold, CameraKeyframeSheet)."
+    },
+    "clean-glsl-lib": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "runner": "src/core/cleanGlslLib.ts",
+      "notes": "MIT-safe original GLSL chunks (noise, FBM, 2D/3D SDFs, ACES, Fresnel, film grain, halftone, vignette) replacing LYGIA (Prosperity 3.0 30-day commercial limit)."
+    },
+    "remotion-lottie": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "runner": "src/scenes/LottieRiveStage.tsx",
+      "notes": "Real AE/Bodymovin .json Lottie playback via @remotion/lottie@4.0.548 + lottie-web@5.13.0 (falls back cleanly to SVG puppet when lottieSrc omitted)."
+    },
+    "theatre-core": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "runner": "src/core/theatreBridge.ts",
+      "notes": "React-19-safe imperative @theatre/core@0.7.2 state.json player (intentionally excludes @theatre/r3f which conflicts with R3F 9.8.2)."
+    },
+    "tone-offline": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["github_cpu", "colab_gpu"],
+      "runner": "scripts/tone_offline_bed.mjs",
+      "notes": "Tone.js@15.1.22 Tone.Offline() HTML harness generator for 48kHz stereo procedural music beds (with 1-beat pre-climax silence) rendered inside Chromium/Playwright."
+    },
+    "lygia-skipped": {
+      "status": "unavailable",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": [],
+      "runner": null,
+      "notes": "Intentionally NOT installed: Prosperity Public License 3.0.0 restricts commercial use to a 30-day trial (unsafe for monetized YouTube). Use src/core/cleanGlslLib.ts instead."
+    },
+    "moviepy-skipped": {
+      "status": "unavailable",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": [],
+      "runner": null,
+      "notes": "Intentionally NOT installed: redundant slow FFmpeg wrapper superseded by FFmpeg 9.1 + ffmpeg-skill + color_conform_v9 + Remotion."
+    },
     "raw-edl": {
       "status": "local_ok",
       "computeTargets": ["local_cpu", "github_cpu"],

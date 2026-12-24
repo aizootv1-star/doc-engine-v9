@@ -2289,6 +2289,65 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertIsNone(_re.search(r"\bMath\.random\s*\(", code_only), rel)
             self.assertIsNone(_re.search(r"\buseFrame\s*\(", code_only), rel)
 
+    def test_58_diamond_stack_complete(self) -> None:
+        import re as _re
+        import sys as _sys
+
+        # 1. Exact version locks & conflict guards in package.json
+        pkg = load_json(ROOT_DIR / "package.json")
+        deps = pkg["dependencies"]
+        self.assertEqual(deps["three"], "0.187.0", "three must stay pinned exact < 0.188 for postprocessing 6.39.6")
+        self.assertEqual(deps["@remotion/lottie"], "4.0.548")
+        self.assertIn("lottie-web", deps)
+        self.assertEqual(deps["@theatre/core"], "0.7.2")
+        self.assertNotIn("@theatre/r3f", deps, "@theatre/r3f conflicts with R3F 9.8.2 + React 19")
+        self.assertIn("tone", deps)
+
+        # 2. New registry entries & honest skip markers
+        reg = load_json(ROOT_DIR / "config" / "engines_registry.json")["engines"]
+        for k in ("keyframe-track", "clean-glsl-lib", "remotion-lottie", "theatre-core", "tone-offline"):
+            self.assertEqual(reg[k]["status"], "local_ok", k)
+            self.assertFalse(reg[k]["autoTrigger"], k)
+            self.assertEqual(reg[k]["pinnedTokens"], 0, k)
+        self.assertEqual(reg["lygia-skipped"]["status"], "unavailable")
+        self.assertEqual(reg["moviepy-skipped"]["status"], "unavailable")
+
+        # 3. Real Lottie playback wired into LottieRiveStage.tsx
+        lottie_src = (ROOT_DIR / "src" / "scenes" / "LottieRiveStage.tsx").read_text(encoding="utf-8")
+        self.assertIn("@remotion/lottie", lottie_src)
+        self.assertIn("<Lottie", lottie_src)
+
+        # 4. Pure determinism on new TS cores (zero Math.random() / useFrame() in code)
+        for rel in ("src/core/keyframeTrack.ts", "src/core/cleanGlslLib.ts", "src/core/theatreBridge.ts"):
+            raw = (ROOT_DIR / rel).read_text(encoding="utf-8")
+            code_only = _re.sub(r"/\*.*?\*/", "", raw, flags=_re.S)
+            code_only = _re.sub(r"//.*", "", code_only)
+            self.assertIsNone(_re.search(r"\bMath\.random\s*\(", code_only), rel)
+            self.assertIsNone(_re.search(r"\buseFrame\s*\(", code_only), rel)
+
+        # 5. Upgraded cloud/manim_runner.py compiles all 5 zero-LaTeX templates validly
+        _sys.path.insert(0, str(ROOT_DIR / "cloud"))
+        import manim_runner as mr  # type: ignore
+
+        self.assertEqual(set(mr.SCENE_TYPES), {"equation", "curve", "bar_chart", "flow_diagram", "number_line"})
+        for st in mr.SCENE_TYPES:
+            code = mr._build_manim_script("Test Title", "E=mc^2", 4.0, scene_type=st)
+            compile(code, f"<manim_{st}>", "exec")
+            self.assertNotIn("MathTex", code, "Keep zero-LaTeX CI builds lean")
+
+        # 6. scripts/tone_offline_bed.mjs generates valid Tone.Offline HTML harness
+        with tempfile.TemporaryDirectory() as td:
+            out_html = Path(td) / "bed.html"
+            proc = subprocess.run(
+                ["node", str(ROOT_DIR / "scripts" / "tone_offline_bed.mjs"),
+                 "--mood", "tension", "--duration", "12", "--silence-at", "8", "--out", str(out_html)],
+                capture_output=True, text=True, check=True,
+            )
+            html = out_html.read_text(encoding="utf-8")
+            self.assertIn("Tone.Offline", html)
+            self.assertIn("audioBufferToWav", html)
+            self.assertIn('"silenceAt":8', html, proc.stdout)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
