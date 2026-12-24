@@ -2137,6 +2137,42 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertEqual(tts_calls, ["gm_fake_1", "gm_fake_2"])
             self.assertEqual(tts_v9._LAST_GOOD_KEY_IDX, 1)
 
+    def test_55_ffmpeg_skill_missing_tools_bridge(self) -> None:
+        from unittest.mock import patch
+        import ffmpeg_skill_bridge as fsb  # type: ignore
+
+        # 1. Registry entry honest & zero auto-trigger / zero pinned tokens
+        reg = load_json(ROOT_DIR / "config" / "engines_registry.json")["engines"]["ffmpeg-skill"]
+        self.assertEqual(reg["status"], "local_ok")
+        self.assertFalse(reg["autoTrigger"])
+        self.assertEqual(reg["pinnedTokens"], 0)
+
+        # 2. Duplicate tools (already owned by doc-engine-v9) are rejected cleanly
+        with self.assertRaises(ValueError):
+            fsb.run_tool("loudness", [])
+        with self.assertRaises(ValueError):
+            fsb.run_tool("silence", [])
+
+        # 3. Heavy ops blocked on Android phone without --allow-local-heavy
+        with patch.object(fsb, "_is_android", return_value=True):
+            with self.assertRaises(RuntimeError):
+                fsb.run_tool("stabilize", [])
+
+        # 4. When cached locally, probe passes & template patch enforces safe zone + -14.2/-1.8
+        if fsb.FFMPEG_SKILL_SCRIPTS.is_dir():
+            pr = fsb.probe_ffmpeg_skill()
+            self.assertTrue(pr["available"], pr)
+            self.assertTrue(pr["ok"], pr)
+            self.assertIn("youtube-shorts", pr["templates"])
+            with tempfile.TemporaryDirectory() as td:
+                out_t = Path(td) / "yt_shorts_v9.json"
+                tpl = fsb.prepare_platform_template("youtube-shorts", out_t)
+                self.assertEqual(tpl["loudness"]["lufs"], -14.2)
+                self.assertEqual(tpl["loudness"]["tp"], -1.8)
+                self.assertGreaterEqual(tpl["captions"]["margin"], 280)
+                if fsb.DEFAULT_DEVANAGARI_FONT.is_file():
+                    self.assertIn("NotoSansDevanagari", tpl["captions"]["font"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

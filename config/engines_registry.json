@@ -108,6 +108,14 @@
       "runner": "pipeline/flow_manifest.py",
       "notes": "IMAGE-ONLY, on-demand (never auto-wired, zero Flow video). Primary: Google Flow MCP plugin (`flow_status` / `flow_generate_image` / `deepx_generate_image`); fall back to `browser_mcp` only if Flow MCP returns settings:null (Agent Mode). Ingest outputs via `pipeline/flow_manifest.py`."
     },
+    "ffmpeg-skill": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_cpu", "github_cpu"],
+      "runner": "pipeline/ffmpeg_skill_bridge.py",
+      "notes": "Non-overlapping bridge to ~/.cache/skills_hub/kajisho5/ffmpeg-skill (v4.40.44, 10 platform templates, export/check/sync/multicam/scenes/stabilize/denoise/fit/crop/broll/speedramp/hdr2sdr/batch/proxy/redact). Heavy ops guarded on Android phone; vertical Shorts margin>=280px, -14.2 LUFS / -1.8 dBTP, bundled NotoSansDevanagari font."
+    },
     "raw-edl": {
       "status": "local_ok",
       "computeTargets": ["local_cpu", "github_cpu"],
