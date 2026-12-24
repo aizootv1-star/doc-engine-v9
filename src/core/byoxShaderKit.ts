@@ -1,0 +1,232 @@
+/**
+ * Deterministic Three.js GLSL Shader Kit (`build-your-own-x`: PBR Book, Scratchapixel,
+ * Ray Tracing in One Weekend, and WebGL Water references).
+ *
+ * Strictly Remotion-safe:
+ *  - Every animation is driven purely by `uTime = frame / fps` (NO `useFrame`, NO wall-clock).
+ *  - Compatible with headless SwANGLE (`--gl=swangle`) — uses Fresnel alpha blend instead of
+ *    `transmission: 0.92` which renders as opaque grey fog in software WebGL2!
+ */
+
+import * as THREE from 'three';
+
+export interface OceanWaterOptions {
+  deepColor?: string;
+  shallowColor?: string;
+  foamColor?: string;
+  sunDirection?: [number, number, number];
+  waveAmplitude?: number;
+  waveSpeed?: number;
+}
+
+export function createOceanWaterMaterial(opts: OceanWaterOptions = {}): THREE.ShaderMaterial {
+  const {
+    deepColor = '#041c2c',
+    shallowColor = '#0c5f78',
+    foamColor = '#d9eef5',
+    sunDirection = [0.45, 0.72, 0.52],
+    waveAmplitude = 0.28,
+    waveSpeed = 1.0,
+  } = opts;
+
+  const sun = new THREE.Vector3(...sunDirection).normalize();
+
+  return new THREE.ShaderMaterial({
+    transparent: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uAmp: { value: waveAmplitude },
+      uSpeed: { value: waveSpeed },
+      uDeep: { value: new THREE.Color(deepColor) },
+      uShallow: { value: new THREE.Color(shallowColor) },
+      uFoam: { value: new THREE.Color(foamColor) },
+      uSunDir: { value: sun },
+    },
+    vertexShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uAmp;
+      uniform float uSpeed;
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying float vCrest;
+
+      vec3 gerstner(vec2 d, float steep, float wl, vec3 p, inout vec3 tangent, inout vec3 binormal) {
+        float k = 6.2831853 / wl;
+        float c = sqrt(9.81 / k);
+        vec2 dir = normalize(d);
+        float f = k * (dot(dir, p.xz) - c * uTime * uSpeed);
+        float a = (steep / k) * uAmp;
+        float cf = cos(f);
+        float sf = sin(f);
+        tangent += vec3(-dir.x * dir.x * (steep * sf), dir.x * (steep * cf), -dir.x * dir.y * (steep * sf));
+        binormal += vec3(-dir.x * dir.y * (steep * sf), dir.y * (steep * cf), -dir.y * dir.y * (steep * sf));
+        return vec3(dir.x * (a * cf), a * sf, dir.y * (a * cf));
+      }
+
+      void main() {
+        vec3 p = position;
+        vec3 t = vec3(1.0, 0.0, 0.0);
+        vec3 b = vec3(0.0, 0.0, 1.0);
+        vec3 disp = vec3(0.0);
+        disp += gerstner(vec2(1.0, 0.35), 0.24, 9.0, p, t, b);
+        disp += gerstner(vec2(-0.4, 1.0), 0.18, 5.2, p, t, b);
+        disp += gerstner(vec2(0.7, -0.65), 0.14, 3.1, p, t, b);
+        disp += gerstner(vec2(-0.85, -0.25), 0.10, 1.9, p, t, b);
+
+        vec3 displaced = p + disp;
+        vec4 wp = modelMatrix * vec4(displaced, 1.0);
+        vWorldPos = wp.xyz;
+        vNormal = normalize(mat3(modelMatrix) * cross(b, t));
+        vCrest = clamp(disp.y / max(0.001, uAmp * 0.7), 0.0, 1.0);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uDeep;
+      uniform vec3 uShallow;
+      uniform vec3 uFoam;
+      uniform vec3 uSunDir;
+      uniform float uTime;
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying float vCrest;
+
+      void main() {
+        vec3 N = normalize(vNormal);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 L = normalize(uSunDir);
+        vec3 H = normalize(L + V);
+
+        // Schlick Fresnel (IOR water 1.333 -> F0 = 0.02)
+        float ndotv = clamp(dot(N, V), 0.0, 1.0);
+        float fresnel = 0.02 + 0.98 * pow(1.0 - ndotv, 5.0);
+
+        // Beer-Lambert shallow/deep tint + crest scatter
+        float scatter = smoothstep(0.1, 0.95, vCrest) * 0.65;
+        vec3 waterCol = mix(uDeep, uShallow, clamp(scatter + fresnel * 0.55, 0.0, 1.0));
+
+        // GGX-inspired crisp sun specular glint
+        float spec = pow(max(dot(N, H), 0.0), 140.0) * 1.45;
+        float broadSpec = pow(max(dot(N, H), 0.0), 18.0) * 0.18;
+
+        // Subtle sky reflection gradient
+        vec3 skyCol = vec3(0.46, 0.68, 0.88);
+        vec3 col = mix(waterCol, skyCol, fresnel * 0.62);
+        col += vec3(1.0, 0.97, 0.90) * (spec + broadSpec);
+
+        // Micro crest foam
+        float ripple = sin(vWorldPos.x * 2.4 + uTime * 1.6) * sin(vWorldPos.z * 2.7 - uTime * 1.3);
+        float foam = smoothstep(0.76, 0.98, vCrest + ripple * 0.08);
+        col = mix(col, uFoam, foam * 0.52);
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+}
+
+export interface CausticOptions {
+  color?: string;
+  intensity?: number;
+  scale?: number;
+}
+
+/** Underwater caustic light projection shader for seabed/subsea-cable planes. */
+export function createUnderwaterCausticMaterial(opts: CausticOptions = {}): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uColor: { value: new THREE.Color(opts.color ?? '#58d8ff') },
+      uIntensity: { value: opts.intensity ?? 0.36 },
+      uScale: { value: opts.scale ?? 1.4 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uColor;
+      uniform float uIntensity;
+      uniform float uScale;
+      varying vec2 vUv;
+
+      float causticPattern(vec2 p, float t) {
+        vec2 i = p;
+        float c = 0.0;
+        for (int n = 0; n < 3; n++) {
+          float phase = t * (0.45 + float(n) * 0.14);
+          i = p + vec2(cos(phase - i.x) + sin(phase + i.y), sin(phase - i.y) + cos(phase + i.x));
+          c += 1.0 / max(0.08, length(vec2(p.x / (sin(i.x + phase) + 1.3), p.y / (cos(i.y + phase) + 1.3))));
+        }
+        return clamp(pow(c * 0.12, 3.0), 0.0, 1.0);
+      }
+
+      void main() {
+        vec2 p = (vUv - 0.5) * 6.0 * uScale;
+        float c = causticPattern(p, uTime);
+        float edgeFade = smoothstep(0.5, 0.15, length(vUv - 0.5));
+        gl_FragColor = vec4(uColor * c * uIntensity * edgeFade, c * uIntensity * edgeFade);
+      }
+    `,
+  });
+}
+
+export interface SilicaGlassOptions {
+  tint?: string;
+  opacity?: number;
+  rimIntensity?: number;
+}
+
+/**
+ * SwANGLE-safe optical silica glass shader (avoids MeshPhysicalMaterial `transmission`
+ * opaque-grey fog bug in headless SwiftShader/SwANGLE renders).
+ */
+export function createGlassRefractionMaterial(opts: SilicaGlassOptions = {}): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide,
+    uniforms: {
+      uTint: { value: new THREE.Color(opts.tint ?? '#8fe2ff') },
+      uBaseOpacity: { value: opts.opacity ?? 0.18 },
+      uRim: { value: opts.rimIntensity ?? 0.85 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uTint;
+      uniform float uBaseOpacity;
+      uniform float uRim;
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      void main() {
+        vec3 N = normalize(vNormalW);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float fresnel = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 3.0);
+        // Subtle chromatic Snell rim split
+        vec3 rimCol = vec3(
+          uTint.r * (0.85 + fresnel * 0.4),
+          uTint.g * (0.95 + fresnel * 0.25),
+          uTint.b * (1.05 + fresnel * 0.35)
+        );
+        float alpha = clamp(uBaseOpacity + fresnel * uRim, 0.04, 0.92);
+        gl_FragColor = vec4(rimCol, alpha);
+      }
+    `,
+  });
+}

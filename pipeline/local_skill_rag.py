@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""Zero-SaaS Local BM25/RAG Search (`build-your-own-x` RAG from Scratch pattern).
+
+Searches locally (0 API calls, 0 extra pinned tokens, works offline on Termux) across:
+  1. skills : `~/.cache/skills_hub/vault_index.json` (317 cached skills)
+  2. byox   : `~/.cache/skills_hub/codecrafters-io/build-your-own-x/README.md` (390 links, 31 categories)
+  3. topics : `config/byox_topic_bank.json` (evergreen high-RPM series bank)
+  4. facts  : `episodes/*/research.json` (verified episode fact ledgers)
+
+Usage:
+  python3 pipeline/local_skill_rag.py --query "underwater ocean water shader" --top 6
+  python3 pipeline/local_skill_rag.py --query "ray tracing refraction" --source byox --json
+  python3 pipeline/local_skill_rag.py --query "database index" --source topics --json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+SKILLS_HUB = Path.home() / ".cache" / "skills_hub"
+VAULT_INDEX = SKILLS_HUB / "vault_index.json"
+BYOX_README = SKILLS_HUB / "codecrafters-io" / "build-your-own-x" / "README.md"
+TOPIC_BANK = ROOT_DIR / "config" / "byox_topic_bank.json"
+EPISODES_DIR = ROOT_DIR / "episodes"
+
+TOKEN_RE = re.compile(r"[A-Za-z0-9\u0900-\u097F+#]+")
+STOP = {
+    "the", "a", "an", "of", "for", "to", "in", "on", "and", "or", "is", "are",
+    "with", "your", "from", "by", "as", "at", "it", "how", "build", "own",
+}
+
+
+def tokenize(text: str) -> list[str]:
+    return [t.lower() for t in TOKEN_RE.findall(text) if len(t) > 1 and t.lower() not in STOP]
+
+
+def load_skill_docs() -> list[dict[str, Any]]:
+    if not VAULT_INDEX.is_file():
+        return []
+    try:
+        raw = json.loads(VAULT_INDEX.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    entries = raw.get("skills") or raw.get("entries") or raw if isinstance(raw, dict) else raw
+    if isinstance(entries, dict):
+        entries = list(entries.values())
+    docs: list[dict[str, Any]] = []
+    for e in entries:
+        if not isinstance(e, dict):
+            continue
+        title = str(e.get("name") or e.get("id") or "")
+        desc = str(e.get("description") or e.get("summary") or "")
+        repo = str(e.get("repo") or e.get("source") or "")
+        path = str(e.get("path") or "")
+        text = f"{title} {repo} {desc}"
+        docs.append({
+            "source": "skills",
+            "title": title,
+            "category": repo,
+            "snippet": desc[:220],
+            "ref": path,
+            "text": text,
+        })
+    return docs
+
+
+def load_byox_docs() -> list[dict[str, Any]]:
+    if not BYOX_README.is_file():
+        return []
+    lines = BYOX_README.read_text(encoding="utf-8", errors="replace").splitlines()
+    category = "General"
+    docs: list[dict[str, Any]] = []
+    link_re = re.compile(r"\[([^\]]+)\]\((https?://[^)]+)\)")
+    for ln in lines:
+        m_cat = re.match(r"^####\s+(.+)$", ln.strip())
+        if m_cat:
+            category = m_cat.group(1).replace("Build your own ", "").strip("` ")
+            continue
+        stripped = ln.strip()
+        if (stripped.startswith("* ") or stripped.startswith("- ")) and "](http" in stripped:
+            links = link_re.findall(stripped)
+            clean_txt = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", stripped[2:])
+            clean_txt = re.sub(r"[*_`]", "", clean_txt)
+            url = links[0][1] if links else ""
+            docs.append({
+                "source": "byox",
+                "title": clean_txt[:140],
+                "category": category,
+                "snippet": f"[{category}] {clean_txt[:200]}",
+                "ref": url,
+                "text": f"{category} {clean_txt}",
+            })
+    return docs
+
+
+def load_topic_docs() -> list[dict[str, Any]]:
+    if not TOPIC_BANK.is_file():
+        return []
+    try:
+        data = json.loads(TOPIC_BANK.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    docs: list[dict[str, Any]] = []
+    for item in data.get("series", []):
+        title = item.get("episode_title", "")
+        cat = item.get("category", "")
+        hook = item.get("hinglish_hook", "")
+        track = item.get("recommended_track", "")
+        refs = item.get("reference_urls", [])
+        docs.append({
+            "source": "topics",
+            "title": title,
+            "category": cat,
+            "snippet": f"[{track}] {hook}",
+            "ref": refs[0] if refs else "",
+            "text": f"{cat} {title} {hook} {track} {' '.join(item.get('keywords', []))}",
+        })
+    return docs
+
+
+def load_fact_docs() -> list[dict[str, Any]]:
+    if not EPISODES_DIR.is_dir():
+        return []
+    docs: list[dict[str, Any]] = []
+    for rp in sorted(EPISODES_DIR.glob("*/research.json")):
+        try:
+            data = json.loads(rp.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        ep = rp.parent.name
+        facts = data.get("facts") or data.get("claims") or []
+        for idx, f in enumerate(facts):
+            if isinstance(f, dict):
+                txt = str(f.get("claim") or f.get("fact") or f.get("text") or "")
+                src = str(f.get("source") or f.get("url") or str(rp))
+            else:
+                txt = str(f)
+                src = str(rp)
+            if txt.strip():
+                docs.append({
+                    "source": "facts",
+                    "title": f"{ep}#fact-{idx + 1}",
+                    "category": ep,
+                    "snippet": txt[:220],
+                    "ref": src,
+                    "text": f"{ep} {txt}",
+                })
+    return docs
+
+
+def bm25_search(query: str, docs: list[dict[str, Any]], top_k: int = 8, k1: float = 1.5, b: float = 0.75) -> list[dict[str, Any]]:
+    q_toks = tokenize(query)
+    if not q_toks or not docs:
+        return []
+
+    doc_tokens = [tokenize(d["text"]) for d in docs]
+    doc_lens = [len(t) for t in doc_tokens]
+    avgdl = sum(doc_lens) / max(1, len(doc_lens))
+    N = len(docs)
+
+    df: Counter[str] = Counter()
+    for toks in doc_tokens:
+        for t in set(toks):
+            df[t] += 1
+
+    scored: list[tuple[float, dict[str, Any]]] = []
+    for d, toks, dl in zip(docs, doc_tokens, doc_lens):
+        if dl == 0:
+            continue
+        tf = Counter(toks)
+        score = 0.0
+        for qt in q_toks:
+            freq = tf.get(qt, 0)
+            if freq == 0:
+                continue
+            idf = math.log(1.0 + (N - df[qt] + 0.5) / (df[qt] + 0.5))
+            denom = freq + k1 * (1.0 - b + b * dl / max(1.0, avgdl))
+            score += idf * (freq * (k1 + 1.0)) / denom
+        if score > 0:
+            scored.append((score, {k: v for k, v in d.items() if k != "text"} | {"score": round(score, 4)}))
+
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    return [item for _, item in scored[:top_k]]
+
+
+def search_hub(query: str, source: str = "all", top_k: int = 8) -> dict[str, Any]:
+    docs: list[dict[str, Any]] = []
+    if source in ("all", "skills"):
+        docs.extend(load_skill_docs())
+    if source in ("all", "byox"):
+        docs.extend(load_byox_docs())
+    if source in ("all", "topics"):
+        docs.extend(load_topic_docs())
+    if source in ("all", "facts"):
+        docs.extend(load_fact_docs())
+    hits = bm25_search(query, docs, top_k=top_k)
+    return {
+        "query": query,
+        "source": source,
+        "corpus_size": len(docs),
+        "hits_count": len(hits),
+        "hits": hits,
+    }
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Local BM25 RAG across skills, build-your-own-x, topics, and fact ledgers")
+    ap.add_argument("--query", "-q", required=True, help="Search query")
+    ap.add_argument("--source", choices=["all", "skills", "byox", "topics", "facts"], default="all")
+    ap.add_argument("--top", type=int, default=8)
+    ap.add_argument("--json", action="store_true")
+    args = ap.parse_args()
+
+    res = search_hub(args.query, source=args.source, top_k=args.top)
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        print(f"Query: {res['query']!r} | corpus={res['corpus_size']} | hits={res['hits_count']}")
+        for i, h in enumerate(res["hits"], 1):
+            print(f"  {i}. [{h['source']}:{h['score']:.2f}] {h['title']}")
+            if h.get("snippet"):
+                print(f"     {h['snippet'][:140]}")
+            if h.get("ref"):
+                print(f"     ref: {h['ref']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

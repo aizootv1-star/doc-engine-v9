@@ -1,0 +1,614 @@
+{
+  "schema_version": "byox_topics.v1",
+  "source_repo": "codecrafters-io/build-your-own-x",
+  "source_commit": "ada2bc4",
+  "source_path": "~/.cache/skills_hub/codecrafters-io/build-your-own-x/README.md",
+  "categories_count": 31,
+  "total_links_indexed": 384,
+  "series": [
+    {
+      "category": "3D Renderer",
+      "episode_title": "Light Ka Asli Secret: Ek Raytracer 3D Duniya Kaise Banata Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche 3D Renderer asal mein kaise kaam karta hai.",
+      "recommended_track": "TRUE_3D_GLB",
+      "rpm_tier": "high",
+      "keywords": [
+        "raytracing",
+        "pbr",
+        "shader",
+        "optics"
+      ],
+      "total_links_in_readme": 12,
+      "reference_urls": [
+        "https://www.scratchapixel.com/lessons/3d-basic-rendering/introduction-to-ray-tracing/how-does-it-work",
+        "https://github.com/ssloy/tinyrenderer/wiki",
+        "http://lodev.org/cgtutor/raycasting.html",
+        "https://www.pbr-book.org/",
+        "https://raytracing.github.io/books/RayTracingInOneWeekend.html"
+      ]
+    },
+    {
+      "category": "AI Model",
+      "episode_title": "ChatGPT Andar Se Kaise Sochta Hai? Token Se Answer Tak",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche AI Model asal mein kaise kaam karta hai.",
+      "recommended_track": "TALKCRAFT_EXPLAINER",
+      "rpm_tier": "very_high",
+      "keywords": [
+        "llm",
+        "ai",
+        "transformer",
+        "tokens"
+      ],
+      "total_links_in_readme": 7,
+      "reference_urls": [
+        "https://github.com/rasbt/LLMs-from-scratch",
+        "https://github.com/rasbt/reasoning-from-scratch",
+        "https://huggingface.co/learn/diffusion-course/en/unit1/3",
+        "https://machinelearningmastery.com/building-a-custom-llm-evaluation-harness-in-python-from-scratch/",
+        "https://github.com/langchain-ai/rag-from-scratch"
+      ]
+    },
+    {
+      "category": "Augmented Reality",
+      "episode_title": "Camera Real World Par 3D Object Kaise Chipkata Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Augmented Reality asal mein kaise kaam karta hai.",
+      "recommended_track": "PHOTOREAL_PLATE_25D",
+      "rpm_tier": "high",
+      "keywords": [
+        "ar",
+        "tracking",
+        "slam",
+        "camera"
+      ],
+      "total_links_in_readme": 6,
+      "reference_urls": [
+        "https://www.youtube.com/watch?v=uXNjNcqW4kY",
+        "https://www.youtube.com/playlist?list=PLKIKuXdn4ZMjuUAtdQfK1vwTZPQn_rgSv",
+        "https://www.youtube.com/playlist?list=PLPCqNOwwN794Gz5fzUSi1p4OqLU0HTmvn",
+        "https://www.youtube.com/watch?v=qTSDPkPyPqs",
+        "https://www.youtube.com/watch?v=Z5AmqMuNi08"
+      ]
+    },
+    {
+      "category": "BitTorrent Client",
+      "episode_title": "Bina Server Ke 10 GB File Kaise Download Hoti Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche BitTorrent Client asal mein kaise kaam karta hai.",
+      "recommended_track": "TALKCRAFT_EXPLAINER",
+      "rpm_tier": "high",
+      "keywords": [
+        "p2p",
+        "bittorrent",
+        "networking"
+      ],
+      "total_links_in_readme": 5,
+      "reference_urls": [
+        "https://www.seanjoflynn.com/research/bittorrent.html",
+        "https://blog.jse.li/posts/torrent/",
+        "https://xmonader.github.io/nimdays/day02_bencode.html",
+        "https://allenkim67.github.io/programming/2016/05/04/how-to-make-your-own-bittorrent-client.html",
+        "http://markuseliasson.se/article/bittorrent-in-python/"
+      ]
+    },
+    {
+      "category": "Blockchain / Cryptocurrency",
+      "episode_title": "Blockchain Ko Koi Ek Company Hack Kyun Nahi Kar Sakti?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Blockchain / Cryptocurrency asal mein kaise kaam karta hai.",
+      "recommended_track": "EDITORIAL_DOSSIER",
+      "rpm_tier": "very_high",
+      "keywords": [
+        "blockchain",
+        "crypto",
+        "ledger"
+      ],
+      "total_links_in_readme": 21,
+      "reference_urls": [
+        "https://beta.observablehq.com/@galletti94/functional-blockchain",
+        "https://medium.com/@bradford_hamilton/write-your-own-blockchain-and-pow-algorithm-using-crystal-d53d5d9d0c52",
+        "https://jeiwan.net/posts/building-blockchain-in-go-part-1/",
+        "https://medium.com/@mycoralhealth/code-your-own-blockchain-in-less-than-200-lines-of-go-e296282bcffc",
+        "https://medium.com/programmers-blockchain/create-simple-blockchain-java-tutorial-from-scratch-6eeed3cb03fa"
+      ]
+    },
+    {
+      "category": "Bot",
+      "episode_title": "Trading & Automation Bots Ek Second Mein Kya Karte Hain?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Bot asal mein kaise kaam karta hai.",
+      "recommended_track": "SHOTCRAFT_PRODUCT_UI",
+      "rpm_tier": "high",
+      "keywords": [
+        "bot",
+        "automation",
+        "api"
+      ],
+      "total_links_in_readme": 14,
+      "reference_urls": [
+        "https://wiki.haskell.org/Roll_your_own_IRC_bot",
+        "https://tutorials.botsfloor.com/creating-a-simple-facebook-messenger-ai-bot-with-api-ai-in-node-js-50ae2fa5c80d",
+        "https://www.sohamkamani.com/blog/2016/09/21/making-a-telegram-bot/",
+        "https://discordjs.guide/",
+        "https://blog.scottlogic.com/2017/05/22/gifbot-github-integration.html"
+      ]
+    },
+    {
+      "category": "Command-Line Tool",
+      "episode_title": "Black Screen Terminal Ek Click Se 100x Fast Kaise Hota Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Command-Line Tool asal mein kaise kaam karta hai.",
+      "recommended_track": "SHOTCRAFT_PRODUCT_UI",
+      "rpm_tier": "medium",
+      "keywords": [
+        "cli",
+        "terminal",
+        "developer"
+      ],
+      "total_links_in_readme": 9,
+      "reference_urls": [
+        "https://flaviocopes.com/go-git-contributions/",
+        "https://flaviocopes.com/go-tutorial-lolcat/",
+        "https://flaviocopes.com/go-tutorial-cowsay/",
+        "https://flaviocopes.com/go-tutorial-fortune/",
+        "https://xmonader.github.io/nimdays/day06_nistow.html"
+      ]
+    },
+    {
+      "category": "Database",
+      "episode_title": "Database 10 Crore Rows 10ms Mein Kaise Dhoondhta Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Database asal mein kaise kaam karta hai.",
+      "recommended_track": "TALKCRAFT_EXPLAINER",
+      "rpm_tier": "very_high",
+      "keywords": [
+        "database",
+        "btree",
+        "sql",
+        "index"
+      ],
+      "total_links_in_readme": 16,
+      "reference_urls": [
+        "https://cstack.github.io/db_tutorial/",
+        "https://build-your-own.org/redis",
+        "https://web.archive.org/web/2017/https://www.codeproject.com/Articles/1029838/Build-Your-Own-Database",
+        "http://aosabook.org/en/500L/an-archaeology-inspired-database.html",
+        "https://medium.com/@marceloboeira/why-you-should-build-your-own-nosql-database-9bbba42039f5"
+      ]
+    },
+    {
+      "category": "Distributed Systems",
+      "episode_title": "UPI & Google Crash Hone Se Kaise Bachte Hain? Consensus Secret",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Distributed Systems asal mein kaise kaam karta hai.",
+      "recommended_track": "TALKCRAFT_EXPLAINER",
+      "rpm_tier": "very_high",
+      "keywords": [
+        "raft",
+        "distributed",
+        "uptime"
+      ],
+      "total_links_in_readme": 1,
+      "reference_urls": [
+        "https://github.com/buildthingsuseful/build-your-own-kafka"
+      ]
+    },
+    {
+      "category": "Docker",
+      "episode_title": "Docker Virtual Machine Se 10x Halka Kyun Hota Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Docker asal mein kaise kaam karta hai.",
+      "recommended_track": "TALKCRAFT_EXPLAINER",
+      "rpm_tier": "very_high",
+      "keywords": [
+        "docker",
+        "container",
+        "linux"
+      ],
+      "total_links_in_readme": 6,
+      "reference_urls": [
+        "https://blog.lizzie.io/linux-containers-in-500-loc.html",
+        "https://www.infoq.com/articles/build-a-container-golang",
+        "https://www.youtube.com/watch?v=8fi7uSYlOdc",
+        "https://github.com/Fewbytes/rubber-docker",
+        "https://github.com/tonybaloney/mocker"
+      ]
+    },
+    {
+      "category": "Emulator / Virtual Machine",
+      "episode_title": "Ek Phone Purane Game Console Ko Kaise Mimic Karta Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Emulator / Virtual Machine asal mein kaise kaam karta hai.",
+      "recommended_track": "TALKCRAFT_EXPLAINER",
+      "rpm_tier": "medium",
+      "keywords": [
+        "emulator",
+        "vm",
+        "cpu"
+      ],
+      "total_links_in_readme": 13,
+      "reference_urls": [
+        "https://medium.com/bumble-tech/home-grown-bytecode-interpreters-51e12d59b25c",
+        "http://web.archive.org/web/20200121100942/https://blog.felixangell.com/virtual-machine-in-c/",
+        "https://justinmeiners.github.io/lc3-vm/",
+        "https://cturt.github.io/cinoop.html",
+        "https://multigesture.net/articles/how-to-write-an-emulator-chip-8-interpreter/"
+      ]
+    },
+    {
+      "category": "Front-end Framework / Library",
+      "episode_title": "React Ek Click Par Sirf Badla Hua Pixel Kaise Update Karta Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Front-end Framework / Library asal mein kaise kaam karta hai.",
+      "recommended_track": "SHOTCRAFT_PRODUCT_UI",
+      "rpm_tier": "high",
+      "keywords": [
+        "react",
+        "dom",
+        "frontend"
+      ],
+      "total_links_in_readme": 16,
+      "reference_urls": [
+        "https://jasonformat.com/wtf-is-jsx/",
+        "https://github.com/pomber/didact",
+        "https://www.youtube.com/watch?v=_MAD4Oly9yg",
+        "https://medium.com/@sweetpalma/gooact-react-in-160-lines-of-javascript-44e0742ad60f",
+        "https://hackernoon.com/learn-you-some-custom-react-renderers-aed7164a4199"
+      ]
+    },
+    {
+      "category": "Game",
+      "episode_title": "60 FPS Game Loop Ek Second Mein Kitne Calculations Karta Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Game asal mein kaise kaam karta hai.",
+      "recommended_track": "TRUE_3D_GLB",
+      "rpm_tier": "medium",
+      "keywords": [
+        "game",
+        "fps",
+        "loop"
+      ],
+      "total_links_in_readme": 35,
+      "reference_urls": [
+        "https://handmadehero.org/",
+        "https://nesdoug.com/",
+        "https://www.youtube.com/playlist?list=PLZ1QII7yudbc-Ky058TEaOstZHVbT-2hg",
+        "https://www.youtube.com/playlist?list=PLSkJey49cOgTSj465v2KbLZ7LMn10bCF9",
+        "https://www.youtube.com/playlist?list=PLT6WFYYZE6uLMcPGS3qfpYm7T_gViYMMt"
+      ]
+    },
+    {
+      "category": "Git",
+      "episode_title": "Git Tumhari 10,000 Files Sirf Kuch MB Mein Kaise Save Karta Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Git asal mein kaise kaam karta hai.",
+      "recommended_track": "SHOTCRAFT_PRODUCT_UI",
+      "rpm_tier": "very_high",
+      "keywords": [
+        "git",
+        "sha",
+        "version-control"
+      ],
+      "total_links_in_readme": 8,
+      "reference_urls": [
+        "http://stefan.saasen.me/articles/git-clone-in-haskell-from-the-bottom-up/",
+        "http://gitlet.maryrosecook.com/docs/gitlet.html",
+        "https://kushagra.dev/blog/build-git-learn-git/",
+        "https://omar-ahmed-elshiekh.github.io/git-php-doc-website/",
+        "https://benhoyt.com/writings/pygit/"
+      ]
+    },
+    {
+      "category": "Memory Allocator",
+      "episode_title": "Apps RAM Leak Kar Ke Phone Slow Kyun Kar Deti Hain?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Memory Allocator asal mein kaise kaam karta hai.",
+      "recommended_track": "TALKCRAFT_EXPLAINER",
+      "rpm_tier": "high",
+      "keywords": [
+        "ram",
+        "memory",
+        "malloc"
+      ],
+      "total_links_in_readme": 2,
+      "reference_urls": [
+        "https://medium.com/p/e0354e914402",
+        "https://danluu.com/malloc-tutorial/"
+      ]
+    },
+    {
+      "category": "Network Stack",
+      "episode_title": "Ek WhatsApp Message Samundar Paar 80ms Mein Kaise Pahunchta Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Network Stack asal mein kaise kaam karta hai.",
+      "recommended_track": "REAL_FOOTAGE",
+      "rpm_tier": "very_high",
+      "keywords": [
+        "tcp",
+        "ip",
+        "subsea",
+        "network"
+      ],
+      "total_links_in_readme": 4,
+      "reference_urls": [
+        "http://beej.us/guide/bgnet/",
+        "http://www.saminiir.com/lets-code-tcp-ip-stack-1-ethernet-arp/",
+        "https://github.com/peiyuanix/build-your-own-zerotier",
+        "https://medium.com/geckoboard-under-the-hood/how-to-build-a-network-stack-in-ruby-f73aeb1b661b"
+      ]
+    },
+    {
+      "category": "Neural Network",
+      "episode_title": "AI Photo Dekh Kar Billi Aur Kutta Kaise Pehchanta Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Neural Network asal mein kaise kaam karta hai.",
+      "recommended_track": "TALKCRAFT_EXPLAINER",
+      "rpm_tier": "very_high",
+      "keywords": [
+        "neural-network",
+        "backprop",
+        "ml"
+      ],
+      "total_links_in_readme": 20,
+      "reference_urls": [
+        "https://web.archive.org/web/2012/http://www.codeproject.com/Articles/11285/Neural-Network-OCR",
+        "https://medium.com/data-science/building-neural-networks-in-f-part-1-a2832ae972e6",
+        "https://medium.com/data-science/building-neural-networks-in-f-part-2-training-evaluation-5e3a68889da6",
+        "https://made2591.github.io/posts/neuralnetwork",
+        "https://sausheong.github.io/posts/how-to-build-a-simple-artificial-neural-network-with-go/"
+      ]
+    },
+    {
+      "category": "Operating System",
+      "episode_title": "Power Button Dabate Hi Phone Mein Pehle 3 Second Kya Hota Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Operating System asal mein kaise kaam karta hai.",
+      "recommended_track": "TALKCRAFT_EXPLAINER",
+      "rpm_tier": "high",
+      "keywords": [
+        "os",
+        "kernel",
+        "boot"
+      ],
+      "total_links_in_readme": 19,
+      "reference_urls": [
+        "http://joebergeron.io/posts/post_two.html",
+        "http://www.cl.cam.ac.uk/projects/raspberrypi/tutorials/os/index.html",
+        "https://www.youtube.com/watch?v=ZjwvMcP3Nf0&list=PLU94OURih-CiP4WxKSMt3UcwMSDM3aTtX",
+        "https://tuhdo.github.io/os01/",
+        "https://littleosbook.github.io/"
+      ]
+    },
+    {
+      "category": "Physics Engine",
+      "episode_title": "Car Crash & Anchor Drop Ka Real Math: Game Physics Secret",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Physics Engine asal mein kaise kaam karta hai.",
+      "recommended_track": "TRUE_3D_GLB",
+      "rpm_tier": "high",
+      "keywords": [
+        "physics",
+        "collision",
+        "gravity"
+      ],
+      "total_links_in_readme": 8,
+      "reference_urls": [
+        "https://www.toptal.com/game/video-game-physics-part-i-an-introduction-to-rigid-body-dynamics",
+        "http://allenchou.net/game-physics-series/",
+        "https://gamedevelopment.tutsplus.com/series/how-to-create-a-custom-physics-engine--gamedev-12715",
+        "https://www.youtube.com/playlist?list=PLEETnX-uPtBXm1KEr_2zQ6K_0hoGH6JJ0",
+        "https://www.youtube.com/playlist?list=PLSlpr6o9vURwq3oxVZSimY8iC-cdd3kIs"
+      ]
+    },
+    {
+      "category": "Processor",
+      "episode_title": "Silica Ret Se CPU Chip: Ek Transistor Sochta Kaise Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Processor asal mein kaise kaam karta hai.",
+      "recommended_track": "REAL_FOOTAGE",
+      "rpm_tier": "very_high",
+      "keywords": [
+        "cpu",
+        "silicon",
+        "transistor"
+      ],
+      "total_links_in_readme": 1,
+      "reference_urls": [
+        "https://github.com/BrunoLevy/learn-fpga/tree/master/FemtoRV/TUTORIALS/FROM_BLINKER_TO_RISCV"
+      ]
+    },
+    {
+      "category": "Programming Language",
+      "episode_title": "Python Code Computer Ke 0 Aur 1 Mein Kaise Badalta Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Programming Language asal mein kaise kaam karta hai.",
+      "recommended_track": "TALKCRAFT_EXPLAINER",
+      "rpm_tier": "high",
+      "keywords": [
+        "compiler",
+        "lexer",
+        "ast"
+      ],
+      "total_links_in_readme": 44,
+      "reference_urls": [
+        "https://github.com/kanaka/mal#mal---make-a-lisp",
+        "https://github.com/nornagon/jonesforth/blob/master/jonesforth.S",
+        "http://journal.stuffwithstuff.com/2013/12/08/babys-first-garbage-collector/",
+        "http://www.buildyourownlisp.com/",
+        "http://maplant.com/gc.html"
+      ]
+    },
+    {
+      "category": "Regex Engine",
+      "episode_title": "Ek Galat Search Pattern Poora Server Freeze Kaise Kar Deta Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Regex Engine asal mein kaise kaam karta hai.",
+      "recommended_track": "SHOTCRAFT_PRODUCT_UI",
+      "rpm_tier": "high",
+      "keywords": [
+        "regex",
+        "redos",
+        "search"
+      ],
+      "total_links_in_readme": 9,
+      "reference_urls": [
+        "https://www.cs.princeton.edu/courses/archive/spr09/cos333/beautiful.html",
+        "https://swtch.com/~rsc/regexp/regexp1.html",
+        "https://rhaeguard.github.io/posts/regex",
+        "https://nickdrane.com/build-your-own-regex/",
+        "http://dpk.io/dregs/toydregs"
+      ]
+    },
+    {
+      "category": "Search Engine",
+      "episode_title": "Google 50 Billion Pages 0.3 Second Mein Kaise Search Karta Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Search Engine asal mein kaise kaam karta hai.",
+      "recommended_track": "TALKCRAFT_EXPLAINER",
+      "rpm_tier": "very_high",
+      "keywords": [
+        "search",
+        "ranking",
+        "index"
+      ],
+      "total_links_in_readme": 7,
+      "reference_urls": [
+        "https://www.algolia.com/blog/engineering/real-demo-fake-css-api-client",
+        "https://www.0xkishan.com/blogs/build-your-own-search-engine-from-scratch-in-java/",
+        "http://www.dr-josiah.com/2010/07/building-search-engine-using-redis-and.html",
+        "https://boyter.org/2010/08/build-vector-space-search-engine-python/",
+        "https://www.youtube.com/watch?v=cY7pE7vX6MU"
+      ]
+    },
+    {
+      "category": "Shell",
+      "episode_title": "Ek Pipe '|' Symbol Lakhon Lines Ka Data Kaise Kaat Deta Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Shell asal mein kaise kaam karta hai.",
+      "recommended_track": "SHOTCRAFT_PRODUCT_UI",
+      "rpm_tier": "medium",
+      "keywords": [
+        "shell",
+        "bash",
+        "pipe"
+      ],
+      "total_links_in_readme": 8,
+      "reference_urls": [
+        "https://brennan.io/2015/01/16/write-a-shell-in-c/",
+        "https://github.com/kamalmarhubi/shell-workshop",
+        "https://indradhanush.github.io/blog/writing-a-unix-shell-part-1/",
+        "https://github.com/tokenrove/build-your-own-shell",
+        "https://danishpraka.sh/posts/write-a-shell/"
+      ]
+    },
+    {
+      "category": "Template Engine",
+      "episode_title": "Ek Blueprint Se 10 Lakh Alag Bills Kaise Print Hote Hain?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Template Engine asal mein kaise kaam karta hai.",
+      "recommended_track": "EDITORIAL_DOSSIER",
+      "rpm_tier": "medium",
+      "keywords": [
+        "template",
+        "render",
+        "html"
+      ],
+      "total_links_in_readme": 5,
+      "reference_urls": [
+        "http://krasimirtsonev.com/blog/article/Javascript-template-engine-in-just-20-line",
+        "https://medium.com/wdstack/understanding-javascript-micro-templating-f37a37b3b40e",
+        "http://alexmic.net/building-a-template-engine/",
+        "http://aosabook.org/en/500L/a-template-engine.html",
+        "http://bits.citrusbyte.com/how-to-write-a-template-library/"
+      ]
+    },
+    {
+      "category": "Text Editor",
+      "episode_title": "100 MB File Khulne Par Notepad Atakta Hai, Pro Editors Kyun Nahi?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Text Editor asal mein kaise kaam karta hai.",
+      "recommended_track": "SHOTCRAFT_PRODUCT_UI",
+      "rpm_tier": "medium",
+      "keywords": [
+        "editor",
+        "gap-buffer",
+        "rope"
+      ],
+      "total_links_in_readme": 6,
+      "reference_urls": [
+        "https://viewsourcecode.org/snaptoken/kilo/",
+        "http://www.fltk.org/doc-1.1/editor.html",
+        "https://www.youtube.com/watch?v=xqDonHEYPgA",
+        "http://www.instructables.com/id/Create-a-Simple-Python-Text-Editor/",
+        "https://blog.aha.io/text-editor/"
+      ]
+    },
+    {
+      "category": "Visual Recognition System",
+      "episode_title": "Phone Tumhara Chehra Andhere Mein Bhi Kaise Lock Kholta Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Visual Recognition System asal mein kaise kaam karta hai.",
+      "recommended_track": "PHOTOREAL_PLATE_25D",
+      "rpm_tier": "high",
+      "keywords": [
+        "cv",
+        "face",
+        "vision"
+      ],
+      "total_links_in_readme": 2,
+      "reference_urls": [
+        "https://medium.com/devcenter/developing-a-license-plate-recognition-system-with-machine-learning-in-python-787833569ccd",
+        "https://hackernoon.com/building-a-facial-recognition-pipeline-with-deep-learning-in-tensorflow-66e7645015b8"
+      ]
+    },
+    {
+      "category": "Voxel Engine",
+      "episode_title": "Minecraft Jaisi Infinite Duniya Bina RAM Bhare Kaise Banti Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Voxel Engine asal mein kaise kaam karta hai.",
+      "recommended_track": "TRUE_3D_GLB",
+      "rpm_tier": "high",
+      "keywords": [
+        "voxel",
+        "chunks",
+        "procedural"
+      ],
+      "total_links_in_readme": 1,
+      "reference_urls": [
+        "https://sites.google.com/site/letsmakeavoxelengine/home"
+      ]
+    },
+    {
+      "category": "Web Browser",
+      "episode_title": "URL Type Karte Hi 1 Second Mein Poori Website Kaise Banti Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Web Browser asal mein kaise kaam karta hai.",
+      "recommended_track": "TALKCRAFT_EXPLAINER",
+      "rpm_tier": "very_high",
+      "keywords": [
+        "browser",
+        "dns",
+        "render"
+      ],
+      "total_links_in_readme": 2,
+      "reference_urls": [
+        "https://limpet.net/mbrubeck/2014/08/08/toy-layout-engine-1.html",
+        "https://browser.engineering"
+      ]
+    },
+    {
+      "category": "Web Server",
+      "episode_title": "Ek Server Ek Sath 10 Lakh Logon Ko Handle Kaise Karta Hai?",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Web Server asal mein kaise kaam karta hai.",
+      "recommended_track": "TALKCRAFT_EXPLAINER",
+      "rpm_tier": "very_high",
+      "keywords": [
+        "server",
+        "epoll",
+        "http"
+      ],
+      "total_links_in_readme": 11,
+      "reference_urls": [
+        "https://web.archive.org/web/2017/https://www.codeproject.com/Articles/859108/Writing-a-Web-Server-from-Scratch",
+        "https://build-your-own.org/webserver/",
+        "https://www.codementor.io/@ziad-saab/let-s-code-a-web-server-from-scratch-with-nodejs-streams-h4uc9utji",
+        "https://github.com/antsmartian/lets-build-express",
+        "http://station.clancats.com/writing-a-webserver-in-pure-php/"
+      ]
+    },
+    {
+      "category": "Uncategorized",
+      "episode_title": "Water Shaders, WebSockets & Sync: Hidden Code Behind Modern Apps",
+      "hinglish_hook": "Aaj dekhte hain screen ke peeche Uncategorized asal mein kaise kaam karta hai.",
+      "recommended_track": "PHOTOREAL_PLATE_25D",
+      "rpm_tier": "high",
+      "keywords": [
+        "water",
+        "websocket",
+        "crdt",
+        "sync"
+      ],
+      "total_links_in_readme": 66,
+      "reference_urls": [
+        "https://medium.com/@ahanshankar/creating-a-websocket-server-using-only-the-rfc-doc-part-1-handshakes-6cbbe16552e5",
+        "https://github.com/leandromoreira/cdn-up-and-running",
+        "https://engineerhead.github.io/dns-server/",
+        "https://greenvitriol.com/posts/sync-engine-for-everyone",
+        "https://github.com/EmilHernvall/dnsguide/blob/master/README.md"
+      ]
+    }
+  ]
+}

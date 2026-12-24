@@ -2207,6 +2207,88 @@ class V9UltimateSuiteTests(unittest.TestCase):
         if tjs.is_dir():
             self.assertGreaterEqual(len(list(tjs.iterdir())), 18)
 
+    def test_57_byox_production_suite(self) -> None:
+        import doc_scanner_v9 as ds  # type: ignore
+        import hinglish_hookscore as hh  # type: ignore
+        import local_skill_rag as rag  # type: ignore
+        import smart_crop_v9 as sc  # type: ignore
+        from PIL import Image, ImageDraw
+
+        # 1. Registry entries present, local_ok, zero autoTrigger / zero pinned token bloat
+        cfg = load_json(ROOT_DIR / "config" / "engines_registry.json")["engines"]
+        for k in (
+            "build-your-own-x", "hinglish-hookscore", "local-skill-rag",
+            "doc-scanner", "smart-crop", "byox-shader-kit", "deterministic-physics",
+        ):
+            self.assertEqual(cfg[k]["status"], "local_ok", k)
+            self.assertFalse(cfg[k]["autoTrigger"], k)
+            self.assertEqual(cfg[k]["pinnedTokens"], 0, k)
+
+        # 2. config/voice.md has all 6 required sections
+        voice = (ROOT_DIR / "config" / "voice.md").read_text(encoding="utf-8")
+        for sec in (
+            "## Who I am talking to", "## How I actually talk", "## Words I never use",
+            "## Words I do use", "## What I will not claim", "## My format",
+        ):
+            self.assertIn(sec, voice, sec)
+
+        # 3. config/byox_topic_bank.json has all 31 categories + real URLs
+        tb = load_json(ROOT_DIR / "config" / "byox_topic_bank.json")
+        self.assertEqual(tb["categories_count"], 31)
+        self.assertGreaterEqual(tb["total_links_indexed"], 380)
+        self.assertTrue(all(s["reference_urls"] for s in tb["series"]))
+
+        # 4. hinglish_hookscore handles Devanagari, Roman Hinglish, English, and voice.md bans
+        deva = hh.score_hook("क्या तुम जानते हो 99% इंटरनेट सिर्फ 17mm केबल से चलता है — बिना इसके फोन 3 सेकंड में बंद?")
+        self.assertGreaterEqual(deva["word_count"], 12)
+        self.assertGreater(deva["script"]["devanagari_chars"], 10)
+        self.assertIn("the-statistic", deva["formulas_matched"])
+        slop = hh.score_hook("Hey guys welcome back today we will unlock a game-changer secret")
+        self.assertIn("unlock", slop["banned_phrases"])
+        self.assertIn("game-changer", slop["banned_phrases"])
+        tl = hh.lint_title("Why 99% of Internet Hides Under Sea", thumb="17mm CABLE")
+        self.assertTrue(tl["pass"], tl)
+
+        # 5. local_skill_rag searches real cached corpora cleanly
+        res_byox = rag.search_hub("ray tracing physics based rendering", source="byox", top_k=5)
+        if rag.BYOX_README.is_file():
+            self.assertGreater(res_byox["corpus_size"], 300)
+            self.assertGreater(res_byox["hits_count"], 0)
+        res_topics = rag.search_hub("database btree index", source="topics", top_k=3)
+        self.assertGreater(res_topics["hits_count"], 0)
+
+        # 6. doc_scanner_v9 dewarps & styles exhibit via pure PIL+NumPy
+        with tempfile.TemporaryDirectory() as td:
+            src_img = Path(td) / "raw.png"
+            out_min = Path(td) / "exhibit_min.png"
+            out_noir = Path(td) / "exhibit_noir.png"
+            im = Image.new("RGB", (640, 360), (240, 236, 224))
+            dr = ImageDraw.Draw(im)
+            dr.rectangle([420, 60, 600, 300], fill=(20, 17, 14), outline=(200, 50, 26), width=6)
+            dr.line([440, 120, 580, 120], fill=(255, 255, 255), width=8)
+            dr.line([440, 180, 580, 180], fill=(255, 255, 255), width=8)
+            im.save(src_img)
+
+            r_min = ds.scan_exhibit(src_img, out_min, style="mineral")
+            self.assertTrue(r_min["ok"] and out_min.is_file() and len(r_min["sha256"]) == 64)
+            r_noir = ds.scan_exhibit(src_img, out_noir, style="noir", corners=[(20, 15), (620, 20), (615, 345), (15, 340)])
+            self.assertTrue(r_noir["ok"] and r_noir["dewarped"] and out_noir.is_file())
+
+            # 7. smart_crop_v9 anchors onto the right-hand high-contrast subject (not blind 0.50 center)
+            cp = sc.smart_crop_plan(src_img, target_aspect=9.0 / 16.0)
+            self.assertTrue(cp["ok"])
+            self.assertGreater(cp["focal_anchor"]["x_frac"], 0.62, cp)
+            self.assertTrue(cp["ffmpeg_crop_filter"].startswith("crop="))
+
+        # 8. TypeScript shader & physics kits stay 100% deterministic (zero Math.random() / useFrame() in executable code)
+        import re as _re
+        for rel in ("src/core/byoxShaderKit.ts", "src/core/deterministicPhysics.ts"):
+            raw = (ROOT_DIR / rel).read_text(encoding="utf-8")
+            code_only = _re.sub(r"/\*.*?\*/", "", raw, flags=_re.S)
+            code_only = _re.sub(r"//.*", "", code_only)
+            self.assertIsNone(_re.search(r"\bMath\.random\s*\(", code_only), rel)
+            self.assertIsNone(_re.search(r"\buseFrame\s*\(", code_only), rel)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

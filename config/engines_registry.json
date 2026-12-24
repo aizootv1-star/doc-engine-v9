@@ -141,6 +141,62 @@
       "runner": "src/scenes/RealMediaDocStage.tsx",
       "notes": "Universal topic-agnostic real-footage/Flow-plate stage activating @remotion/noise, @remotion/paths, and optional @remotion/motion-blur."
     },
+    "build-your-own-x": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_cpu"],
+      "runner": "~/.cache/skills_hub/codecrafters-io/build-your-own-x/README.md",
+      "notes": "Full git clone (commit ada2bc4, 1.5 MB, 31 categories, 384 categorized tutorial links) backing topic bank, shader/physics kits, RAG, scanner, and smart crop."
+    },
+    "hinglish-hookscore": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_cpu"],
+      "runner": "pipeline/hinglish_hookscore.py",
+      "notes": "Unicode/Devanagari + Roman Hinglish + English hook & title evaluator (fixes ASCII-only regex drop) paired with config/voice.md banned AI-slop rules."
+    },
+    "local-skill-rag": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_cpu"],
+      "runner": "pipeline/local_skill_rag.py",
+      "notes": "Offline pure-Python BM25 search across 317 cached skills, 384 BYOX links, 31 evergreen topics, and episode research.json fact ledgers."
+    },
+    "doc-scanner": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_cpu", "github_cpu"],
+      "runner": "pipeline/doc_scanner_v9.py",
+      "notes": "Pure PIL+NumPy documentary exhibit scanner with SVD perspective dewarp, mineral/noir grading, deterministic grain, and SHA-256 verification (no cv2)."
+    },
+    "smart-crop": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_cpu", "github_cpu"],
+      "runner": "pipeline/smart_crop_v9.py",
+      "notes": "Pure PIL+NumPy Sobel salience + skin-tone reframing anchor detector for smart 16:9->9:16 crops (no blind center crop, no cv2)."
+    },
+    "byox-shader-kit": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "runner": "src/core/byoxShaderKit.ts",
+      "notes": "Deterministic Three.js GLSL Gerstner ocean water (Fresnel+Beer-Lambert+GGX), underwater caustics, and SwANGLE-safe silica glass shaders."
+    },
+    "deterministic-physics": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "runner": "src/core/deterministicPhysics.ts",
+      "notes": "Closed-form seeded bounce/squash-stretch, pendulum, catenary cable, 3D AABB collision, Mulberry32 PRNG, and isometric voxel grid math."
+    },
     "raw-edl": {
       "status": "local_ok",
       "computeTargets": ["local_cpu", "github_cpu"],
