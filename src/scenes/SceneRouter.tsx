@@ -28,6 +28,7 @@ import { CanvasGenerativeStage } from "./CanvasGenerativeStage";
 import { ChartDataRaceStage } from "./ChartDataRaceStage";
 import { CinematicDocStage } from "./CinematicDocStage";
 import { CodeIdeStage } from "./CodeIdeStage";
+import { RealMediaDocStage } from "./RealMediaDocStage";
 import { SplitTalkingHead } from "./SplitTalkingHead";
 import { LottieRiveStage } from "./LottieRiveStage";
 
@@ -101,6 +102,9 @@ function renderPrimaryScene(props: SceneModuleProps): React.ReactNode {
   }
   if (actionPreset === "tv_news_lock") {
     return <LivingRoomTvNewsLock {...props} />;
+  }
+  if (props.beat.visualData?.realMediaSrc || String(props.beat.visualModule) === "RealMediaDocStage") {
+    return <RealMediaDocStage {...props} />;
   }
   if (props.beat.visualData?.cinematicVariant && String(props.beat.visualModule) === "CinematicDocStage") {
     return <CinematicDocStage {...props} />;

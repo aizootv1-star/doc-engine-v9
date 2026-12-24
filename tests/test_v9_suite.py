@@ -2173,6 +2173,40 @@ class V9UltimateSuiteTests(unittest.TestCase):
                 if fsb.DEFAULT_DEVANAGARI_FONT.is_file():
                     self.assertIn("NotoSansDevanagari", tpl["captions"]["font"])
 
+    def test_56_mengto_ytagent_and_real_media_stage(self) -> None:
+        import yt_agent_bridge as ytb  # type: ignore
+
+        # 1. Registry locks three@0.187.0 & lists all 3 new components honestly
+        cfg = load_json(ROOT_DIR / "config" / "engines_registry.json")
+        self.assertEqual(cfg["policy"]["lockedThreeVersion"], "0.187.0")
+        for k in ("mengto-skills", "youtube-agent-skill", "real-media-doc-stage"):
+            self.assertEqual(cfg["engines"][k]["status"], "local_ok", k)
+            self.assertFalse(cfg["engines"][k]["autoTrigger"], k)
+
+        # 2. RealMediaDocStage activates previously 0-import packages
+        stage_src = (ROOT_DIR / "src" / "scenes" / "RealMediaDocStage.tsx").read_text(encoding="utf-8")
+        for imp in ("@remotion/noise", "@remotion/paths", "@remotion/motion-blur", "OffthreadVideo", "Img"):
+            self.assertIn(imp, stage_src, imp)
+
+        # 3. youtube-agent-skill bridge runs real hookscore & title lint
+        pr = ytb.probe_yt_agent()
+        if pr["available"]:
+            self.assertEqual(pr["skills_count"], 11)
+            hs = ytb.run_yt_tool("hookscore", ["--hook", "99% of your internet runs through a 17mm cable under the sea", "--json"], capture=True)
+            self.assertEqual(hs.returncode, 0, hs.stderr)
+            tl = ytb.run_yt_tool("title", ["--title", "Why 99% of the Internet Hides Under the Ocean", "--thumb", "17mm WIRE"], capture=True)
+            self.assertEqual(tl.returncode, 0, tl.stderr)
+
+        # 4. Lazy caches verified when present locally (0 pinned token bloat)
+        mt = Path.home() / ".cache" / "skills_hub" / "MengTo" / "Skills"
+        if mt.is_dir():
+            self.assertGreaterEqual(len(list(mt.rglob("SKILL.md"))), 40)
+            self.assertTrue((mt / "agent-skills" / "3d" / "3d-underwater-god-rays" / "SKILL.md").is_file())
+            self.assertTrue((mt / "agent-skills" / "procedural-film" / "light-photorealistic-threejs-sets" / "SKILL.md").is_file())
+        tjs = Path.home() / ".cache" / "skills_hub" / "CloudAI-X" / "threejs-skills" / "skills"
+        if tjs.is_dir():
+            self.assertGreaterEqual(len(list(tjs.iterdir())), 18)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

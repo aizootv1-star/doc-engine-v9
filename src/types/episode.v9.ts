@@ -194,6 +194,11 @@ export interface VisualDataSpec {
     bX?: number;
     bY?: number;
   };
+  realMediaSrc?: string;
+  realMediaKind?: "video" | "image";
+  mediaCredit?: string;
+  calloutPath?: string;
+  shutterBlur?: boolean;
   glbPropPath?: string;
   humanGlbPath?: string;
   hdriPath?: string;

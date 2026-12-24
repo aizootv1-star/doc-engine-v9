@@ -5,7 +5,9 @@
     "zeroSilentFallbacks": true,
     "allowPreviewFallbackFlag": "--allow-preview-fallback",
     "aiVideoDiffusion": "disabled",
-    "blender": "removed"
+    "blender": "removed",
+    "lockedThreeVersion": "0.187.0",
+    "lockedThreeReason": "postprocessing 6.39.6 requires three < 0.188.0; do not upgrade three-gpu-pathtracer past 0.0.31 yet."
   },
   "engines": {
     "remotion-v9": {
@@ -115,6 +117,29 @@
       "computeTargets": ["local_cpu", "github_cpu"],
       "runner": "pipeline/ffmpeg_skill_bridge.py",
       "notes": "Non-overlapping bridge to ~/.cache/skills_hub/kajisho5/ffmpeg-skill (v4.40.44, 10 platform templates, export/check/sync/multicam/scenes/stabilize/denoise/fit/crop/broll/speedramp/hdr2sdr/batch/proxy/redact). Heavy ops guarded on Android phone; vertical Shorts margin>=280px, -14.2 LUFS / -1.8 dBTP, bundled NotoSansDevanagari font."
+    },
+    "mengto-skills": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["github_cpu", "colab_gpu"],
+      "runner": "~/.cache/skills_hub/MengTo/Skills/agent-skills/",
+      "notes": "Lazy cache of MengTo/Skills (81 SKILL.md across procedural-film, 3d, media, video-editing): underwater god rays, realistic water, photoreal lighting, camera lenses, depth-mapped layers."
+    },
+    "youtube-agent-skill": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_cpu"],
+      "runner": "pipeline/yt_agent_bridge.py",
+      "notes": "11 channel skills + 6 pure-Python CLI tools (hookscore, title, deadair, retention, chapters, swipe)."
+    },
+    "real-media-doc-stage": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "runner": "src/scenes/RealMediaDocStage.tsx",
+      "notes": "Universal topic-agnostic real-footage/Flow-plate stage activating @remotion/noise, @remotion/paths, and optional @remotion/motion-blur."
     },
     "raw-edl": {
       "status": "local_ok",
