@@ -28,6 +28,24 @@
       "runner": "pipeline/img2threejs_bridge.py",
       "notes": "Apache-2.0 pure-code procedural Three.js core (~6.7 MB lazy cache at ~/.cache/skills_hub/img2threejs/img2threejs): 27 measured PBR priors (src/core/img2threejsMaterials.ts), stdlib comparison sheets, diagnose_render, and check-equirect texture gate. Hyper3D/Tripo paid generators skipped; three pinned exact at 0.187.0."
     },
+    "factory-unified-brain": {
+      "status": "local_ok",
+      "computeTargets": ["local_cpu", "github_cpu", "colab_gpu"],
+      "runner": "factory.py",
+      "notes": "Unified single-entrypoint YouTube Factory fusing doc-engine-v9 + vendored pure-code core (./vendor/) + Deepesh v2/v3 variety & 232 curated SFX/music catalog + YouTube SEO/MeiGen blueprint bridge + full style_catalog_v9 indexer + strict director_4pass + LESSONS_LEDGER anti-amnesia gate."
+    },
+    "deepesh-audio-bank": {
+      "status": "local_ok",
+      "computeTargets": ["local_cpu"],
+      "runner": "config/audio_bank_catalog.json",
+      "notes": "232 curated SFX & music entries indexed from ~/extensions/2d-video-editing-studio/audio/CATALOG.tsv (marked user-provided; verify commercial rights or use sfx_synth_v9 fallback)."
+    },
+    "youtube-seo-meigen": {
+      "status": "local_ok",
+      "computeTargets": ["local_cpu", "github_cpu"],
+      "runner": "pipeline/youtube_seo_bridge.py",
+      "notes": "Vendored youtube-automation scripts + MeiGen blueprint taxonomy in ./vendor/youtube_auto/ wired to factory.py package."
+    },
     "three-pathtracer": {
       "status": "colab_gpu_ok",
       "computeTargets": ["colab_gpu"],

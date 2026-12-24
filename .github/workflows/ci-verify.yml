@@ -66,6 +66,8 @@ jobs:
           python3 pipeline/skill_vault_v9.py --reindex
           ./node_modules/.bin/tsc --noEmit
           python3 -m py_compile pipeline/*.py cloud/*.py tests/test_v9_suite.py
-          python3 -c 'import yaml; yaml.safe_load(open(".github/workflows/v9-factory.yml")); print("YAML OK")'
+          python3 -c 'import yaml; yaml.safe_load(open(".github/workflows/v9-factory.yml")); yaml.safe_load(open(".github/workflows/proof3d-stills.yml")); print("YAML OK")'
+          python3 factory.py lessons
+          python3 factory.py audit
           python3 pipeline/doctor_v9.py --compact
           python3 tests/test_v9_suite.py

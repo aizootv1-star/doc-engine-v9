@@ -57,6 +57,9 @@ jobs:
           fc-cache -f || true
           pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true || pnpm install --no-frozen-lockfile
           python3 -m pip install -q numpy pillow
+      - name: Mandatory Factory Gate (Lessons Ledger + Equirect + Zero Bypass)
+        run: |
+          python3 pipeline/factory_gate.py
       - name: Render 5 Real 3D Stills + Critic Gate
         run: |
           COMP="${{ inputs.comp_id || 'ContinuousProof3D-9x16' }}"
@@ -122,6 +125,10 @@ jobs:
           sudo apt-get install -y -qq ffmpeg fonts-noto-core fontconfig libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libgbm1 libasound2t64 || true
           fc-cache -f || true
           pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true || pnpm install --no-frozen-lockfile
+      - name: Mandatory Factory Gate (before video shard)
+        run: |
+          python3 -m pip install -q numpy pillow
+          python3 pipeline/factory_gate.py
       - name: Render Shard ${{ matrix.shard.idx }} (${{ matrix.shard.start }}-${{ matrix.shard.end }})
         run: |
           COMP="${{ inputs.comp_id || 'ContinuousProof3D-9x16' }}"

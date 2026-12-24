@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Single Unforgettable CLI Entrypoint for the Unified `doc-engine-v9` YouTube Factory.
+
+Commands:
+  python3 factory.py status                     # Live health, vendor core, catalog, lessons, tokens
+  python3 factory.py index                      # Rebuild full multi-engine style catalog index
+  python3 factory.py lessons                    # Check all 15+ persistent anti-amnesia guards
+  python3 factory.py plan --script <txt> --slug <slug> [--channel main] [--lang hinglish] [--platforms youtube_shorts]
+  python3 factory.py audit [--episode <json>] [--mp4 <mp4>] [--require-stills-receipt]
+  python3 factory.py approve-stills --episode <json> --note "9/9 stills inspected clean"
+  python3 factory.py package --title <t> --tags <a,b,c> [--seed 42]
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+PIPE = ROOT / "pipeline"
+sys.path.insert(0, str(PIPE))
+
+
+def _py(script: str, args: list[str]) -> int:
+    return subprocess.run([sys.executable, str(PIPE / script), *args], cwd=str(ROOT)).returncode
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="factory.py", description="Unified doc-engine-v9 YouTube Factory CLI")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("status")
+    sub.add_parser("index")
+    sub.add_parser("lessons")
+
+    p_plan = sub.add_parser("plan")
+    p_plan.add_argument("--script", type=Path, required=True)
+    p_plan.add_argument("--slug", required=True)
+    p_plan.add_argument("--channel", default="main")
+    p_plan.add_argument("--lang", default="hinglish")
+    p_plan.add_argument("--platforms", default="youtube_shorts")
+    p_plan.add_argument("--target-sec", type=float, default=None)
+
+    p_aud = sub.add_parser("audit")
+    p_aud.add_argument("--episode", type=Path, default=None)
+    p_aud.add_argument("--mp4", type=Path, default=None)
+    p_aud.add_argument("--require-stills-receipt", action="store_true")
+    p_aud.add_argument("--allow-preview-fallback", action="store_true")
+    p_aud.add_argument("--json", action="store_true")
+
+    p_app = sub.add_parser("approve-stills")
+    p_app.add_argument("--episode", type=Path, required=True)
+    p_app.add_argument("--note", default="Visually inspected preview stills")
+
+    p_pkg = sub.add_parser("package")
+    p_pkg.add_argument("--title", required=True)
+    p_pkg.add_argument("--tags", default="")
+    p_pkg.add_argument("--seed", type=int, default=42)
+
+    ns = ap.parse_args(argv)
+    if ns.cmd == "status":
+        rc1 = _py("doctor_v9.py", ["--compact"])
+        rc2 = _py("lessons_ledger.py", [])
+        cat_p = ROOT / "config" / "style_catalog_index.json"
+        if cat_p.is_file():
+            cat = json.loads(cat_p.read_text(encoding="utf-8"))
+            print(f"STYLE CATALOG: {cat.get('totalEntries')} entries -> {cat.get('countsByEngine')}")
+        else:
+            print("STYLE CATALOG: missing (run: python3 factory.py index)")
+        print(f"VENDOR CORE: {len([p for p in (ROOT / 'vendor').iterdir() if p.is_dir()]) if (ROOT / 'vendor').is_dir() else 0} vendored toolkits")
+        return 0 if (rc1 == 0 and rc2 == 0) else 1
+
+    if ns.cmd == "index":
+        return _py("style_catalog_v9.py", ["build"])
+
+    if ns.cmd == "lessons":
+        return _py("lessons_ledger.py", ["--strict"])
+
+    if ns.cmd == "plan":
+        args = ["--script", str(ns.script), "--slug", ns.slug, "--channel", ns.channel, "--lang", ns.lang, "--platforms", ns.platforms]
+        if ns.target_sec is not None:
+            args.extend(["--target-sec", str(ns.target_sec)])
+        return _py("factory_director.py", args)
+
+    if ns.cmd == "audit":
+        args: list[str] = []
+        if ns.episode:
+            args.extend(["--episode", str(ns.episode)])
+        if ns.mp4:
+            args.extend(["--mp4", str(ns.mp4)])
+        if ns.require_stills_receipt:
+            args.append("--require-stills-receipt")
+        if ns.allow_preview_fallback:
+            args.append("--allow-preview-fallback")
+        if ns.json:
+            args.append("--json")
+        return _py("factory_gate.py", args)
+
+    if ns.cmd == "approve-stills":
+        rc_path = ns.episode.parent / "plan" / "stills_approved.json"
+        rc_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "approved": True,
+            "episode": str(ns.episode),
+            "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(),
+            "note": ns.note,
+        }
+        rc_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        print(f"Wrote stills approval receipt: {rc_path}")
+        return 0
+
+    if ns.cmd == "package":
+        rc1 = _py("youtube_seo_bridge.py", ["audit-seo", "--title", ns.title, "--tags", ns.tags])
+        rc2 = _py("youtube_seo_bridge.py", ["blueprint", "--seed", str(ns.seed)])
+        return 0 if (rc1 == 0 and rc2 == 0) else 2
+
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

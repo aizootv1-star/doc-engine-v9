@@ -1,0 +1,224 @@
+{
+  "version": "1.9.2",
+  "source": "Human Creator & Documentary Editorial Thumbnail Art-Direction Taxonomy",
+  "archetypes": [
+    {
+      "id": "swiss_youtube_growth",
+      "category": "youtube_thumbnail",
+      "label": "Swiss Editorial YouTube Growth",
+      "foreground": "expressive studio-lit subject or clean tactile product beside a crisp flat coral-red upward performance curve",
+      "midground": "one clean minimal frosted metric card with simple legible trend bar",
+      "background": "clean matte charcoal or warm off-white Swiss editorial paper backdrop with 40% negative space",
+      "typography": "flat heavyweight condensed Helvetica/Druk display headline anchored upper-left with crisp legibility"
+    },
+    {
+      "id": "split_before_after",
+      "category": "youtube_thumbnail",
+      "label": "Clean Editorial 50/50 Comparison Split",
+      "foreground": "razor-clean straight vertical hairline divider separating left problem state from right resolved setup",
+      "midground": "left cool-desaturated cluttered workflow with subtle red tag vs right bright daylight-lit clean outcome with emerald badge",
+      "background": "clean two-panel commercial studio comparison built for instant mobile feed readability",
+      "typography": "clean 2-3 word flat bold sans comparison header in upper-left"
+    },
+    {
+      "id": "dual_exposure_portrait",
+      "category": "portrait_editorial",
+      "label": "Editorial Magazine Documentary Portrait",
+      "foreground": "sharp full-color DSLR subject framed cleanly by a minimal matte hairline editorial rule",
+      "midground": "soft high-contrast monochrome silver-gelatin portrait layered gently behind foreground figure",
+      "background": "refined neutral dark graphite backdrop keeping total focus on expression and headline",
+      "typography": "bold magazine block headline with subtle clean separation shadow"
+    },
+    {
+      "id": "spatial_typography_3d",
+      "category": "poster_design",
+      "label": "Editorial Paper-Depth Typography Lockup",
+      "foreground": "studio-lit physical hero object cleanly overlapping bottom edge of oversized matte architectural letterforms",
+      "midground": "subtle soft paper-cut shadow planes creating natural foreground-to-type depth",
+      "background": "uncluttered matte tonal studio sweep with generous negative space",
+      "typography": "colossal ultra-condensed flat matte display type paired with one solid signal-color accent badge"
+    },
+    {
+      "id": "dark_pro_ui_showcase",
+      "category": "ui_saas",
+      "label": "Dark-Mode Pro Hardware & Studio Focus",
+      "foreground": "expressive hands holding physical device or resting beside dark anodized laptop on the right third",
+      "midground": "softly blurred warm tungsten desk lamp and dark bokeh background (zero fake unreadable monitor text)",
+      "background": "quiet dark shadowy studio wall leaving open breathing space on top-left",
+      "typography": "stark clean matte white sans headline anchored cleanly in dark upper-left corner"
+    },
+    {
+      "id": "isometric_tech_cutaway",
+      "category": "3d_render",
+      "label": "Industrial Hardware Knolling & Technical Diagram",
+      "foreground": "precision disassembled anodized aluminum and copper components arranged cleanly on matte drafting surface",
+      "midground": "maximum 2 crisp Dieter Rams style pointer callout tags highlighting core engineering change",
+      "background": "neutral matte architectural slate surface with soft overhead diffused shadow",
+      "typography": "clean architectural grotesque headline with subtle safety-amber accent bar"
+    },
+    {
+      "id": "tactile_workspace",
+      "category": "youtube_thumbnail",
+      "label": "Pro Creator Desk & Real Studio Shot",
+      "foreground": "creator hands and DSLR/audio hardware framing lower edge naturally toward focal desk subject",
+      "midground": "real walnut desk and color-calibrated studio monitor showing a crystal-clear clean result",
+      "background": "shallow depth-of-field studio room lit by warm practical tungsten key and soft window daylight",
+      "typography": "punchy modern flat white and warm gold sans headline locked in clean upper-left space"
+    },
+    {
+      "id": "classical_fusion",
+      "category": "poster_design",
+      "label": "Museum Editorial & Historical Documentary",
+      "foreground": "sculptural marble or aged bronze historical artifact lit by gallery museum track spotlight",
+      "midground": "subtle archival paper clipping and clean red documentary marker circle",
+      "background": "textured matte charcoal gallery wall with soft natural spotlight vignette",
+      "typography": "classic high-contrast editorial serif/condensed lockup in warm ivory"
+    },
+    {
+      "id": "surreal_metaphor",
+      "category": "editorial_collage",
+      "label": "Editorial Magazine Conceptual Tabletop Metaphor",
+      "foreground": "grounded physical symbolic prop setup (e.g. brass balance scale, glass hourglass, precision metronome) in sharp studio focus",
+      "midground": "subtle studio depth backdrop separating hero idea cleanly with natural shadow",
+      "background": "clean neutral editorial magazine sweep isolating one unforgettable visual concept",
+      "typography": "heavy bold magazine sans headline in uncluttered upper zone"
+    },
+    {
+      "id": "kinetic_blueprint",
+      "category": "editorial_collage",
+      "label": "Vox-Style Paper & Highlighter Editorial Collage",
+      "foreground": "crisp archival halftone photo cutout with thin clean white cut-paper edge and tactile directional arrow",
+      "midground": "subtle rising chart line or pinned card with natural soft contact shadow on textured grid paper",
+      "background": "warm tactile cream graph cardstock preserving clean editorial breathing space",
+      "typography": "bold Swiss grotesque black headline marked with clean translucent yellow highlighter sweep"
+    },
+    {
+      "id": "minimalist_monolith",
+      "category": "product_commercial",
+      "label": "Minimalist Studio Product Hero",
+      "foreground": "one iconic physical hero object placed cleanly on rule-of-thirds intersection",
+      "midground": "soft natural overhead light pool creating crisp matte contact shadow",
+      "background": "clean matte dark stone backdrop ensuring instant mobile feed clarity",
+      "typography": "clean large minimal flat white and gold sans headline"
+    },
+    {
+      "id": "luxury_brand_campaign",
+      "category": "product_commercial",
+      "label": "Editorial Flagship Studio Campaign",
+      "foreground": "sculptural flagship product framed cleanly inside a balanced architectural studio grid",
+      "midground": "matte travertine stone plinth catching soft natural directional window light",
+      "background": "seamless warm travertine or deep matte charcoal studio backdrop",
+      "typography": "restrained Swiss editorial masthead with wide letter-spaced eyebrow subtitle"
+    }
+  ],
+  "style_modes": [
+    {
+      "id": "realistic",
+      "render_spec": "Natural 35mm documentary & creator photography (Kodak Portra 400 / Sony FX3 film still), candid skin micro-texture, motivated practical lamp or daylight, subtle organic film grain, zero plastic CGI sheen",
+      "lighting_bias": "Motivated practical desk lamp or window daylight with deep natural shadows"
+    },
+    {
+      "id": "documentary",
+      "render_spec": "Investigative Leica 35mm archival editorial photograph, focused warm overhead reading lamp, worn physical paper and wood textures, honest unpolished analog realism",
+      "lighting_bias": "Single warm tungsten overhead pool falling cleanly into dark charcoal shadow"
+    },
+    {
+      "id": "anime",
+      "render_spec": "Refined hand-painted theatrical cel key illustration (Studio Ghibli / Makoto Shinkai natural daylight clarity), clean ink linework, warm painted clouds and tactile backgrounds without noisy particle clutter",
+      "lighting_bias": "Clean golden-hour directional sunlight with soft atmospheric sky gradient"
+    },
+    {
+      "id": "illustration",
+      "render_spec": "Clean Swiss modernist editorial poster & Vox cut-paper collage illustration, crisp flat shapes, subtle natural cardstock paper grain, restrained 3-color palette, zero plastic CGI shine",
+      "lighting_bias": "Soft overhead daylight casting natural two-tier paper contact shadows"
+    }
+  ],
+  "camera_optics": [
+    "Sony A7R V 35mm f/1.8 natural editorial studio lens",
+    "Canon EOS R5 50mm f/1.4 commercial portrait & tabletop lens",
+    "28mm clean architectural studio framing with natural perspective",
+    "45-degree clean drafting & industrial product perspective at f/5.6",
+    "Hasselblad X2D 50mm f/2.0 medium-format natural tonal depth",
+    "28mm symmetrical side-by-side editorial comparison framing",
+    "85mm f/1.8 crisp documentary subject isolation lens",
+    "90-degree overhead designer desk flat-lay precision rig",
+    "35mm three-quarter studio tabletop editorial framing",
+    "100mm f/2.8 macro industrial product detail lens"
+  ],
+  "lighting_rigs": [
+    "large diffused overhead studio softbox with gentle warm tungsten practical accent",
+    "museum gallery directional track light over soft neutral ambient fill",
+    "clean daylight window key light against matte studio backdrop",
+    "balanced dual-zone warm desktop lamp and soft cool room ambient",
+    "crisp commercial tabletop beauty dish isolating soft natural floor shadow",
+    "soft natural golden-hour side light across matte tactile surfaces",
+    "clean top-down drafting table lamp illumination with crisp shadows",
+    "high-contrast monochrome editorial portrait bounce lighting",
+    "diffused paper-studio flat-lay daylight rig",
+    "subtle film-documentary directional key light against dark textured wall"
+  ],
+  "color_palettes": [
+    "Matte charcoal #111318, off-white paper #F8FAFC, signal crimson #E11D48, muted steel #94A3B8",
+    "Warm archival cream #F4ECE1, blueprint navy #0F172A, vermilion red #DC2626, highlighter yellow #FACC15",
+    "Walnut wood #4A3525, warm brass #D97706, deep slate #0F172A, crisp chalk white #F8FAFC",
+    "Muted charcoal #18181B, alert coral #EF4444, clean emerald #10B981, pure white #FFFFFF",
+    "Silver monochrome backdrop, natural skin/product color, crisp signal red #E11D48 hairline",
+    "Obsidian matte #09090B, brushed titanium #E2E8F0, warm sand #E7E5E4, emerald accent #10B981",
+    "Deep matte slate #1E293B, warm amber #F59E0B, sky slate #38BDF8, ceramic off-white #F1F5F9",
+    "Travertine stone #E7E5E4, warm espresso #292524, burnished bronze #B45309, ivory #FAFAF9",
+    "Off-black #0A0B0F, chalk white #F8FAFC, electric sage #84CC16 minimal accent",
+    "Carbon graphite #14161B, terracotta orange #EA580C, crisp silver #CBD5E1, off-white #F8FAFC"
+  ],
+  "material_physics": [
+    "matte cotton archival cardstock, crisp paper-cut edges, subtle two-tier natural drop shadows",
+    "natural oiled walnut grain, brushed anodized aluminum dials, clean matte glass monitor screen",
+    "fine analog silver-gelatin film grain paired with crisp commercial print sharpness",
+    "carved matte plaster and brushed brass surfaces under soft museum spotlighting",
+    "clean industrial matte polymer, exposed copper hardware details, natural ambient occlusion",
+    "tactile craft paper grid, sharp ink offset print dots, subtle masking tape and yellow marker",
+    "warm travertine limestone plinth with soft subtle shadows and natural matte texture",
+    "crisp editorial sans lettering on clean matte background with subtle paper-shadow separation"
+  ],
+  "subject_themes": [
+    {
+      "topic": "YouTube Channel & Algorithm Growth",
+      "hook": "WHY VIEWS STOPPED",
+      "visual": "focused creator looking thoughtfully beside a cinema camera and handwritten red chalk mark in quiet evening studio light"
+    },
+    {
+      "topic": "Autonomous Workflow & Creator Tools",
+      "hook": "ONE SIMPLE FIX",
+      "visual": "hands beside a matte black laptop turned slightly off-axis in warm desk lamp glow next to an analog brass stopwatch"
+    },
+    {
+      "topic": "SaaS & Business Revenue Breakdown",
+      "hook": "THE REAL COST",
+      "visual": "heavy vintage brass balance scale on dark oak weighing torn paper bills against a single gold bar in warm overhead light"
+    },
+    {
+      "topic": "Deep-Dive Documentary Investigation",
+      "hook": "THE MISSING FILE",
+      "visual": "open kraft manila case folder, black-and-white archival photographs pinned cleanly on corkboard under warm desk lamp"
+    },
+    {
+      "topic": "Focus & Habit Systems",
+      "hook": "THE QUIET SHIFT",
+      "visual": "clean analog countdown timer, fountain pen, and open hardcover grid notebook on sunlit minimal desk"
+    },
+    {
+      "topic": "Hardware & Product Tear-Down",
+      "hook": "WHAT CHANGED INSIDE",
+      "visual": "precision disassembled aluminum chassis and neatly arranged camera/chip parts knolled symmetrically on grey studio mat"
+    },
+    {
+      "topic": "Before vs After Setup Makeover",
+      "hook": "FIX THIS FIRST",
+      "visual": "clean side-by-side comparison showing tangled cables on dark left desk vs tidy single-cable wireless workstation on bright right side"
+    },
+    {
+      "topic": "Design & Editorial Typography",
+      "hook": "CLEAN VISUAL DESIGN",
+      "visual": "Swiss typography poster proofs, Pantone swatch book, and steel ruler arranged neatly on off-white studio table"
+    }
+  ]
+}

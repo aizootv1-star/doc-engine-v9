@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""Unified YouTube Factory Director (`pipeline/factory_director.py`).
+
+Replaces fragmented manual routing by combining ALL 5 studio layers deterministically:
+  1. `format_router_v9` track assignment (ACTUALLY drives routing — never ignored!)
+  2. `style_catalog_v9` full-catalog style matching (132 explainer + 630 cpp-3d + 62 3d-animator
+     + 9 Deepesh + 26 Remotion/img2threejs + shotcraft + 27 PBR priors — ZERO 10-style cap!)
+  3. Deepesh V3 `variety` motif budgets (<=2 rubber stamps >=3 apart, 1 seal, <=3 tape/scrawl/tab,
+     never 2x same box, never 3x same entrance!)
+  4. Variable hook/body pacing (0.5-1.5s hook micro-cuts, <=1.5s visual event rhythm,
+     ONE `cohesive_transition` family per video + max 1 twist accent at climax/polarity flip!)
+  5. Real curated SFX cues matched from `config/audio_bank_catalog.json` (232 items!)
+  6. Strict 4-pass Director Sheet (`director_4pass_v9.py`, must score >= 8/10) + storyboard sheet!
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+from director_4pass_v9 import evaluate_director_4pass
+from format_router_v9 import route_episode_formats
+from storyboard_planner_v9 import audit_anti_slop, render_storyboard_sheet
+from style_catalog_v9 import match_styles
+from style_director_v9 import _chunk_script_beats, _extract_stat_and_headline
+from v9_common import CONFIG_DIR, DARK_POLARITY_MODULES, atomic_write_json, load_channel_config, load_json
+
+AUDIO_CAT_PATH = CONFIG_DIR / "audio_bank_catalog.json"
+
+CAMERA_CYCLE = ("corkboard_glide", "dutch_slam", "yoyo_focus", "crane_orbit", "vertical_scroll", "tip_follow")
+CHANNEL_PRIMARY_TRANSITION = {
+    "tech_fireship": "mosaic_glitch",
+    "product_3d_ad": "light_leak_flash",
+    "medical_zach_3d": "whip_blur",
+    "mystery": "silhouette_wipe",
+    "cartoon_story": "book_page_turn",
+}
+
+
+def _pick_curated_sfx(category: str, idx: int, audio_items: list[dict[str, Any]]) -> dict[str, Any]:
+    pool = [it for it in audio_items if it.get("category") == category and it.get("kind") == "one"]
+    if not pool:
+        return {"cue": "whip_air_04s", "leadMs": -50, "source": "sfx_synth_v9"}
+    picked = pool[idx % len(pool)]
+    return {
+        "cue": Path(picked["file"]).stem,
+        "file": picked["file"],
+        "category": category,
+        "levelOffsetDb": picked["levelOffsetDb"],
+        "leadMs": -50,
+        "source": "deepesh_catalog_user_provided",
+    }
+
+
+def _choose_cohesive_transition(niche: str, idx: int, is_twist: bool) -> str:
+    """Director Pass 3: ONE cohesive transition family per video (+ max 1 deliberate twist accent)."""
+    primary = CHANNEL_PRIMARY_TRANSITION.get(niche, "whip_blur")
+    if is_twist:
+        return "polaroid_morph" if primary != "polaroid_morph" else "silhouette_wipe"
+    return primary
+
+
+def _enforce_deepesh_variety(beats: list[dict[str, Any]]) -> dict[str, Any]:
+    """Apply Deepesh v3 motif budgets (`<=2` rubber stamps >=3 apart, 1 seal, <=3 tape/scrawl/tab)."""
+    counts: Counter[str] = Counter()
+    last_rubber = -99
+    ent_history: list[str] = []
+    entrances = ("rise", "pop", "drop", "slide", "snap")
+    boxes = ("clean_pill", "highlight_underline", "accent_bar", "editorial_strip")
+    last_box = ""
+    rewrites = 0
+
+    for idx, b in enumerate(beats):
+        vd = b.setdefault("visualData", {})
+        motif = str(vd.get("stampDesign") or "")
+        if motif == "rubber" and (counts["rubber"] >= 2 or idx - last_rubber < 3):
+            for alt, cap in (("tape", 3), ("tab", 3), ("scrawl", 3), ("seal", 1)):
+                if counts[alt] < cap:
+                    vd["stampDesign"] = alt
+                    motif = alt
+                    rewrites += 1
+                    break
+        if motif:
+            counts[motif] += 1
+            if motif == "rubber":
+                last_rubber = idx
+
+        # Box rotation (never 2x in a row)
+        box = boxes[idx % len(boxes)]
+        if box == last_box:
+            box = boxes[(idx + 1) % len(boxes)]
+        vd["captionBoxDesign"] = box
+        last_box = box
+
+        # Entrance rotation (never 3x in a row)
+        ent = str(vd.get("entrancePreset") or entrances[idx % len(entrances)])
+        if len(ent_history) >= 2 and ent_history[-1] == ent and ent_history[-2] == ent:
+            ent = entrances[(idx + 1) % len(entrances)]
+            rewrites += 1
+        vd["entrancePreset"] = ent
+        ent_history.append(ent)
+
+    return {"motifCounts": dict(counts), "rewrites": rewrites}
+
+
+def build_unified_plan(
+    script_text: str,
+    slug: str,
+    channel: str = "main",
+    lang: str = "hinglish",
+    platforms: list[str] | None = None,
+    out_dir: Path | None = None,
+    target_sec: float | None = None,
+) -> dict[str, Any]:
+    plats = platforms or ["youtube_shorts"]
+    is_vertical = all(p != "youtube_long" for p in plats)
+    mode = "shorts-9x16" if is_vertical else "pilot"
+    ch_cfg = load_channel_config(channel)
+    audio_items: list[dict[str, Any]] = []
+    if AUDIO_CAT_PATH.is_file():
+        audio_items = list(load_json(AUDIO_CAT_PATH).get("items") or [])
+
+    chunks = _chunk_script_beats(script_text, max_words_per_beat=11 if is_vertical else 14)
+    wps = 2.75 if lang == "en" else (2.45 if lang == "hi" else 2.55)
+
+    beats: list[dict[str, Any]] = []
+    prev_mods: list[str] = []
+    mod_counts: Counter[str] = Counter()
+    fam_counts: Counter[str] = Counter()
+    mod_cap = max(2, 2 * ((len(chunks) + 9) // 10))
+    prev_cam = ""
+    twist_used = False
+    t_acc = 0.0
+
+    family_map: dict[str, list[str]] = {
+        "3d_world": ["GlobeChokepoint3D", "StudioHero3D", "DepthParallaxMesh3D", "CutawayMatrix3D", "CityScaleCubes3D", "IsometricDiorama3D", "TerrainMap3D", "AnatomyXRay3D", "GeoLayers3DFlight"],
+        "data_ui": ["ChartDataRaceStage", "CodeIdeStage"],
+        "editorial": ["ZOcclusionCounterHero", "PolarityFlipXRay", "ThermalReceiptPrinter", "TornStripUnroll", "SubSecondMontage"],
+        "motion_vector": ["GsapMotionStage", "CanvasGenerativeStage", "PaperDoodleStage", "LottieRiveStage"],
+        "host_narrative": ["SplitEvidencePresenter", "SplitTalkingHead", "DetectiveDeskHost"],
+    }
+    mod_to_fam = {m: fam for fam, ms in family_map.items() for m in ms}
+    all_pool = [m for ms in family_map.values() for m in ms]
+
+    for idx, (text, meta) in enumerate(chunks):
+        words_n = max(2, len(re.sub(r"\[CLAIM:[^\]]+\]", "", text).split()))
+        # Variable pacing: fast 1.2-2.2s hook window, crisp 1.8-4.2s body (NO slow 2.8-5.4s clamp!)
+        est_dur = round(max(1.2 if t_acc < 6.0 else 1.8, min(4.2, words_n / wps)), 2)
+        stat_val, headline = _extract_stat_and_headline(text, idx)
+
+        # Query FULL multi-engine style catalog!
+        rem_matches = match_styles(text, engine="remotion-v9", top_k=5)
+        exp_matches = match_styles(text, engine="explainer-video", top_k=3)
+        cpp_matches = match_styles(text, engine="cpp-3d", top_k=3)
+        look_matches = match_styles(text, engine="3d-animator-look", top_k=2)
+
+        chosen_mod = rem_matches[0]["id"] if rem_matches else ("StudioHero3D" if idx % 2 == 0 else "DepthParallaxMesh3D")
+        if chosen_mod in {"Smartphone3D", "TitanicWreck3D"}:
+            # Map procedural img2threejs hero props onto StudioHero3D + explicit heroProp tag
+            hero_prop = chosen_mod
+            chosen_mod = "StudioHero3D"
+        else:
+            hero_prop = ""
+
+        # Strict anti-slop diversity: NO consecutive repeats, NO ABAB ping-pong, NO >cap reuse,
+        # AND pull underrepresented visual families so `main` hits >= 3-5 families organically!
+        last_two = set(prev_mods[-2:])
+        need_diversify = (
+            chosen_mod in last_two
+            or mod_counts[chosen_mod] >= mod_cap
+            or (channel == "main" and len(chunks) >= 6 and idx >= 3 and len(fam_counts) < 3 and fam_counts[mod_to_fam.get(chosen_mod, "3d_world")] > 0)
+        )
+        if need_diversify:
+            # Try matched candidates first, then least-used visual family across all 24 modules
+            cand_pool = [
+                m["id"]
+                for m in rem_matches
+                if m["id"] not in {"Smartphone3D", "TitanicWreck3D"}
+                and m["id"] not in last_two
+                and mod_counts[m["id"]] < mod_cap
+            ]
+            if not cand_pool or (channel == "main" and len(fam_counts) < 3):
+                unused_fams = [f for f in ("data_ui", "motion_vector", "editorial", "host_narrative", "3d_world") if fam_counts[f] == 0]
+                if unused_fams:
+                    cand_pool = [m for m in family_map[unused_fams[0]] if m not in last_two and mod_counts[m] < mod_cap]
+            if not cand_pool:
+                cand_pool = [m for m in all_pool if m not in last_two and mod_counts[m] < mod_cap]
+            if cand_pool:
+                cand_pool.sort(key=lambda m: (fam_counts[mod_to_fam.get(m, "other")], mod_counts[m], m))
+                chosen_mod = cand_pool[0]
+
+        prev_mods.append(chosen_mod)
+        mod_counts[chosen_mod] += 1
+        fam_counts[mod_to_fam.get(chosen_mod, "other")] += 1
+
+        cam = CAMERA_CYCLE[idx % len(CAMERA_CYCLE)]
+        if cam == prev_cam:
+            cam = CAMERA_CYCLE[(idx + 1) % len(CAMERA_CYCLE)]
+
+        is_twist = (not twist_used) and (idx == max(1, len(chunks) - 2) or bool(re.search(r"\b(twist|anchor|secret|fraud|truth|sach|lekin|magar|par)\b", text, re.I)))
+        if is_twist:
+            twist_used = True
+        cohesive_trans = _choose_cohesive_transition(channel, idx, is_twist=is_twist)
+
+        sfx_cat = "riser" if is_twist else ("camera" if idx == 0 else ("click" if any(ch.isdigit() for ch in text) else "whoosh"))
+        sfx = _pick_curated_sfx(sfx_cat, idx, audio_items)
+
+        # Real editorial shot-size rhythm (NEVER 70% s35-35!)
+        shot_cycle = ("wide", "medium", "close-up", "macro", "establishing", "medium-close")
+        lens_by_size = {"wide": "s35-24", "establishing": "s35-18", "medium": "s35-35", "medium-close": "s35-50", "close-up": "s35-85", "macro": "s35-100"}
+        shot_size = "extreme-close-up" if is_twist else shot_cycle[idx % len(shot_cycle)]
+        lens_combo = lens_by_size.get(shot_size, "s35-85" if is_twist else "s35-35")
+
+        # Real narrative/information purpose (WHY this shot exists in the film!)
+        if idx == 0:
+            shot_intent = "Hook viewer immediately with relatable physical stakes"
+            info_role = "hook"
+        elif is_twist:
+            shot_intent = "Deliver unexpected twist & re-anchor tension before payoff"
+            info_role = "twist_reveal"
+        elif idx == len(chunks) - 1:
+            shot_intent = "Pay off opening promise and loop seamlessly back to frame 0"
+            info_role = "payoff_loop"
+        elif any(ch.isdigit() for ch in text):
+            shot_intent = "Make abstract scale/number tangible through visual proof"
+            info_role = "data_proof"
+        else:
+            shot_intent = "Advance causal mechanism with spatial motion continuity"
+            info_role = "mechanism"
+
+        # Surface texture cues grounded in img2threejs measured PBR families
+        tex_kws = (
+            ["brushed titanium", "wet glass reflection", "atmospheric haze"]
+            if "3D" in chosen_mod
+            else (["crisp ink typography", "subtle film grain", "matte dark slate"] if "Chart" in chosen_mod or "Code" in chosen_mod else ["mineral paper tooth", "hard litho edge", "soft tungsten rim"])
+        )
+
+        vd: dict[str, Any] = {
+            "statValue": stat_val,
+            "headline": headline,
+            "shotSize": shot_size,
+            "lensCombo": lens_combo,
+            "shotIntent": shot_intent,
+            "informationRole": info_role,
+            "narrativeRole": str(meta.get("narrativeAct") or ("ACT1_HOOK" if idx == 0 else ("ACT4_CLIMAX" if is_twist else "ACT3_BODY"))),
+            "heroMoment": bool(is_twist or idx == 0),
+            "textureKeywords": tex_kws,
+            "postFxPreset": "blender_eevee_agx_n8ao" if "3D" in chosen_mod else "editorial_crisp",
+            "cohesiveTransitionFamily": CHANNEL_PRIMARY_TRANSITION.get(channel, "whip_blur"),
+            "catalogCandidates": {
+                "explainerVideo": [m["id"] for m in exp_matches],
+                "cpp3d": [m["id"] for m in cpp_matches],
+                "animatorLook": [m["id"] for m in look_matches],
+            },
+        }
+        if hero_prop:
+            vd["heroProp"] = hero_prop
+        if is_twist:
+            vd["stampDesign"] = "rubber"
+        if exp_matches and exp_matches[0]["score"] >= 2 and chosen_mod not in {"DetectiveDeskHost", "ThermalReceiptPrinter"}:
+            vd["renderEngine"] = "explainer-video"
+            vd["engineStyleId"] = exp_matches[0]["id"]
+        elif cpp_matches and cpp_matches[0]["score"] >= 3:
+            vd["renderEngine"] = "cpp-3d"
+            vd["engineStyleId"] = cpp_matches[0]["id"]
+        else:
+            vd["renderEngine"] = "remotion-v9"
+            vd["engineStyleId"] = chosen_mod
+
+        beat: dict[str, Any] = {
+            "id": f"b{idx + 1:03d}",
+            "narration": text,
+            "durationSec": est_dur,
+            "visualModule": chosen_mod,
+            "motionCurve": "SPRING_SLAM" if is_twist else ("TACTILE_SNAP" if idx % 2 == 0 else "EASE_OUT_QUART"),
+            "enterFrames": 10 if t_acc < 6.0 else 14,
+            "hostMode": "NONE" if "3D" in chosen_mod else ("CORNER_PIP" if idx % 4 == 1 else "NONE"),
+            "cameraMode": cam,
+            "lightingMode": "polar_crimson_dark" if chosen_mod in DARK_POLARITY_MODULES else ("gobo_blinds" if is_twist else "clean_daylight"),
+            "transitionType": cohesive_trans,
+            "maxStaticHoldSec": 1.4 if t_acc < 6.0 else 1.8,
+            "audioLeadMs": -50,
+            "sfxCues": [sfx],
+            "bgmStem": "hook_mystery" if idx == 0 else ("tension_bed" if is_twist else "pulse_doc"),
+            "bgmDropMs": 650 if is_twist else 0,
+            "tensionPeak": is_twist,
+            "typography": {"headline": headline},
+            "visualData": vd,
+        }
+        beats.append(beat)
+        prev_cam = cam
+        t_acc += est_dur
+
+    variety_rep = _enforce_deepesh_variety(beats)
+
+    # Optional proportional pacing lock when user requests e.g. tight 35s Reel
+    if target_sec and t_acc > 0:
+        ratio = target_sec / t_acc
+        if 0.6 <= ratio <= 1.4:
+            for b in beats:
+                b["durationSec"] = round(max(1.0, b["durationSec"] * ratio), 2)
+
+    ep: dict[str, Any] = {
+        "schemaVersion": "v9.0",
+        "slug": slug,
+        "title": slug.replace("-", " ").title(),
+        "niche": channel,
+        "language": lang,
+        "platforms": plats,
+        "mode": mode,
+        "fps": 30,
+        "renderMode": "hybrid",
+        "formatPack": ch_cfg.get("formatPack", "omni-neutral-16x9"),
+        "captionPreset": "high_contrast_pill",
+        "channelPalette": ch_cfg.get("palette"),
+        "postProcessing": {
+            "lutPreset": ch_cfg.get("lutPreset", "clean_daylight"),
+            "n8ao": True,
+            "bloom": True,
+            "agx": True,
+        },
+        "beats": beats,
+    }
+
+    # Route formats via format_router_v9 and attach ACTUAL per-beat track onto each beat!
+    fmt_plan = route_episode_formats(ep)
+    track_by_id = {t["beat_id"]: t for t in (fmt_plan.get("beats") or [])}
+    for b in beats:
+        tr = track_by_id.get(b["id"])
+        if tr:
+            b.setdefault("visualData", {})["formatTrack"] = tr.get("track")
+            b["visualData"]["openMontagePipeline"] = tr.get("openmontage_pipeline")
+
+    audit = audit_anti_slop(ep)
+    d4 = evaluate_director_4pass(ep)
+
+    if out_dir:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        plan_dir = out_dir / "plan"
+        plan_dir.mkdir(parents=True, exist_ok=True)
+        atomic_write_json(out_dir / "episode.v9.json", ep)
+        atomic_write_json(plan_dir / "director_plan.json", {
+            "audit": audit,
+            "director4Pass": {k: v for k, v in d4.items() if k != "markdown"},
+            "variety": variety_rep,
+            "formatPlanSummary": {
+                "dominant_track": fmt_plan.get("dominant_track"),
+                "is_hybrid_multi_format": fmt_plan.get("is_hybrid_multi_format"),
+                "track_counts": fmt_plan.get("track_counts"),
+            },
+        })
+        (plan_dir / "direction_sheet.md").write_text(d4["markdown"], encoding="utf-8")
+        render_storyboard_sheet(ep, audit, plan_dir / "storyboard_sheet.png", language=lang, platforms=plats)
+
+    return {
+        "episode": ep,
+        "audit": audit,
+        "director4PassScore": d4["score"],
+        "director4PassPassed": d4["passed"],
+        "variety": variety_rep,
+        "dominantTrack": fmt_plan.get("dominant_track"),
+        "totalSec": round(sum(float(b["durationSec"]) for b in beats), 2),
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Unified YouTube Factory Director (all 5 studio layers).")
+    ap.add_argument("--script", type=Path, required=True)
+    ap.add_argument("--slug", required=True)
+    ap.add_argument("--channel", default="main")
+    ap.add_argument("--lang", default="hinglish")
+    ap.add_argument("--platforms", default="youtube_shorts")
+    ap.add_argument("--target-sec", type=float, default=None)
+    ap.add_argument("--out-dir", type=Path, default=None)
+    ns = ap.parse_args(argv)
+
+    plats = [x.strip() for x in ns.platforms.split(",") if x.strip()]
+    out_dir = ns.out_dir or (Path(__file__).resolve().parent.parent / "episodes" / ns.slug)
+    res = build_unified_plan(
+        script_text=ns.script.read_text(encoding="utf-8"),
+        slug=ns.slug,
+        channel=ns.channel,
+        lang=ns.lang,
+        platforms=plats,
+        out_dir=out_dir,
+        target_sec=ns.target_sec,
+    )
+    print(json.dumps({
+        "ok": res["director4PassPassed"] and res["audit"]["verdict"] == "PASS",
+        "slug": ns.slug,
+        "beats": len(res["episode"]["beats"]),
+        "totalSec": res["totalSec"],
+        "antiSlop": res["audit"]["verdict"],
+        "diversityScore": res["audit"]["diversityScore"],
+        "director4Pass": f"{res['director4PassScore']}/10",
+        "dominantTrack": res["dominantTrack"],
+        "variety": res["variety"],
+        "outDir": str(out_dir),
+    }, indent=2))
+    return 0 if (res["director4PassPassed"] and res["audit"]["verdict"] == "PASS") else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

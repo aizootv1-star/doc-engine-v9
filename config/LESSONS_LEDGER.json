@@ -1,0 +1,167 @@
+{
+  "schemaVersion": "lessons_ledger.v1",
+  "updated": "2026-12-24",
+  "purpose": "Permanent anti-amnesia engineering memory inside doc-engine-v9. Every real mistake discovered in production becomes a machine-checked rule enforced by pipeline/factory_gate.py and tests/test_v9_suite.py so NO future chat/agent can ever repeat it.",
+  "lessons": [
+    {
+      "id": "L001",
+      "date": "2026-12-24",
+      "severity": "BLOCKER",
+      "title": "Gerstner wave shader XY-plane axis bug (B02 flat blue wall)",
+      "rootCause": "Three.js PlaneGeometry lies in local XY (z=0), NOT XZ. Using dot(dir, p.xz) and displacing p.y made waves zero-height flat walls after [-PI/2, 0, 0] rotation.",
+      "fix": "Evaluate gerstner(dir, steep, wl, p.xy, t, b), displace +z, and compute cross(t, b) in src/core/byoxShaderKit.ts.",
+      "checkType": "code_ban",
+      "target": "src/core/byoxShaderKit.ts",
+      "bannedPattern": "dot(dir, p.xz)"
+    },
+    {
+      "id": "L002",
+      "date": "2026-12-24",
+      "severity": "BLOCKER",
+      "title": "Non-equirectangular square planet photo wrapped on SphereGeometry (B03 black Earth)",
+      "rootCause": "earth_blue_marble_2k.jpg was 1920x1920 cropped round globe on black corners; wrapping onto SphereGeometry spun black corners onto the front.",
+      "fix": "Always validate sphere maps with img2threejs_bridge.py check-equirect (aspect 1.85..2.15, <3 black corners).",
+      "checkType": "equirect_scan",
+      "target": "public/subsea-v4/earth_equirect_2k.jpg"
+    },
+    {
+      "id": "L003",
+      "date": "2026-12-24",
+      "severity": "BLOCKER",
+      "title": "Async TextureLoader inside R3F <ThreeCanvas> caused blank stills (B03/B04/B07/B08)",
+      "rootCause": "Calling setTex(loaded) and continueRender(handle) in the same microtask inside R3F children let remotion still capture empty frames before WebGL committed textures.",
+      "fix": "Hoist texture preload (img.decode()) into parent DOM component and only mount <ThreeCanvas> after textures are cached.",
+      "checkType": "code_note",
+      "target": "src/scenes/Subsea35sMasterV4.tsx",
+      "requiredPattern": "useBeatTextures"
+    },
+    {
+      "id": "L004",
+      "date": "2026-12-24",
+      "severity": "BLOCKER",
+      "title": "Scratch standalone TSX bypassing real multi-engine factory & workflows",
+      "rootCause": "proof3d-stills.yml accepted arbitrary comp_id with ZERO schema, claim, director, equirect, or QA wall gates; agents repeatedly wrote primitive one-off TSX instead of routing through real engines.",
+      "fix": "Route ALL builds through python3 factory.py and enforce pipeline/factory_gate.py in factory-render.yml, v9-factory.yml, and proof3d-stills.yml.",
+      "checkType": "workflow_gate",
+      "target": ".github/workflows/proof3d-stills.yml",
+      "requiredPattern": "factory_gate.py"
+    },
+    {
+      "id": "L005",
+      "date": "2026-12-24",
+      "severity": "HIGH",
+      "title": "Hardcoded 10/132 explainer-video & 4/630 cpp-3d style caps starved style selection",
+      "rootCause": "hybrid_director_v9.py only listed 10 explainer styles and 4 cpp-3d styles; omni_director_v9.py only exposed 5 of 62 3d-animator looks and ignored format_router_v9 track decisions.",
+      "fix": "Dynamically index ALL real styles via pipeline/style_catalog_v9.py -> config/style_catalog_index.json and drive routing via pipeline/factory_director.py.",
+      "checkType": "catalog_min",
+      "target": "config/style_catalog_index.json",
+      "minCounts": {"explainer-video": 130, "cpp-3d": 500, "3d-animator-look": 50, "deepesh-style": 9}
+    },
+    {
+      "id": "L006",
+      "date": "2026-12-24",
+      "severity": "HIGH",
+      "title": "Rubber-stamp 4-pass Director gate let static slideshows score 9/10",
+      "rootCause": "c4 checked any(depth) instead of ratio/per-beat depth; c5 accepted 2 motionCurves even when cameraMode was static_drift everywhere.",
+      "fix": "Strict per-beat checks in pipeline/director_4pass_v9.py + Deepesh variety.py motif budgets.",
+      "checkType": "code_note",
+      "target": "pipeline/director_4pass_v9.py",
+      "requiredPattern": "strict_camera_moves"
+    },
+    {
+      "id": "L007",
+      "date": "2026-12-24",
+      "severity": "HIGH",
+      "title": "Silent fallback from unavailable sculta-bonedry/jolteon to manim_runner.py in CI",
+      "rootCause": "v9-factory.yml ran manim_runner.py whenever Rust binaries were missing, violating zeroSilentFallbacks.",
+      "fix": "Fail loudly in v9-factory.yml unless explicit allow_preview_fallback=true is requested.",
+      "checkType": "code_ban",
+      "target": ".github/workflows/v9-factory.yml",
+      "bannedPattern": "else:\n                      subprocess.run([\n                          \"python3\", \"cloud/manim_runner.py\""
+    },
+    {
+      "id": "L008",
+      "date": "2026-12-24",
+      "severity": "HIGH",
+      "title": "Cloud missing 47/49 cached repos caused SKIP_HOST_DEP on 5/7 QA wall gates",
+      "rootCause": "qa_wall_v9.py pointed at ~/.cache/skills_hub/* which does not exist on GitHub Actions runners.",
+      "fix": "Vendor ~3 MB pure-code runtime & QA core inside doc-engine-v9/vendor/ and resolve vendor/ first in qa_wall_v9.py.",
+      "checkType": "dir_exists",
+      "target": "vendor/openmontage_lib"
+    },
+    {
+      "id": "L009",
+      "date": "2026-12-24",
+      "severity": "HIGH",
+      "title": "Disconnected ~/extensions engines (Deepesh 232 SFX + variety.py, YouTube SEO/MeiGen, 12 fonts)",
+      "rootCause": "doc-engine-v9 had ZERO references to 2d-video-editing-studio, youtube-automation, or deepdoc fonts.",
+      "fix": "Vendor core variety/lint/youtube scripts, index all 232 SFX/music items in config/audio_bank_catalog.json, copy missing fonts to public/assets/fonts/, and wire youtube_seo_bridge.py.",
+      "checkType": "file_exists",
+      "target": "config/audio_bank_catalog.json"
+    },
+    {
+      "id": "L010",
+      "date": "2026-12-24",
+      "severity": "MEDIUM",
+      "title": "Blind idx % len transition cycling violated Director '1 cohesive transition style/video'",
+      "rootCause": "omni_director_v9.py rotated 4 unrelated transitions on every consecutive beat.",
+      "fix": "Select 1 primary transition family per video (with max 1 deliberate twist accent at climax/polarity flip).",
+      "checkType": "code_note",
+      "target": "pipeline/factory_director.py",
+      "requiredPattern": "cohesive_transition"
+    },
+    {
+      "id": "L011",
+      "date": "2026-12-24",
+      "severity": "MEDIUM",
+      "title": "Main channel biased to doc-forensic-16x9 / PramanRekha & SceneRouter fell back to TornStripUnroll",
+      "rootCause": "config/channels/main.json listed PramanRekha first and SceneRouter defaulted unknown modules to paper TornStripUnroll.",
+      "fix": "Make main.json truly neutral script-driven and require SceneRouter to render an explicit error badge instead of silent paper fallback in strict mode.",
+      "checkType": "code_note",
+      "target": "config/channels/main.json",
+      "requiredPattern": "omni-neutral-16x9"
+    },
+    {
+      "id": "L012",
+      "date": "2026-12-24",
+      "severity": "MEDIUM",
+      "title": "Ugly #2E7CF6 Figma caption selection boxes & dark-on-dark/white-on-sand readability failures",
+      "rootCause": "Keyword boxes clashed with documentary footage and unhighlighted past words disappeared on dark/bright plates.",
+      "fix": "Use high-contrast dark pill scrim with crisp white text and gold #FACC15 keyword pop; keep bottom clear >= 260px YT Shorts / >= 320px IG Reels.",
+      "checkType": "code_ban",
+      "target": "src/scenes/Subsea35sMasterV4.tsx",
+      "bannedPattern": "#2E7CF6"
+    },
+    {
+      "id": "L013",
+      "date": "2026-12-24",
+      "severity": "MEDIUM",
+      "title": "SwANGLE WebGL opaque-grey fog when using MeshPhysicalMaterial.transmission",
+      "rootCause": "Headless SwiftShader/SwANGLE cannot resolve physical refraction transmission passes properly.",
+      "fix": "Use createGlassRefractionMaterial() Fresnel shader from src/core/byoxShaderKit.ts on SwANGLE.",
+      "checkType": "code_note",
+      "target": "src/core/img2threejsMaterials.ts",
+      "requiredPattern": "createGlassRefractionMaterial"
+    },
+    {
+      "id": "L014",
+      "date": "2026-12-24",
+      "severity": "MEDIUM",
+      "title": "Keep three pinned exact at 0.187.0 for postprocessing 6.39.6 & pin_tokens <= 2000",
+      "rootCause": "postprocessing 6.39.6 requires three < 0.188.0; bloated frontmatter drains every turn's token budget.",
+      "fix": "Pin \"three\": \"0.187.0\" exact in package.json and keep active pinned skills <= 2000 tokens.",
+      "checkType": "three_pin",
+      "target": "package.json"
+    },
+    {
+      "id": "L015",
+      "date": "2026-12-24",
+      "severity": "MEDIUM",
+      "title": "Always-on memory drift & duplicate rulebooks confused future chats",
+      "rootCause": "15 conflicting docs (AGENTS/CLAUDE/GEMINI/STUDIO_SPEC/FACTORY_INDEX/01..05/10 memories) gave contradictory test/repo counts and stale Dec 22 bugs.",
+      "fix": "Single canonical FACTORY_BIBLE.md + FACTORY_AGENTS.md + LESSONS_LEDGER.json; keep other root files as 2-line pointers.",
+      "checkType": "file_exists",
+      "target": "FACTORY_BIBLE.md"
+    }
+  ]
+}

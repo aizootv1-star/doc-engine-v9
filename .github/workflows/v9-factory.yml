@@ -95,7 +95,7 @@ jobs:
             python3 pipeline/audio_master_v9.py --vo-raw "$EP_DIR/audio/vo_raw.wav" --out-dir "$EP_DIR/audio" --episode "$EP_DIR/episode.v9.json"
           fi
           python3 pipeline/qa_suite_v9.py --episode "$EP_DIR/episode.v9.json"
-          python3 pipeline/qa_wall_v9.py --episode "$EP_DIR/episode.v9.json"
+          python3 pipeline/factory_gate.py --episode "$EP_DIR/episode.v9.json"
 
       - name: Verify Strict Colab GPU Barrier (if required)
         env:
@@ -222,20 +222,9 @@ jobs:
             sudo apt-get install -y -qq libcairo2-dev libpango1.0-dev pkg-config || true
             python3 -m pip install -q manim || true
           fi
-          mkdir -p "$HOME/.cache/petergpt" "$HOME/.cache/doorlessai"
-          if grep -q '"cpp-3d"' "$EP_DIR/render_plan.json" && [ ! -d "$HOME/.cache/petergpt/cpp-3d-styles" ]; then
-            git clone --depth 1 https://github.com/petergpt/cpp-3d-styles.git "$HOME/.cache/petergpt/cpp-3d-styles"
-          fi
-          if grep -qE '"explainer-video"|"codefilm-webgl"' "$EP_DIR/render_plan.json"; then
-            if [ ! -d "$HOME/.cache/doorlessai/explainer-video" ]; then
-              git clone --depth 1 https://github.com/doorlessai/explainer-video.git "$HOME/.cache/doorlessai/explainer-video"
-            fi
-            npm --prefix "$HOME/.cache/doorlessai/explainer-video" install --no-audit --no-fund
-            npx --prefix "$HOME/.cache/doorlessai/explainer-video" playwright-core install chromium || true
-            export NODE_PATH="$HOME/.cache/doorlessai/explainer-video/node_modules${NODE_PATH:+:$NODE_PATH}"
-          fi
+          bash scripts/sync_cloud_engines.sh core
           if grep -q '"AnatomyXRay3D"' "$EP_DIR/episode.v9.json"; then
-            python3 cloud/anatomy_fetcher.py --source hubmap-mit || true
+            python3 cloud/anatomy_fetcher.py --source hubmap-mit
           fi
           python3 - << 'PY'
           import concurrent.futures, json, os, pathlib, shutil, subprocess
@@ -290,23 +279,13 @@ jobs:
                       "--out", out_rel,
                   ], check=True)
               elif eng in {"sculta-bonedry", "jolteon"}:
-                  # Use Rust 3D CLI if installed, else generate deterministic wireframe/diagram plate
+                  # ZERO silent fallbacks! Fail loudly if Rust 3D CLI binary is absent.
                   probe = subprocess.run(["python3", "cloud/rust_3d_runner.py", "--probe"], text=True, capture_output=True)
                   if '"sculta": true' in probe.stdout or '"jolteon": true' in probe.stdout:
                       tool = "jolteon" if eng == "jolteon" else "sculta"
                       subprocess.run(["python3", "cloud/rust_3d_runner.py", "--tool", tool, "--out", out_rel], check=True)
                   else:
-                      subprocess.run([
-                          "python3", "cloud/manim_runner.py",
-                          "--beat-id", bid,
-                          "--title", b_head[:48],
-                          "--equation", b_eq,
-                          "--duration", str(s.get("renderSeconds", s.get("durationSec", 3.5))),
-                          "--width", str(s.get("width", 1920)),
-                          "--height", str(s.get("height", 1080)),
-                          "--fps", str(s.get("fps", 30)),
-                          "--out", out_rel,
-                      ], check=True)
+                      raise RuntimeError(f"Engine '{eng}' unavailable on this runner (zeroSilentFallbacks=true; refusing silent manim fallback).")
               elif eng in {"claude-draw", "codefilm-webgl", "effectcraft"}:
                   if eng == "effectcraft":
                       probe_ec = subprocess.run(["python3", "cloud/effectcraft_runner.py", "--probe"], text=True, capture_output=True)

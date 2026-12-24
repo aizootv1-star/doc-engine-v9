@@ -1,0 +1,39 @@
+# `FACTORY_AGENTS.md` — Unified 5-Stage Production Team Handbook (`doc-engine-v9`)
+
+> Consolidates `agents/01..05_*.md` + Deepesh `CREATIVE_DIRECTOR.md` / `COMPULSORY_ASSET_DENSITY_STANDARD.md` / `CRIME_DOCUMENTARY_STANDARD.md` + `youtube-automation/skills/` (7 SEO/Thumbnail/Upload guides) into **one sequential contract**.
+
+---
+
+## Stage 1 — Research & Claim Verification (`Agent 01`)
+1. **Pass 1 (`search_web` before drafting):** Collect primary filings, official stats, dates, real URLs (`YYYY-MM-DD`) in `claim_ledger.json` (zero `example.org` placeholders).
+2. **Pass 2 (`search_web` after drafting):** Independently cross-check every number, %, date, and causal link; set `"crossVerified": true` and run `python3 pipeline/claim_gate.py --strict`.
+3. Extract: **THE ONE NUMBER**, popular myth vs primary filing contradiction, personal wallet/life impact, dual-currency (`₹` / `$`), tag each `"fact" | "reported" | "alleged"`.
+
+## Stage 2 — Retention Psychology & Spoken Hinglish Script (`Agent 02`)
+1. **0:00–0:15 3-Stage Hook (or 0:00–0:04 for Reels/Shorts):** Open mid-contradiction with relatable viewer stakes (`"Tu abhi ye reel dekh raha hai..."`), zero intros/logos/banned clichés.
+2. **Variable Pacing:** Hook beats `0.5–1.5s` micro-cuts; body beats `<= 4.5s`; spoken rhythm matched tightly to target length (`~2.55 wps` Hinglish, `~2.75 wps` EN).
+3. **Zero Unillustrated Words (Deepesh V3):** Every key noun, number, metaphor, and twist must map to an active visual cue (3–5 coordinated layers — backdrop + hero + evidence/prop + typography badge + ambient motion).
+
+## Stage 3 — Unified Style, Camera, Variety & 4-Pass Direction (`Agent 03` + Deepesh V3 + `director`)
+1. **Select from FULL Catalog (`pipeline/factory_director.py`):** Never default to `TornStripUnroll` or a 10-style subset. Query ALL `132` `explainer-video`, `630` `cpp-3d`, `62` `3d-animator`, `9` Deepesh, `24` Remotion, `2` `img2threejs` heroes + `27` PBR priors, `video-shotcraft`, `video-talkcraft`, and `real_media_fetcher`.
+2. **Deepesh V3 Motif Budgets (`vendor/deepesh/variety.py`):**
+   - Rubber stamp (slam + shake): **max `2` / video**, `>= 3` scenes apart
+   - Seal: **max `1`** · Tape/Scrawl/Tab: **max `3`** each · Burst doodle / Circle accent: **max `2`** each
+   - Never repeat the same keyword box `2×` in a row, never repeat the same entrance `3×` in a row, never stack identical modules back-to-back.
+3. **Strict 4-Pass Direction (`pipeline/director_4pass_v9.py`, MUST score `>= 8/10` per-beat):**
+   - **Movement:** zero unmotivated `LINEAR_TICK`; anticipation + follow-through; volume-preserving squash/stretch; idle life `1–3%`.
+   - **Light:** 1 focal point/beat (rest `>= 30%` darker), consistent key + rim + soft pool, 3 depth layers, core-only glow, `blenderPostFx.ts` (`N8AO + Bloom + DOF + AgX`) on hero 3D.
+   - **Camera:** **real >= 2 intentional camera modes** (not just curve swaps!), push-in tension / punch-in hit, bg parallax `20–40%`, **1 cohesive transition style per video** (+ max 1 twist accent), safe zones respected.
+   - **Sound:** hit cues on EVERY major entrance/impact/reveal (`±1f`) from `config/audio_bank_catalog.json` (`232` curated SFX/music) or `sfx_synth_v9.py`; `-20..-24 dB` ducked bed + 1-beat silence before climax.
+4. **Stills-First Mandatory Gate:** Render & visually inspect real preview PNG stills (`read_file`) before ANY multi-shard MP4 video render.
+
+## Stage 4 — YouTube Packaging, SEO, Thumbnails & MeiGen (`Agent 04` + `youtube-automation`)
+1. **CTR + Watch-Time-Share (`pipeline/youtube_seo_bridge.py` + `package_youtube_v9.py`):** Generate 3 title angles (curiosity gap, contradiction, wallet-stakes), high-RPM keyword tags, pinned comment hook, bilingual `hi-Latn.srt` & `en-US.srt`.
+2. **Thumbnails (`ThumbnailStudioV9.tsx` + `vendor/youtube_auto/scripts/analyze_thumbnail.py`):** `1280×720 < 900 KB`, high contrast, `<= 4` bold words, readable at `168×94` mobile thumbnail size; MeiGen taxonomy (`vendor/youtube_auto/data/meigen-blueprint-taxonomy.json`) supplies compositional blueprints when generating fresh plates.
+3. **Mid-Rolls & Safety:** Run `ad_safety_gate.py`; natural-breakpoint mid-rolls (`>= 90s`, `>= 120s` apart, `>= 500ms` audio reset); 2 transformative `9:16` Bridge Shorts per long video.
+4. **3-Bucket Quota Guard (`quota_guard.py`):** `videos.insert <= 100/d`, `search.list <= 100/d`, general `<= 10,000/d`.
+
+## Stage 5 — Zero-Quota Browser Autopilot (`Agent 05`)
+- Max `2–3` light tabs via `browser_mcp`; `block: ["media","trackers"]` on text research tabs (`google.com/search?udm=50` Carbon/Hydrogen, `gemini.google.com/app` mobile); keep `flow.google.com` unblocked for images only (`--max-hero-videos 0`).
+- Never bypass CAPTCHAs, Turnstile, or logins — hand off immediately to the user.
+- Ingest via `pipeline/bridge_import.py --verify` + `pipeline/flow_manifest.py ingest` + `cutout_gate.py --despill` + `cutout_depth_prep.py`.

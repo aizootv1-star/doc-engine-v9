@@ -26,13 +26,44 @@ from typing import Any
 from v9_common import PROJECT_ROOT, load_json
 
 HOME = Path.home()
-OPENMONTAGE_LIB = HOME / ".cache" / "skills_hub" / "OpenMontageInc" / "OpenMontage" / "lib"
-DIRECTOR_MJS = HOME / ".cache" / "skills_hub" / "custom" / "director" / "scripts" / "direct.mjs"
-READCHECK_MJS = HOME / ".cache" / "doorlessai" / "explainer-video" / "core" / "render" / "readcheck.mjs"
-LAYOUT_CHECK_MJS = HOME / ".cache" / "skills_hub" / "iart-ai" / "motion-skills" / "skills" / "javascript-animation" / "scripts" / "layout-check.mjs"
-FILM_GATE_PY = HOME / ".cache" / "skills_hub" / "alchaincyf" / "huashu-art-motion" / "scripts" / "film_gate.py"
-VERIFY_FILM_PY = HOME / ".cache" / "skills_hub" / "WoYun520" / "codefilm-studio" / "scripts" / "verify_film.py"
-SCREENMOTION_PY = HOME / ".cache" / "skills_hub" / "custom" / "3d-animator" / "recipes" / "departure-board" / "tools" / "screenmotion.py"
+VENDOR = PROJECT_ROOT / "vendor"
+
+
+def _first_existing(*candidates: Path) -> Path:
+    for p in candidates:
+        if p.exists():
+            return p
+    return candidates[0]
+
+
+OPENMONTAGE_LIB = _first_existing(
+    VENDOR / "openmontage_lib",
+    HOME / ".cache" / "skills_hub" / "OpenMontageInc" / "OpenMontage" / "lib",
+)
+DIRECTOR_MJS = _first_existing(
+    VENDOR / "director" / "direct.mjs",
+    HOME / ".cache" / "skills_hub" / "custom" / "director" / "scripts" / "direct.mjs",
+)
+READCHECK_MJS = _first_existing(
+    VENDOR / "explainer_render" / "readcheck.mjs",
+    HOME / ".cache" / "doorlessai" / "explainer-video" / "core" / "render" / "readcheck.mjs",
+)
+LAYOUT_CHECK_MJS = _first_existing(
+    VENDOR / "iart_layout" / "layout-check.mjs",
+    HOME / ".cache" / "skills_hub" / "iart-ai" / "motion-skills" / "skills" / "javascript-animation" / "scripts" / "layout-check.mjs",
+)
+FILM_GATE_PY = _first_existing(
+    VENDOR / "huashu" / "film_gate.py",
+    HOME / ".cache" / "skills_hub" / "alchaincyf" / "huashu-art-motion" / "scripts" / "film_gate.py",
+)
+VERIFY_FILM_PY = _first_existing(
+    VENDOR / "codefilm" / "verify_film.py",
+    HOME / ".cache" / "skills_hub" / "WoYun520" / "codefilm-studio" / "scripts" / "verify_film.py",
+)
+SCREENMOTION_PY = _first_existing(
+    VENDOR / "three_d_animator_kit" / "screenmotion.py",
+    HOME / ".cache" / "skills_hub" / "custom" / "3d-animator" / "recipes" / "departure-board" / "tools" / "screenmotion.py",
+)
 
 
 def _load_py(name: str, path: Path) -> Any:
@@ -58,9 +89,16 @@ def gate_openmontage_plan(episode: dict[str, Any]) -> dict[str, Any]:
             "type": str(b.get("visualModule") or "unknown"),
             "duration_seconds": float(b.get("durationSec") or 3.5),
             "description": str(b.get("narration") or ""),
+            "shot_intent": str(vd.get("shotIntent") or ""),
+            "information_role": str(vd.get("informationRole") or ""),
+            "narrative_role": str(vd.get("narrativeRole") or ""),
+            "hero_moment": bool(vd.get("heroMoment") or b.get("tensionPeak")),
+            "texture_keywords": list(vd.get("textureKeywords") or []),
+            "lighting": str(b.get("lightingMode") or ""),
             "shot_language": {
-                "shot_size": str(vd.get("lensCombo") or b.get("hostMode") or "unspecified"),
+                "shot_size": str(vd.get("shotSize") or vd.get("lensCombo") or b.get("hostMode") or "unspecified"),
                 "camera_movement": str(b.get("cameraMode") or b.get("motionCurve") or "unspecified"),
+                "lighting": str(b.get("lightingMode") or "unspecified"),
             },
             "transition_in": str(b.get("transitionType") or ""),
         })

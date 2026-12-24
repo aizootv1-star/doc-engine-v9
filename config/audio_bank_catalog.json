@@ -1,0 +1,2328 @@
+{
+  "schemaVersion": "audio_bank.v1",
+  "localAudioRoot": "/data/user/0/ai.antigem/files/home/extensions/2d-video-editing-studio/audio",
+  "count": 232,
+  "licenceNote": "All 232 items marked 'user-provided'; verify commercial YouTube rights before monetized upload or use pipeline/sfx_synth_v9.py copyright-free fallback.",
+  "items": [
+    {
+      "file": "sfx/camera/camera_13695.mp3",
+      "category": "camera",
+      "kind": "one",
+      "seconds": 0.42,
+      "peak": 0.051,
+      "levelOffsetDb": 4.3,
+      "useFor": "Photos, Polaroids, evidence flash, archival frame captures",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/camera/camera_flash.mp3",
+      "category": "camera",
+      "kind": "one",
+      "seconds": 0.59,
+      "peak": 0.101,
+      "levelOffsetDb": -1.0,
+      "useFor": "Photos, Polaroids, evidence flash, archival frame captures",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/camera/camera_shutter.mp3",
+      "category": "camera",
+      "kind": "one",
+      "seconds": 1.27,
+      "peak": 0.197,
+      "levelOffsetDb": -3.0,
+      "useFor": "Photos, Polaroids, evidence flash, archival frame captures",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/camera/camera_shutter.wav",
+      "category": "camera",
+      "kind": "one",
+      "seconds": 1.29,
+      "peak": 0.652,
+      "levelOffsetDb": 3.4,
+      "useFor": "Photos, Polaroids, evidence flash, archival frame captures",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/camera/camera_shutter_2.mp3",
+      "category": "camera",
+      "kind": "one",
+      "seconds": 0.63,
+      "peak": 0.143,
+      "levelOffsetDb": 0.1,
+      "useFor": "Photos, Polaroids, evidence flash, archival frame captures",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/camera/camera_shutter_2.wav",
+      "category": "camera",
+      "kind": "one",
+      "seconds": 0.38,
+      "peak": 0.022,
+      "levelOffsetDb": -2.1,
+      "useFor": "Photos, Polaroids, evidence flash, archival frame captures",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/camera/camera_shutter_3.mp3",
+      "category": "camera",
+      "kind": "one",
+      "seconds": 1.14,
+      "peak": 0.286,
+      "levelOffsetDb": -3.0,
+      "useFor": "Photos, Polaroids, evidence flash, archival frame captures",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/camera/camera_shutter_6305.mp3",
+      "category": "camera",
+      "kind": "one",
+      "seconds": 0.34,
+      "peak": 0.134,
+      "levelOffsetDb": -3.0,
+      "useFor": "Photos, Polaroids, evidence flash, archival frame captures",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/camera/digital_camera_click.wav",
+      "category": "camera",
+      "kind": "one",
+      "seconds": 0.13,
+      "peak": 0.029,
+      "levelOffsetDb": 5.6,
+      "useFor": "Photos, Polaroids, evidence flash, archival frame captures",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/camera/es_camera_shutter_1_sfxprod.mp3",
+      "category": "camera",
+      "kind": "one",
+      "seconds": 0.2,
+      "peak": 0.059,
+      "levelOffsetDb": 0.9,
+      "useFor": "Photos, Polaroids, evidence flash, archival frame captures",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/camera/mixkit_camera_shutter_click_1133.wav",
+      "category": "camera",
+      "kind": "one",
+      "seconds": 0.35,
+      "peak": 0.195,
+      "levelOffsetDb": 3.9,
+      "useFor": "Photos, Polaroids, evidence flash, archival frame captures",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/camera/shutter_click.mp3",
+      "category": "camera",
+      "kind": "one",
+      "seconds": 0.91,
+      "peak": 0.373,
+      "levelOffsetDb": 2.7,
+      "useFor": "Photos, Polaroids, evidence flash, archival frame captures",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/am_sci_fi_click_4.mp3",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.99,
+      "peak": 0.55,
+      "levelOffsetDb": 4.2,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/click.mp3",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.3,
+      "peak": 0.153,
+      "levelOffsetDb": 0.5,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/click.wav",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.84,
+      "peak": 0.046,
+      "levelOffsetDb": -3.0,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/click_2.wav",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.38,
+      "peak": 0.113,
+      "levelOffsetDb": -2.2,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/click_2_2.wav",
+      "category": "click",
+      "kind": "one",
+      "seconds": 1.0,
+      "peak": 0.008,
+      "levelOffsetDb": -2.1,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/click_3.wav",
+      "category": "click",
+      "kind": "one",
+      "seconds": 1.0,
+      "peak": 0.107,
+      "levelOffsetDb": 15.7,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/click_3_2.wav",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.75,
+      "peak": 0.112,
+      "levelOffsetDb": -1.9,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/click_4.wav",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.96,
+      "peak": 0.042,
+      "levelOffsetDb": -3.0,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/click_5.wav",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.39,
+      "peak": 0.042,
+      "levelOffsetDb": -3.0,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/click_6.wav",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.5,
+      "peak": 0.108,
+      "levelOffsetDb": -1.9,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/click_for_transitions.mp3",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.34,
+      "peak": 0.131,
+      "levelOffsetDb": -0.9,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/click_hd.mp3",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.91,
+      "peak": 0.134,
+      "levelOffsetDb": -0.2,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/es_apple_mouse_click_1_sfxprod.mp3",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.27,
+      "peak": 0.035,
+      "levelOffsetDb": 9.6,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/es_mouse_click_2_sfxprod.mp3",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.25,
+      "peak": 0.117,
+      "levelOffsetDb": 2.7,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/es_mouse_click_3_sfxprod.mp3",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.25,
+      "peak": 0.006,
+      "levelOffsetDb": -1.3,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/es_pc_mouse_click_1_sfxprod.mp3",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.22,
+      "peak": 0.036,
+      "levelOffsetDb": 3.6,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/es_switch_click_1_sfxprod.mp3",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.09,
+      "peak": 0.043,
+      "levelOffsetDb": 0.9,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/mac_click.mp3",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.18,
+      "peak": 0.033,
+      "levelOffsetDb": 15.9,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/mouse_click.mp3",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.34,
+      "peak": 0.073,
+      "levelOffsetDb": 1.5,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/mouse_click_1.wav",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.46,
+      "peak": 0.114,
+      "levelOffsetDb": 0.9,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/rm_click.wav",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.47,
+      "peak": 0.045,
+      "levelOffsetDb": -2.4,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/rm_click_2.wav",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.4,
+      "peak": 0.041,
+      "levelOffsetDb": -2.4,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/click/rm_click_3.wav",
+      "category": "click",
+      "kind": "one",
+      "seconds": 0.56,
+      "peak": 0.119,
+      "levelOffsetDb": -2.4,
+      "useFor": "Number reveals, pins, mouse clicks, switch hits, transitions",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/es_mouth_pop_1_sfxprod.mp3",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.07,
+      "peak": 0.015,
+      "levelOffsetDb": -1.6,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/es_suction_pop_5_sfxprod.mp3",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.61,
+      "peak": 0.123,
+      "levelOffsetDb": 1.4,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/icon_pop_up_ui_sfx_05.mp3",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.34,
+      "peak": 0.252,
+      "levelOffsetDb": -1.7,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/mixkit_hard_pop_click_2364.wav",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.19,
+      "peak": 0.005,
+      "levelOffsetDb": -2.0,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/pop.mp3",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.81,
+      "peak": 0.147,
+      "levelOffsetDb": -2.7,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/pop_2.mp3",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.55,
+      "peak": 0.131,
+      "levelOffsetDb": 1.9,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/pop_bubble.mp3",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.27,
+      "peak": 0.045,
+      "levelOffsetDb": -2.3,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/pop_sound.mp3",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.24,
+      "peak": 0.066,
+      "levelOffsetDb": 1.2,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/pop_up.mp3",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.23,
+      "peak": 0.044,
+      "levelOffsetDb": -1.8,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/pop_up.wav",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.38,
+      "peak": 0.121,
+      "levelOffsetDb": 2.2,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/pop_up_2.mp3",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.94,
+      "peak": 0.532,
+      "levelOffsetDb": 5.7,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/pop_up_2.wav",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.43,
+      "peak": 0.014,
+      "levelOffsetDb": -2.8,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/pop_up_3.wav",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.39,
+      "peak": 0.01,
+      "levelOffsetDb": -2.8,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/pop_up_4.wav",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.62,
+      "peak": 0.024,
+      "levelOffsetDb": -1.7,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/pop_up_5.wav",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.93,
+      "peak": 0.022,
+      "levelOffsetDb": -0.1,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/pop_up_6.wav",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.35,
+      "peak": 0.029,
+      "levelOffsetDb": -2.3,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/ui_pop_sound_316482.mp3",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.2,
+      "peak": 0.041,
+      "levelOffsetDb": 9.3,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/pop/ui_pop_up_2_197887.mp3",
+      "category": "pop",
+      "kind": "one",
+      "seconds": 0.46,
+      "peak": 0.026,
+      "levelOffsetDb": -2.5,
+      "useFor": "Stickers, icons, cutouts, callouts, bubbles popping in",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/bass_riser.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 6.41,
+      "peak": 1.745,
+      "levelOffsetDb": 3.0,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/es_riser_suction_5_sfxprod.mp3",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 2.2,
+      "peak": 2.108,
+      "levelOffsetDb": -0.6,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/metallic_riser.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 1.59,
+      "peak": 1.451,
+      "levelOffsetDb": 13.1,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/mixkit_cinematic_riser_helicopter_engine_2719.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 12.75,
+      "peak": 6.718,
+      "levelOffsetDb": -1.4,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/mountain_audio_suspense_riser.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 7.43,
+      "peak": 3.199,
+      "levelOffsetDb": 0.5,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/reverse_flicker_riser.wav",
+      "category": "riser",
+      "kind": "loop",
+      "seconds": 15.04,
+      "peak": 0.0,
+      "levelOffsetDb": -12.3,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/riser.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 0.86,
+      "peak": 0.501,
+      "levelOffsetDb": 8.7,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/riser_1.mp3",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 3.69,
+      "peak": 3.596,
+      "levelOffsetDb": 16.0,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/riser_2.mp3",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 4.52,
+      "peak": 4.269,
+      "levelOffsetDb": 11.5,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/riser_2.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 1.78,
+      "peak": 0.28,
+      "levelOffsetDb": 14.2,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/riser_3.mp3",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 7.88,
+      "peak": 6.165,
+      "levelOffsetDb": -0.4,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/riser_8.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 8.64,
+      "peak": 2.636,
+      "levelOffsetDb": 6.9,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/riser_deep.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 4.74,
+      "peak": 3.854,
+      "levelOffsetDb": 0.3,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/riser_reverse_02.mp3",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 2.94,
+      "peak": 2.788,
+      "levelOffsetDb": 5.2,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/riser_short.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 3.31,
+      "peak": 1.314,
+      "levelOffsetDb": 0.8,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/riser_string.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 14.73,
+      "peak": 11.707,
+      "levelOffsetDb": -1.0,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/smooth_riser.mp3",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 2.32,
+      "peak": 2.173,
+      "levelOffsetDb": 11.2,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/suspense_riser.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 2.06,
+      "peak": 1.204,
+      "levelOffsetDb": 21.9,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/suspense_riser_2.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 1.77,
+      "peak": 1.257,
+      "levelOffsetDb": 7.2,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/up_riser.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 0.87,
+      "peak": 0.841,
+      "levelOffsetDb": 2.9,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/up_riser_2_glitch.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 0.93,
+      "peak": 0.884,
+      "levelOffsetDb": 1.4,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/up_riser_3.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 2.04,
+      "peak": 1.428,
+      "levelOffsetDb": 7.3,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/riser/vocal_riser.wav",
+      "category": "riser",
+      "kind": "one",
+      "seconds": 7.67,
+      "peak": 7.521,
+      "levelOffsetDb": 1.3,
+      "useFor": "Suspense build-ups, twists, dramatic swells before key reveals",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/es_sci_fi_games_ui_menu_very_short_close_14_epidemicsound.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.36,
+      "peak": 0.042,
+      "levelOffsetDb": 12.5,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/es_sci_fi_games_ui_menu_very_short_open_04_epidemicsound.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.35,
+      "peak": 0.156,
+      "levelOffsetDb": 7.8,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/many_icon_reveal_ui_sfx_07.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.79,
+      "peak": 0.241,
+      "levelOffsetDb": 7.3,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/quick_win.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.55,
+      "peak": 0.115,
+      "levelOffsetDb": -1.8,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/sci_fi_ui_sounds.mp3",
+      "category": "ui",
+      "kind": "loop",
+      "seconds": 24.64,
+      "peak": 0.0,
+      "levelOffsetDb": -8.3,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/scroll_ui_sfx_06.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.75,
+      "peak": 0.421,
+      "levelOffsetDb": -1.8,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/sfx_ui01.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.16,
+      "peak": 0.084,
+      "levelOffsetDb": 4.5,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/slide_in_ui_sfx_02.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.96,
+      "peak": 0.333,
+      "levelOffsetDb": -1.7,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/typing_ui_sfx_04.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 1.43,
+      "peak": 0.073,
+      "levelOffsetDb": -1.1,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_01.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.96,
+      "peak": 0.16,
+      "levelOffsetDb": 2.5,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_02.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.64,
+      "peak": 0.276,
+      "levelOffsetDb": -1.5,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_04.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.75,
+      "peak": 0.411,
+      "levelOffsetDb": -1.5,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_05.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.64,
+      "peak": 0.333,
+      "levelOffsetDb": -1.7,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_2.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.68,
+      "peak": 0.252,
+      "levelOffsetDb": 6.4,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_5.wav",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.5,
+      "peak": 0.091,
+      "levelOffsetDb": -0.8,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_6.wav",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.5,
+      "peak": 0.088,
+      "levelOffsetDb": 1.3,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_beep_06.wav",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.46,
+      "peak": 0.006,
+      "levelOffsetDb": -2.7,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_click_sfx.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.75,
+      "peak": 0.122,
+      "levelOffsetDb": 1.2,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_click_snap.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.89,
+      "peak": 0.283,
+      "levelOffsetDb": 6.1,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_data_loading.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 12.11,
+      "peak": 5.59,
+      "levelOffsetDb": 9.0,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_glitchy_counter.wav",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.99,
+      "peak": 0.053,
+      "levelOffsetDb": 2.4,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_sound_270349.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.87,
+      "peak": 0.397,
+      "levelOffsetDb": 12.3,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_sounds_pack_2_sound_1_358893.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.57,
+      "peak": 0.166,
+      "levelOffsetDb": 9.5,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_success.wav",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 1.17,
+      "peak": 0.169,
+      "levelOffsetDb": -2.8,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_tick.wav",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 1.55,
+      "peak": 0.14,
+      "levelOffsetDb": 0.3,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/ui/ui_typing_391160.mp3",
+      "category": "ui",
+      "kind": "one",
+      "seconds": 0.67,
+      "peak": 0.082,
+      "levelOffsetDb": -3.0,
+      "useFor": "UI popups, digital data, typing, ticks, success chimes, menu open/close",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/01_simple_whoosh_a.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.88,
+      "peak": 0.393,
+      "levelOffsetDb": -2.6,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/cinematic_whoosh.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.71,
+      "peak": 0.391,
+      "levelOffsetDb": 1.7,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/deep_mini_whoosh_15.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.88,
+      "peak": 0.144,
+      "levelOffsetDb": -0.4,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/es_industrial_whoosh_1_sfxprod.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.85,
+      "peak": 1.438,
+      "levelOffsetDb": -0.3,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/es_whip_whoosh_swoosh_4_sfxprod.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.21,
+      "peak": 0.07,
+      "levelOffsetDb": -2.5,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/fast_whoosh.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.88,
+      "peak": 1.166,
+      "levelOffsetDb": -0.9,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/fast_whoosh_118248.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.2,
+      "peak": 0.558,
+      "levelOffsetDb": 5.4,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/long_whoosh.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 8.8,
+      "peak": 4.238,
+      "levelOffsetDb": -0.4,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/long_whoosh.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 4.87,
+      "peak": 4.676,
+      "levelOffsetDb": -3.0,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/low_slow_whoosh.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.05,
+      "peak": 0.511,
+      "levelOffsetDb": -1.0,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/rake_swing_whoosh_close.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.0,
+      "peak": 0.184,
+      "levelOffsetDb": 14.5,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/rm_whoosh.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.82,
+      "peak": 0.273,
+      "levelOffsetDb": -1.8,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/short_whoosh.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.28,
+      "peak": 0.274,
+      "levelOffsetDb": 0.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/short_whoosh_1.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.23,
+      "peak": 0.529,
+      "levelOffsetDb": 1.8,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/short_whoosh_12.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.51,
+      "peak": 0.117,
+      "levelOffsetDb": 3.4,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/short_whoosh_13.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.23,
+      "peak": 0.541,
+      "levelOffsetDb": 8.8,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/short_whoosh_14.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.23,
+      "peak": 0.54,
+      "levelOffsetDb": 2.6,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/short_whoosh_15.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.61,
+      "peak": 0.24,
+      "levelOffsetDb": 4.2,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/short_whoosh_16.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.23,
+      "peak": 0.546,
+      "levelOffsetDb": 7.6,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/short_whoosh_2.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.32,
+      "peak": 0.103,
+      "levelOffsetDb": 5.0,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/short_whoosh_5.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.23,
+      "peak": 0.563,
+      "levelOffsetDb": 0.6,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/short_whoosh_6.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.97,
+      "peak": 0.336,
+      "levelOffsetDb": 1.2,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/short_whoosh_flutter.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.39,
+      "peak": 0.263,
+      "levelOffsetDb": 2.0,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/transition_by_whoosh.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.93,
+      "peak": 0.344,
+      "levelOffsetDb": 3.2,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.32,
+      "peak": 0.102,
+      "levelOffsetDb": 7.0,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.57,
+      "peak": 0.673,
+      "levelOffsetDb": -1.2,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_1.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.04,
+      "peak": 0.585,
+      "levelOffsetDb": 0.9,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_big_01.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.54,
+      "peak": 0.672,
+      "levelOffsetDb": 16.9,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_big_02.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.52,
+      "peak": 0.411,
+      "levelOffsetDb": 17.5,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_big_03.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.11,
+      "peak": 0.45,
+      "levelOffsetDb": 23.3,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_big_04.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.5,
+      "peak": 0.636,
+      "levelOffsetDb": 12.4,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_big_05.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.61,
+      "peak": 0.713,
+      "levelOffsetDb": 9.9,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_big_07.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.25,
+      "peak": 0.666,
+      "levelOffsetDb": 11.4,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_building_109596.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.59,
+      "peak": 2.075,
+      "levelOffsetDb": 0.7,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_digital_01.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.75,
+      "peak": 0.375,
+      "levelOffsetDb": 21.7,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_digital_02.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.69,
+      "peak": 0.313,
+      "levelOffsetDb": 19.7,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_digital_03.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.37,
+      "peak": 0.19,
+      "levelOffsetDb": 23.4,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_digital_04.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.72,
+      "peak": 0.388,
+      "levelOffsetDb": 12.2,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_digital_05.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.9,
+      "peak": 0.27,
+      "levelOffsetDb": 19.7,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_digital_06.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.64,
+      "peak": 0.363,
+      "levelOffsetDb": 18.7,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_digital_07.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.75,
+      "peak": 0.322,
+      "levelOffsetDb": 20.0,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_digital_09.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.51,
+      "peak": 0.668,
+      "levelOffsetDb": 18.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_digital_10.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.78,
+      "peak": 0.41,
+      "levelOffsetDb": 23.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_digital_11.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.72,
+      "peak": 0.207,
+      "levelOffsetDb": 20.5,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_fast.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.33,
+      "peak": 1.079,
+      "levelOffsetDb": -0.8,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_fast_02.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.66,
+      "peak": 0.307,
+      "levelOffsetDb": 28.0,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_fast_03.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.32,
+      "peak": 0.501,
+      "levelOffsetDb": 5.5,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_fast_04.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.63,
+      "peak": 0.363,
+      "levelOffsetDb": 21.3,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_fast_05.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.31,
+      "peak": 0.057,
+      "levelOffsetDb": 18.7,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_fire_transition.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 4.55,
+      "peak": 0.383,
+      "levelOffsetDb": -3.0,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_1.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.14,
+      "peak": 0.898,
+      "levelOffsetDb": -1.6,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_2.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.42,
+      "peak": 1.228,
+      "levelOffsetDb": -2.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_3.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.8,
+      "peak": 1.096,
+      "levelOffsetDb": -0.8,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_4.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.91,
+      "peak": 1.285,
+      "levelOffsetDb": -0.6,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_5.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.31,
+      "peak": 0.507,
+      "levelOffsetDb": -2.3,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_pack_01.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.32,
+      "peak": 0.098,
+      "levelOffsetDb": 2.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_pack_02.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.32,
+      "peak": 0.11,
+      "levelOffsetDb": 1.0,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_pack_03.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.32,
+      "peak": 0.114,
+      "levelOffsetDb": 1.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_pack_04.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.36,
+      "peak": 0.085,
+      "levelOffsetDb": -1.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_pack_05.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.32,
+      "peak": 0.083,
+      "levelOffsetDb": 0.7,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_pack_06.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.28,
+      "peak": 0.098,
+      "levelOffsetDb": 2.5,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_pack_07.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.32,
+      "peak": 0.129,
+      "levelOffsetDb": -0.8,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_pack_08.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.32,
+      "peak": 0.076,
+      "levelOffsetDb": 4.4,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_pack_09.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.4,
+      "peak": 0.138,
+      "levelOffsetDb": 1.5,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_pack_10.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.4,
+      "peak": 0.102,
+      "levelOffsetDb": -2.2,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_pack_11.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.4,
+      "peak": 0.137,
+      "levelOffsetDb": -2.0,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_pack_12.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.4,
+      "peak": 0.128,
+      "levelOffsetDb": -1.3,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_hit_pack_13.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.36,
+      "peak": 0.081,
+      "levelOffsetDb": 3.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack2_01.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.24,
+      "peak": 0.381,
+      "levelOffsetDb": -2.8,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack2_02.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.08,
+      "peak": 0.374,
+      "levelOffsetDb": -2.7,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack2_03.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.16,
+      "peak": 0.484,
+      "levelOffsetDb": -2.3,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack2_04.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.36,
+      "peak": 0.395,
+      "levelOffsetDb": -3.0,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack3_01.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.88,
+      "peak": 0.673,
+      "levelOffsetDb": -2.4,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack3_02.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.96,
+      "peak": 0.646,
+      "levelOffsetDb": -2.2,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack3_03.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.0,
+      "peak": 0.474,
+      "levelOffsetDb": -2.3,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack3_04.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.68,
+      "peak": 0.315,
+      "levelOffsetDb": -2.5,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack4_01.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.16,
+      "peak": 0.471,
+      "levelOffsetDb": -2.5,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack4_02.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.16,
+      "peak": 0.347,
+      "levelOffsetDb": -2.8,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack4_03.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.16,
+      "peak": 0.421,
+      "levelOffsetDb": -2.5,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack4_04.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.2,
+      "peak": 0.267,
+      "levelOffsetDb": -2.8,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack5_01.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 3.12,
+      "peak": 0.636,
+      "levelOffsetDb": -2.2,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack5_02.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.92,
+      "peak": 0.461,
+      "levelOffsetDb": -2.2,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack5_03.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 3.28,
+      "peak": 0.595,
+      "levelOffsetDb": -2.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_pack5_04.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 3.16,
+      "peak": 0.448,
+      "levelOffsetDb": -2.2,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_short_pack_01.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.44,
+      "peak": 0.133,
+      "levelOffsetDb": 2.9,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_short_pack_02.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.32,
+      "peak": 0.1,
+      "levelOffsetDb": 2.4,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_short_pack_03.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.32,
+      "peak": 0.086,
+      "levelOffsetDb": 2.5,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_short_pack_04.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.36,
+      "peak": 0.072,
+      "levelOffsetDb": 2.4,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_short_pack_05.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.36,
+      "peak": 0.109,
+      "levelOffsetDb": 3.9,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_short_pack_06.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.28,
+      "peak": 0.095,
+      "levelOffsetDb": 2.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_short_pack_07.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.36,
+      "peak": 0.132,
+      "levelOffsetDb": 2.7,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_short_pack_08.mp3",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.68,
+      "peak": 0.173,
+      "levelOffsetDb": 2.7,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_01.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.65,
+      "peak": 0.891,
+      "levelOffsetDb": -0.9,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_02.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.91,
+      "peak": 0.317,
+      "levelOffsetDb": 3.7,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_03.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.32,
+      "peak": 0.117,
+      "levelOffsetDb": -1.6,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_04.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.06,
+      "peak": 0.449,
+      "levelOffsetDb": -2.3,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_05.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.01,
+      "peak": 0.443,
+      "levelOffsetDb": 2.7,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_06.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.73,
+      "peak": 0.307,
+      "levelOffsetDb": 5.2,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_07.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.74,
+      "peak": 1.186,
+      "levelOffsetDb": 1.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_08.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.84,
+      "peak": 0.835,
+      "levelOffsetDb": 4.9,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_10.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.67,
+      "peak": 0.627,
+      "levelOffsetDb": 1.0,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_11.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.32,
+      "peak": 0.097,
+      "levelOffsetDb": -0.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_12.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.94,
+      "peak": 0.934,
+      "levelOffsetDb": 4.8,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_13.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.69,
+      "peak": 0.549,
+      "levelOffsetDb": -2.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_14.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.27,
+      "peak": 0.063,
+      "levelOffsetDb": 3.5,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_15.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.81,
+      "peak": 0.337,
+      "levelOffsetDb": 11.7,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_16.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 3.32,
+      "peak": 0.826,
+      "levelOffsetDb": 6.3,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_17.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 3.14,
+      "peak": 0.527,
+      "levelOffsetDb": 1.8,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_18.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.54,
+      "peak": 0.177,
+      "levelOffsetDb": 12.8,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_19.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.67,
+      "peak": 0.125,
+      "levelOffsetDb": 0.7,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_20.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.24,
+      "peak": 0.791,
+      "levelOffsetDb": 3.4,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_21.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.72,
+      "peak": 0.258,
+      "levelOffsetDb": 7.9,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_22.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.19,
+      "peak": 0.601,
+      "levelOffsetDb": 4.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_23.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.0,
+      "peak": 0.45,
+      "levelOffsetDb": 3.9,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_24.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.86,
+      "peak": 0.314,
+      "levelOffsetDb": 0.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_25.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.88,
+      "peak": 0.168,
+      "levelOffsetDb": 7.5,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_26.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.06,
+      "peak": 0.351,
+      "levelOffsetDb": 0.2,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_27.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 2.14,
+      "peak": 0.718,
+      "levelOffsetDb": 3.8,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_28.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.84,
+      "peak": 0.319,
+      "levelOffsetDb": 3.5,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_29.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 1.9,
+      "peak": 0.318,
+      "levelOffsetDb": -1.3,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "sfx/whoosh/whoosh_swoosh_30.wav",
+      "category": "whoosh",
+      "kind": "one",
+      "seconds": 0.31,
+      "peak": 0.108,
+      "levelOffsetDb": -2.1,
+      "useFor": "Scene transitions, card swipes, fast reveals, impacts",
+      "licence": "user-provided"
+    },
+    {
+      "file": "music/crime_and_suspense/mystery_ambient.mp3",
+      "category": "crime_and_suspense",
+      "kind": "music",
+      "seconds": 172.14,
+      "peak": 0.0,
+      "levelOffsetDb": 1.1,
+      "useFor": "Background music bed",
+      "licence": "user-provided"
+    },
+    {
+      "file": "music/crime_and_suspense/tension_build.mp3",
+      "category": "crime_and_suspense",
+      "kind": "music",
+      "seconds": 167.5,
+      "peak": 0.0,
+      "levelOffsetDb": 1.1,
+      "useFor": "Background music bed",
+      "licence": "user-provided"
+    },
+    {
+      "file": "music/documentary_and_history/ES_Desert Whispers - Tellsonic.mp3",
+      "category": "documentary_and_history",
+      "kind": "music",
+      "seconds": 169.97,
+      "peak": 0.0,
+      "levelOffsetDb": -1.4,
+      "useFor": "Background music bed",
+      "licence": "user-provided"
+    },
+    {
+      "file": "music/documentary_and_history/history_serious.mp3",
+      "category": "documentary_and_history",
+      "kind": "music",
+      "seconds": 174.96,
+      "peak": 0.0,
+      "levelOffsetDb": 0.9,
+      "useFor": "Background music bed",
+      "licence": "user-provided"
+    },
+    {
+      "file": "music/epic_and_action/Energetic_Drum_Background_Music_NO_COPYRIGHT_Action_Drums_Background.mp3",
+      "category": "epic_and_action",
+      "kind": "music",
+      "seconds": 88.05,
+      "peak": 0.0,
+      "levelOffsetDb": -1.9,
+      "useFor": "Background music bed",
+      "licence": "user-provided"
+    },
+    {
+      "file": "music/lifestyle_and_acoustic/The Score - Revolution (Acoustic Cover) by Ryderboy.mp3",
+      "category": "lifestyle_and_acoustic",
+      "kind": "music",
+      "seconds": 225.3,
+      "peak": 0.0,
+      "levelOffsetDb": -2.3,
+      "useFor": "Background music bed",
+      "licence": "user-provided"
+    },
+    {
+      "file": "music/tech_and_corporate/No_Copyright_Music_Dark_Synthwave_Stranger_Things_Type_Music_by.mp3",
+      "category": "tech_and_corporate",
+      "kind": "music",
+      "seconds": 118.56,
+      "peak": 0.0,
+      "levelOffsetDb": -1.0,
+      "useFor": "Background music bed",
+      "licence": "user-provided"
+    },
+    {
+      "file": "music/tech_and_corporate/tech_modern.mp3",
+      "category": "tech_and_corporate",
+      "kind": "music",
+      "seconds": 152.67,
+      "peak": 0.0,
+      "levelOffsetDb": 0.8,
+      "useFor": "Background music bed",
+      "licence": "user-provided"
+    },
+    {
+      "file": "music/viral_and_hiphop/Tommy Richman - Million Dollar Baby [Instrumental].mp3",
+      "category": "viral_and_hiphop",
+      "kind": "music",
+      "seconds": 155.24,
+      "peak": 0.0,
+      "levelOffsetDb": -3.3,
+      "useFor": "Background music bed",
+      "licence": "user-provided"
+    }
+  ]
+}

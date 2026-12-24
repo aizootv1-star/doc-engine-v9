@@ -89,20 +89,26 @@ def evaluate_director_4pass(episode: dict[str, Any]) -> dict[str, Any]:
     # 3. One clear focal point per beat
     c3 = all(bool(b.get("visualModule")) and bool((b.get("typography") or {}).get("headline") or b.get("narration")) for b in beats)
 
-    # 4. Background / mid / foreground 3-layer depth
-    c4 = any(
-        (m in DEPTH_MODULES)
+    # 4. Background / mid / foreground 3-layer depth (strict: >= 50% beats, NOT just 1 beat!)
+    depth_beats = sum(
+        1
+        for m, b in zip(mods, beats)
+        if (m in DEPTH_MODULES)
         or bool((b.get("visualData") or {}).get("depthMapPath"))
         or bool((b.get("visualData") or {}).get("worldPreset"))
         or str(b.get("hostMode") or "NONE") != "NONE"
-        for m, b in zip(mods, beats)
     )
+    c4 = depth_beats >= max(1, (len(beats) + 1) // 2)
 
-    # 5. Camera moves at least twice on purpose
+    # 5. strict_camera_moves: real cameraMode diversity (NOT rubber-stamped via motionCurve swaps!)
     distinct_cams = {c for c in cams if c}
+    non_static_cams = [c for c in cams if c and c != "static_drift"]
     distinct_lenses = {str((b.get("visualData") or {}).get("lensCombo") or "") for b in beats if (b.get("visualData") or {}).get("lensCombo")}
     distinct_curves = {c for c in curves if c and c != "LINEAR_TICK"}
-    c5 = (len(distinct_cams) >= 2) or (len(distinct_lenses) >= 2) or (len(beats) >= 2 and len(distinct_curves) >= 2)
+    if len(beats) >= 4:
+        c5 = len(distinct_cams) >= 2 and len(non_static_cams) >= max(2, len(beats) // 3)
+    else:
+        c5 = len(distinct_cams) >= 2 or len(non_static_cams) >= 1
 
     # 6. Every hit has sound (sfxCues / bgmStem / bgmDropMs plan)
     beats_with_sound = sum(
@@ -147,8 +153,8 @@ def evaluate_director_4pass(episode: dict[str, Any]) -> dict[str, Any]:
         {"id": 1, "rule": "No linear motion", "pass": c1, "detail": "ok" if c1 else f"LINEAR_TICK on {bad_linear[:3]}"},
         {"id": 2, "rule": "Anticipation & follow-through", "pass": c2, "detail": "ok" if c2 else "Add spring/snap/pop curve"},
         {"id": 3, "rule": "One focal point per beat", "pass": c3, "detail": "ok" if c3 else "Beat missing module/subject"},
-        {"id": 4, "rule": "3-layer depth (bg/mid/fg)", "pass": c4, "detail": "ok" if c4 else "No depth/lighting/3D layer"},
-        {"id": 5, "rule": "Camera moves >= 2x intentionally", "pass": c5, "detail": f"cams={len(distinct_cams)}, lenses={len(distinct_lenses)}, curves={len(distinct_curves)}"},
+        {"id": 4, "rule": "3-layer depth (bg/mid/fg)", "pass": c4, "detail": f"depth_beats={depth_beats}/{len(beats)} (need >=50%)"},
+        {"id": 5, "rule": "Camera moves >= 2x intentionally", "pass": c5, "detail": f"cams={len(distinct_cams)}, non_static={len(non_static_cams)}, lenses={len(distinct_lenses)}, curves={len(distinct_curves)}"},
         {"id": 6, "rule": "Sound/cues planned on hits", "pass": c6, "detail": f"{beats_with_sound}/{len(beats)} beats have audio cues/stem"},
         {"id": 7, "rule": "Hold + contrast moment", "pass": c7, "detail": f"hold={has_hold}, contrast={has_contrast}"},
         {"id": 8, "rule": "Phone-size safe-zone text", "pass": c8, "detail": "ok" if c8 else "Headline >10w or PiP overlaps captions"},

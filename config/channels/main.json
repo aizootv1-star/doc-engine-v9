@@ -2,8 +2,8 @@
   "schemaVersion": "dna.v2",
   "id": "main",
   "name": "Main Multi-Niche Flagship Studio (Script-Driven Full Engine)",
-  "houseStyle": "omni-script-driven",
-  "formatPack": "doc-forensic-16x9",
+  "houseStyle": "omni-script-driven-neutral",
+  "formatPack": "omni-neutral-16x9",
   "isMainChannel": true,
   "palette": {
     "bg": "#F2EDE2",
@@ -31,20 +31,22 @@
   "cutPaceMedianSec": 2.6,
   "darkRatioCap": 0.35,
   "preferredFamilies": [
-    "PramanRekha",
-    "Miniature3D",
+    "3DWorld",
+    "Photoreal25D",
     "TechnicalDiagram",
     "MotionPoster",
-    "PrintCraft"
+    "DataUI",
+    "Editorial"
   ],
   "defaultStyles": [
     "script-driven",
-    "praman-rekha",
     "studio-hero-3d",
-    "anatomy-xray-3d",
-    "dataviz",
-    "gsap-morph",
-    "vox-halftone"
+    "explainer-catalog",
+    "cpp-3d-catalog",
+    "3d-animator-looks",
+    "deepesh-styles",
+    "img2threejs-pbr",
+    "praman-rekha-optional"
   ],
   "ffmpegGrade": "cinema-soft",
   "defaultFallbackModule": "StudioHero3D",
@@ -78,6 +80,7 @@
   "allowedEngines": [
     "remotion-v9",
     "realistic-stage-3d",
+    "img2threejs",
     "explainer-video",
     "cpp-3d",
     "manim-ce",

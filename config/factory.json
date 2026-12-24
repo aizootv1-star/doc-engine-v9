@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "factory.v2",
+  "name": "doc-engine-v9 Unified YouTube Factory",
+  "singleSourceOfTruth": "FACTORY_BIBLE.md",
+  "agentsHandbook": "FACTORY_AGENTS.md",
+  "lessonsLedger": "config/LESSONS_LEDGER.json",
+  "styleCatalogIndex": "config/style_catalog_index.json",
+  "audioBankCatalog": "config/audio_bank_catalog.json",
+  "cliEntrypoint": "factory.py",
+  "executionPolicy": {
+    "phoneRole": "brain_only",
+    "cloudRole": "heavy_compute_with_synced_engines",
+    "vendorCoreDir": "vendor",
+    "blenderDisabled": true,
+    "aiVideoDiffusionDisabled": true,
+    "zeroSilentFallbacks": true,
+    "requireStoryboardApprovalBeforeRender": true,
+    "requireStillsReceiptBeforeVideoRender": true,
+    "lockedThreeVersion": "0.187.0",
+    "maxPinnedSkillTokens": 2000
+  },
+  "intakeQuestions": [
+    "Channel: main (script-driven neutral) or specialist?",
+    "Language: hinglish | hi | en?",
+    "Platforms: youtube_long | youtube_shorts | instagram_reels | facebook_reels?"
+  ],
+  "varietyBudgets": {
+    "rubberStampMax": 2,
+    "rubberStampMinGapScenes": 3,
+    "sealMax": 1,
+    "tapeMax": 3,
+    "scrawlMax": 3,
+    "tabMax": 3,
+    "burstDoodleMax": 2,
+    "circleAccentMax": 2,
+    "noConsecutiveKeywordBoxRepeat": true,
+    "maxConsecutiveSameEntrance": 2
+  },
+  "pacingRules": {
+    "hookMicroCutMinSec": 0.5,
+    "hookMicroCutMaxSec": 1.5,
+    "hookWindowSec": 6.0,
+    "visualEventIntervalMaxSec": 1.5,
+    "maxStaticHoldSecWithoutHost": 2.2,
+    "oneCohesiveTransitionPerVideo": true,
+    "allowClimaxTwistTransitionCount": 1
+  },
+  "fusedSystems": {
+    "remotionCore": "doc-engine-v9/src",
+    "vendoredCore": "doc-engine-v9/vendor",
+    "deepeshStudioV3": "/data/user/0/ai.antigem/files/home/extensions/2d-video-editing-studio",
+    "youtubeAutomation": "/data/user/0/ai.antigem/files/home/extensions/youtube-automation",
+    "deepdocFonts": "/data/user/0/ai.antigem/files/home/extensions/deepdoc/skills/deepdoc/fonts",
+    "explainerVideoCache": "/data/user/0/ai.antigem/files/home/.cache/doorlessai/explainer-video",
+    "cpp3dCache": "/data/user/0/ai.antigem/files/home/.cache/petergpt/cpp-3d-styles",
+    "img2threejsCache": "/data/user/0/ai.antigem/files/home/.cache/skills_hub/img2threejs/img2threejs"
+  },
+  "channels": [
+    "main", "wealth", "business", "tech_fireship", "product_3d_ad", "postmortem",
+    "medical_zach_3d", "geopolitics", "science", "mystery", "cartoon_story", "talking_head_pro"
+  ]
+}

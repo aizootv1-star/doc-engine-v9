@@ -2477,6 +2477,97 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertEqual(probe["materialsCount"], 27)
             self.assertTrue(probe["hasComparisonSheet"])
 
+    def test_62_unified_factory_vendor_catalog_and_lessons(self) -> None:
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import factory_director as fd  # type: ignore
+        import factory_gate as fg  # type: ignore
+        import lessons_ledger as ll  # type: ignore
+        import style_catalog_v9 as sc  # type: ignore
+        import youtube_seo_bridge as ysb  # type: ignore
+
+        # 1. Single source of truth docs & vendor core exist (zero SKIP_HOST_DEP excuse!)
+        for rel in (
+            "FACTORY_BIBLE.md",
+            "FACTORY_AGENTS.md",
+            "factory.py",
+            "config/factory.json",
+            "config/LESSONS_LEDGER.json",
+            "config/audio_bank_catalog.json",
+            "config/style_catalog_index.json",
+            "vendor/openmontage_lib/slideshow_risk.py",
+            "vendor/director/direct.mjs",
+            "vendor/three_d_animator_kit/screenmotion.py",
+            "vendor/img2threejs/docs/materials/material-reference.json",
+            "vendor/deepesh/variety.py",
+            "vendor/youtube_auto/scripts/analyze_thumbnail.py",
+            "scripts/sync_cloud_engines.sh",
+        ):
+            self.assertTrue((ROOT_DIR / rel).exists(), f"Missing unified asset: {rel}")
+
+        # 2. Full style catalog breaks old 10/132 & 4/630 caps
+        cat = load_json(ROOT_DIR / "config" / "style_catalog_index.json")
+        counts = cat["countsByEngine"]
+        self.assertGreaterEqual(counts.get("explainer-video", 0), 130)
+        self.assertGreaterEqual(counts.get("cpp-3d", 0), 500)
+        self.assertGreaterEqual(counts.get("3d-animator-look", 0), 50)
+        self.assertGreaterEqual(counts.get("deepesh-style", 0), 9)
+        self.assertGreaterEqual(len(sc.match_styles("ocean subsea cable globe", engine="explainer-video", catalog=cat)), 1)
+
+        # 3. Audio bank catalog indexes all 232 curated Deepesh items
+        ab = load_json(ROOT_DIR / "config" / "audio_bank_catalog.json")
+        self.assertEqual(ab["count"], 232)
+
+        # 4. YouTube SEO + MeiGen bridge works cleanly
+        self.assertTrue(ysb.probe_youtube_seo()["available"])
+        self.assertTrue(ysb.audit_seo_metadata("99% Internet Is Under the Sea — Why?", ["internet", "cable", "ocean", "science", "tech", "india"])["ok"])
+        self.assertIn("seed", ysb.pick_meigen_blueprint(7))
+
+        # 5. Neutral main channel DNA (no PramanRekha bias)
+        main_cfg = load_json(ROOT_DIR / "config" / "channels" / "main.json")
+        self.assertEqual(main_cfg["formatPack"], "omni-neutral-16x9")
+
+        # 6. Persistent anti-amnesia Lessons Ledger passes 100%
+        lrep = ll.run_lessons_checks(ROOT_DIR)
+        self.assertTrue(lrep["ok"], f"Lessons ledger failed: {[r for r in lrep['results'] if not r['pass']]}")
+
+        # 7. Unified factory_director generates tight cohesive plan + strict 4-pass PASS + variety budgets
+        sample_script = (
+            "Tu abhi ye reel dekh raha hai. Tera dost message bhejta hai, tu UPI se paisa bhejta hai. "
+            "99% internet samundar ke neeche bichi cables se aata hai. "
+            "550 se zyada cables, 14 lakh kilometre, Prithvi ke 35 chakkar. "
+            "Aur cable sirf 17 millimeter patli hai. "
+            "Kuch cables 8,000 meter gehrai me hain — Titanic se bhi neeche. "
+            "Phir bhi sabse bada dushman shark nahi hai. "
+            "Asli dushman ek jahaz ka anchor hai — 70% faults yahi karte hain."
+        )
+        out_tmp = ROOT_DIR / "episodes" / "_tmp_unified_test"
+        try:
+            plan = fd.build_unified_plan(
+                script_text=sample_script,
+                slug="_tmp_unified_test",
+                channel="main",
+                lang="hinglish",
+                platforms=["youtube_shorts"],
+                out_dir=out_tmp,
+                target_sec=35.0,
+            )
+            self.assertTrue(plan["director4PassPassed"], plan)
+            self.assertEqual(plan["audit"]["verdict"], "PASS", plan["audit"])
+            self.assertLessEqual(plan["variety"]["motifCounts"].get("rubber", 0), 2)
+            # Stills receipt gate MUST block MP4 render when receipt missing!
+            g_blocked = fg.run_factory_gate(episode_path=out_tmp / "episode.v9.json", require_stills_receipt=True)
+            self.assertFalse(g_blocked["ok"])
+            # Regular pre-stills audit MUST pass!
+            g_ok = fg.run_factory_gate(episode_path=out_tmp / "episode.v9.json", require_stills_receipt=False)
+            self.assertTrue(g_ok["ok"], g_ok)
+        finally:
+            import shutil
+
+            if out_tmp.exists():
+                shutil.rmtree(out_tmp)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
