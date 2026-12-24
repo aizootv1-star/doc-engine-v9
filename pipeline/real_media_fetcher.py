@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date
@@ -26,6 +27,37 @@ from pathlib import Path
 from typing import Any
 
 USER_AGENT = "doc-engine-v9-media-fetcher/1.0 (+https://github.com/aizootv1-star/doc-engine-v9)"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+_LAST_GOOD_PIXABAY_IDX = 0
+_LAST_GOOD_PEXELS_IDX = 0
+
+
+def _load_env_keys(single_var: str, multi_var: str, env_file: Path | None = None) -> list[str]:
+    """Load deduplicated API keys from os.environ and doc-engine-v9/.env (never logs key values)."""
+    keys: list[str] = []
+
+    def _add_many(raw_val: str) -> None:
+        for part in raw_val.split(","):
+            clean = part.strip().strip('"').strip("'")
+            if clean and clean not in keys:
+                keys.append(clean)
+
+    for var in (multi_var, single_var):
+        val = os.environ.get(var, "").strip()
+        if val:
+            _add_many(val)
+
+    ef = env_file or (PROJECT_ROOT / ".env")
+    if ef.is_file():
+        for line in ef.read_text(encoding="utf-8", errors="replace").splitlines():
+            s = line.strip()
+            if not s or s.startswith("#") or "=" not in s:
+                continue
+            k, v = s.split("=", 1)
+            k = k.removeprefix("export ").strip()
+            if k in {multi_var, single_var}:
+                _add_many(v)
+    return keys
 
 
 def _get_bytes(url: str, headers: dict[str, str] | None = None, timeout: int = 45) -> bytes:
@@ -146,12 +178,27 @@ def search_archive_org(query: str, limit: int = 5) -> list[dict[str, Any]]:
 
 
 def search_pexels(query: str, media_type: str = "video", limit: int = 5) -> list[dict[str, Any]]:
-    key = os.environ.get("PEXELS_API_KEY", "").strip()
-    if not key:
+    global _LAST_GOOD_PEXELS_IDX
+    keys = _load_env_keys("PEXELS_API_KEY", "PEXELS_API_KEYS")
+    if not keys:
         return []
     ep = "https://api.pexels.com/videos/search" if media_type == "video" else "https://api.pexels.com/v1/search"
     qs = urllib.parse.urlencode({"query": query, "per_page": max(1, min(limit, 15))})
-    data = _get_json(f"{ep}?{qs}", headers={"Authorization": key})
+    data: dict[str, Any] | None = None
+    start = _LAST_GOOD_PEXELS_IDX % len(keys)
+    for offset in range(len(keys)):
+        idx = (start + offset) % len(keys)
+        try:
+            data = _get_json(f"{ep}?{qs}", headers={"Authorization": keys[idx]})
+            _LAST_GOOD_PEXELS_IDX = idx
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code in {403, 429, 500, 502, 503, 504} and offset + 1 < len(keys):
+                print(f"[Pexels] slot #{idx + 1}/{len(keys)} HTTP {exc.code} -> rotating", file=sys.stderr)
+                continue
+            raise
+    if data is None:
+        return []
     out: list[dict[str, Any]] = []
     if media_type == "video":
         for v in (data.get("videos") or [])[:limit]:
@@ -190,12 +237,29 @@ def search_pexels(query: str, media_type: str = "video", limit: int = 5) -> list
 
 
 def search_pixabay(query: str, media_type: str = "video", limit: int = 5) -> list[dict[str, Any]]:
-    key = os.environ.get("PIXABAY_API_KEY", "").strip()
-    if not key:
+    global _LAST_GOOD_PIXABAY_IDX
+    keys = _load_env_keys("PIXABAY_API_KEY", "PIXABAY_API_KEYS")
+    if not keys:
         return []
     ep = "https://pixabay.com/api/videos/" if media_type == "video" else "https://pixabay.com/api/"
-    qs = urllib.parse.urlencode({"key": key, "q": query, "per_page": max(3, min(limit, 20))})
-    data = _get_json(f"{ep}?{qs}")
+    data: dict[str, Any] | None = None
+    start = _LAST_GOOD_PIXABAY_IDX % len(keys)
+    for offset in range(len(keys)):
+        idx = (start + offset) % len(keys)
+        qs = urllib.parse.urlencode({"key": keys[idx], "q": query, "per_page": max(3, min(limit, 20))})
+        try:
+            data = _get_json(f"{ep}?{qs}")
+            _LAST_GOOD_PIXABAY_IDX = idx
+            if offset > 0:
+                print(f"[Pixabay] rotated cleanly -> key slot #{idx + 1}/{len(keys)}", file=sys.stderr)
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code in {403, 429, 500, 502, 503, 504} and offset + 1 < len(keys):
+                print(f"[Pixabay] slot #{idx + 1}/{len(keys)} HTTP {exc.code} -> rotating to next key", file=sys.stderr)
+                continue
+            raise
+    if data is None:
+        return []
     out: list[dict[str, Any]] = []
     for hit in (data.get("hits") or [])[:limit]:
         if media_type == "video":
@@ -218,11 +282,19 @@ def search_pixabay(query: str, media_type: str = "video", limit: int = 5) -> lis
 
 
 def probe_providers() -> dict[str, Any]:
+    px_keys = _load_env_keys("PEXELS_API_KEY", "PEXELS_API_KEYS")
+    pb_keys = _load_env_keys("PIXABAY_API_KEY", "PIXABAY_API_KEYS")
+    gm_keys = _load_env_keys("GEMINI_API_KEY", "GEMINI_API_KEYS")
     return {
         "zero_key_providers": ["nasa", "wikimedia", "archive.org"],
         "optional_key_providers": {
-            "pexels": bool(os.environ.get("PEXELS_API_KEY", "").strip()),
-            "pixabay": bool(os.environ.get("PIXABAY_API_KEY", "").strip()),
+            "pexels": bool(px_keys),
+            "pixabay": bool(pb_keys),
+        },
+        "key_counts": {
+            "gemini_tts": len(gm_keys),
+            "pixabay": len(pb_keys),
+            "pexels": len(px_keys),
         },
         "ready": True,
     }

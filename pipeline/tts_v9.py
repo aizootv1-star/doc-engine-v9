@@ -32,6 +32,9 @@ VOICE_STYLE_PROMPT = (
 )
 
 
+_LAST_GOOD_KEY_IDX = 0
+
+
 def _load_gemini_keys() -> list[str]:
     keys: list[str] = []
     env_single = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -60,14 +63,30 @@ def _load_gemini_key() -> str:
     return _load_gemini_keys()[0]
 
 
+def _load_gemini_voice(default_voice: str = "Enceladus") -> str:
+    v = os.environ.get("GEMINI_TTS_VOICE", "").strip()
+    if v:
+        return v
+    env_file = PROJECT_ROOT / ".env"
+    if env_file.exists():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            if line.startswith("GEMINI_TTS_VOICE="):
+                val = line.split("=", 1)[1].strip().strip('"').strip("'")
+                if val:
+                    return val
+    return default_voice
+
+
 def call_gemini_tts(
     text: str,
     out_wav: Path,
     model_id: str = "gemini-3.8-flash-tts",
-    voice_name: str = "Enceladus",
+    voice_name: str | None = None,
 ) -> dict[str, Any]:
-    """Call Gemini 3.8 TTS `/v1beta/interactions` API (`speech_metadata.style`) with multi-key 429 failover."""
+    """Call Gemini 3.8 TTS `/v1beta/interactions` API (`speech_metadata.style`) with multi-key failover."""
+    global _LAST_GOOD_KEY_IDX
     keys = _load_gemini_keys()
+    resolved_voice = voice_name or _load_gemini_voice("Enceladus")
     guard = QuotaGuard()
     guard.check_and_consume("gemini_tts_calls", 1, dry_run=True)
 
@@ -97,13 +116,18 @@ def call_gemini_tts(
             "sample_rate": 24000,
         },
         "generation_config": {
-            "speech_config": [{"voice": voice_name}],
+            "speech_config": [{"voice": resolved_voice}],
         },
     }
     raw_data = json.dumps(payload).encode("utf-8")
     body: dict[str, Any] | None = None
     last_err: Exception | None = None
-    for idx, api_key in enumerate(keys):
+    n_keys = len(keys)
+    start_idx = _LAST_GOOD_KEY_IDX % n_keys
+    used_slot = start_idx
+    for offset in range(n_keys):
+        idx = (start_idx + offset) % n_keys
+        api_key = keys[idx]
         req = urllib.request.Request(
             url,
             data=raw_data,
@@ -116,11 +140,21 @@ def call_gemini_tts(
         try:
             with urllib.request.urlopen(req, timeout=120) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
+            _LAST_GOOD_KEY_IDX = idx
+            used_slot = idx
+            if offset > 0:
+                print(f"[Gemini TTS] rotated cleanly -> key slot #{idx + 1}/{n_keys}", file=sys.stderr)
             break
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")
-            last_err = RuntimeError(f"Gemini TTS HTTP {exc.code}: {detail[:400]}")
-            if exc.code == 429 and idx + 1 < len(keys):
+            dl = detail.lower()
+            last_err = RuntimeError(f"Gemini TTS HTTP {exc.code} (slot #{idx + 1}/{n_keys}): {detail[:400]}")
+            retryable = (
+                exc.code in {429, 500, 502, 503, 504}
+                or (exc.code == 403 and any(k in dl for k in ("quota", "rate", "resource_exhausted")))
+            )
+            if retryable and offset + 1 < n_keys:
+                print(f"[Gemini TTS] slot #{idx + 1}/{n_keys} HTTP {exc.code} -> rotating to next key", file=sys.stderr)
                 continue
             raise last_err from exc
     assert body is not None
@@ -159,7 +193,7 @@ def call_gemini_tts(
 
     with wave.open(str(out_wav), "rb") as wf:
         dur = wf.getnframes() / float(wf.getframerate())
-    return {"wavPath": str(out_wav), "model": model_id, "voice": voice_name, "durationSec": round(dur, 3)}
+    return {"wavPath": str(out_wav), "model": model_id, "voice": resolved_voice, "keySlot": f"{used_slot + 1}/{n_keys}", "durationSec": round(dur, 3)}
 
 
 def extract_word_timestamps(wav_path: Path, out_json: Path, model_size: str = "small") -> dict[str, Any]:
@@ -365,7 +399,7 @@ def main(argv: list[str] | None = None) -> int:
     ep = load_json(args.episode)
     cfg = load_models_config()
     model_id = cfg["tts"]["production"]
-    voice_id = cfg["tts"]["voice_id"]
+    voice_id = _load_gemini_voice(cfg["tts"]["voice_id"])
     whisper_model = args.whisper_model or cfg["whisper"]["model"].replace("faster-whisper-", "")
 
     raw_wav = ep_dir / "audio" / "vo_raw.wav"

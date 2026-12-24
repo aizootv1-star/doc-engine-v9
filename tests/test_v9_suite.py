@@ -2069,6 +2069,74 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertFalse(b_ui["flow_eligible"])
         self.assertFalse(b_ed["flow_eligible"])
 
+    def test_54_env_key_rotation_gemini_tts_and_pixabay(self) -> None:
+        import io
+        import urllib.error
+        from unittest.mock import patch
+        import real_media_fetcher as rmf  # type: ignore
+        import tts_v9  # type: ignore
+
+        with tempfile.TemporaryDirectory() as td:
+            env_p = Path(td) / ".env"
+            env_p.write_text(
+                "PIXABAY_API_KEYS=pb_fake_1,pb_fake_2\n"
+                "PIXABAY_API_KEY=pb_fake_1\n"
+                "GEMINI_API_KEYS=gm_fake_1,gm_fake_2\n",
+                encoding="utf-8",
+            )
+            with patch.dict("os.environ", {}, clear=False):
+                keys_pb = rmf._load_env_keys("PIXABAY_API_KEY", "PIXABAY_API_KEYS", env_file=env_p)
+                keys_gm = rmf._load_env_keys("GEMINI_API_KEY", "GEMINI_API_KEYS", env_file=env_p)
+            self.assertEqual(keys_pb, ["pb_fake_1", "pb_fake_2"])
+            self.assertEqual(keys_gm, ["gm_fake_1", "gm_fake_2"])
+
+            # Verify Pixabay rotates automatically from key #1 (HTTP 429) -> key #2 (200 OK)
+            calls: list[str] = []
+
+            def fake_get_json(url: str, headers=None, timeout=30):
+                calls.append(url)
+                if "key=pb_fake_1" in url:
+                    raise urllib.error.HTTPError(url, 429, "Too Many Requests", {}, io.BytesIO(b"rate limit"))
+                return {"hits": [{"id": 99, "tags": "ocean", "largeImageURL": "https://example.org/ocean.jpg", "pageURL": "https://pixabay.com/99"}]}
+
+            rmf._LAST_GOOD_PIXABAY_IDX = 0
+            with patch.object(rmf, "_load_env_keys", return_value=["pb_fake_1", "pb_fake_2"]), patch.object(rmf, "_get_json", side_effect=fake_get_json):
+                hits = rmf.search_pixabay("ocean", media_type="image", limit=3)
+            self.assertEqual(len(hits), 1)
+            self.assertEqual(hits[0]["id"], "99")
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(rmf._LAST_GOOD_PIXABAY_IDX, 1)
+
+            # Verify Gemini TTS rotates from key #1 (HTTP 429) -> key #2 (200 OK)
+            import base64
+            tts_calls: list[str] = []
+
+            class _FakeResp:
+                def __enter__(self): return self
+                def __exit__(self, *a): return False
+                def read(self):
+                    wav_pcm = base64.b64encode(b"\x00\x00" * 240).decode()
+                    return json.dumps({"steps": [{"type": "model_output", "content": [{"type": "audio", "data": wav_pcm}]}]}).encode()
+
+            def fake_urlopen(req, timeout=120):
+                k = req.headers.get("X-goog-api-key") or req.headers.get("x-goog-api-key")
+                tts_calls.append(k)
+                if k == "gm_fake_1":
+                    raise urllib.error.HTTPError(req.full_url, 429, "RESOURCE_EXHAUSTED", {}, io.BytesIO(b"quota"))
+                return _FakeResp()
+
+            class _FakeGuard:
+                def check_and_consume(self, *a, **kw): return {"used": 1, "cap": 80, "remaining": 79}
+
+            tts_v9._LAST_GOOD_KEY_IDX = 0
+            with patch.object(tts_v9, "_load_gemini_keys", return_value=["gm_fake_1", "gm_fake_2"]), \
+                 patch.object(tts_v9, "QuotaGuard", return_value=_FakeGuard()), \
+                 patch("urllib.request.urlopen", side_effect=fake_urlopen):
+                out = tts_v9.call_gemini_tts("test line", Path(td) / "t.wav")
+            self.assertEqual(out["keySlot"], "2/2")
+            self.assertEqual(tts_calls, ["gm_fake_1", "gm_fake_2"])
+            self.assertEqual(tts_v9._LAST_GOOD_KEY_IDX, 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

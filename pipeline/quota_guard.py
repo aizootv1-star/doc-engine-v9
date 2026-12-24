@@ -17,7 +17,7 @@ DAILY_LIMITS: dict[str, int] = {
     "youtube_search_list": 100,
     "youtube_general_units": 10000,
     "gemini_llm_calls": 40,
-    "gemini_tts_calls": 20,
+    "gemini_tts_calls": 80,  # supports 8-key GEMINI_API_KEYS rotation safely
     "gemini_image_calls": 30,
     "hero_video_calls": 0,  # --max-hero-videos 0 default in V9
 }
