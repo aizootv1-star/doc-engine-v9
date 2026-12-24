@@ -1,4 +1,4 @@
-import { H, NQ } from "./common.js";
+import { H, NQ } from "./common";
 
 interface ShaderDef {
   frag: string;
