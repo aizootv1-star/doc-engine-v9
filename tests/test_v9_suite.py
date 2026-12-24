@@ -2389,6 +2389,51 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertTrue((lemo_dir / "core" / "tts" / "asr_check.py").is_file())
             self.assertGreaterEqual(len([d for d in (lemo_dir / "styles").iterdir() if d.is_dir()]), 9)
 
+    def test_60_artcraft_cloud_and_shader_transitions(self) -> None:
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "cloud"))
+        import effectcraft_runner as ecr  # type: ignore
+        import filmcraft_runner as fcr  # type: ignore
+
+        # 1. Registry entries honest & zero token bloat
+        reg = load_json(ROOT_DIR / "config" / "engines_registry.json")["engines"]
+        for k in ("artcraft-skills", "hyperframes-shader-transitions"):
+            self.assertEqual(reg[k]["status"], "local_ok", k)
+            self.assertFalse(reg[k]["autoTrigger"], k)
+            self.assertEqual(reg[k]["pinnedTokens"], 0, k)
+        self.assertEqual(reg["filmcraft"]["status"], "unavailable")
+
+        # 2. effectcraft_runner matches real v0.27.0 CLI (template + comp + format)
+        cmd_tpl = ecr.build_render_cmd(Path("out.mp4"), template_path=Path("t.ectemplate"), values_json=Path("v.json"), fmt="prores")
+        self.assertIn("--template", cmd_tpl)
+        self.assertIn("--values", cmd_tpl)
+        self.assertIn("prores", cmd_tpl)
+        self.assertIn("--json", cmd_tpl)
+        self.assertIn("alpha_warning", ecr.probe_effectcraft())
+
+        # 3. filmcraft_runner matches real v0.21.1 CLI (export + run JSONL + render)
+        cmd_exp = fcr.build_export_cmd(Path("p.fcproj"), Path("o.mp4"), preset="YouTube 1080p", scale=0.5)
+        self.assertEqual(cmd_exp[:5], ["filmcraft-cli", "--project", "p.fcproj", "export", "o.mp4"])
+        self.assertIn("--scale", cmd_exp)
+        cmd_run = fcr.build_run_jsonl_cmd(Path("p.fcproj"), Path("ops.jsonl"))
+        self.assertIn("run", cmd_run)
+        self.assertIn("--save", cmd_run)
+        self.assertIn("alpha_warning", fcr.probe_filmcraft())
+
+        # 4. hyperframes shaderTransitions registry present & zero Math.random/useFrame
+        reg_ts = (ROOT_DIR / "src" / "core" / "shaderTransitions" / "registry.ts").read_text(encoding="utf-8")
+        self.assertIn("SHADER_NAMES", reg_ts)
+        self.assertIn("domain-warp", reg_ts)
+        self.assertNotIn("Math.random()", reg_ts)
+        self.assertNotIn("useFrame", reg_ts)
+
+        # 5. artcraft-skills 6 studio skills cached lazily when present locally
+        ac_dir = Path.home() / ".cache" / "skills_hub" / "gokalpgecekusu" / "artcraft-skills"
+        if ac_dir.is_dir():
+            for s in ("artcraft", "effectcraft", "filmcraft", "anicraft", "soundcraft", "photocraft"):
+                self.assertTrue((ac_dir / s / "SKILL.md").is_file(), s)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

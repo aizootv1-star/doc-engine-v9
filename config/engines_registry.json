@@ -269,6 +269,30 @@
       "runner": "config/CODE_BIBLE_CHECKLIST.md",
       "notes": "Distilled user-authored Universal Video Code Bible operating manual (5 core laws, 8 video types, named technique ladder, fixed 1080x1920 grid, 17 anti-patterns, 12-point pre-code self-check)."
     },
+    "artcraft-skills": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_cpu"],
+      "runner": "~/.cache/skills_hub/gokalpgecekusu/artcraft-skills/",
+      "notes": "Sparse 6-skill cache (476 KB, MIT: artcraft, effectcraft, filmcraft, anicraft, soundcraft, photocraft) pinned to real CLI/MCP flags. Zero global token bloat."
+    },
+    "hyperframes-shader-transitions": {
+      "status": "local_ok",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "runner": "src/core/shaderTransitions/registry.ts",
+      "notes": "Apache-2.0 GLSL shader transition registry (20 KB) pulled from heygen-com/hyperframes/packages/shader-transitions/src/shaders/."
+    },
+    "filmcraft": {
+      "status": "unavailable",
+      "autoTrigger": false,
+      "pinnedTokens": 0,
+      "computeTargets": ["github_cpu", "colab_gpu"],
+      "runner": "cloud/filmcraft_runner.py",
+      "notes": "storytold/filmcraft v0.21.1 pure-Rust NLE CLI wrapper (glibc Linux x86_64/aarch64 Cloud only, not bare Termux). Early alpha; keep FFmpeg 9.1 / mux_limiter_v9.sh as primary export spine."
+    },
     "lygia-skipped": {
       "status": "unavailable",
       "autoTrigger": false,
