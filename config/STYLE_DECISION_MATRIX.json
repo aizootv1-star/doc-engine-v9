@@ -128,6 +128,24 @@
       "pbrHints": ["metal.aluminum", "metal.steel-polished", "plastic.glossy"],
       "remotionPreferred": ["StudioHero3D", "GsapMotionStage", "SplitEvidencePresenter"],
       "animatorLook": "kit-chrome"
+    },
+    {
+      "domain": "aviation_engineering_space",
+      "keywords": ["airplane", "plane", "flight", "jet", "comet", "aviation", "window", "khidki", "fuselage", "wing", "metal", "fatigue", "crack", "stress", "corner", "kona", "tank", "pressure", "dabav", "rocket", "space", "orbit", "satellite", "bridge", "train", "railway", "turbine", "engine", "mars", "moon", "astronaut"],
+      "explainerPreferred": ["crash-physics-3d", "lesics-engineering-3d", "exploded-3d", "intuitive-3d-physics", "nasa-cosmos-sim", "branch-hardware-3d"],
+      "cpp3dMoods": ["Industrial", "Metallic", "Clean", "Refracted"],
+      "pbrHints": ["metal.aluminum", "metal.steel-brushed", "coating.painted-metal"],
+      "remotionPreferred": ["CutawayMatrix3D", "StudioHero3D", "AnatomyXRay3D", "CityScaleCubes3D"],
+      "animatorLook": "kit-blueprint"
+    },
+    {
+      "domain": "food_psychology_everyday",
+      "keywords": ["honey", "shahad", "food", "sugar", "salt", "acid", "bacteria", "expire", "egypt", "tomb", "kitchen", "coffee", "sleep", "dream", "memory", "door", "doorway", "mind", "psychology", "habit", "dopamine", "brain", "yaad", "neend"],
+      "explainerPreferred": ["cellular-bio-3d", "clean-vector-explainer", "kurzgesagt-cosmos", "liquid-glass-manifesto", "vox-halftone"],
+      "cpp3dMoods": ["Warm", "Organic", "Minimal", "Soft"],
+      "pbrHints": ["ceramic.glazed", "wood.varnished", "stone.natural"],
+      "remotionPreferred": ["PaperDoodleStage", "GsapMotionStage", "DepthParallaxMesh3D", "SplitEvidencePresenter"],
+      "animatorLook": "kit-clay"
     }
   ],
   "channelAffinity": {

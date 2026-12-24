@@ -256,7 +256,15 @@ def _chunk_script_beats(raw_text: str, max_words_per_beat: int = 14) -> list[tup
             out.append((clean_block, meta))
             continue
         # Prefer natural clause breaks (comma, semicolon, colon, em/en dash) before hard word wrapping
-        clause_parts = [c.strip() for c in re.split(r"(?<=[,;:—–])\s+", clean_block) if c.strip()]
+        raw_parts = re.split(r"(?:\s+[—–]\s+|(?<=[,;:—–])\s+)", clean_block)
+        clause_parts = [
+            p
+            for c in raw_parts
+            for p in [re.sub(r"^[—–\-,\s]+|[—–\-,\s]+$", "", c).strip()]
+            if p and re.search(r"[A-Za-z0-9\u0900-\u097F]", p)
+        ]
+        if not clause_parts:
+            continue
         local_chunks: list[str] = []
         cur = ""
         for part in clause_parts:
@@ -279,7 +287,8 @@ def _chunk_script_beats(raw_text: str, max_words_per_beat: int = 14) -> list[tup
                         local_chunks.append(" ".join(p_words[wi : wi + max_words_per_beat]))
         if cur:
             local_chunks.append(cur)
-        # Merge tiny orphan tails (< 4 words) into the previous chunk to prevent choppy mid-clause cuts
+        # Drop any punctuation-only chunk & merge tiny orphan tails (< 4 words) to prevent choppy cuts
+        local_chunks = [c for c in local_chunks if re.search(r"[A-Za-z0-9\u0900-\u097F]", c)]
         if len(local_chunks) >= 2 and len(local_chunks[-1].split()) < 4:
             local_chunks[-2] = f"{local_chunks[-2]} {local_chunks[-1]}"
             local_chunks.pop()

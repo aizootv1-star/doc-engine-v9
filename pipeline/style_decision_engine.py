@@ -53,6 +53,13 @@ STOP_TOKENS = frozenset({
     # Catalog README boilerplate tokens that cause false collisions
     "demo", "runs", "fps", "sec", "seconds", "second", "visual", "direction", "supplied",
     "bed", "six", "four", "two", "three", "five", "fictional", "covers", "cover",
+    "test", "feet", "press", "giant", "frame", "ask", "look", "buys", "same", "less",
+    "fixed", "example", "shows", "original", "tall", "empty", "between", "becomes",
+    "makes", "made", "explained", "thumbnail", "puts", "condensed", "yellow", "art",
+    "color", "colour", "shot", "shots", "buy", "smaller", "separate", "cinematic",
+    "baat", "baar", "karke", "kiya", "hota", "itna", "tarah", "duniya", "sabko",
+    "laga", "bilkul", "saath", "pehle", "pehla", "andar", "upar", "neeche", "paas",
+    "baithe", "jaise", "jaisa", "jaane", "wala", "wali", "mein", "nahin", "kuchh",
 })
 
 
@@ -95,6 +102,10 @@ def get_channel_lut_and_grade(
         lut = "noir_contrast"
     elif domain == "product_phone_hardware":
         lut = "clean_daylight"
+    elif domain == "aviation_engineering_space":
+        lut = "cold_forensic"
+    elif domain == "food_psychology_everyday":
+        lut = "warm_editorial"
     else:
         lut = str(aff.get("lut") or "clean_daylight")
     grade = str(lut_map.get(lut) or lut_map.get("clean_daylight") or "kodachrome")

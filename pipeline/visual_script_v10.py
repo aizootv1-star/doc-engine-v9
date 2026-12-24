@@ -289,19 +289,56 @@ def _infer_concrete_object(text: str, visual_mod: str, domain: str) -> str:
         ("receipt", "creased thermal paper receipt"),
         ("chart", "rising tabular bar monument"),
         ("code", "split-panel monospace terminal frame"),
+        # Aviation / Engineering / Space
+        ("window", "pressurized fuselage cabin window frame"),
+        ("khidki", "pressurized fuselage cabin window frame"),
+        ("comet", "1950s De Havilland Comet aluminum fuselage"),
+        ("jet", "pressurized commercial jetliner fuselage"),
+        ("flight", "commercial jetliner cabin cutaway"),
+        ("plane", "pressurized commercial jetliner fuselage"),
+        ("airplane", "pressurized commercial jetliner fuselage"),
+        ("tank", "steel water-pressure test tank rig"),
+        ("crack", "microscopic aluminum fatigue crack seam"),
+        ("fatigue", "stressed aircraft skin rivet lattice"),
+        ("corner", "sharp 90-degree cutout stress corner"),
+        ("kona", "sharp 90-degree cutout stress corner"),
+        ("stress", "color-mapped stress-concentration mesh"),
+        ("curve", "rounded load-distributing bezel curve"),
+        ("rocket", "multi-stage orbital launch vehicle cutaway"),
+        ("satellite", "solar-array orbital satellite chassis"),
+        ("engine", "cutaway high-bypass turbine core"),
+        ("metal", "riveted brushed aluminum skin panel"),
+        # Food / Biology / Psychology / Everyday Science
+        ("honey", "amber glass honey jar with golden meniscus"),
+        ("shahad", "amber glass honey jar with golden meniscus"),
+        ("tomb", "ancient carved stone Egyptian tomb chamber"),
+        ("egypt", "ancient carved stone Egyptian tomb chamber"),
+        ("sugar", "translucent crystalline sugar lattice"),
+        ("bacteria", "microscopic bacterial cell membrane"),
+        ("acid", "pH reagent indicator glass beaker"),
+        ("door", "wooden threshold doorway portal frame"),
+        ("memory", "layered glowing neural memory node"),
+        ("sleep", "circadian brain-wave oscillating ribbon"),
+        ("coffee", "ceramic espresso cup steam plume"),
     ]
     for kw, obj in nouns:
         if kw in low:
             return obj
+    # Smart topic-aware fallback: extract top 2 content words from narration (no lazy 'general' label!)
+    from style_decision_engine import _tokens as _sd_tokens
+    topic_words = [w for w in re.findall(r"[a-zA-Z]{4,}", text) if w.lower() in _sd_tokens(text)][:2]
+    topic_phrase = " ".join(topic_words).lower() if topic_words else domain.replace("_", " ")
+    if topic_phrase == "general":
+        topic_phrase = "physical documentary"
     fallback = {
-        "3D": f"3D {domain.replace('_', ' ')} physical scale model",
-        "2.5D": f"layered 2.5D {domain.replace('_', ' ')} depth plate",
-        "UI": f"interactive {domain.replace('_', ' ')} data instrument",
-        "DOSSIER": "printed evidence dossier exhibit sheet",
-        "REAL_FOOTAGE": f"salience-framed {domain.replace('_', ' ')} documentary shot",
-        "2D": f"kinetic vector {domain.replace('_', ' ')} diagram",
+        "3D": f"3D {topic_phrase} scale model",
+        "2.5D": f"layered 2.5D {topic_phrase} depth plate",
+        "UI": f"interactive {topic_phrase} data instrument",
+        "DOSSIER": f"annotated {topic_phrase} evidence sheet",
+        "REAL_FOOTAGE": f"salience-framed {topic_phrase} shot",
+        "2D": f"kinetic vector {topic_phrase} diagram",
     }
-    return fallback.get(MODULE_TO_VISUAL_MODE.get(visual_mod, "3D"), "physical documentary scale prop")
+    return fallback.get(MODULE_TO_VISUAL_MODE.get(visual_mod, "3D"), f"{topic_phrase} scale prop")
 
 
 def _infer_concrete_action(text: str, is_twist: bool, visual_mod: str) -> str:
@@ -320,6 +357,17 @@ def _infer_concrete_action(text: str, is_twist: bool, visual_mod: str) -> str:
         ("chip", "explodes apart vertically revealing copper interconnects & logic dies"),
         ("heart", "pulses rhythmically cutting open aortic valve flow vector"),
         ("bullet", "impacts laminated glass decelerating to 25% slow-motion shock ripple"),
+        ("tank", "floods with pressurized water cycling fuselage walls inward & outward"),
+        ("crack", "propagates sharply outward from 90-degree corner under cyclic load"),
+        ("fatigue", "cycles tension-compression ribs until hairline fracture flashes crimson"),
+        ("stress", "maps heat-gradient force lines dispersing evenly around rounded rim"),
+        ("curve", "redirects force vectors smoothly across perimeter eliminating hotspot"),
+        ("balloon", "expands rhythmically under cabin differential pressure against cold sky"),
+        ("phoolta", "expands rhythmically under cabin differential pressure against cold sky"),
+        ("honey", "seals golden moisture-free surface repelling incoming microbe spheres"),
+        ("shahad", "seals golden moisture-free surface repelling incoming microbe spheres"),
+        ("bacteria", "shrinks via osmotic pressure unable to pierce low-water barrier"),
+        ("door", "swings open resetting mental event-boundary layer in crisp rack focus"),
     ]
     for kw, act in actions:
         if kw in low:

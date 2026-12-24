@@ -33,6 +33,12 @@ from v9_common import BGM_STEMS, CINE_LENS_COMBOS, CONFIG_DIR, DARK_POLARITY_MOD
 
 AUDIO_CAT_PATH = CONFIG_DIR / "audio_bank_catalog.json"
 
+# Single twist detector — excludes Hinglish 'par' ("but") & requires ratio_pos >= 0.45 so climax hits late!
+TWIST_RE = re.compile(
+    r"\b(twist|anchor|secret|fraud|asli\s+dushman|sach\s+saamne|real\s+reason|biggest\s+reason|revealed|plot\s+twist)\b",
+    re.I,
+)
+
 CAMERA_CYCLE = ("corkboard_glide", "dutch_slam", "yoyo_focus", "crane_orbit", "vertical_scroll", "tip_follow")
 CATEGORY_TO_FOLEY_CUE: dict[str, str] = {
     "camera": "shutter_snap",
@@ -173,12 +179,13 @@ def build_unified_plan(
         # 4-Axis deterministic Style Decision Engine across ALL 1,038 styles!
         n_chunks = len(chunks)
         ratio_pos = idx / max(1, n_chunks - 1) if n_chunks > 1 else 0.0
+        is_late_twist_zone = ratio_pos >= 0.45 and (idx == max(1, n_chunks - 2) or bool(TWIST_RE.search(text)))
         act = str(
             meta.get("narrativeAct")
             or (
                 "ACT1_HOOK" if idx == 0 or t_acc < 5.0
                 else "ACT5_ECHO" if idx == n_chunks - 1
-                else "ACT4_CLIMAX" if (not twist_used and (idx == max(1, n_chunks - 2) or bool(re.search(r"\b(twist|anchor|secret|fraud|truth|sach|lekin|magar|par)\b", text, re.I))))
+                else "ACT4_CLIMAX" if (not twist_used and is_late_twist_zone)
                 else "ACT2_STAKES" if ratio_pos < 0.30
                 else "ACT3_LOOP"
             )
@@ -243,7 +250,7 @@ def build_unified_plan(
         if cam == prev_cam:
             cam = CAMERA_CYCLE[(idx + 1) % len(CAMERA_CYCLE)]
 
-        is_twist = (not twist_used) and (act == "ACT4_CLIMAX" or idx == max(1, len(chunks) - 2) or bool(re.search(r"\b(twist|anchor|secret|fraud|truth|sach|lekin|magar|par)\b", text, re.I)))
+        is_twist = (not twist_used) and (act == "ACT4_CLIMAX" or is_late_twist_zone)
         if is_twist:
             twist_used = True
         cohesive_trans = _choose_cohesive_transition(channel, idx, is_twist=is_twist)
