@@ -59,7 +59,11 @@ export const TornStripUnroll: React.FC<SceneModuleProps> = ({ beat }) => {
     return (
       <AbsoluteFill style={{ backgroundColor: "#061322", overflow: "hidden" }}>
         <AbsoluteFill style={{ transform: `scale(${(1.03 + shipP * 0.1).toFixed(4)})` }}>
-          <Img src={staticFile("assets/host/sat_africa_europe.jpg")} style={{ width: "100%", height: "100%", objectFit: "cover", filter: "contrast(1.12)" }} />
+          {beat.visualData?.bgImagePath ? (
+            <Img src={staticFile(beat.visualData.bgImagePath)} style={{ width: "100%", height: "100%", objectFit: "cover", filter: "contrast(1.12)" }} />
+          ) : (
+            <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 45%, #0C253A 0%, #061322 70%)" }} />
+          )}
           <svg viewBox="0 0 1000 562.5" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
             {/* Blocked Suez X + Pulsing Radar Eye */}
             <line x1="684" y1="218" x2="626" y2="124" stroke="#EF4444" strokeWidth="4" strokeDasharray="7 6" />

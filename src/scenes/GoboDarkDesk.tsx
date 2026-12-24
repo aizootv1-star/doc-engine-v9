@@ -35,15 +35,23 @@ export const GoboDarkDesk: React.FC<SceneModuleProps> = ({ beat }) => {
       }}
     >
       <AbsoluteFill style={{ overflow: "hidden" }}>
-        <Img
-          src={staticFile("assets/host/scene_crude_tanker_noir.jpg")}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            transform: `scale(${(1.03 + frame * 0.002).toFixed(4)}) translate3d(${(-frame * 0.4).toFixed(1)}px, 0, 0)`,
-          }}
-        />
+        {beat.visualData?.bgImagePath ? (
+          <Img
+            src={staticFile(beat.visualData.bgImagePath)}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              transform: `scale(${(1.03 + frame * 0.002).toFixed(4)}) translate3d(${(-frame * 0.4).toFixed(1)}px, 0, 0)`,
+            }}
+          />
+        ) : (
+          <AbsoluteFill
+            style={{
+              background: "radial-gradient(circle at 30% 35%, rgba(217,119,6,0.22) 0%, #111318 55%, #07080B 100%)",
+            }}
+          />
+        )}
         <AbsoluteFill style={{ background: "linear-gradient(90deg, rgba(11,14,20,0.45) 0%, rgba(11,14,20,0.75) 100%)" }} />
         {/* Drifting Venetian-Blind Gobo Light Slats + Warm Tungsten Edge */}
         <AbsoluteFill

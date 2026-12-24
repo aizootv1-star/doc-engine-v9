@@ -72,7 +72,16 @@ export const PolarityFlipXRay: React.FC<SceneModuleProps> = ({ beat }) => {
       }}
     >
       <AbsoluteFill style={{ transform: `scale(${pushScale.toFixed(4)})` }}>
-        <Img src={staticFile(beat.visualData?.bgImagePath || "assets/host/scene_supply_chain_locked.jpg")} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        {beat.visualData?.bgImagePath ? (
+          <Img src={staticFile(beat.visualData.bgImagePath)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        ) : (
+          <AbsoluteFill
+            style={{
+              background: "radial-gradient(circle at 50% 38%, rgba(200,50,26,0.28) 0%, rgba(15,23,42,0.92) 55%, #06090F 100%)",
+              backgroundImage: "radial-gradient(circle at 50% 38%, rgba(200,50,26,0.28) 0%, rgba(15,23,42,0.92) 55%, #06090F 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.06) 0px, rgba(148,163,184,0.06) 1px, transparent 1px, transparent 42px), repeating-linear-gradient(90deg, rgba(148,163,184,0.06) 0px, rgba(148,163,184,0.06) 1px, transparent 1px, transparent 42px)",
+            }}
+          />
+        )}
         <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(6,9,15,0.45) 0%, rgba(6,9,15,0.68) 100%)" }} />
       </AbsoluteFill>
 

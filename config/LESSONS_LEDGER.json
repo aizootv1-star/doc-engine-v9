@@ -214,6 +214,28 @@
       "checkType": "code_note",
       "target": "src/scenes/ChartDataRaceStage.tsx",
       "requiredPattern": "beat.visualData?.items"
+    },
+    {
+      "id": "L021",
+      "date": "2026-12-24",
+      "severity": "BLOCKER",
+      "title": "Never leak hardcoded old Hormuz lock/tanker/satellite photos inside generic scene modules",
+      "rootCause": "PolarityFlipXRay.tsx fell back to assets/host/scene_supply_chain_locked.jpg (and GeoLayers3DFlight, GoboDarkDesk, TornStripUnroll fell back to old tanker/satellite JPEGs) on unrelated topics.",
+      "fix": "Replace all hardcoded fallback JPEGs with procedural CSS/gradient grids unless beat.visualData.bgImagePath is explicitly supplied.",
+      "checkType": "code_ban",
+      "target": "src/scenes/PolarityFlipXRay.tsx",
+      "bannedPattern": "scene_supply_chain_locked.jpg"
+    },
+    {
+      "id": "L022",
+      "date": "2026-12-24",
+      "severity": "BLOCKER",
+      "title": "Never leak hardcoded crude tanker noir photo inside GoboDarkDesk",
+      "rootCause": "GoboDarkDesk.tsx unconditionally loaded assets/host/scene_crude_tanker_noir.jpg.",
+      "fix": "Guard with beat.visualData?.bgImagePath else procedural dark tungsten carbon gradient.",
+      "checkType": "code_ban",
+      "target": "src/scenes/GoboDarkDesk.tsx",
+      "bannedPattern": "scene_crude_tanker_noir.jpg"
     }
   ]
 }

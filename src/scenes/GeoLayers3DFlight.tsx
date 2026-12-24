@@ -94,10 +94,19 @@ export const GeoLayers3DFlight: React.FC<SceneModuleProps> = ({ beat }) => {
           transformOrigin: "50% 52%",
         }}
       >
-        <Img
-          src={staticFile(beat.visualData?.bgImagePath || "assets/host/sat_africa_europe.jpg")}
-          style={{ width: "100%", height: "100%", objectFit: "cover", filter: "contrast(1.15) saturate(1.2)" }}
-        />
+        {beat.visualData?.bgImagePath ? (
+          <Img
+            src={staticFile(beat.visualData.bgImagePath)}
+            style={{ width: "100%", height: "100%", objectFit: "cover", filter: "contrast(1.15) saturate(1.2)" }}
+          />
+        ) : (
+          <AbsoluteFill
+            style={{
+              background: "radial-gradient(circle at 52% 45%, #0C2B42 0%, #061826 60%, #030B14 100%)",
+              backgroundImage: "radial-gradient(circle at 52% 45%, #0C2B42 0%, #061826 60%, #030B14 100%), repeating-linear-gradient(0deg, rgba(56,189,248,0.08) 0px, rgba(56,189,248,0.08) 1px, transparent 1px, transparent 48px), repeating-linear-gradient(90deg, rgba(56,189,248,0.08) 0px, rgba(56,189,248,0.08) 1px, transparent 1px, transparent 48px)",
+            }}
+          />
+        )}
 
         <svg viewBox="0 0 1000 562.5" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
           <path d={fullPathD} fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="2.2" strokeDasharray="6 6" />
