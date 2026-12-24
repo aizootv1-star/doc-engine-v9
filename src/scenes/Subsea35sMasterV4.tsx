@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ThreeCanvas } from "@remotion/three";
 import { evolvePath } from "@remotion/paths";
 import { noise2D } from "@remotion/noise";
@@ -12,6 +12,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import {
   createGlassRefractionMaterial,
   createOceanWaterMaterial,
@@ -23,10 +24,179 @@ import { AE_EASE_PRESETS, evalCubicBezier, evalNumberTrack } from "../core/keyfr
 import { SHADER_NAMES } from "../core/shaderTransitions/registry";
 import timestampsData from "../data/subseaV4Timestamps.json";
 
+/** Code Bible §2 Rule 2: Independent on/off switches for every named 3D technique. */
+export interface CodeBible3dToggles {
+  aces: boolean;
+  ibl: boolean;
+  softShadows: boolean;
+  heightFog: boolean;
+  instancedParticles: boolean;
+  godRays: boolean;
+  selectiveGlow: boolean;
+  filmGrade: boolean;
+}
+
+export const DEFAULT_3D_TOGGLES: CodeBible3dToggles = {
+  aces: true,
+  ibl: true,
+  softShadows: true,
+  heightFog: true,
+  instancedParticles: true,
+  godRays: true,
+  selectiveGlow: true,
+  filmGrade: true,
+};
+
 export interface Subsea35sMasterV4Props {
   /** Optional debug flag to display active factory engine badge per beat. */
   showEngineHud?: boolean;
+  /** Independent Code Bible §2/§4 named technique switches (all ON by default). */
+  effects?: Partial<CodeBible3dToggles>;
 }
+
+/** Shared `onCreated` configurator: ACES Filmic + sRGB + PMREM IBL + PCF soft shadows. */
+function configureBibleRenderer(
+  state: { gl: THREE.WebGLRenderer; scene: THREE.Scene },
+  fx: CodeBible3dToggles,
+  exposure = 1.12,
+): void {
+  const { gl, scene } = state;
+  if (fx.aces) {
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = exposure;
+    gl.outputColorSpace = THREE.SRGBColorSpace;
+  } else {
+    gl.toneMapping = THREE.NoToneMapping;
+  }
+  gl.shadowMap.enabled = fx.softShadows;
+  gl.shadowMap.type = THREE.PCFShadowMap;
+
+  if (fx.ibl && !scene.userData.__bibleIblReady) {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    pmrem.compileEquirectangularShader();
+    const env = new RoomEnvironment();
+    const envRT = pmrem.fromScene(env, 0.04);
+    scene.environment = envRT.texture;
+    scene.userData.__bibleIblReady = true;
+    env.dispose();
+    pmrem.dispose();
+  }
+}
+
+/** Shared 3D soft-beam additive volumetric god-rays (SwANGLE-safe, zero grey slab!). */
+const VolumetricGodRays3D: React.FC<{ tSec: number; color?: string; opacity?: number }> = ({
+  tSec,
+  color = "#7DD3FC",
+  opacity = 0.14,
+}) => {
+  const beamTex = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 256;
+    const ctx = c.getContext("2d");
+    if (ctx) {
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, "rgba(255,255,255,0.0)");
+      grad.addColorStop(0.18, "rgba(255,255,255,0.92)");
+      grad.addColorStop(0.65, "rgba(255,255,255,0.32)");
+      grad.addColorStop(1.0, "rgba(255,255,255,0.0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 256);
+      // Soft horizontal edge fade
+      const hGrad = ctx.createLinearGradient(0, 0, 64, 0);
+      hGrad.addColorStop(0.0, "rgba(0,0,0,1)");
+      hGrad.addColorStop(0.28, "rgba(0,0,0,0)");
+      hGrad.addColorStop(0.72, "rgba(0,0,0,0)");
+      hGrad.addColorStop(1.0, "rgba(0,0,0,1)");
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = hGrad;
+      ctx.fillRect(0, 0, 64, 256);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }, []);
+  useEffect(() => () => beamTex.dispose(), [beamTex]);
+
+  const beams = useMemo(
+    () => [
+      { x: -1.6, z: -0.9, rotZ: -0.28, w: 1.5, phase: 0.0 },
+      { x: -0.3, z: -1.2, rotZ: -0.14, w: 1.9, phase: 1.4 },
+      { x: 1.1, z: -0.7, rotZ: -0.22, w: 1.4, phase: 2.7 },
+    ],
+    [],
+  );
+
+  return (
+    <group position={[0, 1.35, 0.25]}>
+      {beams.map((b, i) => (
+        <mesh key={i} position={[b.x + Math.sin(tSec * 0.45 + b.phase) * 0.25, 0.6, b.z]} rotation={[0, 0, b.rotZ]}>
+          <planeGeometry args={[b.w, 8.2]} />
+          <meshBasicMaterial
+            map={beamTex}
+            color={color}
+            transparent
+            opacity={opacity * (0.75 + 0.25 * Math.sin(tSec * 0.9 + b.phase))}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
+/** Shared true 3D `<instancedMesh>` drifting marine snow particles (Mulberry32 seeded!). */
+const InstancedMarineSnow3D: React.FC<{ tSec: number; count?: number; color?: string; liftBurst?: number }> = ({
+  tSec,
+  count = 110,
+  color = "#CBEBFF",
+  liftBurst = 0,
+}) => {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const geo = useMemo(() => new THREE.SphereGeometry(0.022, 6, 6), []);
+  const mat = useMemo(
+    () => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.52, depthWrite: false }),
+    [color],
+  );
+  const seeds = useMemo(() => {
+    const rng = mulberry32(884422);
+    return Array.from({ length: count }, () => ({
+      x: (rng() - 0.5) * 6.4,
+      y: (rng() - 0.5) * 8.4,
+      z: (rng() - 0.5) * 3.8 + 0.6,
+      s: 0.55 + rng() * 1.65,
+      vy: 0.14 + rng() * 0.26,
+      vx: (rng() - 0.5) * 0.12,
+      ph: rng() * Math.PI * 2,
+    }));
+  }, [count]);
+
+  useEffect(() => () => {
+    geo.dispose();
+    mat.dispose();
+  }, [geo, mat]);
+
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  useEffect(() => {
+    const im = meshRef.current;
+    if (!im) return;
+    for (let i = 0; i < seeds.length; i++) {
+      const p = seeds[i];
+      const yWrap = ((((p.y - tSec * p.vy + 4.2 + liftBurst * 1.4) % 8.4) + 8.4) % 8.4) - 4.2;
+      const xDrift = p.x + Math.sin(tSec * 0.7 + p.ph) * 0.18 + tSec * p.vx;
+      dummy.position.set(xDrift, yWrap, p.z);
+      const sc = p.s * (1 + liftBurst * 0.8);
+      dummy.scale.set(sc, sc, sc);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+    }
+    im.instanceMatrix.needsUpdate = true;
+  }, [tSec, seeds, dummy, liftBurst]);
+
+  return <instancedMesh ref={meshRef} args={[geo, mat, count]} />;
+};
 
 interface WordItem {
   word: string;
@@ -114,32 +284,40 @@ function useCachedTexture(relPath: string | undefined, isColor: boolean): THREE.
   return tex;
 }
 
-/** Real DA2S Depth-Displaced 3D Mesh (true perspective parallax, zero flat Img zoom!). */
+/** Real DA2S Depth-Displaced 3D Mesh (IBL + ACES + Fog + God Rays + 3D Instanced Marine Snow). */
 const Da2sReliefScene: React.FC<{
   colorPath: string;
   depthPath: string;
   localF: number;
   durF: number;
   fps: number;
+  fx: CodeBible3dToggles;
+  fogColor?: string;
+  fogDensity?: number;
   dispScale?: number;
   yawRange?: [number, number];
   pitchRange?: [number, number];
   zRange?: [number, number];
   impactYOffset?: number;
+  burstStrength?: number;
 }> = ({
   colorPath,
   depthPath,
   localF,
   durF,
   fps,
+  fx,
+  fogColor = "#04121E",
+  fogDensity = 0.085,
   dispScale = 1.05,
   yawRange = [-0.17, 0.17],
   pitchRange = [-0.07, 0.06],
   zRange = [0.25, 1.05],
   impactYOffset = 0,
+  burstStrength = 0,
 }) => {
   const colorTex = useCachedTexture(colorPath, true);
-  const depthTex = useCachedTexture(depthPath, false);
+  const depthTex = useCachedTexture(depthMapOrFallback(depthPath), false);
   const geo = useMemo(() => new THREE.PlaneGeometry(3.55, 6.3, 96, 168), []);
   useEffect(() => () => geo.dispose(), [geo]);
 
@@ -152,34 +330,54 @@ const Da2sReliefScene: React.FC<{
 
   return (
     <>
-      <color attach="background" args={["#040A12"]} />
-      <ambientLight intensity={0.72} color="#CBEBFF" />
-      <directionalLight position={[2.2, 3.6, 4.0]} intensity={1.45} color="#FFFFFF" />
-      <directionalLight position={[-2.5, -1.0, 2.2]} intensity={0.55} color="#38BDF8" />
+      <color attach="background" args={[fogColor]} />
+      {fx.heightFog && <fogExp2 attach="fog" args={[fogColor, fogDensity]} />}
+      <ambientLight intensity={0.58} color="#CBEBFF" />
+      <directionalLight
+        position={[2.4, 3.8, 4.2]}
+        intensity={1.55}
+        color="#FFFFFF"
+        castShadow={fx.softShadows}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+      />
+      <directionalLight position={[-2.6, -0.8, 2.5]} intensity={0.62} color="#38BDF8" />
       <group position={[0, impactYOffset, z]} rotation={[pitch + Math.sin(tSec * 0.9) * 0.015, yaw, 0]}>
         {colorTex && depthTex && (
-          <mesh geometry={geo}>
+          <mesh geometry={geo} castShadow={fx.softShadows} receiveShadow={fx.softShadows}>
             <meshStandardMaterial
               map={colorTex}
               displacementMap={depthTex}
               displacementScale={dispScale}
               displacementBias={-dispScale * 0.42}
-              roughness={0.78}
-              metalness={0.08}
+              roughness={0.72}
+              metalness={0.14}
+              envMapIntensity={0.85}
               side={THREE.DoubleSide}
             />
           </mesh>
         )}
       </group>
+      {fx.godRays && <VolumetricGodRays3D tSec={tSec} color="#7DD3FC" opacity={0.12} />}
+      {fx.instancedParticles && <InstancedMarineSnow3D tSec={tSec} count={96} liftBurst={burstStrength} />}
     </>
   );
 };
 
-/** B02: Real 3D Gerstner Ocean Surface + Underwater Caustics (`byoxShaderKit.ts`). */
-const OceanWavesScene: React.FC<{ localF: number; durF: number; fps: number }> = ({ localF, durF, fps }) => {
+function depthMapOrFallback(p: string): string {
+  return p;
+}
+
+/** B02: Real 3D Gerstner Ocean Surface + Underwater Caustics + God Rays + 3D Instanced Snow. */
+const OceanWavesScene: React.FC<{ localF: number; durF: number; fps: number; fx: CodeBible3dToggles }> = ({
+  localF,
+  durF,
+  fps,
+  fx,
+}) => {
   const tSec = localF / Math.max(1, fps);
-  const oceanMat = useMemo(() => createOceanWaterMaterial({ waveAmplitude: 0.42, waveSpeed: 1.2 }), []);
-  const causticMat = useMemo(() => createUnderwaterCausticMaterial({ intensity: 0.52, scale: 1.6 }), []);
+  const oceanMat = useMemo(() => createOceanWaterMaterial({ waveAmplitude: 0.46, waveSpeed: 1.3 }), []);
+  const causticMat = useMemo(() => createUnderwaterCausticMaterial({ intensity: 0.56, scale: 1.65 }), []);
   useEffect(() => () => {
     oceanMat.dispose();
     causticMat.dispose();
@@ -190,99 +388,123 @@ const OceanWavesScene: React.FC<{ localF: number; durF: number; fps: number }> =
 
   const p = Math.max(0, Math.min(1, localF / Math.max(1, durF)));
   const e = evalCubicBezier(p, AE_EASE_PRESETS.easyEase);
-  const waveY = interpolate(e, [0, 1], [-0.4, 2.2], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const waveY = interpolate(e, [0, 1], [-0.35, 2.35], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const fiberX = interpolate(p, [0, 1], [-3.2, 3.2]);
 
   return (
     <>
       <color attach="background" args={["#041522"]} />
-      <fog attach="fog" args={["#041522", 5.5, 19.0]} />
-      <ambientLight intensity={0.6} color="#7DD3FC" />
-      <directionalLight position={[3, 7, 4]} intensity={1.8} color="#E0F2FE" />
-      {/* Live rolling Gerstner water surface */}
+      {fx.heightFog && <fogExp2 attach="fog" args={["#041522", 0.08]} />}
+      <ambientLight intensity={0.55} color="#7DD3FC" />
+      <directionalLight position={[3, 7, 4]} intensity={1.9} color="#E0F2FE" castShadow={fx.softShadows} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, waveY, -2]} material={oceanMat}>
-        <planeGeometry args={[28, 28, 84, 84]} />
+        <planeGeometry args={[28, 28, 92, 92]} />
       </mesh>
-      {/* Underwater caustic light sheet above seabed cable */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.15, -1.5]} material={causticMat}>
         <planeGeometry args={[14, 14]} />
       </mesh>
-      {/* Armored subsea fiber cable spanning the seabed with racing light pulse */}
-      <mesh rotation={[0, 0.25, Math.PI / 2]} position={[0, -1.9, -0.4]}>
-        <cylinderGeometry args={[0.16, 0.16, 12, 24]} />
-        <meshStandardMaterial color="#1E293B" roughness={0.42} metalness={0.65} />
+      <mesh rotation={[0, 0.25, Math.PI / 2]} position={[0, -1.9, -0.4]} castShadow={fx.softShadows} receiveShadow={fx.softShadows}>
+        <cylinderGeometry args={[0.17, 0.17, 12, 28]} />
+        <meshStandardMaterial color="#1E293B" roughness={0.38} metalness={0.78} envMapIntensity={1.2} />
       </mesh>
+      {/* Selective emissive fiber light pulse */}
       <mesh position={[fiberX, -1.9, -0.4 + fiberX * 0.25]}>
-        <sphereGeometry args={[0.24, 18, 18]} />
-        <meshBasicMaterial color="#38BDF8" />
+        <sphereGeometry args={[0.20, 18, 18]} />
+        <meshBasicMaterial color="#E0F2FE" />
       </mesh>
+      {fx.selectiveGlow && (
+        <mesh position={[fiberX, -1.9, -0.4 + fiberX * 0.25]}>
+          <sphereGeometry args={[0.52, 18, 18]} />
+          <meshBasicMaterial color="#38BDF8" transparent opacity={0.32} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </mesh>
+      )}
+      {fx.godRays && <VolumetricGodRays3D tSec={tSec} color="#7DD3FC" opacity={0.18} />}
+      {fx.instancedParticles && <InstancedMarineSnow3D tSec={tSec} count={90} />}
     </>
   );
 };
 
-/** B03: Real 3D Rotating Earth Globe textured with NASA Blue Marble 2K (`GlobeChokepoint3D` upgrade). */
-const Globe3DScene: React.FC<{ localF: number; durF: number; fps: number }> = ({ localF, durF }) => {
+/** B03: Real 3D Rotating Earth Globe (NASA Blue Marble 2K + Fresnel Atmosphere + Orbital Rings). */
+const Globe3DScene: React.FC<{ localF: number; durF: number; fps: number; fx: CodeBible3dToggles }> = ({
+  localF,
+  durF,
+  fps,
+  fx,
+}) => {
+  const tSec = localF / Math.max(1, fps);
   const earthTex = useCachedTexture("subsea-v4/earth_blue_marble_2k.jpg", true);
+  const atmosMat = useMemo(() => createGlassRefractionMaterial({ tint: "#38BDF8", opacity: 0.04, rimIntensity: 0.72 }), []);
   const p = Math.max(0, Math.min(1, localF / Math.max(1, durF)));
   const spin = p * Math.PI * 0.9 + 0.4;
   const ringGeos = useMemo(() => {
     const arr: THREE.TorusGeometry[] = [];
     for (let i = 0; i < 6; i++) {
-      arr.push(new THREE.TorusGeometry(1.78 + i * 0.045, 0.015, 8, 96, Math.max(0.05, Math.PI * 2)));
+      arr.push(new THREE.TorusGeometry(1.80 + i * 0.045, 0.015, 8, 96, Math.PI * 2));
     }
     return arr;
   }, []);
-  useEffect(() => () => ringGeos.forEach((g) => g.dispose()), [ringGeos]);
+  useEffect(() => () => {
+    ringGeos.forEach((g) => g.dispose());
+    atmosMat.dispose();
+  }, [ringGeos, atmosMat]);
 
   return (
     <>
       <color attach="background" args={["#02060D"]} />
-      <ambientLight intensity={0.7} color="#CBEBFF" />
-      <directionalLight position={[4, 3, 5]} intensity={1.7} color="#FFFFFF" />
-      <directionalLight position={[-4, -2, -3]} intensity={0.5} color="#38BDF8" />
+      <ambientLight intensity={0.62} color="#CBEBFF" />
+      <directionalLight position={[4, 3, 5]} intensity={1.85} color="#FFFFFF" />
+      <directionalLight position={[-4, -2, -3]} intensity={0.58} color="#38BDF8" />
       <group position={[0, -0.15, interpolate(p, [0, 1], [-0.4, 0.55])]}>
         <mesh rotation={[0.24, spin, 0.08]}>
           <sphereGeometry args={[1.68, 64, 64]} />
           {earthTex ? (
-            <meshStandardMaterial map={earthTex} roughness={0.62} metalness={0.08} />
+            <meshStandardMaterial map={earthTex} roughness={0.58} metalness={0.12} envMapIntensity={0.85} />
           ) : (
             <meshStandardMaterial color="#0E3A5C" roughness={0.6} />
           )}
         </mesh>
-        {/* 35x orbital fiber cable wraps glowing around the Earth */}
+        {fx.selectiveGlow && (
+          <mesh material={atmosMat}>
+            <sphereGeometry args={[1.76, 48, 48]} />
+          </mesh>
+        )}
         {ringGeos.map((rg, idx) => (
-          <mesh
-            key={idx}
-            geometry={rg}
-            rotation={[0.45 + idx * 0.34, spin * 0.4 + idx * 0.55, idx * 0.28]}
-          >
+          <mesh key={idx} geometry={rg} rotation={[0.45 + idx * 0.34, spin * 0.4 + idx * 0.55, idx * 0.28]}>
             <meshBasicMaterial
               color={idx % 2 === 0 ? "#38BDF8" : "#FACC15"}
               transparent
-              opacity={Math.min(0.85, Math.max(0, (p * 1.4 - idx * 0.14)))}
+              opacity={Math.min(0.9, Math.max(0, p * 1.4 - idx * 0.14))}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
             />
           </mesh>
         ))}
       </group>
+      {fx.instancedParticles && <InstancedMarineSnow3D tSec={tSec} count={80} color="#E0F2FE" />}
     </>
   );
 };
 
-/** B05: Real 3D Silica Optical Fiber Tunnel (`byoxShaderKit.ts` SwANGLE-safe glass shader). */
-const FiberTunnelScene: React.FC<{ localF: number; durF: number; fps: number }> = ({ localF, fps }) => {
+/** B05: Real 3D Silica Optical Fiber Tunnel (SwANGLE-safe Refraction + Selective Glow + Fog). */
+const FiberTunnelScene: React.FC<{ localF: number; durF: number; fps: number; fx: CodeBible3dToggles }> = ({
+  localF,
+  fps,
+  fx,
+}) => {
   const tSec = localF / Math.max(1, fps);
-  const glassMat = useMemo(() => createGlassRefractionMaterial({ tint: "#58D8FF", opacity: 0.14, rimIntensity: 0.92 }), []);
+  const glassMat = useMemo(() => createGlassRefractionMaterial({ tint: "#58D8FF", opacity: 0.14, rimIntensity: 0.94 }), []);
   useEffect(() => () => glassMat.dispose(), [glassMat]);
 
-  const rings = useMemo(() => Array.from({ length: 16 }, (_, i) => i), []);
+  const rings = useMemo(() => Array.from({ length: 18 }, (_, i) => i), []);
 
   return (
     <>
       <color attach="background" args={["#020912"]} />
-      <ambientLight intensity={0.4} color="#38BDF8" />
-      <pointLight position={[0, 0, -2]} intensity={3.2} color="#38BDF8" distance={16} />
+      {fx.heightFog && <fogExp2 attach="fog" args={["#020912", 0.085]} />}
+      <ambientLight intensity={0.45} color="#38BDF8" />
+      <pointLight position={[0, 0, -2]} intensity={3.8} color="#38BDF8" distance={18} />
       {rings.map((i) => {
-        const z = ((i * 1.4 + tSec * 7.5) % 22) - 18;
+        const z = ((i * 1.3 + tSec * 8.0) % 23) - 18;
         const glow = i % 3 === 0 ? "#FACC15" : "#38BDF8";
         return (
           <group key={i} position={[0, 0, z]}>
@@ -290,16 +512,16 @@ const FiberTunnelScene: React.FC<{ localF: number; durF: number; fps: number }> 
               <torusGeometry args={[2.1, 0.14, 16, 48]} />
             </mesh>
             <mesh>
-              <torusGeometry args={[2.02, 0.028, 8, 48]} />
-              <meshBasicMaterial color={glow} transparent opacity={0.82} />
+              <torusGeometry args={[2.02, 0.032, 8, 48]} />
+              <meshBasicMaterial color={glow} transparent opacity={0.86} blending={THREE.AdditiveBlending} depthWrite={false} />
             </mesh>
           </group>
         );
       })}
-      {/* Outer translucent silica sheath cylinder */}
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -7]} material={glassMat}>
         <cylinderGeometry args={[2.35, 2.35, 24, 32, 1, true]} />
       </mesh>
+      {fx.instancedParticles && <InstancedMarineSnow3D tSec={tSec * 2.2} count={85} color="#7DD3FC" />}
     </>
   );
 };
@@ -445,7 +667,8 @@ const PhoneHeroUI: React.FC<{ progress: number; isLoopReturn: boolean; localF: n
   );
 };
 
-export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngineHud = false }) => {
+export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngineHud = false, effects }) => {
+  const fx: CodeBible3dToggles = { ...DEFAULT_3D_TOGGLES, ...(effects || {}) };
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
   const t = frame / fps;
@@ -525,8 +748,15 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
       {/* ==================== B02: REAL 3D GERSTNER OCEAN + CAUSTICS ==================== */}
       {activeBeat.id === "b02" && (
         <AbsoluteFill>
-          <ThreeCanvas width={width} height={height} camera={{ position: [0, 1.4, 5.2], fov: 44 }}>
-            <OceanWavesScene localF={localF} durF={durF} fps={fps} />
+          <ThreeCanvas
+            width={width}
+            height={height}
+            camera={{ position: [0, 1.4, 5.2], fov: 44 }}
+            shadows={fx.softShadows}
+            gl={{ antialias: true }}
+            onCreated={(st) => configureBibleRenderer(st, fx, 1.16)}
+          >
+            <OceanWavesScene localF={localF} durF={durF} fps={fps} fx={fx} />
           </ThreeCanvas>
           <div style={{ position: "absolute", top: 96, left: 68, right: 68 }}>
             <div style={{ display: "inline-block", padding: "8px 16px", background: "rgba(4,16,28,0.85)", border: "2px solid #38BDF8", borderRadius: 6, fontSize: 22, fontWeight: 800, color: "#38BDF8", fontFamily: FONT_MONO }}>
@@ -545,8 +775,15 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
       {/* ==================== B03: REAL 3D GLOBE (NASA BLUE MARBLE 2K) + 35x LAPS ==================== */}
       {activeBeat.id === "b03" && (
         <AbsoluteFill>
-          <ThreeCanvas width={width} height={height} camera={{ position: [0, 0.25, 5.8], fov: 40 }}>
-            <Globe3DScene localF={localF} durF={durF} fps={fps} />
+          <ThreeCanvas
+            width={width}
+            height={height}
+            camera={{ position: [0, 0.25, 5.8], fov: 40 }}
+            shadows={fx.softShadows}
+            gl={{ antialias: true }}
+            onCreated={(st) => configureBibleRenderer(st, fx, 1.14)}
+          >
+            <Globe3DScene localF={localF} durF={durF} fps={fps} fx={fx} />
           </ThreeCanvas>
           <div style={{ position: "absolute", top: 96, left: 68, right: 68 }}>
             <div style={{ display: "inline-block", padding: "8px 16px", background: "rgba(4,16,28,0.85)", border: "2px solid #38BDF8", borderRadius: 6, fontSize: 22, fontWeight: 800, color: "#38BDF8", fontFamily: FONT_MONO }}>
@@ -565,13 +802,23 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
       {/* ==================== B04: REAL DA2S 2.5D DISPLACED 3D CABLE CUTAWAY ==================== */}
       {activeBeat.id === "b04" && (
         <AbsoluteFill>
-          <ThreeCanvas width={width} height={height} camera={{ position: [0, 0, 5.8], fov: 42 }}>
+          <ThreeCanvas
+            width={width}
+            height={height}
+            camera={{ position: [0, 0, 5.8], fov: 42 }}
+            shadows={fx.softShadows}
+            gl={{ antialias: true }}
+            onCreated={(st) => configureBibleRenderer(st, fx, 1.12)}
+          >
             <Da2sReliefScene
               colorPath="subsea-v4/plate_cable_cutaway.jpg"
               depthPath="subsea-v4/plate_cable_cutaway_depth.png"
               localF={localF}
               durF={durF}
               fps={fps}
+              fx={fx}
+              fogColor="#04101A"
+              fogDensity={0.07}
               dispScale={1.15}
               yawRange={[-0.22, 0.20]}
               pitchRange={[-0.08, 0.06]}
@@ -609,8 +856,14 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
       {/* ==================== B05: SILICA OPTICAL TUNNEL + B01 3-ICON CALLBACK ==================== */}
       {activeBeat.id === "b05" && (
         <AbsoluteFill>
-          <ThreeCanvas width={width} height={height} camera={{ position: [0, 0, 4.2], fov: 62 }}>
-            <FiberTunnelScene localF={localF} durF={durF} fps={fps} />
+          <ThreeCanvas
+            width={width}
+            height={height}
+            camera={{ position: [0, 0, 4.2], fov: 62 }}
+            gl={{ antialias: true }}
+            onCreated={(st) => configureBibleRenderer(st, fx, 1.22)}
+          >
+            <FiberTunnelScene localF={localF} durF={durF} fps={fps} fx={fx} />
           </ThreeCanvas>
           {/* Exact 3 icons from B01 (Reel, Chat, UPI ₹) streaking down the glowing tunnel */}
           {[
@@ -704,13 +957,23 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
       {/* ==================== B07: REAL DA2S 3D SHARK + GSAP WIGGLE STAMP ==================== */}
       {activeBeat.id === "b07" && (
         <AbsoluteFill>
-          <ThreeCanvas width={width} height={height} camera={{ position: [0, 0, 5.7], fov: 42 }}>
+          <ThreeCanvas
+            width={width}
+            height={height}
+            camera={{ position: [0, 0, 5.7], fov: 42 }}
+            shadows={fx.softShadows}
+            gl={{ antialias: true }}
+            onCreated={(st) => configureBibleRenderer(st, fx, 1.1)}
+          >
             <Da2sReliefScene
               colorPath="subsea-v4/plate_shark_cable.jpg"
               depthPath="subsea-v4/plate_shark_cable_depth.png"
               localF={localF}
               durF={durF}
               fps={fps}
+              fx={fx}
+              fogColor="#03111B"
+              fogDensity={0.09}
               dispScale={0.95}
               yawRange={[-0.18, 0.16]}
               pitchRange={[-0.04, 0.04]}
@@ -728,17 +991,28 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
       {/* ==================== B08: REAL DA2S 3D ANCHOR + PHYSICS DROP + ICPC BAR CHART ==================== */}
       {activeBeat.id === "b08" && (
         <AbsoluteFill>
-          <ThreeCanvas width={width} height={height} camera={{ position: [0, 0, 5.6], fov: 42 }}>
+          <ThreeCanvas
+            width={width}
+            height={height}
+            camera={{ position: [0, 0, 5.6], fov: 42 }}
+            shadows={fx.softShadows}
+            gl={{ antialias: true }}
+            onCreated={(st) => configureBibleRenderer(st, fx, 1.14)}
+          >
             <Da2sReliefScene
               colorPath="subsea-v4/plate_anchor_threat.jpg"
               depthPath="subsea-v4/plate_anchor_threat_depth.png"
               localF={localF}
               durF={durF}
               fps={fps}
+              fx={fx}
+              fogColor="#041822"
+              fogDensity={0.08}
               dispScale={1.15}
               yawRange={[-0.14, 0.14]}
               pitchRange={[-0.05, 0.05]}
               impactYOffset={anchorDrop ? anchorDrop.y * 0.45 : 0}
+              burstStrength={anchorDrop ? anchorDrop.impactStrength : 0}
             />
           </ThreeCanvas>
           <div style={{ position: "absolute", top: 88, left: 68, right: 68 }}>
@@ -864,6 +1138,16 @@ export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngine
         <div style={{ position: "absolute", left: 24, top: 24, padding: "6px 12px", backgroundColor: "rgba(0,0,0,0.75)", border: "1px solid #38BDF8", borderRadius: 4, fontSize: 16, fontFamily: FONT_MONO, color: "#38BDF8" }}>
           {activeBeat.id.toUpperCase()} · {activeBeat.engine} · SEAM:{activeBeat.seam}
         </div>
+      )}
+
+      {/* Code Bible §4: Locked Filmic Vignette + Unified Color Grade */}
+      {fx.filmGrade && (
+        <AbsoluteFill
+          style={{
+            pointerEvents: "none",
+            background: "radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 56%, rgba(2,6,12,0.52) 100%)",
+          }}
+        />
       )}
 
       {/* Velocity-Matched Seam Flash Pulse */}
