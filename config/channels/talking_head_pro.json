@@ -44,27 +44,46 @@
   "ffmpegGrade": "kodachrome",
   "defaultFallbackModule": "SplitTalkingHead",
   "allowedModules": [
-    "SplitTalkingHead",
-    "SplitEvidencePresenter",
-    "ChartDataRaceStage",
     "TornStripUnroll",
     "ThermalReceiptPrinter",
+    "DetectiveDeskHost",
+    "PolarityFlipXRay",
+    "SplitEvidencePresenter",
+    "GoboDarkDesk",
+    "ZOcclusionCounterHero",
+    "GeoLayers3DFlight",
+    "SubSecondMontage",
+    "GlobeChokepoint3D",
+    "IsometricDiorama3D",
+    "CityScaleCubes3D",
+    "CutawayMatrix3D",
+    "PaperDoodleStage",
     "GsapMotionStage",
     "DepthParallaxMesh3D",
-    "ZOcclusionCounterHero",
-    "PaperDoodleStage",
-    "SubSecondMontage"
-  ],
-  "bannedModules": [
-    "CodeIdeStage",
-    "AnatomyXRay3D",
+    "TerrainMap3D",
+    "StudioHero3D",
+    "CanvasGenerativeStage",
+    "SplitTalkingHead",
     "LottieRiveStage",
-    "GoboDarkDesk"
+    "AnatomyXRay3D",
+    "ChartDataRaceStage",
+    "CodeIdeStage"
   ],
+  "bannedModules": [],
   "allowedEngines": [
     "remotion-v9",
-    "raw-edl",
+    "realistic-stage-3d",
+    "img2threejs",
     "explainer-video",
-    "earshot"
-  ]
+    "cpp-3d",
+    "manim-ce",
+    "codefilm-webgl",
+    "real-sound",
+    "motion-design-cdp",
+    "director-gate",
+    "mitsuba-3",
+    "three-pathtracer",
+    "raw-edl"
+  ],
+  "stylePolicy": "open_1038_catalog"
 }

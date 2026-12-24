@@ -2,7 +2,7 @@
   "schemaVersion": "dna.v2",
   "id": "postmortem",
   "name": "Failed Unicorns & Business Postmortems",
-  "houseStyle": "praman-rekha",
+  "houseStyle": "script-driven",
   "formatPack": "doc-postmortem-16x9",
   "palette": {
     "bg": "#F2EDE2",
@@ -50,30 +50,46 @@
   "ffmpegGrade": "bleach-bypass",
   "defaultFallbackModule": "TornStripUnroll",
   "allowedModules": [
-    "DetectiveDeskHost",
     "TornStripUnroll",
     "ThermalReceiptPrinter",
+    "DetectiveDeskHost",
     "PolarityFlipXRay",
     "SplitEvidencePresenter",
     "GoboDarkDesk",
     "ZOcclusionCounterHero",
+    "GeoLayers3DFlight",
     "SubSecondMontage",
-    "CityScaleCubes3D",
+    "GlobeChokepoint3D",
     "IsometricDiorama3D",
-    "ChartDataRaceStage",
+    "CityScaleCubes3D",
+    "CutawayMatrix3D",
+    "PaperDoodleStage",
     "GsapMotionStage",
     "DepthParallaxMesh3D",
-    "PaperDoodleStage"
-  ],
-  "bannedModules": [
+    "TerrainMap3D",
+    "StudioHero3D",
+    "CanvasGenerativeStage",
+    "SplitTalkingHead",
     "LottieRiveStage",
     "AnatomyXRay3D",
+    "ChartDataRaceStage",
     "CodeIdeStage"
   ],
+  "bannedModules": [],
   "allowedEngines": [
     "remotion-v9",
+    "realistic-stage-3d",
+    "img2threejs",
     "explainer-video",
     "cpp-3d",
-    "claude-draw"
-  ]
+    "manim-ce",
+    "codefilm-webgl",
+    "real-sound",
+    "motion-design-cdp",
+    "director-gate",
+    "mitsuba-3",
+    "three-pathtracer",
+    "raw-edl"
+  ],
+  "stylePolicy": "open_1038_catalog"
 }

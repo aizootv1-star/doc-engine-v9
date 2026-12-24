@@ -2,7 +2,7 @@
   "schemaVersion": "dna.v2",
   "id": "mystery",
   "name": "True Crime & Investigative Mystery",
-  "houseStyle": "praman-rekha",
+  "houseStyle": "script-driven",
   "formatPack": "mystery-noir-16x9",
   "palette": {
     "bg": "#F2EDE2",
@@ -48,30 +48,46 @@
   "ffmpegGrade": "bleach-bypass",
   "defaultFallbackModule": "GoboDarkDesk",
   "allowedModules": [
-    "DetectiveDeskHost",
     "TornStripUnroll",
     "ThermalReceiptPrinter",
+    "DetectiveDeskHost",
     "PolarityFlipXRay",
     "SplitEvidencePresenter",
     "GoboDarkDesk",
     "ZOcclusionCounterHero",
+    "GeoLayers3DFlight",
     "SubSecondMontage",
+    "GlobeChokepoint3D",
     "IsometricDiorama3D",
+    "CityScaleCubes3D",
+    "CutawayMatrix3D",
+    "PaperDoodleStage",
+    "GsapMotionStage",
     "DepthParallaxMesh3D",
     "TerrainMap3D",
-    "GsapMotionStage",
-    "CanvasGenerativeStage"
-  ],
-  "bannedModules": [
+    "StudioHero3D",
+    "CanvasGenerativeStage",
+    "SplitTalkingHead",
     "LottieRiveStage",
-    "CodeIdeStage",
     "AnatomyXRay3D",
-    "PaperDoodleStage"
+    "ChartDataRaceStage",
+    "CodeIdeStage"
   ],
+  "bannedModules": [],
   "allowedEngines": [
     "remotion-v9",
+    "realistic-stage-3d",
+    "img2threejs",
     "explainer-video",
     "cpp-3d",
-    "claude-draw"
-  ]
+    "manim-ce",
+    "codefilm-webgl",
+    "real-sound",
+    "motion-design-cdp",
+    "director-gate",
+    "mitsuba-3",
+    "three-pathtracer",
+    "raw-edl"
+  ],
+  "stylePolicy": "open_1038_catalog"
 }

@@ -137,6 +137,12 @@ RENDER_ENGINES = (
     "claude-draw",
     "codefilm-webgl",
     "effectcraft",
+    "3d-animator-look",
+    "video-shotcraft",
+    "deepesh-style",
+    "img2threejs-pbr",
+    "img2threejs",
+    "realistic-stage-3d",
 )
 NARRATIVE_ACTS = ("ACT1_HOOK", "ACT2_STAKES", "ACT3_LOOP", "ACT4_CLIMAX", "ACT5_ECHO")
 STORY_BEAT_TYPES = (

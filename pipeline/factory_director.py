@@ -27,20 +27,13 @@ from director_4pass_v9 import evaluate_director_4pass
 from format_router_v9 import route_episode_formats
 from storyboard_planner_v9 import audit_anti_slop, render_storyboard_sheet
 from style_catalog_v9 import match_styles
-from style_decision_engine import decide_beat_style
+from style_decision_engine import decide_beat_style, get_channel_primary_transition
 from style_director_v9 import _chunk_script_beats, _extract_stat_and_headline
 from v9_common import CONFIG_DIR, DARK_POLARITY_MODULES, atomic_write_json, load_channel_config, load_json
 
 AUDIO_CAT_PATH = CONFIG_DIR / "audio_bank_catalog.json"
 
 CAMERA_CYCLE = ("corkboard_glide", "dutch_slam", "yoyo_focus", "crane_orbit", "vertical_scroll", "tip_follow")
-CHANNEL_PRIMARY_TRANSITION = {
-    "tech_fireship": "mosaic_glitch",
-    "product_3d_ad": "light_leak_flash",
-    "medical_zach_3d": "whip_blur",
-    "mystery": "silhouette_wipe",
-    "cartoon_story": "book_page_turn",
-}
 
 
 def _pick_curated_sfx(category: str, idx: int, audio_items: list[dict[str, Any]]) -> dict[str, Any]:
@@ -60,7 +53,7 @@ def _pick_curated_sfx(category: str, idx: int, audio_items: list[dict[str, Any]]
 
 def _choose_cohesive_transition(niche: str, idx: int, is_twist: bool) -> str:
     """Director Pass 3: ONE cohesive transition family per video (+ max 1 deliberate twist accent)."""
-    primary = CHANNEL_PRIMARY_TRANSITION.get(niche, "whip_blur")
+    primary = get_channel_primary_transition(niche)
     if is_twist:
         return "polaroid_morph" if primary != "polaroid_morph" else "silhouette_wipe"
     return primary
@@ -131,6 +124,8 @@ def build_unified_plan(
 
     beats: list[dict[str, Any]] = []
     prev_mods: list[str] = []
+    prev_styles: list[str] = []
+    prev_engines: list[str] = []
     mod_counts: Counter[str] = Counter()
     fam_counts: Counter[str] = Counter()
     mod_cap = max(2, 2 * ((len(chunks) + 9) // 10))
@@ -176,6 +171,8 @@ def build_unified_plan(
             prev_modules=prev_mods,
             mod_counts=mod_counts,
             fam_counts=fam_counts,
+            prev_styles=prev_styles,
+            prev_engines=prev_engines,
         )
         rem_matches = match_styles(text, engine="remotion-v9", top_k=5)
         exp_matches = match_styles(text, engine="explainer-video", top_k=3)
@@ -274,10 +271,12 @@ def build_unified_plan(
             "heroMoment": bool(is_twist or idx == 0),
             "textureKeywords": tex_kws,
             "postFxPreset": "blender_eevee_agx_n8ao" if "3D" in chosen_mod else "editorial_crisp",
-            "cohesiveTransitionFamily": decision.get("primaryTransition") or CHANNEL_PRIMARY_TRANSITION.get(channel, "whip_blur"),
+            "cohesiveTransitionFamily": decision.get("primaryTransition") or get_channel_primary_transition(channel),
             "animatorLook": decision.get("animatorLook"),
             "pbrMaterialHints": decision.get("pbrMaterialHints"),
             "whyChosen": decision.get("whyChosen"),
+            "outsideChannelPool": bool(decision.get("outsideChannelPool")),
+            "topOverallCandidates": decision.get("topOverall") or [],
             "decisionDomain": decision.get("domain"),
             "catalogCandidates": decision.get("candidates"),
         }
@@ -285,7 +284,7 @@ def build_unified_plan(
             vd["heroProp"] = hero_prop
         if is_twist:
             vd["stampDesign"] = "rubber"
-        if decision["renderEngine"] in {"explainer-video", "cpp-3d"} and chosen_mod not in {"DetectiveDeskHost", "ThermalReceiptPrinter"}:
+        if decision["renderEngine"] != "remotion-v9" and chosen_mod not in {"DetectiveDeskHost", "ThermalReceiptPrinter"}:
             vd["renderEngine"] = decision["renderEngine"]
             vd["engineStyleId"] = decision["engineStyleId"]
         elif exp_matches and exp_matches[0]["score"] >= 2 and chosen_mod not in {"DetectiveDeskHost", "ThermalReceiptPrinter"}:
@@ -297,6 +296,8 @@ def build_unified_plan(
         else:
             vd["renderEngine"] = "remotion-v9"
             vd["engineStyleId"] = chosen_mod
+        prev_engines.append(str(vd["renderEngine"]))
+        prev_styles.append(str(vd["engineStyleId"]))
 
         beat: dict[str, Any] = {
             "id": f"b{idx + 1:03d}",

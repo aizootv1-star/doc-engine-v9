@@ -91,5 +91,6 @@
     "mitsuba-3",
     "three-pathtracer",
     "raw-edl"
-  ]
+  ],
+  "stylePolicy": "open_1038_catalog"
 }

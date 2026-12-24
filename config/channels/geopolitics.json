@@ -2,7 +2,7 @@
   "schemaVersion": "dna.v2",
   "id": "geopolitics",
   "name": "Geopolitics & Corridor Intelligence",
-  "houseStyle": "praman-rekha",
+  "houseStyle": "script-driven",
   "formatPack": "geo-investigative-16x9",
   "palette": {
     "bg": "#EFE9DA",
@@ -49,36 +49,46 @@
   "ffmpegGrade": "teal-orange",
   "defaultFallbackModule": "TornStripUnroll",
   "allowedModules": [
-    "DetectiveDeskHost",
     "TornStripUnroll",
-    "GeoLayers3DFlight",
     "ThermalReceiptPrinter",
+    "DetectiveDeskHost",
     "PolarityFlipXRay",
     "SplitEvidencePresenter",
     "GoboDarkDesk",
     "ZOcclusionCounterHero",
+    "GeoLayers3DFlight",
     "SubSecondMontage",
     "GlobeChokepoint3D",
     "IsometricDiorama3D",
-    "TerrainMap3D",
     "CityScaleCubes3D",
     "CutawayMatrix3D",
     "PaperDoodleStage",
     "GsapMotionStage",
     "DepthParallaxMesh3D",
-    "ChartDataRaceStage"
-  ],
-  "bannedModules": [
-    "CodeIdeStage",
-    "AnatomyXRay3D",
+    "TerrainMap3D",
+    "StudioHero3D",
+    "CanvasGenerativeStage",
+    "SplitTalkingHead",
     "LottieRiveStage",
-    "StudioHero3D"
+    "AnatomyXRay3D",
+    "ChartDataRaceStage",
+    "CodeIdeStage"
   ],
+  "bannedModules": [],
   "allowedEngines": [
     "remotion-v9",
+    "realistic-stage-3d",
+    "img2threejs",
     "explainer-video",
     "cpp-3d",
-    "claude-draw",
-    "codefilm-webgl"
-  ]
+    "manim-ce",
+    "codefilm-webgl",
+    "real-sound",
+    "motion-design-cdp",
+    "director-gate",
+    "mitsuba-3",
+    "three-pathtracer",
+    "raw-edl"
+  ],
+  "stylePolicy": "open_1038_catalog"
 }

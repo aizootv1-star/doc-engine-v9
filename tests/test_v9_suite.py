@@ -1380,10 +1380,18 @@ class V9UltimateSuiteTests(unittest.TestCase):
                 if vm in native_protected and dec["render_engine"] not in {"remotion-v9", "remotion", "three"}:
                     self.assertNotEqual(dec.get("presentation"), "full_stage", f"{slug} {vm} clobbered by full_stage")
 
-        # Confirm validator actively blocks banned module leakage & full_stage clobbers
-        bad_ep = copy.deepcopy(build_offline_scaffold("bad-leak", "cartoon_story", self.ledger))
-        bad_ep["beats"][0]["visualModule"] = "CodeIdeStage"
-        bad_errs, _ = validate_episode_schema(bad_ep)
+        # All 12 channels are intentionally unlocked (open 1,038-style policy): CodeIdeStage is ALLOWED on cartoon_story
+        open_ep = copy.deepcopy(build_offline_scaffold("open-check", "cartoon_story", self.ledger))
+        open_ep["beats"][0]["visualModule"] = "CodeIdeStage"
+        open_errs, _ = validate_episode_schema(open_ep)
+        self.assertFalse(any("forbidden/disallowed" in e for e in open_errs), f"Unexpected channel lock error: {open_errs}")
+
+        # Confirm validator gate STILL actively blocks bannedModules if a channel explicitly opts in
+        from unittest import mock
+        locked_cfg = copy.deepcopy(load_channel_config("cartoon_story"))
+        locked_cfg["bannedModules"] = ["CodeIdeStage"]
+        with mock.patch("validate_schema.load_channel_config", return_value=locked_cfg):
+            bad_errs, _ = validate_episode_schema(open_ep)
         self.assertTrue(any("forbidden/disallowed" in e for e in bad_errs), f"Expected leak error: {bad_errs}")
 
     def test_40_skill_vault_ffmpeg_grades_and_preflight_gates(self) -> None:
@@ -2542,6 +2550,22 @@ class V9UltimateSuiteTests(unittest.TestCase):
         dec_ai = sde.decide_beat_style("python llm token transformer silicon chip code", "tech_fireship", "ACT3_LOOP", 3, 9, [], fd.Counter(), fd.Counter())
         self.assertEqual(dec_ai["domain"], "tech_ai_code")
         self.assertTrue(dec_ai["whyChosen"])
+
+        # 6c. ALL 12 channels unlocked (open 1,038 policy) & non-preferred pools genuinely win cross-channel!
+        for ch_path in sorted((ROOT_DIR / "config" / "channels").glob("*.json")):
+            ch_cfg = load_json(ch_path)
+            self.assertEqual(ch_cfg.get("stylePolicy"), "open_1038_catalog", ch_path.name)
+            self.assertEqual(ch_cfg.get("bannedModules"), [], ch_path.name)
+            self.assertEqual(len(ch_cfg.get("allowedModules") or []), 24, ch_path.name)
+            self.assertNotEqual(ch_cfg.get("houseStyle"), "praman-rekha", ch_path.name)
+        dec_arc = sde.decide_beat_style("retro 16 bit arcade game sprites bosses scores pixel art", "science", "ACT3_LOOP", 2, 9, [], fd.Counter(), fd.Counter())
+        self.assertEqual(dec_arc["renderEngine"], "deepesh-style")
+        self.assertTrue(dec_arc["outsideChannelPool"])
+        dec_bp = sde.decide_beat_style("blueprint schematic wireframe cad 3d shader", "talking_head_pro", "ACT3_LOOP", 2, 9, [], fd.Counter(), fd.Counter())
+        self.assertEqual(dec_bp["renderEngine"], "3d-animator-look")
+        self.assertTrue(dec_bp["outsideChannelPool"])
+        dec_cpp = sde.decide_beat_style("chased brass marquetry minute hand clockwork elegant", "tech_fireship", "ACT3_LOOP", 2, 9, [], fd.Counter(), fd.Counter())
+        self.assertEqual(dec_cpp["renderEngine"], "cpp-3d")
 
         # 7. Unified factory_director generates tight cohesive plan + strict 4-pass PASS + variety budgets
         sample_script = (

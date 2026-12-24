@@ -1,13 +1,16 @@
 {
-  "schemaVersion": "style_decision_matrix.v1",
+  "schemaVersion": "style_decision_matrix.v2",
   "updated": "2026-12-24",
-  "description": "Deterministic 4-axis routing matrix deciding WHICH of the 1,038 catalog styles to pick for each beat (Channel x Act/Intent x Semantic Score x Diversity/Availability).",
+  "allPoolsUnlocked": true,
+  "description": "Open 4-axis routing matrix across ALL 1,038 catalog styles & ALL 7 engine pools. Channel DNA is strictly a soft tie-breaker (1.0 pt) — never a lock or ban — so script/domain semantics ALWAYS win.",
   "scoringWeights": {
-    "semanticTokenHit": 3.0,
-    "idSubstringBonus": 2.0,
-    "channelAffinityBonus": 4.0,
-    "actIntentBonus": 3.0,
+    "semanticTokenHit": 5.0,
+    "idSubstringBonus": 2.5,
+    "channelAffinityBonus": 1.0,
+    "actIntentBonus": 3.5,
     "engineReadyBonus": 2.0,
+    "domainPreferredBonus": 5.5,
+    "cpp3dMoodBonus": 2.0,
     "repeatPenalty": -6.0,
     "sameFamilyRecentPenalty": -2.5
   },

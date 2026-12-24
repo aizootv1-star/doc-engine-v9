@@ -2,7 +2,7 @@
   "schemaVersion": "dna.v2",
   "id": "wealth",
   "name": "Macro Economics, Markets & Wealth",
-  "houseStyle": "praman-rekha",
+  "houseStyle": "script-driven",
   "formatPack": "wealth-dataviz-16x9",
   "palette": {
     "bg": "#F5F0E5",
@@ -49,31 +49,46 @@
   "ffmpegGrade": "color-negative",
   "defaultFallbackModule": "ChartDataRaceStage",
   "allowedModules": [
-    "DetectiveDeskHost",
     "TornStripUnroll",
     "ThermalReceiptPrinter",
+    "DetectiveDeskHost",
     "PolarityFlipXRay",
     "SplitEvidencePresenter",
     "GoboDarkDesk",
     "ZOcclusionCounterHero",
+    "GeoLayers3DFlight",
     "SubSecondMontage",
+    "GlobeChokepoint3D",
+    "IsometricDiorama3D",
     "CityScaleCubes3D",
+    "CutawayMatrix3D",
     "PaperDoodleStage",
     "GsapMotionStage",
     "DepthParallaxMesh3D",
-    "ChartDataRaceStage",
-    "CanvasGenerativeStage"
-  ],
-  "bannedModules": [
-    "AnatomyXRay3D",
+    "TerrainMap3D",
+    "StudioHero3D",
+    "CanvasGenerativeStage",
+    "SplitTalkingHead",
     "LottieRiveStage",
-    "CodeIdeStage",
-    "TerrainMap3D"
+    "AnatomyXRay3D",
+    "ChartDataRaceStage",
+    "CodeIdeStage"
   ],
+  "bannedModules": [],
   "allowedEngines": [
     "remotion-v9",
+    "realistic-stage-3d",
+    "img2threejs",
     "explainer-video",
+    "cpp-3d",
     "manim-ce",
-    "claude-draw"
-  ]
+    "codefilm-webgl",
+    "real-sound",
+    "motion-design-cdp",
+    "director-gate",
+    "mitsuba-3",
+    "three-pathtracer",
+    "raw-edl"
+  ],
+  "stylePolicy": "open_1038_catalog"
 }

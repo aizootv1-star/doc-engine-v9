@@ -2,7 +2,7 @@
   "schemaVersion": "dna.v2",
   "id": "science",
   "name": "Science, Engineering & Deep Explain",
-  "houseStyle": "praman-rekha",
+  "houseStyle": "script-driven",
   "formatPack": "science-manim-3d",
   "palette": {
     "bg": "#F3F4EC",
@@ -49,12 +49,18 @@
   "ffmpegGrade": "cold",
   "defaultFallbackModule": "CutawayMatrix3D",
   "allowedModules": [
-    "DetectiveDeskHost",
     "TornStripUnroll",
+    "ThermalReceiptPrinter",
+    "DetectiveDeskHost",
     "PolarityFlipXRay",
     "SplitEvidencePresenter",
+    "GoboDarkDesk",
     "ZOcclusionCounterHero",
+    "GeoLayers3DFlight",
     "SubSecondMontage",
+    "GlobeChokepoint3D",
+    "IsometricDiorama3D",
+    "CityScaleCubes3D",
     "CutawayMatrix3D",
     "PaperDoodleStage",
     "GsapMotionStage",
@@ -62,21 +68,27 @@
     "TerrainMap3D",
     "StudioHero3D",
     "CanvasGenerativeStage",
-    "ChartDataRaceStage",
-    "AnatomyXRay3D",
-    "GeoLayers3DFlight"
-  ],
-  "bannedModules": [
+    "SplitTalkingHead",
     "LottieRiveStage",
-    "ThermalReceiptPrinter",
-    "GlobeChokepoint3D"
+    "AnatomyXRay3D",
+    "ChartDataRaceStage",
+    "CodeIdeStage"
   ],
+  "bannedModules": [],
   "allowedEngines": [
     "remotion-v9",
-    "manim-ce",
+    "realistic-stage-3d",
+    "img2threejs",
     "explainer-video",
     "cpp-3d",
+    "manim-ce",
     "codefilm-webgl",
-    "vork"
-  ]
+    "real-sound",
+    "motion-design-cdp",
+    "director-gate",
+    "mitsuba-3",
+    "three-pathtracer",
+    "raw-edl"
+  ],
+  "stylePolicy": "open_1038_catalog"
 }
