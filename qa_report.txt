@@ -1,0 +1,89 @@
+=== FFPROBE 1440p ===
+codec_name=h264
+width=2560
+height=1440
+sample_aspect_ratio=1:1
+pix_fmt=yuv420p
+color_range=tv
+color_transfer=bt709
+r_frame_rate=30/1
+codec_name=aac
+sample_rate=48000
+channels=2
+r_frame_rate=0/0
+duration=123.400000
+size=109544837
+=== FFPROBE 1080p ===
+codec_name=h264
+width=1920
+height=1080
+sample_aspect_ratio=1:1
+pix_fmt=yuv420p
+color_range=tv
+color_transfer=bt709
+r_frame_rate=30/1
+codec_name=aac
+sample_rate=48000
+channels=2
+r_frame_rate=0/0
+duration=123.400000
+size=34907971
+=== LOOK QA V9 ===
+LOOK QA: PASS (black_run=0, flat_run=0, min_y=22.21)
+LOOK_QA_RC=0
+=== QA WALL V9 ===
+[PASS         ] WALL-01-OPENMONTAGE: slideshow_risk=0.0 (strong), variation=0.6 (strong)
+[PASS         ] WALL-02-DIRECTOR: 4-pass=10/10 (all passed)
+[PASS         ] WALL-03-READCHECK: readcheck_v9 syntax OK (explainer readcheck cached=True; pass --html-shot for DOM audit)
+[SKIP         ] WALL-04-LAYOUT-CHECK: No HTML shot provided
+[FAIL         ] WALL-05-FILM-GATE: {
+ "file": "gps-einstein-38us_1440p.mp4",
+ "orientation": "horizontal",
+ "duration_s": 123.42,
+ "sub_band": 0.15,
+ "shots": 26,
+ "hard_cuts": 24,
+ "dissolves": 1,
+ "asl_s": 4.75,
+ "dissolve_share": 0.04,
+ "fast_ratio": 0.0035,
+ "top10_share": 0.397,
+ "drift_ratio": 0.756,
+ "still_ratio": 0.154,
+ "longest_still_s": 1.92,
+ "longest_still_start_s": 27.67,
+ "event_rate": 1.94,
+ "max_event_gap_s": 5.42
+[PASS         ] WALL-06-VERIFY-FILM: === CodeFilm Studio Delivery QA: gps-einstein-38us_1440p.mp4 (104.5 MB) ===
+  [PASS] Resolution      2560x1440 (h264, 123.40s)
+  [WARN] Frame Rate      30.00 fps (expected ~60 fps)
+  [PASS] Pixel Format    yuv420p (web/X/QuickTime safe)
+  [PASS] MP4 Faststart   moov precedes mdat (+faststart verified)
+  [PASS] Audio Format    48000 Hz, 2 ch (aac)
+  [PASS] A/V Sync        drift 0.028s
+  [PASS] Loud
+[PASS         ] WALL-07-SCREENMOTION: === film (123.4 s)
+ picture speed, % of frame width per frame: median 0.0, p75 0.0, p90 0.0, max 45
+ frames moving faster than 4 %/frame: 1 % of the film; fast bursts: 24 = 0.2 per second
+ frame-to-frame change (0 = same picture): median 0.01, p90 0.04; frames where most of the picture changes: 17 = 0.1 per second
+ bursts at (s): 5.37-5.40 10.23 11.97 15.47-15.50 20.33-20.37 25.73 30.37-30.40 35.4
+[SKIP         ] WALL-08-SEAM-GATE: seam-gate.mjs syntax OK (pass --seam-ledger to verify cut velocities)
+QA WALL OVERALL: FAIL
+QA_WALL_RC=1
+=== QA SUITE V9 ===
+[PASS] QA-AUD-01: LUFS=-14.18, TP=-3.93 dBTP, LRA=2.40
+[PASS] QA-AUD-02: phase_corr=1.00, floor=-56.0 dBFS (room tone alive)
+[PASS] QA-SUB-01: All Devanagari & safe-zone typography rules passed
+[PASS] QA-LAY-01: Dark ratio=12.6% (cap 35%), warnings=1
+[PASS] QA-MOT-01: All 8 curves deterministic & <= 42f snappy cap
+[SKIP] QA-CUT-01: No cutouts directory present
+[PASS] QA-THM-01: Jaccard <= 0.35 verified (0 PNG thumbnails checked at 168x94)
+[PASS] QA-COL-01: 2560x1440 bt709 tv AVdelta=0.028s
+[PASS] QA-VIS-01: 4 frames minStd=20.4, maxDiff=53.7
+[FAIL] QA-STR-01: Packet count 3702 != expected 3704
+[PASS] QA-READ-01: Type budget & dual-aspect clear-zone verified
+[PASS] QA-LOOK-01: Zero black/flat voids (min_y=22.2)
+[PASS] QA-FAC-01: 6 claims matched
+[PASS] QA-SAFE-01: YPP & 2026 Mid-Roll Valet verified
+OVERALL: FAIL
+QA_SUITE_RC=1
