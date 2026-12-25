@@ -14,6 +14,7 @@
  */
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -360,30 +361,79 @@ function verifyMp4(mp4Path) {
   return { ok, stream: st };
 }
 
+function stageSelfContainedBundle(absHtml) {
+  const srcDir = path.dirname(absHtml);
+  const stageDir = fs.mkdtempSync(path.join(os.tmpdir(), "hf_stage_"));
+  const assetsDir = path.join(stageDir, "_hf_assets");
+  fs.mkdirSync(assetsDir, { recursive: true });
+  const copied = new Map();
+  let seq = 0;
+
+  const copyRef = (rawRef, trailingSlash = false) => {
+    if (!rawRef || /^(?:https?:\/\/|data:|#|file:\/\/)/.test(rawRef) || rawRef.includes("${") || rawRef.includes("+")) {
+      return null;
+    }
+    const qIdx = rawRef.indexOf("?");
+    const cleanRef = qIdx >= 0 ? rawRef.slice(0, qIdx) : rawRef;
+    const suffix = qIdx >= 0 ? rawRef.slice(qIdx) : "";
+    const absTarget = path.resolve(srcDir, cleanRef);
+    if (!fs.existsSync(absTarget)) return null;
+    let mapped = copied.get(absTarget);
+    if (!mapped) {
+      seq += 1;
+      const safeName = `${seq}_${path.basename(absTarget)}`;
+      const dest = path.join(assetsDir, safeName);
+      if (fs.statSync(absTarget).isDirectory()) {
+        fs.cpSync(absTarget, dest, { recursive: true });
+      } else {
+        fs.copyFileSync(absTarget, dest);
+      }
+      mapped = `_hf_assets/${safeName}`;
+      copied.set(absTarget, mapped);
+    }
+    if (trailingSlash && !mapped.endsWith("/")) mapped += "/";
+    return `${mapped}${suffix}`;
+  };
+
+  let html = fs.readFileSync(absHtml, "utf-8");
+  html = html.replace(/((?:src|href)=")((?!https?:\/\/|data:|#|file:\/\/)[^"]+)(")/g, (full, pfx, ref, sfx) => {
+    const next = copyRef(ref);
+    return next ? `${pfx}${next}${sfx}` : full;
+  });
+  html = html.replace(/(url\(["']?)((?!https?:\/\/|data:|#|file:\/\/)[^"')]+)(["']?\))/g, (full, pfx, ref, sfx) => {
+    const next = copyRef(ref);
+    return next ? `${pfx}${next}${sfx}` : full;
+  });
+  html = html.replace(/((?:loader\.load|assetUrl)\(["'])((?!https?:\/\/|data:|#|file:\/\/)[^"']+)(["'])/g, (full, pfx, ref, sfx) => {
+    const next = copyRef(ref);
+    return next ? `${pfx}${next}${sfx}` : full;
+  });
+  html = html.replace(/(window\.__frostAssetBase\s*\|\|\s*")([^"]+)(")/g, (full, pfx, ref, sfx) => {
+    const next = copyRef(ref, true);
+    return next ? `${pfx}${next}${sfx}` : full;
+  });
+  fs.writeFileSync(path.join(stageDir, "index.html"), html, "utf-8");
+  return stageDir;
+}
+
 async function renderViaCli(htmlPath, outMp4, { quality = "looks", width = 1080, height = 1920, fps = 30 }) {
   const absHtml = path.resolve(htmlPath);
   const absOut = path.resolve(outMp4);
   const rawTmp = `${absOut}.hf_raw.mp4`;
-  const projDir = path.dirname(absHtml);
   fs.mkdirSync(path.dirname(absOut), { recursive: true });
-  const idxPath = path.join(projDir, "index.html");
-  let tempCreated = false;
-  if (path.basename(absHtml) !== "index.html" && !fs.existsSync(idxPath)) {
-    fs.copyFileSync(absHtml, idxPath);
-    tempCreated = true;
-  }
+  const stageDir = stageSelfContainedBundle(absHtml);
   const bin = hasBinary("hyperframes") ? "hyperframes" : "npx";
   const args = hasBinary("hyperframes")
     ? ["render", "--quality", quality, "-o", rawTmp]
     : ["--yes", PINNED_CLI, "render", "--quality", quality, "-o", rawTmp];
   try {
-    const res = spawnSync(bin, args, { cwd: projDir, stdio: "inherit" });
+    const res = spawnSync(bin, args, { cwd: stageDir, stdio: "inherit" });
     if (res.status !== 0) throw new Error(`hyperframes CLI exited with code ${res.status}`);
     if (!fs.existsSync(rawTmp) || fs.statSync(rawTmp).size === 0) throw new Error(`hyperframes CLI empty output: ${rawTmp}`);
     conformRec709Bt709(rawTmp, absOut, width, height, fps);
     return { ok: true, mode: "cli+bt709", out: absOut, verify: verifyMp4(absOut) };
   } finally {
-    if (tempCreated && fs.existsSync(idxPath)) fs.unlinkSync(idxPath);
+    fs.rmSync(stageDir, { recursive: true, force: true });
     if (fs.existsSync(rawTmp)) fs.unlinkSync(rawTmp);
   }
 }

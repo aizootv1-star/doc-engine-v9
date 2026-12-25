@@ -539,7 +539,8 @@ jobs:
           from PIL import Image, ImageDraw
           cols = 4
           rows = (len(out_pngs) + cols - 1) // cols
-          tw, th = 360, 640
+          is_landscape = "${{ inputs.composition_id }}" == "MasterV9-16x9"
+          tw, th = (640, 360) if is_landscape else (360, 640)
           sheet = Image.new("RGB", (cols * tw, rows * th), (10, 12, 16))
           dr = ImageDraw.Draw(sheet)
           for i, (bid, p) in enumerate(out_pngs):
@@ -549,6 +550,7 @@ jobs:
               dr.rectangle([c * tw + 8, r * th + 8, c * tw + 88, r * th + 34], fill=(0, 0, 0))
               dr.text((c * tw + 16, r * th + 15), bid, fill=(250, 204, 21))
           sheet.save("preview_stills/sheet_12beats.jpg", quality=92)
+          sheet.save("preview_stills/contact_sheet.jpg", quality=92)
           PY
       - uses: actions/upload-artifact@v4
         with:
