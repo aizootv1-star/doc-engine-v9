@@ -60,7 +60,7 @@ export const PolarityFlipXRay: React.FC<SceneModuleProps> = ({ beat }) => {
   const showLockdownBars = preset === "lockdown_gate";
   const tickerText = beat.visualData?.gridWords?.length
     ? beat.visualData.gridWords.slice(0, 3).join("  •  ")
-    : `${(beat.typography?.headline || "SYSTEM OVERRIDE").toUpperCase()}  •  ${(beat.visualData?.statValue || "CRITICAL SHIFT").toUpperCase()}`;
+    : `${beat.typography?.headline || "SYSTEM OVERRIDE"}  •  ${beat.visualData?.statValue || "CRITICAL SHIFT"}`;
   const badgeText = beat.visualData?.statLabel || (frame >= jamFrame ? (beat.visualData?.statValue || "THRESHOLD BREACHED") : "SIGNAL MONITOR");
 
   return (

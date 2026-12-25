@@ -218,13 +218,31 @@ export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palet
   const handleOffsetY = Math.round((1 - stampDrop) * -280);
   const impactShake = stampDrop > 0.7 && stampDrop < 0.96 ? Math.sin(frame * 2.4) * 5 : 0;
 
+  const bgPlate = beat.visualData?.bgImagePath;
+  const tagLeft = beat.visualData?.statLabel || "VERIFIED RECORD";
+  const tagRight = beat.visualData?.statValue || "EVIDENCE";
+  const highlightLine = beat.visualData?.caption || beat.narration;
+
   return (
-    <AbsoluteFill style={{ transform: `translate3d(0, ${impactShake.toFixed(1)}px, 0)`, overflow: "hidden" }}>
-      {/* Warm window sunlit diagonal beam overlay */}
+    <AbsoluteFill style={{ transform: `translate3d(0, ${impactShake.toFixed(1)}px, 0)`, overflow: "hidden", backgroundColor: "#080A0E" }}>
+      {bgPlate && (
+        <Img
+          src={staticFile(bgPlate)}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            opacity: 0.72,
+            transform: `scale(${(1.03 + frame * 0.0012).toFixed(4)})`,
+          }}
+        />
+      )}
       <AbsoluteFill
         style={{
           pointerEvents: "none",
-          background: "linear-gradient(125deg, rgba(254,243,199,0.35) 0%, rgba(254,243,199,0.0) 55%)",
+          background: "linear-gradient(125deg, rgba(8,10,14,0.42) 0%, rgba(8,10,14,0.18) 50%, rgba(8,10,14,0.68) 100%)",
           zIndex: 5,
         }}
       />
@@ -232,56 +250,41 @@ export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palet
       <div
         style={{
           position: "absolute",
-          top: isVertical ? Math.round(height * 0.44) : 64,
-          right: isVertical ? 48 : 60,
-          left: isVertical ? 48 : Math.round(width * 0.43),
-          backgroundColor: "#F5F0E1",
-          border: "2px solid #D6D0BE",
-          boxShadow: "0 28px 65px rgba(0,0,0,0.45)",
-          padding: isVertical ? 28 : 38,
-          transform: `rotate(-1.2deg) scale(${(1.0 + frame * 0.0012).toFixed(4)})`,
+          top: isVertical ? Math.round(height * 0.44) : "50%",
+          right: isVertical ? 48 : 80,
+          left: isVertical ? 48 : undefined,
+          width: isVertical ? undefined : Math.round(width * 0.50),
+          backgroundColor: "rgba(11, 16, 26, 0.90)",
+          borderLeft: `5px solid ${palette.accent || "#38BDF8"}`,
+          borderTop: "1px solid rgba(56,189,248,0.28)",
+          borderRight: "1px solid rgba(56,189,248,0.28)",
+          borderBottom: "1px solid rgba(56,189,248,0.28)",
+          borderRadius: 12,
+          boxShadow: "0 28px 65px rgba(0,0,0,0.65)",
+          padding: isVertical ? 28 : 42,
+          transform: isVertical
+            ? `scale(${(1.0 + frame * 0.001).toFixed(4)})`
+            : `translateY(-50%) scale(${(1.0 + frame * 0.001).toFixed(4)})`,
+          zIndex: 10,
         }}
       >
-        <div style={{ borderBottom: "3px solid #14110E", paddingBottom: 8, marginBottom: 14, display: "flex", justifyContent: "space-between" }}>
-          <HinglishText text="THE INDIA GAZETTE" sizePx={22} variant="mono" weight={900} color="#14110E" />
-          <HinglishText text="NOTIF. 12/2026" sizePx={18} variant="mono" color="#DC2626" />
+        <div style={{ borderBottom: "1px solid rgba(148,163,184,0.3)", paddingBottom: 12, marginBottom: 18, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <HinglishText text={tagLeft} sizePx={18} variant="mono" weight={900} color={palette.accent || "#38BDF8"} />
+          <CapsulePill text={tagRight} color="blue" sizePx={16} startFrame={4} />
         </div>
 
         <HinglishText
-          text={beat.typography?.headline || "CUSTOMS DUTY CUT"}
-          sizePx={isVertical ? 60 : 54}
+          text={beat.typography?.headline || tagRight}
+          sizePx={isVertical ? 56 : 52}
           variant="display"
-          color="#DC2626"
+          color="#F8FAFC"
         />
 
-        {/* Animated Bright-Yellow Marker Highlight Sweep (`sheet-04 #76..#88`) */}
-        <div style={{ marginTop: 18, padding: "12px 16px", position: "relative", overflow: "hidden", borderLeft: "5px solid #14110E" }}>
-          <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${highlightSweep.toFixed(1)}%`, backgroundColor: "#FDE047" }} />
+        {/* Animated highlight bar */}
+        <div style={{ marginTop: 20, padding: "14px 18px", position: "relative", overflow: "hidden", borderLeft: `4px solid ${palette.danger || "#F59E0B"}`, backgroundColor: "rgba(255,255,255,0.04)" }}>
+          <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${highlightSweep.toFixed(1)}%`, backgroundColor: "rgba(245, 158, 11, 0.22)" }} />
           <div style={{ position: "relative", zIndex: 1 }}>
-            <HinglishText text="40 PETROCHEMICAL TARIFF LINES: METHANOL, STYRENE, PVC" sizePx={20} variant="mono" weight={900} color="#14110E" />
-          </div>
-        </div>
-
-        {beat.visualData?.caption && (
-          <div style={{ marginTop: 14 }}>
-            <HinglishText text={beat.visualData.caption} sizePx={isVertical ? 30 : 24} variant="body" weight={600} color="#334155" />
-          </div>
-        )}
-
-        {/* 3D Wooden Rubber Stamp Handle slamming onto the sheet (`sheet-05 #116` aesthetic!) */}
-        <div
-          style={{
-            marginTop: 18,
-            display: "flex",
-            justifyContent: "flex-end",
-            transform: `translate3d(0, ${handleOffsetY}px, 0)`,
-          }}
-        >
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-            {/* Turned Wooden Stamp Knob & Neck */}
-            <div style={{ width: 34, height: 34, borderRadius: "50%", background: "radial-gradient(circle at 35% 30%, #D97706, #78350F)" }} />
-            <div style={{ width: 18, height: 22, background: "linear-gradient(90deg, #92400E, #451A03)" }} />
-            <CapsulePill text="0% DUTY / 40 ITEMS" color="red" sizePx={24} startFrame={Math.round(beatFrames * 0.34)} tiltDeg={-4} />
+            <HinglishText text={highlightLine} sizePx={22} variant="mono" weight={800} color="#FDE68A" />
           </div>
         </div>
       </div>

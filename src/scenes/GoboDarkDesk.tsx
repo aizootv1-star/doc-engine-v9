@@ -53,19 +53,18 @@ export const GoboDarkDesk: React.FC<SceneModuleProps> = ({ beat }) => {
           />
         )}
         <AbsoluteFill style={{ background: "linear-gradient(90deg, rgba(11,14,20,0.45) 0%, rgba(11,14,20,0.75) 100%)" }} />
-        {/* Drifting Venetian-Blind Gobo Light Slats + Warm Tungsten Edge */}
+        {/* Soft directional rim light (zero opaque prison bars over content!) */}
         <AbsoluteFill
           style={{
             pointerEvents: "none",
-            opacity: 0.35,
-            backgroundImage:
-              "repeating-linear-gradient(120deg, rgba(0,0,0,0.82) 0px, rgba(0,0,0,0.82) 34px, rgba(255,179,107,0.18) 34px, rgba(255,179,107,0.18) 78px)",
-            transform: `translate3d(${((frame * 1.1) % 84).toFixed(1)}px, 0, 0) scale(1.12)`,
+            opacity: 0.22,
+            background:
+              "radial-gradient(ellipse at 24% 18%, rgba(255,190,120,0.28) 0%, transparent 52%, rgba(8,10,14,0.58) 100%)",
           }}
         />
       </AbsoluteFill>
 
-      {/* Left: 3D Frosted Glass Cylinder Gauge (`sheet-06 #127..#136` liquid fill tube) */}
+      {/* Left: 3D Frosted Glass Cylinder Gauge */}
       <div
         style={{
           position: "relative",
@@ -78,7 +77,7 @@ export const GoboDarkDesk: React.FC<SceneModuleProps> = ({ beat }) => {
           zIndex: 15,
         }}
       >
-        <CapsulePill text={`${Math.round(fillPct)}% CRUDE`} color="red" sizePx={24} startFrame={4} />
+        <CapsulePill text={beat.visualData?.statValue || `${Math.round(fillPct)}%`} color="red" sizePx={24} startFrame={4} />
         <div
           style={{
             width: isVertical ? 140 : 168,

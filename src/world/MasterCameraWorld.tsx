@@ -237,15 +237,15 @@ export const MasterCameraWorld: React.FC<MasterCameraWorldProps> = ({
         />
       )}
 
-      {/* Venetian Blind Gobo Slat Mask (`GoboDarkDesk` & Interrogation Beats) */}
+      {/* Soft directional rim light (zero opaque black jail stripes over UI/code!) */}
       {lightingMode === "gobo_blinds" && (
         <AbsoluteFill
           style={{
             pointerEvents: "none",
-            opacity: 0.42,
-            backgroundImage:
-              "repeating-linear-gradient(122deg, rgba(0,0,0,0.78) 0px, rgba(0,0,0,0.78) 38px, rgba(255,204,132,0.14) 38px, rgba(255,204,132,0.14) 88px)",
-            transform: `translate3d(${goboShiftX.toFixed(1)}px, 0, 0) scale(1.12)`,
+            opacity: 0.24,
+            background:
+              "linear-gradient(122deg, rgba(255,204,132,0.16) 0%, transparent 45%, rgba(8,10,14,0.42) 100%)",
+            transform: `translate3d(${(goboShiftX * 0.2).toFixed(1)}px, 0, 0)`,
             zIndex: 24,
           }}
         />

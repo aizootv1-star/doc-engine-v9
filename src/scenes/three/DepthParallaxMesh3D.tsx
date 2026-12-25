@@ -189,56 +189,81 @@ export const DepthParallaxMesh3D: React.FC<SceneModuleProps> = ({ beat, palette 
   const cutout = beat.visualData?.inpaintedPath || beat.visualData?.bgImagePath || beat.visualData?.cutoutPath;
   const depthMapPath = beat.visualData?.depthMapPath;
   const hasRealDepth = Boolean(depthMapPath && cutout);
-  const fullBleedPlate = Boolean(beat.visualData?.fullBleedPlate && cutout && !hasRealDepth);
+  const fullBleedPlate = Boolean(cutout);
   const plateMotion = beat.visualData?.plateMotion || "zoom_in";
-  const stamp = beat.visualData?.stampText || (hasRealDepth ? "DA2S 3D PARALLAX" : "2.5D DEPTH PARALLAX");
+  const stamp = beat.visualData?.stampText || (hasRealDepth ? "DA2S 2.5D PARALLAX" : "DEPTH LAYER");
   const headline = beat.typography?.headline || beat.visualData?.statValue || "DEPTH LAYER";
-  const statLabel = beat.visualData?.statLabel || (hasRealDepth ? "DISPLACEMENT MESH" : "Z-PLANE RECONSTRUCTION");
+  const statLabel = beat.visualData?.statLabel || (hasRealDepth ? "NEURAL DEPTH MESH" : "Z-PLANE RECONSTRUCTION");
 
+  // Guaranteed crisp zero-blank-wireframe multi-plane photo parallax (`L003` + `L020` hardened):
+  // Never rely on async THREE.TextureLoader inside SwANGLE <ThreeCanvas> when displaying hero plates!
   if (fullBleedPlate && cutout) {
     const p = Math.min(1, Math.max(0, frame / Math.max(1, beatFrames)));
     const scale =
       plateMotion === "zoom_out"
-        ? interpolate(p, [0, 1], [1.14, 1.02])
+        ? interpolate(p, [0, 1], [1.14, 1.03])
         : plateMotion === "macro_top" || plateMotion === "macro_mid"
-          ? interpolate(p, [0, 1], [1.22, 1.32])
-          : interpolate(p, [0, 1], [1.02, 1.13]);
+          ? interpolate(p, [0, 1], [1.18, 1.28])
+          : interpolate(p, [0, 1], [1.03, 1.13]);
     const tx =
       plateMotion === "pan_up"
         ? interpolate(p, [0, 1], [-8, 8])
         : plateMotion === "pan_down"
           ? interpolate(p, [0, 1], [10, -10])
-          : interpolate(p, [0, 1], [-12, 12]);
+          : interpolate(p, [0, 1], [-18, 18]);
     const ty =
       plateMotion === "pan_up"
-        ? interpolate(p, [0, 1], [44, -22])
+        ? interpolate(p, [0, 1], [28, -18])
         : plateMotion === "pan_down"
-          ? interpolate(p, [0, 1], [-22, 34])
-          : plateMotion === "macro_top"
-            ? interpolate(p, [0, 1], [115, 75])
-            : plateMotion === "macro_mid"
-              ? interpolate(p, [0, 1], [-20, 28])
-              : interpolate(p, [0, 1], [10, -14]);
-    const rotDeg = interpolate(p, [0, 1], [-0.45, 0.45]);
+          ? interpolate(p, [0, 1], [-18, 28])
+          : interpolate(p, [0, 1], [10, -12]);
+    const rotY = interpolate(p, [0, 1], [-2.2, 2.2]);
+    const rotX = interpolate(p, [0, 1], [0.8, -0.8]);
     return (
-      <AbsoluteFill style={{ backgroundColor: palette.carbonBg, overflow: "hidden" }}>
+      <AbsoluteFill style={{ backgroundColor: palette.carbonBg || "#080A0E", overflow: "hidden", perspective: 1400 }}>
         <Img
           src={staticFile(cutout)}
           style={{
             width: "100%",
             height: "100%",
             objectFit: "cover",
-            transformOrigin: "center 42%",
-            transform: `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)}) rotate(${rotDeg.toFixed(2)}deg)`,
+            transformOrigin: "center 48%",
+            transform: `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)}) rotateY(${rotY.toFixed(2)}deg) rotateX(${rotX.toFixed(2)}deg)`,
           }}
         />
+        {/* Subtle feathered top/bottom readability scrim only — hero stays 100% razor sharp! */}
         <AbsoluteFill
           style={{
             pointerEvents: "none",
             background:
-              "linear-gradient(180deg, rgba(17,18,21,0.0) 0%, rgba(17,18,21,0.0) 64%, rgba(17,18,21,0.42) 84%, rgba(17,18,21,0.72) 100%)",
+              "linear-gradient(180deg, rgba(8,10,14,0.48) 0%, rgba(8,10,14,0.0) 26%, rgba(8,10,14,0.0) 68%, rgba(8,10,14,0.72) 100%)",
           }}
         />
+        {/* Clean editorial glass telemetry callout */}
+        <div
+          style={{
+            position: "absolute",
+            top: isVertical ? 96 : 48,
+            left: isVertical ? 56 : 64,
+            maxWidth: isVertical ? width - 112 : Math.round(width * 0.44),
+            borderLeft: `4px solid ${palette.accent || "#38BDF8"}`,
+            backgroundColor: "rgba(8, 10, 14, 0.72)",
+            padding: isVertical ? "14px 20px" : "12px 20px",
+            opacity: Math.min(1, enter),
+            transform: `translate3d(0, ${Math.round((1 - Math.min(1, enter)) * 18)}px, 0)`,
+            zIndex: 14,
+          }}
+        >
+          <HinglishText text={statLabel} sizePx={isVertical ? 18 : 15} variant="mono" weight={800} color={palette.accent || "#38BDF8"} />
+          <div style={{ marginTop: 4 }}>
+            <HinglishText text={headline} sizePx={isVertical ? 46 : 38} variant="display" weight={900} color="#F8FAFC" />
+          </div>
+          {beat.visualData?.caption && (
+            <div style={{ marginTop: 6 }}>
+              <HinglishText text={beat.visualData.caption} sizePx={isVertical ? 18 : 15} variant="mono" color="#CBD5E1" />
+            </div>
+          )}
+        </div>
       </AbsoluteFill>
     );
   }

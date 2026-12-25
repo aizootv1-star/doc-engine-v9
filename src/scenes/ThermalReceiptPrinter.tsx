@@ -121,8 +121,8 @@ export const ThermalReceiptPrinter: React.FC<SceneModuleProps> = ({ beat, palett
         >
           <div style={{ backgroundColor: "#FFFFFF", borderRadius: 8, padding: isVertical ? 24 : 30, boxShadow: "0 10px 30px rgba(0,0,0,0.45)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "2px dashed #CBD5E1", paddingBottom: 12, marginBottom: 14 }}>
-              <HinglishText text="SHIPPING LEDGER // RECEIPT" sizePx={16} variant="mono" color="#475569" />
-              <CapsulePill text="PAID BY TRADE" color="green" sizePx={15} startFrame={10} />
+              <HinglishText text={cardTag} sizePx={16} variant="mono" color="#475569" />
+              <CapsulePill text={beat.visualData?.stampText || "VERIFIED"} color="green" sizePx={15} startFrame={10} />
             </div>
 
             {/* Rising green line mini-chart just like sheet-06 #142 */}
@@ -143,8 +143,8 @@ export const ThermalReceiptPrinter: React.FC<SceneModuleProps> = ({ beat, palett
                     backgroundColor: row.highlight ? "#FEF08A" : "#F1F5F9",
                   }}
                 >
-                  <HinglishText text={row.label} sizePx={20} variant="mono" weight={700} color={palette.ink} />
-                  <HinglishText text={row.value} sizePx={26} variant="mono" weight={900} color={row.highlight ? "#DC2626" : palette.ink} />
+                  <HinglishText text={row.label} sizePx={20} variant="mono" weight={700} color="#0F172A" />
+                  <HinglishText text={row.value} sizePx={26} variant="mono" weight={900} color={row.highlight ? "#B91C1C" : "#0F172A"} />
                 </div>
               ))}
             </div>

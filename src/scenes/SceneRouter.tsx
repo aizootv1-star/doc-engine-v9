@@ -227,6 +227,8 @@ const EngineFullStage: React.FC<{
   });
   const statVal = animateStatText(statRaw, countP);
 
+  const hideHud = Boolean((beat.visualData as { hideFullStageHud?: boolean } | undefined)?.hideFullStageHud);
+
   // Clean 2027 full-bleed presentation: ZERO dev watermark badges, ZERO corner L ticks, ZERO cream paper boxes!
   return (
     <AbsoluteFill style={{ backgroundColor: "#080A0E", overflow: "hidden" }}>
@@ -242,11 +244,11 @@ const EngineFullStage: React.FC<{
           inset: 0,
           pointerEvents: "none",
           background:
-            "linear-gradient(180deg, rgba(8,10,14,0.46) 0%, rgba(8,10,14,0.0) 24%, rgba(8,10,14,0.0) 72%, rgba(8,10,14,0.48) 100%)",
+            "linear-gradient(180deg, rgba(8,10,14,0.34) 0%, rgba(8,10,14,0.0) 22%, rgba(8,10,14,0.0) 76%, rgba(8,10,14,0.44) 100%)",
         }}
       />
 
-      {(headline || statVal) && (
+      {!hideHud && (headline || statVal) && (
         <div
           style={{
             position: "absolute",

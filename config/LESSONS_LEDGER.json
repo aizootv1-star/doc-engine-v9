@@ -449,6 +449,28 @@
       "checkType": "code_note",
       "target": "cloud/hyperframes_runner.mjs",
       "requiredPattern": "rebaseRelativeAssetRefs"
+    },
+    {
+      "id": "L043",
+      "date": "2026-12-25",
+      "severity": "BLOCKER",
+      "title": "Purge leftover Hormuz/petrochemical/shipping/crude hardcoded strings from generic scene modules",
+      "rootCause": "SplitEvidencePresenter, ThermalReceiptPrinter, and GoboDarkDesk still shipped hardcoded 'THE INDIA GAZETTE', '40 PETROCHEMICAL TARIFF LINES', 'SHIPPING LEDGER // RECEIPT', 'PAID BY TRADE', and '% CRUDE' strings; ThermalReceiptPrinter also painted white palette.ink on a white receipt card.",
+      "fix": "Bind SplitEvidencePresenter, ThermalReceiptPrinter, and GoboDarkDesk strictly to dynamic beat.visualData fields, lock dark #0F172A ink on white paper slips, and soften gobo_blinds to directional gradient instead of opaque diagonal prison bars.",
+      "checkType": "code_ban",
+      "target": "src/scenes/SplitEvidencePresenter.tsx",
+      "bannedPattern": "PETROCHEMICAL TARIFF LINES"
+    },
+    {
+      "id": "L044",
+      "date": "2026-12-25",
+      "severity": "HIGH",
+      "title": "Never rely on async THREE.TextureLoader wireframe fallback in DepthParallaxMesh3D or uppercase µs",
+      "rootCause": "DepthParallaxMesh3D showed blank grey wireframes on SwANGLE Cloud renders when TextureLoader errored, GlobeChokepoint3D parked camera inside a beige sphere, and .toUpperCase() converted 'µs' (microseconds) to 'ΜS' (looks like milliseconds — 1000x scientific error).",
+      "fix": "Render guaranteed razor-sharp HTML <Img> 3D-perspective parallax in DepthParallaxMesh3D, pull GlobeChokepoint3D back to z=7.8 with 6 cyan/amber orbital planes + moving satellites, and remove .toUpperCase() from PolarityFlipXRay.",
+      "checkType": "code_ban",
+      "target": "src/scenes/PolarityFlipXRay.tsx",
+      "bannedPattern": ".toUpperCase()"
     }
   ]
 }
