@@ -224,7 +224,10 @@ jobs:
             ~/.cache/petergpt
             ~/.cache/doorlessai
             ~/.cache/anatomy_glb
-          key: v9-cpu-engines-${{ runner.os }}-v1
+            ~/.cache/skills_hub/Vincentwei1021
+            ~/.cache/skills_hub/img2threejs
+            ~/.cache/skills_hub/MengTo
+          key: v9-cpu-engines-${{ runner.os }}-v2
 
       - name: Check whether episode uses opt-in webgpu-vrooom
         id: vrooom_check
@@ -280,7 +283,17 @@ jobs:
             python3 -m pip install -q opencv-python-headless || true
           fi
           python3 -m pip install -q yt-dlp || true
-          bash scripts/sync_cloud_engines.sh core
+          SYNC_SHOTCRAFT=0
+          SYNC_IMG2THREEJS=0
+          SYNC_MENGTO=0
+          for f in "$EP_DIR/episode.v9.json" "$EP_DIR/render_plan.json" "$EP_DIR/plan/visual_script.v2.json"; do
+            [ -f "$f" ] || continue
+            grep -qi "video-shotcraft" "$f" && SYNC_SHOTCRAFT=1 || true
+            grep -qi "img2threejs" "$f" && SYNC_IMG2THREEJS=1 || true
+            grep -qi "mengto" "$f" && SYNC_MENGTO=1 || true
+          done
+          echo "Cloud auto-sync flags: SHOTCRAFT=$SYNC_SHOTCRAFT IMG2THREEJS=$SYNC_IMG2THREEJS MENGTO=$SYNC_MENGTO"
+          SYNC_SHOTCRAFT=$SYNC_SHOTCRAFT SYNC_IMG2THREEJS=$SYNC_IMG2THREEJS SYNC_MENGTO=$SYNC_MENGTO bash scripts/sync_cloud_engines.sh auto
           if grep -q '"AnatomyXRay3D"' "$EP_DIR/episode.v9.json"; then
             python3 cloud/anatomy_fetcher.py --source hubmap-mit
           fi

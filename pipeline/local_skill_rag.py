@@ -42,31 +42,84 @@ def tokenize(text: str) -> list[str]:
 
 
 def load_skill_docs() -> list[dict[str, Any]]:
-    if not VAULT_INDEX.is_file():
-        return []
-    try:
-        raw = json.loads(VAULT_INDEX.read_text(encoding="utf-8"))
-    except Exception:
-        return []
-    entries = raw.get("skills") or raw.get("entries") or raw if isinstance(raw, dict) else raw
-    if isinstance(entries, dict):
-        entries = list(entries.values())
     docs: list[dict[str, Any]] = []
-    for e in entries:
-        if not isinstance(e, dict):
+    seen_titles: set[str] = set()
+    if VAULT_INDEX.is_file():
+        try:
+            raw = json.loads(VAULT_INDEX.read_text(encoding="utf-8"))
+        except Exception:
+            raw = {}
+        entries = raw.get("skills") or raw.get("entries") or raw if isinstance(raw, dict) else raw
+        if isinstance(entries, dict):
+            entries = list(entries.values())
+        for e in entries if isinstance(entries, list) else []:
+            if not isinstance(e, dict):
+                continue
+            title = str(e.get("name") or e.get("id") or "")
+            desc = str(e.get("description") or e.get("summary") or "")
+            repo = str(e.get("repo") or e.get("source") or "")
+            path = str(e.get("path") or "")
+            text = f"{title} {repo} {desc}"
+            seen_titles.add(title.strip().lower())
+            docs.append({
+                "source": "skills",
+                "title": title,
+                "category": repo,
+                "snippet": desc[:220],
+                "ref": path,
+                "text": text,
+            })
+    # Cloud/CI fallback: always scan vendored SKILL.md directly even when ~/.cache/skills_hub is absent!
+    vendor_dir = ROOT_DIR / "vendor"
+    if vendor_dir.is_dir():
+        for sm in sorted(vendor_dir.rglob("SKILL.md")):
+            parent = sm.parent.name
+            if parent.lower() in seen_titles:
+                continue
+            head = sm.read_text(encoding="utf-8", errors="replace")[:900]
+            clean_head = re.sub(r"\s+", " ", head.replace("---", " ")).strip()
+            rel_ref = str(sm.relative_to(ROOT_DIR))
+            seen_titles.add(parent.lower())
+            docs.append({
+                "source": "skills",
+                "title": parent,
+                "category": "vendor",
+                "snippet": clean_head[:220],
+                "ref": rel_ref,
+                "text": f"{parent.replace('-', ' ').replace('_', ' ')} {clean_head[:600]}",
+            })
+    return docs
+
+
+def load_hf_block_docs() -> list[dict[str, Any]]:
+    """Index the 29 curated vendored HyperFrames registry blocks so visual scripts attach them automatically."""
+    bdir = ROOT_DIR / "vendor" / "hyperframes_motion" / "blocks"
+    if not bdir.is_dir():
+        return []
+    docs: list[dict[str, Any]] = []
+    for sub in sorted(bdir.iterdir()):
+        if not sub.is_dir():
             continue
-        title = str(e.get("name") or e.get("id") or "")
-        desc = str(e.get("description") or e.get("summary") or "")
-        repo = str(e.get("repo") or e.get("source") or "")
-        path = str(e.get("path") or "")
-        text = f"{title} {repo} {desc}"
+        meta_p = sub / "registry-item.json"
+        desc = ""
+        title = sub.name
+        if meta_p.is_file():
+            try:
+                meta = json.loads(meta_p.read_text(encoding="utf-8"))
+                title = str(meta.get("title") or meta.get("name") or sub.name)
+                desc = str(meta.get("description") or "")
+            except Exception:
+                pass
+        htmls = sorted(sub.glob("*.html"))
+        ref_path = str((htmls[0] if htmls else (meta_p if meta_p.is_file() else sub)).relative_to(ROOT_DIR))
+        slug_words = sub.name.replace("-", " ")
         docs.append({
-            "source": "skills",
+            "source": "hf_blocks",
             "title": title,
-            "category": repo,
-            "snippet": desc[:220],
-            "ref": path,
-            "text": text,
+            "category": "hyperframes_block",
+            "snippet": (desc or f"HyperFrames block {sub.name}")[:220],
+            "ref": ref_path,
+            "text": f"{slug_words} {title} {desc} hyperframes motion block",
         })
     return docs
 
@@ -194,6 +247,8 @@ def search_hub(query: str, source: str = "all", top_k: int = 8) -> dict[str, Any
     docs: list[dict[str, Any]] = []
     if source in ("all", "skills"):
         docs.extend(load_skill_docs())
+    if source in ("all", "hf_blocks"):
+        docs.extend(load_hf_block_docs())
     if source in ("all", "byox"):
         docs.extend(load_byox_docs())
     if source in ("all", "topics"):
@@ -213,7 +268,7 @@ def search_hub(query: str, source: str = "all", top_k: int = 8) -> dict[str, Any
 def main() -> int:
     ap = argparse.ArgumentParser(description="Local BM25 RAG across skills, build-your-own-x, topics, and fact ledgers")
     ap.add_argument("--query", "-q", required=True, help="Search query")
-    ap.add_argument("--source", choices=["all", "skills", "byox", "topics", "facts"], default="all")
+    ap.add_argument("--source", choices=["all", "skills", "hf_blocks", "byox", "topics", "facts"], default="all")
     ap.add_argument("--top", type=int, default=8)
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()

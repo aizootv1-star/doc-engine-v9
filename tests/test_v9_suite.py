@@ -2960,6 +2960,73 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertEqual(va["npmAdditions"]["threePinPreserved"], "0.187.0")
         _ = _json.dumps(va)
 
+    def test_67_active_runtime_wiring_no_dead_vault(self) -> None:
+        from audio_master_v9 import resolve_bgm_file, resolve_sfx_file  # type: ignore
+        from local_skill_rag import load_hf_block_docs, load_skill_docs, search_hub  # type: ignore
+        from style_decision_engine import get_channel_primary_transition  # type: ignore
+        from visual_script_v10 import generate_visual_script_pass1  # type: ignore
+
+        # 1. audio_master_v9 actively auto-upgrades canonical stems/cues to assets/audio_mit/ + supports mit: prefix
+        bgm_p = resolve_bgm_file("bgm_tension.mp3")
+        self.assertIsNotNone(bgm_p)
+        assert bgm_p is not None
+        self.assertIn("audio_mit/music/clips/cinematic-min.mp3", bgm_p.as_posix())
+        sfx_p = resolve_sfx_file("whip_air_04s")
+        self.assertIsNotNone(sfx_p)
+        assert sfx_p is not None
+        self.assertIn("audio_mit/sfx/clips/whoosh-soft.mp3", sfx_p.as_posix())
+        sfx_mit = resolve_sfx_file("mit:riser-soft")
+        self.assertIsNotNone(sfx_mit)
+        assert sfx_mit is not None
+        self.assertTrue(sfx_mit.name == "riser-soft.mp3" and sfx_mit.is_file())
+        sfx_leg = resolve_sfx_file("whip_air_04s", prefer_mit=False)
+        self.assertIsNotNone(sfx_leg)
+        assert sfx_leg is not None
+        self.assertIn("assets/audio/whip_air_04s.mp3", sfx_leg.as_posix())
+
+        # 2. local_skill_rag indexes vendored SKILL.md + 29 curated HyperFrames blocks (works even without ~/.cache)
+        hf_docs = load_hf_block_docs()
+        self.assertGreaterEqual(len(hf_docs), 29)
+        self.assertGreaterEqual(len(load_skill_docs()), 10)
+        hf_res = search_hub("world map globe", source="hf_blocks", top_k=3)
+        self.assertTrue(any("world-map" in h["ref"] for h in hf_res["hits"]), hf_res)
+
+        # 3. STYLE_DECISION_MATRIX defaults activate velocity-matched HyperFrames transitions
+        self.assertEqual(get_channel_primary_transition("main"), "cut_the_curve")
+        self.assertEqual(get_channel_primary_transition("product_3d_ad"), "zoom_through")
+        self.assertEqual(get_channel_primary_transition("science"), "rack_focus_cut")
+        self.assertEqual(get_channel_primary_transition("mystery"), "silhouette_wipe")
+
+        # 4. visual_script_v10 auto-attaches recommendedRecipes from lazy vault + HF blocks on every scene
+        vdoc = generate_visual_script_pass1(
+            script_text=(
+                "99% internet samundar ke neeche cables se aata hai world map route [CLAIM:C01].\n"
+                "Bar chart race shows rising fiber capacity across continents [CLAIM:C01].\n"
+                "Phir ek jahaz ka anchor cable tod deta hai [CLAIM:C01]."
+            ),
+            slug="rag-autowire-check",
+            channel="geopolitics",
+            platforms=["youtube_shorts"],
+            write_files=False,
+        )
+        self.assertGreaterEqual(len(vdoc["scenes"]), 2)
+        for sc in vdoc["scenes"]:
+            recs = sc["styleAndEngine"].get("recommendedRecipes") or []
+            self.assertGreaterEqual(len(recs), 1, f"Missing auto-attached lazy-vault recipes on {sc['sceneId']}")
+            if sc["visualMode"] == "2.5D":
+                self.assertTrue(sc["mathPhysicsAndShaders"]["useRaymarchShader"])
+            else:
+                self.assertIn("useRaymarchShader", sc["mathPhysicsAndShaders"])
+
+        # 5. Cloud auto-sync handles optional video-shotcraft/img2threejs/MengTo cleanly
+        sh_txt = (ROOT_DIR / "scripts" / "sync_cloud_engines.sh").read_text(encoding="utf-8")
+        self.assertIn("SYNC_SHOTCRAFT", sh_txt)
+        self.assertIn("SYNC_IMG2THREEJS", sh_txt)
+        self.assertIn("SYNC_MENGTO", sh_txt)
+        subprocess.run(["bash", "-n", str(ROOT_DIR / "scripts" / "sync_cloud_engines.sh")], check=True)
+        wf_txt = (ROOT_DIR / ".github" / "workflows" / "v9-factory.yml").read_text(encoding="utf-8")
+        self.assertIn("sync_cloud_engines.sh auto", wf_txt)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

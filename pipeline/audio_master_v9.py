@@ -26,8 +26,84 @@ from typing import Any
 
 import numpy as np
 
-from v9_common import AUDIO_VAULT_DIR, atomic_write_json, load_json
+from v9_common import AUDIO_VAULT_DIR, PROJECT_ROOT, atomic_write_json, load_json
 from sfx_synth_v9 import is_supported_synth_cue, normalize_synth_cue, synth_sfx_48k_stereo
+
+MIT_AUDIO_DIR = PROJECT_ROOT / "assets" / "audio_mit"
+MIT_BGM_MAP: dict[str, str] = {
+    "bgm_tension.mp3": "cinematic-min.mp3",
+    "bgm_groove.mp3": "docu-pluck.mp3",
+    "bgm_ticking.mp3": "tech-pulse.mp3",
+    "bgm_calm.mp3": "ambient-pad.mp3",
+    "bgm.mp3": "lofi-warm.mp3",
+}
+MIT_SFX_MAP: dict[str, str] = {
+    "whip_air_04s": "whoosh-soft.mp3",
+    "curtain_wipe": "whoosh-wind.mp3",
+    "stamp_slam": "stamp-hit.mp3",
+    "shutter_snap": "camera-shutter.mp3",
+    "typewriter_tick": "keys-typing-soft.mp3",
+    "splitflap_clack": "ui-click-soft.mp3",
+    "page_curl": "page-flip.mp3",
+    "page_flip_fast": "page-flip.mp3",
+    "paper_tear": "pencil-scribble.mp3",
+    "marker_brush": "pencil-scribble.mp3",
+    "brush_circle": "pencil-scribble.mp3",
+    "clock_tick": "clock-tick-soft.mp3",
+    "geiger_tick": "clock-tick-soft.mp3",
+    "glitch_burst": "glitch-zap.mp3",
+    "radar_ping": "pop-reveal.mp3",
+    "coin_clink": "chime-reward.mp3",
+    "sub_pulse_tight": "impact-deep-soft.mp3",
+    "riser": "riser-soft.mp3",
+    "sub_drop": "impact-deep-soft.mp3",
+    "whoosh": "whoosh-soft.mp3",
+    "click": "ui-click-soft.mp3",
+    "pop": "pop-reveal.mp3",
+    "tick": "clock-tick-soft.mp3",
+}
+
+
+def resolve_bgm_file(stem_name: str, prefer_mit: bool = True) -> Path | None:
+    raw = str(stem_name or "").strip()
+    if not raw or raw.lower() == "none":
+        return None
+    if raw.startswith("mit:"):
+        clip_id = raw[4:].strip()
+        cand = MIT_AUDIO_DIR / "music" / "clips" / (clip_id if clip_id.endswith(".mp3") else f"{clip_id}.mp3")
+        return cand if cand.is_file() else None
+    if prefer_mit:
+        mapped = MIT_BGM_MAP.get(raw)
+        if mapped:
+            mc = MIT_AUDIO_DIR / "music" / "clips" / mapped
+            if mc.is_file():
+                return mc
+        direct_mit = MIT_AUDIO_DIR / "music" / "clips" / (raw if raw.endswith(".mp3") else f"{raw}.mp3")
+        if direct_mit.is_file():
+            return direct_mit
+    legacy = AUDIO_VAULT_DIR / raw
+    return legacy if legacy.is_file() else None
+
+
+def resolve_sfx_file(cue: str, prefer_mit: bool = True) -> Path | None:
+    raw = str(cue or "").strip()
+    if not raw or raw.startswith("synth:"):
+        return None
+    if raw.startswith("mit:"):
+        clip_id = raw[4:].strip()
+        cand = MIT_AUDIO_DIR / "sfx" / "clips" / (clip_id if clip_id.endswith(".mp3") else f"{clip_id}.mp3")
+        return cand if cand.is_file() else None
+    if prefer_mit:
+        mapped = MIT_SFX_MAP.get(raw)
+        if mapped:
+            mc = MIT_AUDIO_DIR / "sfx" / "clips" / mapped
+            if mc.is_file():
+                return mc
+        direct_mit = MIT_AUDIO_DIR / "sfx" / "clips" / (raw if raw.endswith(".mp3") else f"{raw}.mp3")
+        if direct_mit.is_file():
+            return direct_mit
+    legacy = AUDIO_VAULT_DIR / f"{raw}.mp3"
+    return legacy if legacy.is_file() else None
 
 
 def _probe_duration_sec(media_path: Path) -> float:
@@ -230,8 +306,11 @@ def build_audio_master(
     bgm_stem: str | None = "bgm_tension.mp3",
     episode_json: Path | None = None,
     fps: int = 30,
+    prefer_mit_audio: bool = True,
 ) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
+    used_bgm_files: list[str] = []
+    used_sfx_files: list[str] = []
     vo_clean = out_dir / "vo_clean_48k.wav"
     room_tone = out_dir / "room_tone_48k.wav"
     bgm_duck = out_dir / "bgm_duck_48k.wav"
@@ -316,8 +395,9 @@ def build_audio_master(
         for b in ep_loaded["beats"]:
             bd = float(b.get("durationSec", 0.0))
             stem_name = str(b.get("bgmStem") or bgm_stem or "")
-            cand = (AUDIO_VAULT_DIR / stem_name) if stem_name else None
+            cand = resolve_bgm_file(stem_name, prefer_mit=prefer_mit_audio) if stem_name else None
             if cand and cand.exists() and bd > 0:
+                used_bgm_files.append(str(cand.relative_to(PROJECT_ROOT)) if PROJECT_ROOT in cand.parents else str(cand))
                 if bgm_segments and bgm_segments[-1][0] == cand:
                     prev_p, prev_s, prev_d = bgm_segments[-1]
                     bgm_segments[-1] = (prev_p, prev_s, prev_d + bd)
@@ -328,8 +408,11 @@ def build_audio_master(
                 drop_sec = min(1.2, max(0.3, drop_ms / 1000.0), max(0.25, bd * 0.65))
                 bgm_drops.append((t_cur, min(dur_sec, t_cur + drop_sec)))
             t_cur += bd
-    elif bgm_stem and (AUDIO_VAULT_DIR / bgm_stem).exists():
-        bgm_segments.append((AUDIO_VAULT_DIR / bgm_stem, 0.0, dur_sec))
+    elif bgm_stem:
+        cand = resolve_bgm_file(bgm_stem, prefer_mit=prefer_mit_audio)
+        if cand and cand.exists():
+            used_bgm_files.append(str(cand.relative_to(PROJECT_ROOT)) if PROJECT_ROOT in cand.parents else str(cand))
+            bgm_segments.append((cand, 0.0, dur_sec))
 
     has_bgm = bool(bgm_segments)
     if has_bgm:
@@ -409,18 +492,21 @@ def build_audio_master(
             b_dur = float(beat.get("durationSec", 0.0))
             for sfx in beat.get("sfxCues") or []:
                 cue = str(sfx.get("cue", ""))
-                sfx_file = AUDIO_VAULT_DIR / f"{cue}.mp3"
-                use_synth = cue.startswith("synth:") or (not sfx_file.exists() and is_supported_synth_cue(cue))
-                if not use_synth and not sfx_file.exists():
+                sfx_file = resolve_sfx_file(cue, prefer_mit=prefer_mit_audio)
+                use_synth = cue.startswith("synth:") or (sfx_file is None and is_supported_synth_cue(cue))
+                if not use_synth and sfx_file is None:
                     continue
                 is_sub = cue in ("sub_pulse_tight", "sub_drop", "synth:sub_drop")
                 occ = cue_counts.get(cue, 0)
                 cue_counts[cue] = occ + 1
                 if use_synth:
+                    used_sfx_files.append(f"synth:{normalize_synth_cue(cue)}")
                     seed = (zlib.crc32(normalize_synth_cue(cue).encode("utf-8")) + occ * 17) & 0xFFFFFFFF
                     raw_clip = synth_sfx_48k_stereo(cue, seed=seed, pan=0.0)
                 else:
-                    key = (cue, is_sub)
+                    assert sfx_file is not None
+                    used_sfx_files.append(str(sfx_file.relative_to(PROJECT_ROOT)) if PROJECT_ROOT in sfx_file.parents else str(sfx_file))
+                    key = (str(sfx_file), is_sub)
                     if key not in sfx_cache:
                         sfx_cache[key] = _decode_sfx_to_48k_stereo(sfx_file, apply_hpf_35=is_sub)
                     raw_clip = sfx_cache[key]
@@ -534,6 +620,10 @@ def build_audio_master(
         "truePeakDb": stats["input_tp"],
         "lra": stats["input_lra"],
         "rigFrames": len(rig["frames"]),
+        "audioSourcesUsed": {
+            "bgm": sorted(set(used_bgm_files)),
+            "sfx": sorted(set(used_sfx_files)),
+        },
     }
 
 
@@ -544,6 +634,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bgm", default="bgm_tension.mp3")
     parser.add_argument("--episode", type=Path, default=None)
     parser.add_argument("--fps", type=int, default=30)
+    parser.add_argument("--legacy-audio", action="store_true", help="Prefer legacy assets/audio/ instead of assets/audio_mit/")
     args = parser.parse_args(argv)
 
     result = build_audio_master(
@@ -552,6 +643,7 @@ def main(argv: list[str] | None = None) -> int:
         bgm_stem=None if args.bgm.lower() == "none" else args.bgm,
         episode_json=args.episode,
         fps=args.fps,
+        prefer_mit_audio=not args.legacy_audio,
     )
     print(json.dumps(result, indent=2))
     return 0

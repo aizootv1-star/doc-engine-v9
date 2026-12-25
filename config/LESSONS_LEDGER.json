@@ -352,6 +352,17 @@
       "fix": "Resample 16 distinct color-grade-ai LUTs to 17^3 in assets/luts/cg_*.cube (default stays none), copy vendor/color_grade_ai/ siblings cleanly, and index 42 assets/audio_mit/ clips with honest licence metadata (274 total).",
       "checkType": "file_exists",
       "target": "assets/audio_mit/sfx/catalog.json"
+    },
+    {
+      "id": "L034",
+      "date": "2026-12-25",
+      "severity": "HIGH",
+      "title": "No dead vault/cache: audio_master auto-resolves assets/audio_mit, visual_script auto-queries lazy vault + HF blocks, Cloud auto-syncs referenced caches",
+      "rootCause": "Installed/vendored assets sat unused unless manually named; Cloud core mode skipped video-shotcraft/img2threejs/MengTo; audio_master_v9 only read legacy assets/audio/.",
+      "fix": "Wire resolve_bgm_file/resolve_sfx_file in pipeline/audio_master_v9.py (prefer_mit=True), index vendor/hyperframes_motion/blocks + vendor SKILL.md in local_skill_rag.py and auto-attach recommendedRecipes in visual_script_v10.py, upgrade STYLE_DECISION_MATRIX defaults (cut_the_curve/zoom_through/rack_focus_cut), and switch v9-factory.yml to sync_cloud_engines.sh auto.",
+      "checkType": "code_note",
+      "target": "pipeline/audio_master_v9.py",
+      "requiredPattern": "resolve_sfx_file"
     }
   ]
 }

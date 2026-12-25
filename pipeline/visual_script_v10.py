@@ -29,6 +29,7 @@ from ffmpeg_grade_presets import FFMPEG_GRADE_PRESETS
 from hinglish_hookscore import score_hook
 from storyboard_planner_v9 import module_to_family, render_storyboard_sheet
 from style_decision_engine import get_channel_lut_and_grade, get_channel_primary_transition
+from local_skill_rag import load_hf_block_docs, load_skill_docs, bm25_search
 from v9_common import (
     BGM_STEMS,
     CAMERA_MODES,
@@ -553,6 +554,7 @@ def render_visual_script_markdown(vdoc: dict[str, Any]) -> str:
         "## Continuity & Energy Summary",
         f"- **Effects tracked:** {len(vdoc['macroSheets']['masterEffectsInventory'])}",
         f"- **Energy peak:** {max((e['energy0to10'] for e in vdoc['macroSheets']['energyAndRetentionArc']), default=0):.1f}/10",
+        f"- **Lazy Vault / HF Block Recipes Attached:** {sum(len(s['styleAndEngine'].get('recommendedRecipes') or []) for s in vdoc['scenes'])}",
         "",
     ])
     return "\n".join(lines)
@@ -729,6 +731,16 @@ def generate_visual_script_pass1(
             headline = " ".join(hl_words[:8])
 
         raw_narr_clean = re.sub(r"\[CLAIM:[^\]]+\]", "", str(b["narration"])).strip()
+        # Auto-query lazy skill vault + vendored HyperFrames blocks once per beat so zero cached gems are ignored!
+        rag_query = f"{phys_obj} {phys_act} {vmod} {domain.replace('_', ' ')} {raw_narr_clean[:120]}"
+        if "_rag_corpus_cache" not in locals():
+            _rag_corpus_cache = load_skill_docs() + load_hf_block_docs()
+        _rag_hits = bm25_search(rag_query, _rag_corpus_cache, top_k=4)
+        recommended_recipes = [
+            {"source": h["source"], "title": h["title"], "ref": h["ref"], "score": h["score"]}
+            for h in _rag_hits
+        ]
+        hf_block_refs = [h["ref"] for h in _rag_hits if h["source"] == "hf_blocks"][:2]
         words_tok = raw_narr_clean.split()
         stressed_word = next((w for w in words_tok if any(c.isdigit() for c in w)), words_tok[-1] if words_tok else "")
         claim_match = re.search(r"\[CLAIM:([^\]]+)\]", str(b["narration"]))
@@ -788,6 +800,8 @@ def generate_visual_script_pass1(
                 "pbrMaterialHints": list(vd.get("pbrMaterialHints") or ["coating.painted-metal"]),
                 "whyChosen": str(vd.get("whyChosen") or ""),
                 "heroProp": str(vd.get("heroProp") or ""),
+                "recommendedRecipes": recommended_recipes,
+                "hfBlockRefs": hf_block_refs,
             },
             "progressiveBuild": [
                 {"phase": "stage_grid", "t0": 0.0, "t1": round(min(0.3, dur * 0.18), 2)},
@@ -811,6 +825,7 @@ def generate_visual_script_pass1(
                 "mathModel": tech["mathModel"],
                 "effectToggles": dict(tech["effectToggles"]),
                 "dustDriftMmPerSec": 24 if tech["effectToggles"].get("dustMotes") else 0,
+                "useRaymarchShader": bool(vis_mode == "2.5D"),
             },
             "cameraRigAndContinuity": cam_rig,
             "motionAndActing": {

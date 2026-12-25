@@ -1,6 +1,6 @@
 {
   "schemaVersion": "style_decision_matrix.v2",
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "allPoolsUnlocked": true,
   "description": "Open 4-axis routing matrix across ALL 1,038 catalog styles & ALL 7 engine pools. Channel DNA is strictly a soft tie-breaker (1.0 pt) — never a lock or ban — so script/domain semantics ALWAYS win.",
   "lutToFfmpegGrade": {
@@ -149,17 +149,17 @@
     }
   ],
   "channelAffinity": {
-    "main": {"primaryTransition": "whip_blur", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "cpp-3d", "3d-animator-look", "video-shotcraft", "deepesh-style"]},
+    "main": {"primaryTransition": "cut_the_curve", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "cpp-3d", "3d-animator-look", "video-shotcraft", "deepesh-style"]},
     "wealth": {"primaryTransition": "polaroid_morph", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "video-shotcraft", "deepesh-style"]},
-    "business": {"primaryTransition": "whip_blur", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "deepesh-style", "video-shotcraft"]},
+    "business": {"primaryTransition": "cut_the_curve", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "deepesh-style", "video-shotcraft"]},
     "tech_fireship": {"primaryTransition": "mosaic_glitch", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "video-shotcraft", "cpp-3d"]},
-    "product_3d_ad": {"primaryTransition": "light_leak_flash", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "3d-animator-look", "img2threejs-pbr", "cpp-3d", "explainer-video"]},
+    "product_3d_ad": {"primaryTransition": "zoom_through", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "3d-animator-look", "img2threejs-pbr", "cpp-3d", "explainer-video"]},
     "postmortem": {"primaryTransition": "silhouette_wipe", "lut": "noir_contrast", "preferredPools": ["explainer-video", "remotion-v9", "deepesh-style", "cpp-3d"]},
-    "medical_zach_3d": {"primaryTransition": "whip_blur", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "3d-animator-look", "img2threejs-pbr"]},
-    "geopolitics": {"primaryTransition": "whip_blur", "lut": "clean_daylight", "preferredPools": ["explainer-video", "remotion-v9", "deepesh-style"]},
-    "science": {"primaryTransition": "light_leak_flash", "lut": "clean_daylight", "preferredPools": ["explainer-video", "cpp-3d", "3d-animator-look", "remotion-v9"]},
+    "medical_zach_3d": {"primaryTransition": "cut_the_curve", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "3d-animator-look", "img2threejs-pbr"]},
+    "geopolitics": {"primaryTransition": "cut_the_curve", "lut": "clean_daylight", "preferredPools": ["explainer-video", "remotion-v9", "deepesh-style"]},
+    "science": {"primaryTransition": "rack_focus_cut", "lut": "clean_daylight", "preferredPools": ["explainer-video", "cpp-3d", "3d-animator-look", "remotion-v9"]},
     "mystery": {"primaryTransition": "silhouette_wipe", "lut": "noir_contrast", "preferredPools": ["explainer-video", "deepesh-style", "cpp-3d", "remotion-v9"]},
     "cartoon_story": {"primaryTransition": "book_page_turn", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "deepesh-style", "explainer-video"]},
-    "talking_head_pro": {"primaryTransition": "whip_blur", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "video-shotcraft", "deepesh-style"]}
+    "talking_head_pro": {"primaryTransition": "cut_the_curve", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "video-shotcraft", "deepesh-style"]}
   }
 }
