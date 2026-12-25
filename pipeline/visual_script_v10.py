@@ -736,6 +736,17 @@ def generate_visual_script_pass1(
         if "_rag_corpus_cache" not in locals():
             _rag_corpus_cache = load_skill_docs() + load_hf_block_docs()
         _rag_hits = bm25_search(rag_query, _rag_corpus_cache, top_k=4)
+        if not _rag_hits:
+            # Hinglish / sparse-English fallback maps visualMode -> relevant vendored motion & craft recipes
+            mode_fallback_q = {
+                "3D": "threejs shader orbit camera depth parallax",
+                "2.5D": "parallax depth layers dolly zoom camera",
+                "2D": "manim motion doctrine waterfall cut-the-curve",
+                "UI": "chart race terminal dashboard motion",
+                "DOSSIER": "captions overlay broll zoom still cut-the-curve",
+                "TALKING": "add zooms captions overlay suggest sfx",
+            }.get(vis_mode, "motion doctrine cut-the-curve seam craft captions overlay")
+            _rag_hits = bm25_search(mode_fallback_q, _rag_corpus_cache, top_k=3)
         recommended_recipes = [
             {"source": h["source"], "title": h["title"], "ref": h["ref"], "score": h["score"]}
             for h in _rag_hits
