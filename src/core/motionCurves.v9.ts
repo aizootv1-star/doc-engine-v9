@@ -152,18 +152,18 @@ export function yoYoFocusTransform(
   const easeIO = Easing.inOut(Easing.cubic);
   if (t < 0.22) {
     const p = easeIO(t / 0.22);
-    return { scale: 1.0 + p * 0.04, tx: 0, ty: 0 };
+    return { scale: 1.0 + p * 0.02, tx: 0, ty: 0 };
   }
   if (t < 0.48) {
     const p = easeIO((t - 0.22) / 0.26);
-    return { scale: 1.04 + p * 0.22, tx: targetAX * p, ty: targetAY * p };
+    return { scale: 1.02 + p * 0.035, tx: targetAX * p, ty: targetAY * p };
   }
   if (t < 0.70) {
     const p = easeIO((t - 0.48) / 0.22);
-    return { scale: 1.26 - p * 0.21, tx: targetAX * (1 - p), ty: targetAY * (1 - p) };
+    return { scale: 1.055 - p * 0.025, tx: targetAX * (1 - p), ty: targetAY * (1 - p) };
   }
   const p = easeIO((t - 0.70) / 0.30);
-  return { scale: 1.05 + p * 0.23, tx: targetBX * p, ty: targetBY * p };
+  return { scale: 1.03 + p * 0.03, tx: targetBX * p, ty: targetBY * p };
 }
 
 /**

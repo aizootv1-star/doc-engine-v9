@@ -232,10 +232,10 @@ const EngineFullStage: React.FC<{
         <div
           style={{
             position: "absolute",
-            top: isVertical ? 128 : 48,
-            left: isVertical ? 60 : 64,
-            right: isVertical ? 60 : undefined,
-            maxWidth: isVertical ? width - 120 : Math.round(width * 0.46),
+            top: isVertical ? 164 : 48,
+            left: isVertical ? 76 : 64,
+            right: isVertical ? 76 : undefined,
+            maxWidth: isVertical ? width - 152 : Math.round(width * 0.46),
             opacity: cardEnter,
             transform: `translate3d(0, ${Math.round((1 - cardEnter) * 16)}px, 0)`,
             zIndex: 16,

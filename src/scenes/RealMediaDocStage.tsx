@@ -114,32 +114,34 @@ export const RealMediaDocStage: React.FC<SceneModuleProps> = ({ beat, palette })
         }}
       />
 
-      {/* Self-drawing vector accent / callout rule (`@remotion/paths`) */}
-      <svg
-        width={width}
-        height={height}
-        viewBox={`0 0 ${width} ${height}`}
-        style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 14 }}
-      >
-        <path
-          d={accentPath}
-          fill="none"
-          stroke={palette.danger || "#FACC15"}
-          strokeWidth={isVertical ? 5 : 4}
-          strokeLinecap="round"
-          strokeDasharray={evolved.strokeDasharray}
-          strokeDashoffset={evolved.strokeDashoffset}
-        />
-      </svg>
+      {/* Optional explicit callout path (`@remotion/paths`) — omit stray red line when no custom path set */}
+      {Boolean(vd.calloutPath) && (
+        <svg
+          width={width}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
+          style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 14 }}
+        >
+          <path
+            d={accentPath}
+            fill="none"
+            stroke={palette.danger || "#FACC15"}
+            strokeWidth={isVertical ? 5 : 4}
+            strokeLinecap="round"
+            strokeDasharray={evolved.strokeDasharray}
+            strokeDashoffset={evolved.strokeDashoffset}
+          />
+        </svg>
+      )}
 
-      {/* Clean frameless 2027 headline & stat callout (zero bulky opaque box!) */}
+      {/* Clean frameless 2027 headline & stat callout (zero bulky opaque box, generous overscan-safe margin!) */}
       {(headline || statVal || statLabel) && (
         <div
           style={{
             position: "absolute",
-            top: isVertical ? 148 : 48,
-            left: isVertical ? 60 : 64,
-            maxWidth: isVertical ? width - 120 : Math.round(width * 0.48),
+            top: isVertical ? 164 : 48,
+            left: isVertical ? 76 : 64,
+            maxWidth: isVertical ? width - 152 : Math.round(width * 0.48),
             borderLeft: "5px solid #FACC15",
             padding: isVertical ? "6px 0 6px 20px" : "4px 0 4px 18px",
             opacity: Math.min(1, enterSp * 1.4),
@@ -166,8 +168,8 @@ export const RealMediaDocStage: React.FC<SceneModuleProps> = ({ beat, palette })
         </div>
       )}
 
-      {/* Optional source attribution pill (`NASA`, `WIKIMEDIA`, `PIXABAY`, `ARCHIVE.ORG`) */}
-      {credit && (
+      {/* Optional real external source attribution pill (hide internal FRESH PLATE placeholder) */}
+      {credit && credit.trim().toUpperCase() !== "FRESH PLATE" && (
         <div
           style={{
             position: "absolute",

@@ -105,30 +105,36 @@ export const MasterCameraWorld: React.FC<MasterCameraWorldProps> = ({
   let camTransformExtras = "";
 
   if (cameraMode === "dutch_slam") {
-    const roll = dutchSlamRollDeg(frame, 15, 16);
+    const roll = dutchSlamRollDeg(frame, 15, 10);
+    camScale = Math.max(camScale, 1.06);
     camTransformExtras = ` rotate(${roll.toFixed(2)}deg)`;
   } else if (cameraMode === "yoyo_focus") {
-    const yoyo = yoYoFocusTransform(frame, effectiveDuration, -width * 0.028, -height * 0.018, width * 0.028, height * 0.018);
-    camScale = Math.max(orbital.scale, yoyo.scale);
-    camTx += yoyo.tx;
-    camTy += yoyo.ty;
+    const yoyo = yoYoFocusTransform(frame, effectiveDuration, -width * 0.011, -height * 0.008, width * 0.011, height * 0.008);
+    camScale = Math.max(1.02, orbital.scale * 0.5 + 0.5, yoyo.scale);
+    camTx = Math.max(-width * 0.014, Math.min(width * 0.014, camTx + yoyo.tx));
+    camTy = Math.max(-height * 0.011, Math.min(height * 0.011, camTy + yoyo.ty));
   } else if (cameraMode === "corkboard_glide") {
-    const tiltX = Math.sin(frame * 0.03) * 3.0 + 3.2;
-    const tiltZ = Math.cos(frame * 0.025) * 1.4;
-    camTx += Math.sin(frame * 0.025) * (width * 0.014);
-    camTy += Math.cos(frame * 0.02) * (height * 0.014);
+    const tiltX = Math.sin(frame * 0.03) * 1.1 + 1.0;
+    const tiltZ = Math.cos(frame * 0.025) * 0.45;
+    camScale = Math.max(camScale, 1.055);
+    camTx += Math.sin(frame * 0.025) * (width * 0.009);
+    camTy += Math.cos(frame * 0.02) * (height * 0.008);
     camTransformExtras = ` perspective(1400px) rotateX(${tiltX.toFixed(2)}deg) rotateZ(${tiltZ.toFixed(2)}deg)`;
   } else if (cameraMode === "vertical_scroll") {
     const scrollProgress = frame / Math.max(1, effectiveDuration);
-    camTy += -scrollProgress * (height * 0.045);
+    camScale = Math.max(camScale, 1.045);
+    camTy += (0.5 - scrollProgress) * (height * 0.022);
   } else if (cameraMode === "crane_orbit") {
-    const rotY = Math.sin((frame / Math.max(1, effectiveDuration)) * Math.PI) * 4.5;
+    const rotY = Math.sin((frame / Math.max(1, effectiveDuration)) * Math.PI) * 2.2;
+    camScale = Math.max(camScale, 1.05);
     camTransformExtras = ` perspective(1400px) rotateY(${rotY.toFixed(2)}deg)`;
+  } else {
+    camScale = Math.max(camScale, 1.02);
   }
 
   const isKraft = lightingMode === "daylight_kraft";
   const isCrimsonDark = darkPolarity || lightingMode === "polar_crimson_dark";
-  const surfaceBg = isCrimsonDark ? carbonColor : isKraft ? "#B49C6C" : bgColor;
+  const surfaceBg = isCrimsonDark ? carbonColor : isKraft ? "#B49C6C" : "#080A0E";
   const showWhipGhost = (whipGhostActive || curve === "WHIP_PAN") && frame < 10;
 
   const grainShiftX = ((Math.floor(frame / 2) * 37) % 120) - 60;
@@ -142,20 +148,20 @@ export const MasterCameraWorld: React.FC<MasterCameraWorldProps> = ({
         overflow: "hidden",
       }}
     >
-      {/* Subtle 2.5D grid / archival paper texture */}
-      <AbsoluteFill
-        style={{
-          backgroundImage: isCrimsonDark
-            ? "radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px)"
-            : isKraft
-              ? "linear-gradient(90deg, rgba(20,17,14,0.06) 1px, transparent 1px), linear-gradient(0deg, rgba(20,17,14,0.06) 1px, transparent 1px)"
-              : "radial-gradient(rgba(20,17,14,0.06) 1px, transparent 1px)",
-          backgroundSize: isKraft
-            ? `${Math.round(width * 0.33)}px ${Math.round(height * 0.5)}px`
-            : `${Math.round(width * 0.025)}px ${Math.round(width * 0.025)}px`,
-          transform: `translate3d(${(microX * 0.25).toFixed(2)}px, ${(microY * 0.25).toFixed(2)}px, 0) scale(${(1 + (camScale - 1) * 0.35).toFixed(4)})`,
-        }}
-      />
+      {/* Subtle 2.5D grid (only on kraft paper or crimson interrogation stages — zero dot-haze on cinema dark/photo frames) */}
+      {(isKraft || isCrimsonDark) && (
+        <AbsoluteFill
+          style={{
+            backgroundImage: isCrimsonDark
+              ? "radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px)"
+              : "linear-gradient(90deg, rgba(20,17,14,0.06) 1px, transparent 1px), linear-gradient(0deg, rgba(20,17,14,0.06) 1px, transparent 1px)",
+            backgroundSize: isKraft
+              ? `${Math.round(width * 0.33)}px ${Math.round(height * 0.5)}px`
+              : `${Math.round(width * 0.025)}px ${Math.round(width * 0.025)}px`,
+            transform: `translate3d(${(microX * 0.25).toFixed(2)}px, ${(microY * 0.25).toFixed(2)}px, 0) scale(${(1 + (camScale - 1) * 0.35).toFixed(4)})`,
+          }}
+        />
+      )}
 
       {/* Video 3 (`V04` Lantana): Persistent Kraft Binder Punch Holes + Dossier Header */}
       {isKraft && (
