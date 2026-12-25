@@ -1,0 +1,100 @@
+name: Mirror Artifacts to Git Branch (Fast Mobile Pull)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "GitHub Actions run ID whose artifacts/logs to mirror"
+        required: true
+      artifact_filter:
+        description: "Comma-separated artifact names (empty = preview + cpu + master)"
+        required: false
+        default: ""
+      target_branch:
+        description: "Target orphan branch to publish mirrored files"
+        required: false
+        default: "out-mirror"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg jq python3-pil
+
+      - name: Download artifacts & logs on DC backbone and publish to orphan branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          TARGET_BRANCH: ${{ inputs.target_branch }}
+        run: |
+          mkdir -p /tmp/mirror_in /tmp/mirror_out/stills /tmp/mirror_out/logs /tmp/mirror_out/cpu_frames
+          gh api "repos/${{ github.repository }}/actions/runs/${RUN_ID}/artifacts" --jq '.artifacts[] | "\(.id) \(.name) \(.size_in_bytes)"' | tee /tmp/mirror_out/artifacts.txt
+          gh api "repos/${{ github.repository }}/actions/runs/${RUN_ID}/jobs" --jq '.jobs[] | "\(.id) \(.name) \(.conclusion)"' | tee /tmp/mirror_out/jobs.txt
+
+          while read -r JID JNAME JCONC; do
+            gh api "repos/${{ github.repository }}/actions/jobs/${JID}/logs" > "/tmp/mirror_out/logs/${JNAME}.log" 2>&1 || true
+          done < /tmp/mirror_out/jobs.txt
+
+          # Download preview-stills, cpu-shots, and master (skip huge prep-*)
+          while read -r AID ANAME ASIZE; do
+            if echo "$ANAME" | grep -qE '^(preview-stills|cpu-shots|master)-'; then
+              mkdir -p "/tmp/mirror_in/${ANAME}"
+              gh run download "${RUN_ID}" -n "${ANAME}" -D "/tmp/mirror_in/${ANAME}" || true
+            fi
+          done < /tmp/mirror_out/artifacts.txt
+
+          # Compress preview PNGs -> Q86 JPG for fast mobile inspection + keep contact_sheet.jpg
+          python3 - << 'PY'
+          import pathlib, shutil
+          from PIL import Image
+          src_root = pathlib.Path("/tmp/mirror_in")
+          out_stills = pathlib.Path("/tmp/mirror_out/stills")
+          for d in src_root.glob("preview-stills-*"):
+              for f in sorted(d.glob("*.png")):
+                  im = Image.open(f).convert("RGB")
+                  im.save(out_stills / f"{f.stem}.jpg", quality=86)
+              for f in sorted(d.glob("*.jpg")):
+                  shutil.copy2(f, out_stills / f.name)
+          PY
+
+          # Probe cpu-shots & grab 1 mid-frame JPG of each clip for visual verification
+          : > /tmp/mirror_out/cpu_shots_ffprobe.txt
+          for mp4 in /tmp/mirror_in/cpu-shots-*/*.mp4; do
+            [ -f "$mp4" ] || continue
+            base=$(basename "$mp4" .mp4)
+            echo "=== $base ($(stat -c%s "$mp4") bytes) ===" >> /tmp/mirror_out/cpu_shots_ffprobe.txt
+            ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,pix_fmt,color_transfer,color_range,sample_aspect_ratio,duration -of default=nw=1 "$mp4" >> /tmp/mirror_out/cpu_shots_ffprobe.txt
+            ffmpeg -y -v error -sseof -1.5 -i "$mp4" -frames:v 1 -q:v 3 "/tmp/mirror_out/cpu_frames/${base}.jpg" || true
+          done
+
+          # Copy any rendered master MP4 + look_qa directly
+          for d in /tmp/mirror_in/master-*; do
+            [ -d "$d" ] || continue
+            cp -r "$d"/* /tmp/mirror_out/ || true
+          done
+
+          cd /tmp/mirror_out
+          # Also keep concise summary log lines for instant read
+          for lf in logs/*.log; do
+            [ -f "$lf" ] || continue
+            grep -iE "hyperframes|manim|fallback|error|warn|bt709|conform|mode|rendered|saved|pass|fail|lufs|strict|sheet|cpu" "$lf" | tail -n 80 > "${lf}.summary.txt" || true
+          done
+          git init -q
+          git checkout -q -b "${TARGET_BRANCH}"
+          git config user.name "doc-engine-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -A
+          git commit -q -m "mirror run ${RUN_ID}"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          git push -f origin "${TARGET_BRANCH}"
