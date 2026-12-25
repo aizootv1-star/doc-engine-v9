@@ -96,6 +96,9 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
     pt_out = json.loads(
         subprocess.check_output(["node", str(PROJECT_ROOT / "cloud" / "gpu_pathtrace_runner.mjs"), "--probe"], text=True)
     )
+    vrooom_out = json.loads(
+        subprocess.check_output(["node", str(PROJECT_ROOT / "cloud" / "vrooom_webgpu_runner.mjs"), "--probe"], text=True)
+    )
     reg_path = CONFIG_DIR / "engines_registry.json"
     registry = load_json(reg_path) if reg_path.is_file() else {"engines": {}}
 
@@ -183,6 +186,8 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
             "manim_runner": py_caps["manim"],
             "three_gpu_pathtracer_pkgs": bool(pt_out["available"]),
             "webgpu_three_runner": bool(pt_out["checks"]["three"] and chrome_bin),
+            "webgpu_vrooom_runner": bool(vrooom_out["available"]),
+            "webgpu_vrooom_script_ok": (PROJECT_ROOT / "cloud" / "vrooom_webgpu_runner.mjs").is_file() and bool(bins["node"]),
             "rust_3d_runner": rust_bins["sculta"] or rust_bins["jolteon"],
             "colab_barrier_worker": bins["gh"],
             "auto_nle": bins["ffmpeg"] and py_caps["numpy"],

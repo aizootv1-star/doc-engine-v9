@@ -2851,6 +2851,33 @@ class V9UltimateSuiteTests(unittest.TestCase):
         )
         self.assertIn("HARNESS_OK", harness.stdout)
 
+        # 5. Deep wiring audit: hybrid_director routes webgpu-vrooom + preserves sourceFile, gpu_pathtrace supports opt-in VROOOM_ICD, doctor probes it, ci-verify installs jsonschema
+        import hybrid_director_v9 as hd  # type: ignore
+        with tempfile.TemporaryDirectory() as td:
+            wgsl = Path(td) / "amber.wgsl"
+            wgsl.write_text("@group(0) @binding(0) var<uniform> u: vec4f;", encoding="utf-8")
+            dec = hd._classify_beat_hybrid(
+                {"id": "b007", "durationSec": 4.0, "narration": "honey caustic", "visualData": {"renderEngine": "webgpu-vrooom", "sourceFile": str(wgsl)}},
+                beat_idx=6,
+                slug="tmp-vrm",
+                niche="science",
+                mode="hybrid",
+                episode_dir=None,
+                verified_explainer=set(),
+                prefer_vork=False,
+            )
+            self.assertEqual(dec["render_engine"], "webgpu-vrooom")
+            self.assertEqual(dec["compute_target"], "github_cpu")
+            self.assertEqual(dec["source_file"], str(wgsl))
+        pt_src = (ROOT_DIR / "cloud" / "gpu_pathtrace_runner.mjs").read_text(encoding="utf-8")
+        self.assertIn("VROOOM_ICD", pt_src)
+        self.assertIn("--use-gl=egl", pt_src)
+        self.assertIn("webgpu_vrooom_runner", (ROOT_DIR / "pipeline" / "doctor_v9.py").read_text(encoding="utf-8"))
+        self.assertIn("jsonschema", (ROOT_DIR / ".github" / "workflows" / "ci-verify.yml").read_text(encoding="utf-8"))
+        vr_src = (ROOT_DIR / "cloud" / "vrooom_webgpu_runner.mjs").read_text(encoding="utf-8")
+        self.assertIn("fileURLToPath(import.meta.url)", vr_src)
+        self.assertIn("VROOOM \\(Vulkan Rust", vr_src)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -26,6 +26,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const args = process.argv.slice(2);
 const opt = (name, fallback = null) => {
@@ -367,10 +368,10 @@ async function main() {
     if (ffCode !== 0) throw new Error(`ffmpeg exited ${ffCode}: ${ffErr}`);
 
     const stderrText = stderrChunks.join("");
-    const sawVrooom = /VROOOM/i.test(stderrText);
+    const sawVrooom = /\[vrooom-stats\b|VROOOM \(Vulkan Rust/i.test(stderrText);
     const statsLine = (stderrText.match(/\[vrooom-stats[^\n]*/g) || []).slice(-1)[0] || "";
     if (strictVrooom && !sawVrooom) {
-      throw new Error(`Strict VROOOM check failed: stderr showed no VROOOM Vulkan driver activity (adapter=${JSON.stringify(meta.adapterInfo)}).`);
+      throw new Error(`Strict VROOOM check failed: stderr showed no active VROOOM execution/stats (adapter=${JSON.stringify(meta.adapterInfo)}).`);
     }
     console.log(JSON.stringify({
       ok: true,
@@ -391,7 +392,8 @@ async function main() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+if (isMain) {
   main().catch((err) => {
     console.error(`[vrooom_webgpu_runner] ERROR: ${err?.message || err}`);
     process.exit(1);

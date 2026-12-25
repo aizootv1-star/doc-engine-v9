@@ -50,7 +50,7 @@
       "status": "colab_gpu_ok",
       "computeTargets": ["colab_gpu"],
       "runner": "cloud/gpu_pathtrace_runner.mjs",
-      "notes": "Uses three-gpu-pathtracer/webgpu (WebGPUPathTracer) when WebGPU adapter present, else WebGL2 HDR+N8AO+AgX. Throws without --allow-preview-fallback on CPU/ARM hosts."
+      "notes": "Uses three-gpu-pathtracer/webgpu (WebGPUPathTracer) when WebGPU adapter present (real GPU via --use-gl=egl OR optional VROOOM_ICD / --vrooom-icd CPU Vulkan), else WebGL2 HDR+N8AO+AgX. Throws without --allow-preview-fallback on CPU/ARM hosts."
     },
     "explainer-video": {
       "status": "github_cpu_ok",

@@ -62,7 +62,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg g++ fonts-noto-core || true
           pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true || pnpm install --no-frozen-lockfile
-          python3 -m pip install -q numpy pillow scipy onnxruntime pyyaml
+          python3 -m pip install -q numpy pillow scipy onnxruntime pyyaml jsonschema
           python3 pipeline/skill_vault_v9.py --reindex
           ./node_modules/.bin/tsc --noEmit
           python3 -m py_compile pipeline/*.py cloud/*.py tests/test_v9_suite.py

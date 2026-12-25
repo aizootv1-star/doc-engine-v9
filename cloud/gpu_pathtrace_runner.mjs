@@ -313,11 +313,35 @@ async function main() {
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
   const port = server.address().port;
   const chromeBin = probe.chromePath;
-  const proc = spawn(chromeBin, [
-    "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
-    "--use-gl=egl", "--enable-unsafe-webgpu", "--ignore-gpu-blocklist",
-    "--remote-debugging-port=0", `--window-size=${width},${height}`, "about:blank",
-  ], { stdio: ["ignore", "pipe", "pipe"] });
+  const vrooomIcdRaw = args["vrooom-icd"] || process.env.VROOOM_ICD || "";
+  const vrooomIcd = vrooomIcdRaw && fs.existsSync(path.resolve(String(vrooomIcdRaw))) ? path.resolve(String(vrooomIcdRaw)) : null;
+  const chromeEnv = vrooomIcd
+    ? {
+        ...process.env,
+        VK_DRIVER_FILES: vrooomIcd,
+        VK_ICD_FILENAMES: vrooomIcd,
+        VK_LOADER_DEBUG: process.env.VK_LOADER_DEBUG || "driver,warn,error",
+        VROOOM_WAVE_WIDTH: process.env.VROOOM_WAVE_WIDTH || "64",
+        VROOOM_THREADS: process.env.VROOOM_THREADS || "2",
+        VROOOM_STATS: "1",
+      }
+    : process.env;
+  const chromeFlags = vrooomIcd
+    ? [
+        "--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu-sandbox",
+        "--ignore-gpu-blocklist", "--disable-gpu-driver-bug-workarounds",
+        "--disable-vulkan-fallback-to-gl-for-testing",
+        "--use-gl=angle", "--use-angle=vulkan", "--use-vulkan=native",
+        "--enable-unsafe-webgpu", "--enable-features=Vulkan,DefaultANGLEVulkan",
+        "--ozone-platform=x11", "--remote-debugging-port=0",
+        `--window-size=${width},${height}`, "about:blank",
+      ]
+    : [
+        "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+        "--use-gl=egl", "--enable-unsafe-webgpu", "--ignore-gpu-blocklist",
+        "--remote-debugging-port=0", `--window-size=${width},${height}`, "about:blank",
+      ];
+  const proc = spawn(chromeBin, chromeFlags, { env: chromeEnv, stdio: ["ignore", "pipe", "pipe"] });
 
   try {
     const wsUrl = await new Promise((res, rej) => {
@@ -351,7 +375,10 @@ async function main() {
     const totalFrames = Math.max(12, Math.round(durationSec * fps));
     const ff = spawn("ffmpeg", [
       "-y", "-v", "error", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "png", "-i", "-",
-      "-c:v", "libx264", "-preset", "medium", "-crf", "15", "-pix_fmt", "yuv420p", outPath,
+      "-c:v", "libx264", "-preset", "medium", "-crf", "15", "-pix_fmt", "yuv420p",
+      "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+      "-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off",
+      "-movflags", "+faststart", outPath,
     ], { stdio: ["pipe", "inherit", "inherit"] });
 
     for (let f = 0; f < totalFrames; f += 1) {
@@ -364,7 +391,7 @@ async function main() {
     ff.stdin.end();
     await new Promise((r) => ff.on("close", r));
     ws.close();
-    console.log(JSON.stringify({ engine: "three-gpu-pathtracer", mode: modeUsed, out: outPath }));
+    console.log(JSON.stringify({ engine: "three-gpu-pathtracer", mode: modeUsed, usedVrooomIcd: Boolean(vrooomIcd), out: outPath }));
   } finally {
     proc.kill();
     server.close();

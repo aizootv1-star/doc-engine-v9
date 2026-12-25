@@ -172,6 +172,7 @@ def _classify_beat_hybrid(
         "earshot",
         "claude-draw",
         "codefilm-webgl",
+        "webgpu-vrooom",
         "effectcraft",
     }:
         colab_engines = {"vork", "mitsuba-3", "three-pathtracer", "ltx-video"}
@@ -182,7 +183,7 @@ def _classify_beat_hybrid(
             "durationSec": dur_sec,
             "render_engine": explicit_engine,
             "engine_style_id": str(vdata.get("engineStyleId") or explicit_engine),
-            "source_file": str(vdata.get("sourceClipPath") or ""),
+            "source_file": str(vdata.get("sourceFile") or vdata.get("source_file") or vdata.get("sourceClipPath") or ""),
             "compute_target": compute,
             "fallback_engine": "remotion-v9",
             "presentation": str(vdata.get("brollPresentation") or "full_stage"),
