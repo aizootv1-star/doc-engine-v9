@@ -328,12 +328,14 @@ export const SceneRouter: React.FC<SceneModuleProps> = (props) => {
   const videoBroll = props.beat.visualData?.videoBrollPath;
   const isFullStageBroll = props.beat.visualData?.brollPresentation === "full_stage";
   const badgeText = resolveEngineBadge(props.beat);
+  const hideHud = Boolean((props.beat.visualData as { hideFullStageHud?: boolean } | undefined)?.hideFullStageHud);
   const handledInsideModule =
-    props.beat.visualModule === "SplitTalkingHead" ||
-    (props.beat.visualModule === "ZOcclusionCounterHero" &&
-      props.beat.visualData?.actionPreset !== "phone_to_petrol" &&
-      props.beat.visualData?.actionPreset !== "petrol_to_port" &&
-      props.beat.visualData?.actionPreset !== "tv_news_lock");
+    !hideHud &&
+    (props.beat.visualModule === "SplitTalkingHead" ||
+      (props.beat.visualModule === "ZOcclusionCounterHero" &&
+        props.beat.visualData?.actionPreset !== "phone_to_petrol" &&
+        props.beat.visualData?.actionPreset !== "petrol_to_port" &&
+        props.beat.visualData?.actionPreset !== "tv_news_lock"));
   const protectDedicatedStage = DEDICATED_NATIVE_STAGES.has(props.beat.visualModule);
 
   if (videoBroll && isFullStageBroll && !handledInsideModule && !protectDedicatedStage) {

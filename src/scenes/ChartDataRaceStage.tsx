@@ -64,7 +64,8 @@ export const ChartDataRaceStage: React.FC<SceneModuleProps> = ({ beat, palette }
         { label: "SUPPLY DATA ITEMS", value: "0", highlight: true },
       ];
 
-  const nums = rawItems.map((it) => Math.max(1, parseNumericValue(it.value)));
+  const rawNums = rawItems.map((it) => Math.max(0, parseNumericValue(it.value)));
+  const nums = rawNums.map((v) => Math.max(0.3, v));
   const maxVal = Math.max(...nums, 1);
 
   const isCandlestick =
@@ -182,9 +183,12 @@ export const ChartDataRaceStage: React.FC<SceneModuleProps> = ({ beat, palette }
           </div>
         ) : rawItems.map((item, idx) => {
           const targetNum = nums[idx];
+          const rawValNum = rawNums[idx];
+          const decimals = (item.value.match(/\d+\.(\d+)/)?.[1] || "").length;
           const barEnter = getCurveProgress(frame, fps, "POP_OVER", 12, idx * 3);
-          const curPct = (targetNum / maxVal) * 100 * growP * Math.min(1.04, barEnter);
-          const animatedNum = Math.round(targetNum * growP);
+          const curPct = Math.max(2.5, (targetNum / maxVal) * 100) * growP * Math.min(1.04, barEnter);
+          const animatedVal = rawValNum * growP;
+          const animatedNum = decimals > 0 ? animatedVal.toFixed(decimals) : String(Math.round(animatedVal));
           const displaySuffix = item.value.replace(/^[^0-9.-]*/, "").replace(/-?\d+(?:\.\d+)?/, "");
           const displayPrefix = item.value.match(/^[^0-9.-]*/)?.[0] || "";
           const barColor = item.highlight
