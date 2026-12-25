@@ -276,6 +276,10 @@ jobs:
             sudo apt-get install -y -qq libcairo2-dev libpango1.0-dev pkg-config || true
             python3 -m pip install -q manim || true
           fi
+          if grep -q '"banana3-25d"' "$EP_DIR/render_plan.json"; then
+            python3 -m pip install -q opencv-python-headless || true
+          fi
+          python3 -m pip install -q yt-dlp || true
           bash scripts/sync_cloud_engines.sh core
           if grep -q '"AnatomyXRay3D"' "$EP_DIR/episode.v9.json"; then
             python3 cloud/anatomy_fetcher.py --source hubmap-mit
@@ -360,6 +364,17 @@ jobs:
                           "--fps", str(s.get("fps", 30)),
                           "--out", out_rel,
                       ], check=True)
+              elif eng == "banana3-25d":
+                  src_file = s.get("source_file")
+                  if not (src_file and pathlib.Path(src_file).is_file()):
+                      raise RuntimeError(f"Beat {bid}: banana3-25d shot missing custom scene_config.json source_file (got {src_file!r}).")
+                  out_abs = pathlib.Path(out_rel).resolve()
+                  out_abs.parent.mkdir(parents=True, exist_ok=True)
+                  subprocess.run([
+                      "python3", "vendor/banana3_25d/scripts/render_25d_parallax.py",
+                      "--config", str(pathlib.Path(src_file).resolve()),
+                      "--output", str(out_abs),
+                  ], check=True)
               elif eng in {"sculta-bonedry", "jolteon"}:
                   # ZERO silent fallbacks! Fail loudly if Rust 3D CLI binary is absent.
                   probe = subprocess.run(["python3", "cloud/rust_3d_runner.py", "--probe"], text=True, capture_output=True)

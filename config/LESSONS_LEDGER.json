@@ -1,6 +1,6 @@
 {
   "schemaVersion": "lessons_ledger.v1",
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "purpose": "Permanent anti-amnesia engineering memory inside doc-engine-v9. Every real mistake discovered in production becomes a machine-checked rule enforced by pipeline/factory_gate.py and tests/test_v9_suite.py so NO future chat/agent can ever repeat it.",
   "lessons": [
     {
@@ -290,6 +290,68 @@
       "fix": "Wire opt-in webgpu-vrooom engine via cloud/vrooom_webgpu_runner.mjs (serialized VROOOM_THREADS=2, GATE-03C custom .wgsl/.html required, cached libvulkan_vrooom.so) and keep v9-factory.yml render shards on --gl=swangle.",
       "checkType": "file_exists",
       "target": "cloud/vrooom_webgpu_runner.mjs"
+    },
+    {
+      "id": "L028",
+      "date": "2026-12-25",
+      "severity": "HIGH",
+      "title": "DA2S depth preprocessing must preserve native aspect ratio (mult-of-14, BICUBIC) and edge-fatten foreground",
+      "rootCause": "cutout_depth_prep.py previously squished 9:16 portraits into 518x518 squares with BILINEAR, distorting depth parallax cliffs.",
+      "fix": "Add _resize_keep_aspect_mult14 + center-preserving replicate-edge letterbox for fixed ONNX exports + _postprocess_depth (GaussianBlur 0.6 + MaxFilter 5) in pipeline/cutout_depth_prep.py.",
+      "checkType": "code_note",
+      "target": "pipeline/cutout_depth_prep.py",
+      "requiredPattern": "_resize_keep_aspect_mult14"
+    },
+    {
+      "id": "L029",
+      "date": "2026-12-25",
+      "severity": "HIGH",
+      "title": "Vendored MIT banana3-25d homography parallax requires custom scene_config.json (zero raw template demos)",
+      "rootCause": "Layer-split 2.5D parallax needs opencv-python-headless on Cloud x64 and custom RGBA layers from episode scene_config.json.",
+      "fix": "Vendor MIT scripts into vendor/banana3_25d/, gate banana3-25d in GATE-03C-NO-TEMPLATE-DEMO, and invoke render_25d_parallax.py in v9-factory.yml.",
+      "checkType": "file_exists",
+      "target": "vendor/banana3_25d/scripts/render_25d_parallax.py"
+    },
+    {
+      "id": "L030",
+      "date": "2026-12-25",
+      "severity": "MEDIUM",
+      "title": "Clean-room MIT 2-stage GLSL depth raymarch shader (zero AGPL copy from DepthFlow)",
+      "rootCause": "DepthFlow is AGPL-3.0; we want coarse+fine raymarch & steepness halo fade cleanly under MIT inside Three.js r187.",
+      "fix": "Implement textbook 2-stage raymarch + steepness fade from scratch in src/core/depthRaymarchShader.ts and wire optionally in DepthParallaxMesh3D.tsx.",
+      "checkType": "file_exists",
+      "target": "src/core/depthRaymarchShader.ts"
+    },
+    {
+      "id": "L031",
+      "date": "2026-12-25",
+      "severity": "HIGH",
+      "title": "HyperFrames velocity-matched seam transitions + WALL-08 seam-gate.mjs + lazy skill_vault vendor scan",
+      "rootCause": "Full 602 MB hyperframes clone bloated disk/prompts; partial-travel cut-the-curve, Z scale-sign, and rack-focus cuts prevent static slideshow seams.",
+      "fix": "Cherry-pick ~2.2 MB into vendor/hyperframes_motion/, implement 4 transitions in src/utils/whipBlurTransition.tsx, wire WALL-08-SEAM-GATE in pipeline/qa_wall_v9.py, and scan vendor/ lazily in skill_vault_v9.py keeping pin_tokens <= 2000.",
+      "checkType": "file_exists",
+      "target": "vendor/hyperframes_motion/skills/motion-doctrine/scripts/seam-gate.mjs"
+    },
+    {
+      "id": "L032",
+      "date": "2026-12-25",
+      "severity": "MEDIUM",
+      "title": "@gl-transitions/remotion (501 transitions) integrated cleanly without breaking exact three@0.187.0 pin",
+      "rootCause": "Cloning gl-transitions repo pulls 885 MB of GIFs; npm @gl-transitions/remotion@2.0.0 plugs directly into @remotion/transitions@4.0.548.",
+      "fix": "Install @gl-transitions/remotion@^2.0.0 & gl-transitions@^3.9.0 with exact three@0.187.0 preserved, and expose opt-in createGlTransitionPresentation() in src/utils/whipBlurTransition.tsx.",
+      "checkType": "code_note",
+      "target": "src/utils/whipBlurTransition.tsx",
+      "requiredPattern": "createGlTransitionPresentation"
+    },
+    {
+      "id": "L033",
+      "date": "2026-12-25",
+      "severity": "MEDIUM",
+      "title": "16 resampled color-grade-ai 17^3 LUTs (21 total) + 42 MIT-repo audio clips indexed honestly in audio_bank_catalog.json",
+      "rootCause": "Needed broader clean .cube LUT & loudness-normalized SFX/music choices without duplicating bloated repos or hiding ElevenLabs origin metadata.",
+      "fix": "Resample 16 distinct color-grade-ai LUTs to 17^3 in assets/luts/cg_*.cube (default stays none), copy vendor/color_grade_ai/ siblings cleanly, and index 42 assets/audio_mit/ clips with honest licence metadata (274 total).",
+      "checkType": "file_exists",
+      "target": "assets/audio_mit/sfx/catalog.json"
     }
   ]
 }

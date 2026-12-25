@@ -64,6 +64,7 @@ SCREENMOTION_PY = _first_existing(
     VENDOR / "three_d_animator_kit" / "screenmotion.py",
     HOME / ".cache" / "skills_hub" / "custom" / "3d-animator" / "recipes" / "departure-board" / "tools" / "screenmotion.py",
 )
+SEAM_GATE_MJS = VENDOR / "hyperframes_motion" / "skills" / "motion-doctrine" / "scripts" / "seam-gate.mjs"
 
 
 def _load_py(name: str, path: Path) -> Any:
@@ -206,11 +207,34 @@ def gate_screenmotion(mp4_path: Path | None) -> dict[str, Any]:
     }
 
 
+def gate_seam_gate(seam_ledger: Path | None, seam_project: Path | None = None) -> dict[str, Any]:
+    if not SEAM_GATE_MJS.is_file():
+        return {"gate": "WALL-08-SEAM-GATE", "status": "SKIP_HOST_DEP", "detail": "hyperframes seam-gate.mjs not vendored"}
+    if not seam_ledger or not seam_ledger.is_file():
+        chk = subprocess.run(["node", "--check", str(SEAM_GATE_MJS)], capture_output=True, text=True)
+        if chk.returncode != 0:
+            return {"gate": "WALL-08-SEAM-GATE", "status": "FAIL", "detail": (chk.stderr or chk.stdout).strip()[:240]}
+        return {"gate": "WALL-08-SEAM-GATE", "status": "SKIP", "detail": "seam-gate.mjs syntax OK (pass --seam-ledger to verify cut velocities)"}
+    proj = seam_project or seam_ledger.parent
+    res = subprocess.run(
+        ["node", str(SEAM_GATE_MJS), "verify", "--ledger", str(seam_ledger), "--project", str(proj), "--json"],
+        capture_output=True,
+        text=True,
+    )
+    return {
+        "gate": "WALL-08-SEAM-GATE",
+        "status": "PASS" if res.returncode == 0 else "FAIL",
+        "detail": (res.stdout + res.stderr).strip()[:400],
+    }
+
+
 def run_qa_wall(
     episode_path: Path,
     mp4_path: Path | None = None,
     film_js: Path | None = None,
     html_shot: Path | None = None,
+    seam_ledger: Path | None = None,
+    seam_project: Path | None = None,
 ) -> dict[str, Any]:
     episode = load_json(episode_path)
     gates = [
@@ -221,21 +245,31 @@ def run_qa_wall(
         gate_film_gate(mp4_path),
         gate_verify_film(mp4_path),
         gate_screenmotion(mp4_path),
+        gate_seam_gate(seam_ledger, seam_project),
     ]
     passed = all(g["status"] != "FAIL" for g in gates)
     return {"schemaVersion": "qa_wall.v1", "passed": passed, "gates": gates}
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Run unified 7-gate anti-slop QA wall.")
+    p = argparse.ArgumentParser(description="Run unified 8-gate anti-slop QA wall.")
     p.add_argument("--episode", required=True, type=Path)
     p.add_argument("--mp4", type=Path, default=None)
     p.add_argument("--film-js", type=Path, default=None)
     p.add_argument("--html-shot", type=Path, default=None)
+    p.add_argument("--seam-ledger", type=Path, default=None)
+    p.add_argument("--seam-project", type=Path, default=None)
     p.add_argument("--json", action="store_true")
     args = p.parse_args(argv)
 
-    rep = run_qa_wall(args.episode, mp4_path=args.mp4, film_js=args.film_js, html_shot=args.html_shot)
+    rep = run_qa_wall(
+        args.episode,
+        mp4_path=args.mp4,
+        film_js=args.film_js,
+        html_shot=args.html_shot,
+        seam_ledger=args.seam_ledger,
+        seam_project=args.seam_project,
+    )
     if args.json:
         print(json.dumps(rep, indent=2))
     else:

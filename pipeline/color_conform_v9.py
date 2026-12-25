@@ -284,6 +284,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--height", type=int, default=1440)
     parser.add_argument("--grain", type=int, default=3)
     parser.add_argument("--lut", default=None, help="LUT preset name in assets/luts/ or .cube path")
+    parser.add_argument("--match-ref", default=None, type=Path, help="Optional reference frame PNG/JPG to match via color-grade-ai (emits matched .cube)")
     parser.add_argument("--grade", default=None, help="Optional FFmpeg 16-look film grade from ffmpeg_grade_presets.py")
     parser.add_argument("--halation", type=float, default=0.0)
     parser.add_argument("--crt-scanlines", action="store_true")
@@ -308,6 +309,22 @@ def main(argv: list[str] | None = None) -> int:
             except Exception:
                 pass
         lut_path = Path(args.lut) if args.lut and Path(args.lut).is_file() else resolve_lut_path(args.lut)
+        if lut_path is None and args.match_ref and args.match_ref.is_file():
+            mg_py = Path(__file__).resolve().parent.parent / "vendor" / "color_grade_ai" / "match_grade.py"
+            if mg_py.is_file():
+                sample_png = args.out.with_suffix(".match_src.png")
+                match_cube = args.out.with_suffix(".match.cube")
+                subprocess.run(
+                    ["ffmpeg", "-y", "-v", "error", "-i", str(args.video), "-frames:v", "1", str(sample_png)],
+                    check=True,
+                )
+                subprocess.run(
+                    [sys.executable, str(mg_py), str(args.match_ref), str(sample_png), "--emit", str(match_cube)],
+                    check=True,
+                )
+                sample_png.unlink(missing_ok=True)
+                if match_cube.is_file():
+                    lut_path = match_cube
         cmd = build_conform_command(
             raw_video=args.video,
             master_audio=args.audio,

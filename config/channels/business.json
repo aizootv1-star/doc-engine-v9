@@ -90,7 +90,9 @@
     "director-gate",
     "mitsuba-3",
     "three-pathtracer",
-    "raw-edl"
+    "raw-edl",
+    "banana3-25d",
+    "gl-transitions-remotion"
   ],
   "stylePolicy": "open_1038_catalog"
 }

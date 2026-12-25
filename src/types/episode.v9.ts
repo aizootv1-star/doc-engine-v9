@@ -72,7 +72,11 @@ export type TransitionType =
   | "mosaic_glitch"
   | "silhouette_wipe"
   | "book_page_turn"
-  | "polaroid_morph";
+  | "polaroid_morph"
+  | "cut_the_curve"
+  | "zoom_through"
+  | "inverse_zoom_through"
+  | "rack_focus_cut";
 
 export type HostMode =
   | "NONE"
@@ -235,7 +239,9 @@ export interface VisualDataSpec {
     | "claude-draw"
     | "codefilm-webgl"
     | "webgpu-vrooom"
-    | "effectcraft";
+    | "effectcraft"
+    | "banana3-25d"
+    | "gl-transitions-remotion";
   engineStyleId?: string;
   computeTarget?: "github_cpu" | "kaggle_gpu" | "colab_gpu" | "local";
   gsapMorphPair?: "barrel_to_coin" | "chip_to_globe" | "lock_to_shield" | "vault_to_key" | "factory_to_spark";
@@ -243,6 +249,7 @@ export interface VisualDataSpec {
   captionPreset?: CaptionPreset;
   depthMapPath?: string;
   inpaintedPath?: string;
+  useRaymarchShader?: boolean;
   lottieJsonPath?: string;
   useRealisticStage?: boolean;
   heroShapePreset?: "prism" | "monolith" | "wafer" | "orb" | "chassis" | "glb_ballistics";

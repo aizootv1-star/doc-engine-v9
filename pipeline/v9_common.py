@@ -124,6 +124,10 @@ TRANSITION_TYPES = (
     "silhouette_wipe",
     "book_page_turn",
     "polaroid_morph",
+    "cut_the_curve",
+    "zoom_through",
+    "inverse_zoom_through",
+    "rack_focus_cut",
 )
 
 HOST_MODES = ("NONE", "DESK_HERO", "SPLIT_EVIDENCE", "CORNER_PIP", "WORLD_3D_EMBED")
@@ -154,6 +158,8 @@ RENDER_ENGINES = (
     "img2threejs-pbr",
     "img2threejs",
     "realistic-stage-3d",
+    "banana3-25d",
+    "gl-transitions-remotion",
 )
 NARRATIVE_ACTS = ("ACT1_HOOK", "ACT2_STAKES", "ACT3_LOOP", "ACT4_CLIMAX", "ACT5_ECHO")
 STORY_BEAT_TYPES = (

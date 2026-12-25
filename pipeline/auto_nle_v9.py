@@ -367,6 +367,22 @@ def main(argv: list[str] | None = None) -> int:
     p_ep.add_argument("--mode", default="pilot", choices=["pilot", "full", "shorts-9x16"])
     p_ep.add_argument("--out", required=True, type=Path)
 
+    p_zs = sub.add_parser("zoom-still", help="Sub-pixel Lanczos Ken Burns from still image (zero ffmpeg zoompan jitter)")
+    p_zs.add_argument("input", type=Path)
+    p_zs.add_argument("--out", required=True, type=Path)
+    p_zs.add_argument("--duration", type=float, default=4.0)
+    p_zs.add_argument("--rate", type=float, default=0.015)
+    p_zs.add_argument("--fps", type=int, default=30)
+    p_zs.add_argument("--size", default="1080x1920")
+    p_zs.add_argument("--blurfill", action="store_true")
+
+    p_tv = sub.add_parser("timeline-view", help="Filmstrip + waveform QA sheet around a cut boundary")
+    p_tv.add_argument("video", type=Path)
+    p_tv.add_argument("start", type=float)
+    p_tv.add_argument("end", type=float)
+    p_tv.add_argument("--out", required=True, type=Path)
+    p_tv.add_argument("--transcript", type=Path, default=None)
+
     args = p.parse_args(argv)
     if args.cmd == "inspect":
         info = inspect_footage(args.input)
@@ -398,6 +414,29 @@ def main(argv: list[str] | None = None) -> int:
         ep = build_nle_episode(args.slug, clips, niche=args.niche, mode=args.mode, beat_times_sec=beats)
         atomic_write_json(args.out, ep)
         print(f"Generated NLE episode -> {args.out} ({len(ep['beats'])} beats)")
+        return 0
+
+    if args.cmd == "zoom-still":
+        zs_script = Path(__file__).resolve().parent.parent / "vendor" / "broll_finder" / "scripts" / "zoom_still.py"
+        if not zs_script.is_file():
+            raise FileNotFoundError(f"Missing vendored zoom_still.py at {zs_script}")
+        cmd = [
+            sys.executable, str(zs_script), str(args.input), str(args.out), str(args.duration),
+            "--rate", str(args.rate), "--fps", str(args.fps), "--size", str(args.size),
+        ]
+        if args.blurfill:
+            cmd.append("--blurfill")
+        subprocess.run(cmd, check=True)
+        return 0
+
+    if args.cmd == "timeline-view":
+        tv_script = Path(__file__).resolve().parent.parent / "vendor" / "video_use_extras" / "helpers" / "timeline_view.py"
+        if not tv_script.is_file():
+            raise FileNotFoundError(f"Missing vendored timeline_view.py at {tv_script}")
+        cmd = [sys.executable, str(tv_script), str(args.video), str(args.start), str(args.end), "-o", str(args.out)]
+        if args.transcript:
+            cmd.extend(["--transcript", str(args.transcript)])
+        subprocess.run(cmd, check=True)
         return 0
 
     return 1

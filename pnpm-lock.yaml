@@ -191,6 +191,9 @@ importers:
       '@dimforge/rapier3d-compat':
         specifier: ^0.21.0
         version: 0.21.0
+      '@gl-transitions/remotion':
+        specifier: ^2.0.0
+        version: 2.0.0(@remotion/transitions@4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(gl-transitions@3.9.0)(remotion@4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@remotion/captions':
         specifier: 4.0.548
         version: 4.0.548
@@ -230,6 +233,9 @@ importers:
       '@theatre/core':
         specifier: 0.7.2
         version: 0.7.2
+      gl-transitions:
+        specifier: ^3.9.0
+        version: 3.9.0
       gsap:
         specifier: ^3.15.1
         version: 3.15.1
@@ -258,7 +264,7 @@ importers:
         specifier: ^4.6.6
         version: 4.6.6
       three:
-        specifier: ^0.187.0
+        specifier: 0.187.0
         version: 0.187.0
       three-custom-shader-material:
         specifier: ^6.4.0
@@ -543,6 +549,13 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@gl-transitions/remotion@2.0.0':
+    resolution: {integrity: sha512-pcNtnpIy1jAWh71bjsPm2VgFerV3c8UiGm1w8iG7CFztIUhP5Xt9u8vWp/Ej6aw1KbiWcQnh7yT87i7RXzomlw==}
+    peerDependencies:
+      '@remotion/transitions': '>=4.0.500'
+      gl-transitions: ^3.0.0
+      remotion: '>=4.0.500'
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1289,6 +1302,9 @@ packages:
   get-stream@6.0.1:
     resolution: {integrity: sha512-ts6Wi+2j3jQjqi70w5AlN8DFnkSwC+MqmxEzdEALB2qXZYV3X/b1CTfgPLGJNMeAWxdPfU8FO1ms3NUfaHCPYg==}
     engines: {node: '>=10'}
+
+  gl-transitions@3.9.0:
+    resolution: {integrity: sha512-VN9WnbWJRlaZ/3QSWEH1GAxBrR3PyQV/mAyBIqXvHnWzhTvY910Bw5taYVxtcO7tC0zY7LZWetxkwIgIVVxu1w==}
 
   glob-to-regexp@0.4.1:
     resolution: {integrity: sha512-lkX1HJXwyMcprw/5YUZc2s7DrpAiHB21/V+E1rHUrVNokkvB6bqMzT0VfV6/86ZNabt1k14YOIaT7nDvOX3Iiw==}
@@ -2082,6 +2098,12 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.1':
     optional: true
+
+  '@gl-transitions/remotion@2.0.0(@remotion/transitions@4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(gl-transitions@3.9.0)(remotion@4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
+    dependencies:
+      '@remotion/transitions': 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      gl-transitions: 3.9.0
+      remotion: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -3000,6 +3022,8 @@ snapshots:
   gensync@1.0.0-beta.2: {}
 
   get-stream@6.0.1: {}
+
+  gl-transitions@3.9.0: {}
 
   glob-to-regexp@0.4.1: {}
 

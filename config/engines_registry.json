@@ -1,6 +1,6 @@
 {
   "schemaVersion": "engines.v1",
-  "updated": "2026-12-22",
+  "updated": "2026-12-25",
   "policy": {
     "zeroSilentFallbacks": true,
     "allowPreviewFallbackFlag": "--allow-preview-fallback",
@@ -12,73 +12,110 @@
   "engines": {
     "remotion-v9": {
       "status": "local_ok",
-      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_typecheck",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "src/index.ts",
       "notes": "24 canonical modules + RealisticStage3D + ContinuousProof3D, Remotion 4.0.548, @remotion/{captions,motion-blur,noise,paths,gsap,three}."
     },
     "realistic-stage-3d": {
       "status": "github_cpu_ok",
-      "computeTargets": ["github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "src/scenes/three/RealisticStage3D.tsx",
       "notes": "Three.js r187 HDRLoader + PMREM + real PBR textures + RoundedBoxGeometry + PCFShadowMap 2048 + localClippingEnabled + optional N8AO/Bloom/AgX."
     },
     "img2threejs": {
       "status": "local_ok",
-      "computeTargets": ["local_cpu", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "pipeline/img2threejs_bridge.py",
       "notes": "Apache-2.0 pure-code procedural Three.js core (~6.7 MB lazy cache at ~/.cache/skills_hub/img2threejs/img2threejs): 27 measured PBR priors (src/core/img2threejsMaterials.ts), stdlib comparison sheets, diagnose_render, and check-equirect texture gate. Hyper3D/Tripo paid generators skipped; three pinned exact at 0.187.0."
     },
     "factory-unified-brain": {
       "status": "local_ok",
-      "computeTargets": ["local_cpu", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "factory.py",
       "notes": "Unified single-entrypoint YouTube Factory fusing doc-engine-v9 + vendored pure-code core (./vendor/) + Deepesh v2/v3 variety & 232 curated SFX/music catalog + YouTube SEO/MeiGen blueprint bridge + full style_catalog_v9 indexer + strict director_4pass + LESSONS_LEDGER anti-amnesia gate."
     },
     "deepesh-audio-bank": {
       "status": "local_ok",
-      "computeTargets": ["local_cpu"],
+      "computeTargets": [
+        "local_cpu"
+      ],
       "runner": "config/audio_bank_catalog.json",
       "notes": "232 curated SFX & music entries indexed from ~/extensions/2d-video-editing-studio/audio/CATALOG.tsv (marked user-provided; verify commercial rights or use sfx_synth_v9 fallback)."
     },
     "youtube-seo-meigen": {
       "status": "local_ok",
-      "computeTargets": ["local_cpu", "github_cpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu"
+      ],
       "runner": "pipeline/youtube_seo_bridge.py",
       "notes": "Vendored youtube-automation scripts + MeiGen blueprint taxonomy in ./vendor/youtube_auto/ wired to factory.py package."
     },
     "three-pathtracer": {
       "status": "colab_gpu_ok",
-      "computeTargets": ["colab_gpu"],
+      "computeTargets": [
+        "colab_gpu"
+      ],
       "runner": "cloud/gpu_pathtrace_runner.mjs",
       "notes": "Uses three-gpu-pathtracer/webgpu (WebGPUPathTracer) when WebGPU adapter present (real GPU via --use-gl=egl OR optional VROOOM_ICD / --vrooom-icd CPU Vulkan), else WebGL2 HDR+N8AO+AgX. Throws without --allow-preview-fallback on CPU/ARM hosts."
     },
     "explainer-video": {
       "status": "github_cpu_ok",
-      "computeTargets": ["github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "cloud/explainer_beat_runner.mjs",
       "notes": "132 verified styles in ~/.cache/doorlessai/explainer-video/styles/."
     },
     "cpp-3d": {
       "status": "local_ok",
-      "computeTargets": ["local_cpu", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "cloud/cpp3d_runner.py",
       "notes": "630 SQLite-indexed pure-CPU C++20 styles; clang++/g++ present locally. Dynamic fps and no silent -stream_loop -1."
     },
     "real-sound": {
       "status": "github_cpu_ok",
-      "computeTargets": ["local_cpu", "github_cpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu"
+      ],
       "runner": "pipeline/earshot_bridge.py",
       "notes": "Wires cached earshot/skills/real-sound scripts + 3d-animator/kit/mix.py (asetpts fix) + explicit sfx_synth_v9 fallback."
     },
     "codefilm-webgl": {
       "status": "github_cpu_ok",
-      "computeTargets": ["github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "cloud/webgpu_three_runner.mjs",
       "notes": "Playwright Chromium WebGL2 runner; requires --allow-preview-fallback when Chromium/Playwright absent."
     },
     "webgpu-vrooom": {
       "status": "github_cpu_ok",
-      "computeTargets": ["github_cpu"],
+      "computeTargets": [
+        "github_cpu"
+      ],
       "runner": "cloud/vrooom_webgpu_runner.mjs",
       "requiresCustomSource": true,
       "pinnedRef": "cf2c4ab843e73f35e0e6b9fbb77a34255262ed87",
@@ -86,49 +123,75 @@
     },
     "motion-design-cdp": {
       "status": "github_cpu_ok",
-      "computeTargets": ["github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "~/.cache/skills_hub/custom/motion-design/scripts/render.mjs",
       "notes": "Zero-npm WebSocket CDP renderer supporting --scale 2 (4K) and --alpha ProRes 4444."
     },
     "director-gate": {
       "status": "local_ok",
-      "computeTargets": ["local_cpu", "github_cpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu"
+      ],
       "runner": "~/.cache/skills_hub/custom/director/scripts/direct.mjs",
       "notes": "Zero-npm 4-pass hard-gate validator & pipe CDP renderer."
     },
     "qa-wall-v9": {
       "status": "local_ok",
-      "computeTargets": ["local_cpu", "github_cpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu"
+      ],
       "runner": "pipeline/qa_wall_v9.py",
       "notes": "7-gate empirical anti-slop wall wrapping OpenMontage, director, readcheck, layout-check, film_gate, verify_film, and screenmotion."
     },
     "real-media-fetcher": {
       "status": "local_ok",
-      "computeTargets": ["local_cpu", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "pipeline/real_media_fetcher.py",
       "notes": "Zero-key NASA Images/Video, Wikimedia Commons, and Archive.org retriever + optional Pexels/Pixabay keys with SHA-256 provenance."
     },
     "format-router-v9": {
       "status": "local_ok",
-      "computeTargets": ["local_cpu", "github_cpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu"
+      ],
       "runner": "pipeline/format_router_v9.py",
       "notes": "Universal 6-track router (REAL_FOOTAGE, PHOTOREAL_PLATE_25D, TALKCRAFT_EXPLAINER, SHOTCRAFT_PRODUCT_UI, EDITORIAL_DOSSIER, TRUE_3D_GLB) with hard anti-toy gate."
     },
     "openmontage-core": {
       "status": "local_ok",
-      "computeTargets": ["local_cpu", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "~/.cache/skills_hub/OpenMontageInc/OpenMontage/pipeline_defs/",
       "notes": "13 pipelines, 68 synced Python tools (stock retrieval, enhancement, analysis, editing), 5 style playbooks, and full lib/."
     },
     "video-shotcraft-demos": {
       "status": "local_ok",
-      "computeTargets": ["github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "~/.cache/skills_hub/Vincentwei1021/video-shotcraft/demos/",
       "notes": "226 polished Remotion TSX shot demos + 124 recipe cards + jianying-export (CapCut draft) for SaaS/app/UI promos."
     },
     "video-talkcraft": {
       "status": "local_ok",
-      "computeTargets": ["github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "~/.cache/skills_hub/Vincentwei1021/video-talkcraft/SKILL.md",
       "notes": "Voiceover-driven explainer studio (109 motion recipe cards, word-level sync, anti-slideshow camera system)."
     },
@@ -137,8 +200,14 @@
       "autoTrigger": false,
       "mediaType": "image_only",
       "videoAllowed": false,
-      "computeTargets": ["google_flow_mcp", "browser_mcp"],
-      "mcpServers": ["extension_deepx-google-flow", "google_flow_mcp"],
+      "computeTargets": [
+        "google_flow_mcp",
+        "browser_mcp"
+      ],
+      "mcpServers": [
+        "extension_deepx-google-flow",
+        "google_flow_mcp"
+      ],
       "runner": "pipeline/flow_manifest.py",
       "notes": "IMAGE-ONLY, on-demand (never auto-wired, zero Flow video). Primary: Google Flow MCP plugin (`flow_status` / `flow_generate_image` / `deepx_generate_image`); fall back to `browser_mcp` only if Flow MCP returns settings:null (Agent Mode). Ingest outputs via `pipeline/flow_manifest.py`."
     },
@@ -146,7 +215,10 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_cpu", "github_cpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu"
+      ],
       "runner": "pipeline/ffmpeg_skill_bridge.py",
       "notes": "Non-overlapping bridge to ~/.cache/skills_hub/kajisho5/ffmpeg-skill (v4.40.44, 10 platform templates, export/check/sync/multicam/scenes/stabilize/denoise/fit/crop/broll/speedramp/hdr2sdr/batch/proxy/redact). Heavy ops guarded on Android phone; vertical Shorts margin>=280px, -14.2 LUFS / -1.8 dBTP, bundled NotoSansDevanagari font."
     },
@@ -154,7 +226,10 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "~/.cache/skills_hub/MengTo/Skills/agent-skills/",
       "notes": "Lazy cache of MengTo/Skills (81 SKILL.md across procedural-film, 3d, media, video-editing): underwater god rays, realistic water, photoreal lighting, camera lenses, depth-mapped layers."
     },
@@ -162,14 +237,20 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_cpu"],
+      "computeTargets": [
+        "local_cpu"
+      ],
       "runner": "pipeline/yt_agent_bridge.py",
       "notes": "11 channel skills + 6 pure-Python CLI tools (hookscore, title, deadair, retention, chapters, swipe)."
     },
     "real-media-doc-stage": {
       "status": "local_ok",
       "autoTrigger": false,
-      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_typecheck",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "src/scenes/RealMediaDocStage.tsx",
       "notes": "Universal topic-agnostic real-footage/Flow-plate stage activating @remotion/noise, @remotion/paths, and optional @remotion/motion-blur."
     },
@@ -177,7 +258,9 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_cpu"],
+      "computeTargets": [
+        "local_cpu"
+      ],
       "runner": "~/.cache/skills_hub/codecrafters-io/build-your-own-x/README.md",
       "notes": "Full git clone (commit ada2bc4, 1.5 MB, 31 categories, 384 categorized tutorial links) backing topic bank, shader/physics kits, RAG, scanner, and smart crop."
     },
@@ -185,7 +268,9 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_cpu"],
+      "computeTargets": [
+        "local_cpu"
+      ],
       "runner": "pipeline/hinglish_hookscore.py",
       "notes": "Unicode/Devanagari + Roman Hinglish + English hook & title evaluator (fixes ASCII-only regex drop) paired with config/voice.md banned AI-slop rules."
     },
@@ -193,7 +278,9 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_cpu"],
+      "computeTargets": [
+        "local_cpu"
+      ],
       "runner": "pipeline/local_skill_rag.py",
       "notes": "Offline pure-Python BM25 search across 317 cached skills, 384 BYOX links, 31 evergreen topics, and episode research.json fact ledgers."
     },
@@ -201,7 +288,10 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_cpu", "github_cpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu"
+      ],
       "runner": "pipeline/doc_scanner_v9.py",
       "notes": "Pure PIL+NumPy documentary exhibit scanner with SVD perspective dewarp, mineral/noir grading, deterministic grain, and SHA-256 verification (no cv2)."
     },
@@ -209,7 +299,10 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_cpu", "github_cpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu"
+      ],
       "runner": "pipeline/smart_crop_v9.py",
       "notes": "Pure PIL+NumPy Sobel salience + skin-tone reframing anchor detector for smart 16:9->9:16 crops (no blind center crop, no cv2)."
     },
@@ -217,7 +310,11 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_typecheck",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "src/core/byoxShaderKit.ts",
       "notes": "Deterministic Three.js GLSL Gerstner ocean water (Fresnel+Beer-Lambert+GGX), underwater caustics, and SwANGLE-safe silica glass shaders."
     },
@@ -225,7 +322,11 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_typecheck",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "src/core/deterministicPhysics.ts",
       "notes": "Closed-form seeded bounce/squash-stretch, pendulum, catenary cable, 3D AABB collision, Mulberry32 PRNG, and isometric voxel grid math."
     },
@@ -233,7 +334,11 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_typecheck",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "src/core/keyframeTrack.ts",
       "notes": "Zero-dep After Effects–style multi-keyframe cubic-Bezier graph engine (Newton-Raphson solver, Vec2/Vec3/Hex/Hold, CameraKeyframeSheet)."
     },
@@ -241,7 +346,11 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_typecheck",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "src/core/cleanGlslLib.ts",
       "notes": "MIT-safe original GLSL chunks (noise, FBM, 2D/3D SDFs, ACES, Fresnel, film grain, halftone, vignette) replacing LYGIA (Prosperity 3.0 30-day commercial limit)."
     },
@@ -249,7 +358,11 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_typecheck",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "src/scenes/LottieRiveStage.tsx",
       "notes": "Real AE/Bodymovin .json Lottie playback via @remotion/lottie@4.0.548 + lottie-web@5.13.0 (falls back cleanly to SVG puppet when lottieSrc omitted)."
     },
@@ -257,7 +370,11 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_typecheck",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "src/core/theatreBridge.ts",
       "notes": "React-19-safe imperative @theatre/core@0.7.2 state.json player (intentionally excludes @theatre/r3f which conflicts with R3F 9.8.2)."
     },
@@ -265,7 +382,10 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "scripts/tone_offline_bed.mjs",
       "notes": "Tone.js@15.1.22 Tone.Offline() HTML harness generator for 48kHz stereo procedural music beds (with 1-beat pre-climax silence) rendered inside Chromium/Playwright."
     },
@@ -273,7 +393,11 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_cpu", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "~/.cache/skills_hub/custom/lemo-opuscar-mit/",
       "notes": "MIT-only code extracted from lemo-opuscar v2.0.0 (22 core files + 168 demo code files across 9 doc/explainer styles, 2.1 MB). Zero CC BY-NC docs/prompts, zero binary stubs, zero disputed map borders."
     },
@@ -281,7 +405,10 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_cpu", "github_cpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu"
+      ],
       "runner": "pipeline/mux_limiter_v9.sh",
       "notes": "MIT port of core/render/mux.sh: two-pass loudnorm (-14 LUFS / TP -1.2) + 4x oversampled limiter (-1.6 dBFS) with up to 3x auto-retry for AAC inter-sample peaks <= -1 dBTP and decode integrity checks."
     },
@@ -289,7 +416,11 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_typecheck",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "src/core/crtPostShader.ts",
       "notes": "Deterministic MIT ports: crtPostShader.ts (VHS chroma bleed, scanlines, RGB grille, power-on beam, tracking noise) and lemoDofPost.ts (physical CoC spiral-bokeh DoF w/ foreground bleed guard)."
     },
@@ -297,7 +428,9 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_cpu"],
+      "computeTargets": [
+        "local_cpu"
+      ],
       "runner": "config/CODE_BIBLE_CHECKLIST.md",
       "notes": "Distilled user-authored Universal Video Code Bible operating manual (5 core laws, 8 video types, named technique ladder, fixed 1080x1920 grid, 17 anti-patterns, 12-point pre-code self-check)."
     },
@@ -305,7 +438,9 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_cpu"],
+      "computeTargets": [
+        "local_cpu"
+      ],
       "runner": "~/.cache/skills_hub/gokalpgecekusu/artcraft-skills/",
       "notes": "Sparse 6-skill cache (476 KB, MIT: artcraft, effectcraft, filmcraft, anicraft, soundcraft, photocraft) pinned to real CLI/MCP flags. Zero global token bloat."
     },
@@ -313,7 +448,11 @@
       "status": "local_ok",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["local_typecheck", "github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "local_typecheck",
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "src/core/shaderTransitions/registry.ts",
       "notes": "Apache-2.0 GLSL shader transition registry (20 KB) pulled from heygen-com/hyperframes/packages/shader-transitions/src/shaders/."
     },
@@ -321,7 +460,10 @@
       "status": "unavailable",
       "autoTrigger": false,
       "pinnedTokens": 0,
-      "computeTargets": ["github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "cloud/filmcraft_runner.py",
       "notes": "storytold/filmcraft v0.21.1 pure-Rust NLE CLI wrapper (glibc Linux x86_64/aarch64 Cloud only, not bare Termux). Early alpha; keep FFmpeg 9.1 / mux_limiter_v9.sh as primary export spine."
     },
@@ -343,37 +485,52 @@
     },
     "raw-edl": {
       "status": "local_ok",
-      "computeTargets": ["local_cpu", "github_cpu"],
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu"
+      ],
       "runner": "pipeline/auto_nle_v9.py",
       "notes": "FFmpeg silence-trim, beat onset detection, FCPXML v1.9 export. Speaker face-crop tracking requires MediaPipe (honestly flagged untracked otherwise)."
     },
     "manim-ce": {
       "status": "github_cpu_ok",
-      "computeTargets": ["github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "cloud/manim_runner.py",
       "notes": "Requires Python `manim` package (installed on Cloud/Colab; absent on Termux)."
     },
     "hunyuan3d": {
       "status": "colab_gpu_ok",
-      "computeTargets": ["colab_gpu"],
+      "computeTargets": [
+        "colab_gpu"
+      ],
       "runner": "cloud/hunyuan3d_prop_gen.py",
       "notes": "Requires CUDA GPU (Colab T4+ with Hunyuan3D-2mini)."
     },
     "mapanything": {
       "status": "colab_gpu_ok",
-      "computeTargets": ["colab_gpu"],
+      "computeTargets": [
+        "colab_gpu"
+      ],
       "runner": "cloud/mapanything_scene.py",
       "notes": "Requires CUDA GPU (facebook/map-anything-apache)."
     },
     "mitsuba-3": {
       "status": "colab_gpu_ok",
-      "computeTargets": ["colab_gpu"],
+      "computeTargets": [
+        "colab_gpu"
+      ],
       "runner": "cloud/colab_worker.py",
       "notes": "Requires Python `mitsuba` package with CUDA variant on Colab."
     },
     "anatomy-glb": {
       "status": "github_cpu_ok",
-      "computeTargets": ["github_cpu", "colab_gpu"],
+      "computeTargets": [
+        "github_cpu",
+        "colab_gpu"
+      ],
       "runner": "cloud/anatomy_fetcher.py",
       "notes": "CC BY 4.0 @nirmitee/human-body via git sparse-checkout + jsDelivr v0.2.0 fallback."
     },
@@ -418,6 +575,62 @@
       "computeTargets": [],
       "runner": "pipeline/cpu_art_bridge.py",
       "notes": "Preview-only Pillow/NumPy procedural motion bridge, NOT a replacement for 3D or vector engines."
+    },
+    "banana3-25d": {
+      "status": "github_cpu_ok",
+      "computeTargets": [
+        "github_cpu",
+        "colab_gpu"
+      ],
+      "runner": "vendor/banana3_25d/scripts/render_25d_parallax.py",
+      "requiresCustomSource": true,
+      "notes": "MIT 3-6 RGBA layer 2.5D homography parallax (figure8_loop, aerial_roll, push_in, pull_out, pan_drift, dolly_zoom) + ECC alignment verify_layers.py. Requires opencv-python-headless on Cloud x64 + custom scene_config.json."
+    },
+    "gl-transitions-remotion": {
+      "status": "local_ok",
+      "computeTargets": [
+        "local_typecheck",
+        "github_cpu",
+        "colab_gpu"
+      ],
+      "runner": "src/utils/whipBlurTransition.tsx",
+      "notes": "MIT @gl-transitions/remotion@2.0.0 + gl-transitions@3.9.0 (501 WebGL transitions compiled to GLSL/WGSL). Opt-in helper createGlTransitionPresentation(); keep 1 cohesive transition per video."
+    },
+    "hyperframes-motion-doctrine": {
+      "status": "local_ok",
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu"
+      ],
+      "runner": "vendor/hyperframes_motion/skills/motion-doctrine/scripts/seam-gate.mjs",
+      "notes": "Apache-2.0 selective cherry-pick from heygen-com/hyperframes (~2.2 MB, zero 602 MB clone): 4 internal motion skills (cut-the-curve, motion-doctrine, seam-craft, captions-overlay), seam-gate.mjs (WALL-08), audio-carve.mjs, and 29 curated registry block sources."
+    },
+    "broll-finder-zoom": {
+      "status": "local_ok",
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu"
+      ],
+      "runner": "vendor/broll_finder/scripts/zoom_still.py",
+      "notes": "MIT b-roll-finder + add-zooms: sub-pixel Lanczos zoom_still.py (zero ffmpeg zoompan jitter) + transcript max-envelope zoom_lib.py + 4-route taxonomy."
+    },
+    "color-grade-ai-luts": {
+      "status": "local_ok",
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu"
+      ],
+      "runner": "vendor/color_grade_ai/match_grade.py",
+      "notes": "MIT 16 resampled 17^3 .cube LUTs (assets/luts/cg_*.cube, 21 total LUTs) + match_grade.py/auto_grade.py/footage_type.py shot-to-shot matching. Default stays clean lutPreset='none'."
+    },
+    "audio-mit-bank": {
+      "status": "local_ok",
+      "computeTargets": [
+        "local_cpu",
+        "github_cpu"
+      ],
+      "runner": "assets/audio_mit/catalog.json",
+      "notes": "42 loudness-normalized (-20 LUFS) SFX & music MP3 clips from MIT claude-youtube-editor indexed in config/audio_bank_catalog.json."
     }
   }
 }

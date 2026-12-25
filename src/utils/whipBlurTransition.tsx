@@ -1,7 +1,15 @@
+import { glTransition, type GlTransitionOptions } from "@gl-transitions/remotion";
 import type { TransitionPresentation, TransitionPresentationComponentProps } from "@remotion/transitions";
 import React from "react";
 import { AbsoluteFill } from "remotion";
 import type { TransitionType } from "../types/episode.v9";
+
+const easePower2In = (t: number) => t * t;
+const easePower2Out = (t: number) => 1 - (1 - t) * (1 - t);
+const easePower3In = (t: number) => t * t * t;
+const easePower4In = (t: number) => t * t * t * t;
+const easePower4Out = (t: number) => 1 - Math.pow(1 - t, 4);
+const easeExpoOut = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
 
 export interface WhipBlurProps extends Record<string, unknown> {
   direction: "left" | "right" | "up" | "down";
@@ -189,6 +197,71 @@ const Styled13TransitionComponent: React.FC<TransitionPresentationComponentProps
     );
   }
 
+  if (variant === "cut_the_curve") {
+    // HyperFrames velocity-matched boundary: partial-travel ±12% frame, mirrored power4.in / power4.out
+    const isHoriz = direction === "left" || direction === "right";
+    const sign = direction === "left" || direction === "up" ? -1 : 1;
+    const travelPct = 12;
+    const shift = isEntering
+      ? (1 - easePower4Out(p)) * -travelPct * sign
+      : easePower4In(p) * travelPct * sign;
+    const opacity = isEntering
+      ? 0.35 + easePower4Out(p) * 0.65
+      : Math.max(0, 1 - Math.min(1, p / 0.32));
+    const transform = isHoriz
+      ? `translate3d(${shift.toFixed(2)}%, 0, 0)`
+      : `translate3d(0, ${shift.toFixed(2)}%, 0)`;
+    return (
+      <AbsoluteFill style={{ overflow: "hidden", opacity, backgroundColor: "#080A0E" }}>
+        <AbsoluteFill style={{ transform, transformOrigin: "50% 50%" }}>{children}</AbsoluteFill>
+      </AbsoluteFill>
+    );
+  }
+
+  if (variant === "zoom_through") {
+    // Z forward push: both sides GROW (exit 1 -> 1.2 power3.in, entry 0.75 -> 1 expo.out)
+    const scale = isEntering
+      ? 0.75 + easeExpoOut(p) * 0.25
+      : 1 + easePower3In(p) * 0.2;
+    const opacity = isEntering
+      ? 0.15 + easeExpoOut(p) * 0.85
+      : Math.max(0, 1 - p * 0.85);
+    const blurPx = isEntering ? (1 - easeExpoOut(p)) * 10 : easePower3In(p) * 10;
+    return (
+      <AbsoluteFill style={{ overflow: "hidden", opacity, filter: blurPx > 0.2 ? `blur(${blurPx.toFixed(1)}px)` : undefined }}>
+        <AbsoluteFill style={{ transform: `scale(${scale.toFixed(4)})`, transformOrigin: "50% 50%" }}>{children}</AbsoluteFill>
+      </AbsoluteFill>
+    );
+  }
+
+  if (variant === "inverse_zoom_through") {
+    // Z backward pull: both sides SHRINK (exit 1 -> 0.8 power3.in, entry 1.25 -> 1 expo.out)
+    const scale = isEntering
+      ? 1.25 - easeExpoOut(p) * 0.25
+      : 1 - easePower3In(p) * 0.2;
+    const opacity = isEntering
+      ? 0.15 + easeExpoOut(p) * 0.85
+      : Math.max(0, 1 - p * 0.85);
+    const blurPx = isEntering ? (1 - easeExpoOut(p)) * 10 : easePower3In(p) * 10;
+    return (
+      <AbsoluteFill style={{ overflow: "hidden", opacity, filter: blurPx > 0.2 ? `blur(${blurPx.toFixed(1)}px)` : undefined }}>
+        <AbsoluteFill style={{ transform: `scale(${scale.toFixed(4)})`, transformOrigin: "50% 50%" }}>{children}</AbsoluteFill>
+      </AbsoluteFill>
+    );
+  }
+
+  if (variant === "rack_focus_cut") {
+    // DSLR focus-pull flourish: outgoing stays opaque, blur spikes at cut midpoint with subtle 1.06 lens breath
+    const blurPx = isEntering ? (1 - easePower2Out(p)) * 12 : easePower2In(p) * 12;
+    const breath = isEntering ? 1.06 - easePower2Out(p) * 0.06 : 1 + easePower2In(p) * 0.06;
+    const showOpacity = isEntering ? (p >= 0.45 ? 1 : 0) : (p <= 0.55 ? 1 : 0);
+    return (
+      <AbsoluteFill style={{ overflow: "hidden", opacity: showOpacity, filter: blurPx > 0.2 ? `blur(${blurPx.toFixed(1)}px)` : undefined }}>
+        <AbsoluteFill style={{ transform: `scale(${breath.toFixed(4)})`, transformOrigin: "50% 50%" }}>{children}</AbsoluteFill>
+      </AbsoluteFill>
+    );
+  }
+
   // `polaroid_morph`: zoom scale-in match cut with continuous background coverage
   const zoom = isEntering ? 0.88 + p * 0.12 : 1 + p * 0.16;
   return (
@@ -218,4 +291,12 @@ export function styled13Transition(
     component: Styled13TransitionComponent,
     props,
   };
+}
+
+/**
+ * Opt-in bridge exposing all 501 CI-verified WebGL transitions from `@gl-transitions/remotion`.
+ * Use max 1 cohesive transition per video; uses Remotion HTML-in-canvas during headless renders.
+ */
+export function createGlTransitionPresentation(options: GlTransitionOptions) {
+  return glTransition(options);
 }

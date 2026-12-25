@@ -176,6 +176,10 @@ def build_packaging(episode: dict[str, Any], ledger: dict[str, Any] | None = Non
         "description": description,
         "nextVideoBridge": echo_bridge or None,
         "pinnedComment": pinned,
+        "qualityGuides": {
+            "copyPolish": "vendor/humanizer/SKILL.md",
+            "preUploadCheck": "vendor/yt_editor_extras/yt_upload.py",
+        },
     }
 
 

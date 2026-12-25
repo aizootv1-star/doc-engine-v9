@@ -288,6 +288,8 @@ function resolveEngineBadge(beat: SceneModuleProps["beat"]): string {
   if (eng === "codefilm-webgl") return "WEBGL2 60FPS";
   if (eng === "webgpu-vrooom") return "VROOOM WEBGPU SHADER";
   if (eng === "effectcraft") return "RUST EFFECTCRAFT";
+  if (eng === "banana3-25d") return "2.5D LAYER PARALLAX";
+  if (eng === "gl-transitions-remotion") return "GL TRANSITIONS";
   return "3D EXHIBIT";
 }
 

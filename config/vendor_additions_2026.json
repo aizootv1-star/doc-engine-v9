@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "vendor_additions.v1",
+  "integratedDate": "2026-12-25",
+  "baseCommit": "979ea2c",
+  "auditedReposTotal": 28,
+  "newVendoredDirs": {
+    "vendor/banana3_25d": {
+      "source": "maobao-ai/banana3-25d-parallax",
+      "license": "MIT",
+      "role": "Opt-in 3-6 RGBA layer 2.5D homography parallax (Cloud x64 opencv-python-headless + custom scene_config.json)"
+    },
+    "vendor/broll_finder": {
+      "source": "louisedesadeleer/b-roll-finder + louisedesadeleer/add-zooms",
+      "license": "MIT",
+      "role": "Sub-pixel Lanczos zoom_still.py (wired into auto_nle_v9.py zoom-still) + max-envelope zoom_lib.py + 4-route taxonomy"
+    },
+    "vendor/video_use_extras": {
+      "source": "browser-use/video-use",
+      "license": "MIT",
+      "role": "timeline_view.py QA sheet (wired into auto_nle_v9.py timeline-view) + pack_transcripts.py + 14 Manim reference guides"
+    },
+    "vendor/open_edits": {
+      "source": "kevinbadi/open-edits",
+      "license": "MIT",
+      "role": "reverse_engineer/ skill + PIL motion templates (apple_counter, light_fx, hyper_edits)"
+    },
+    "vendor/humanizer": {
+      "source": "blader/humanizer",
+      "license": "MIT",
+      "role": "26 AI-writing anti-slop rules for English titles/descriptions/pinned comments"
+    },
+    "vendor/color_grade_ai": {
+      "source": "isaacrowntree/color-grade-ai",
+      "license": "MIT",
+      "role": "match_grade.py shot-to-shot LUT matching (--match-ref in color_conform_v9.py) + 16 resampled 17^3 .cube LUTs in assets/luts/cg_*.cube"
+    },
+    "vendor/hyperframes_motion": {
+      "source": "heygen-com/hyperframes",
+      "license": "Apache-2.0",
+      "role": "4 internal skills (motion-doctrine, cut-the-curve, seam-craft, captions-overlay), seam-gate.mjs (WALL-08), audio-carve.mjs, and 29 curated registry block sources"
+    },
+    "vendor/yt_editor_extras": {
+      "source": "hassancs91/claude-youtube-editor",
+      "license": "MIT",
+      "role": "suggest-sfx & fake-screencast skills, review-rules.md, channel-calibration.md, yt_upload.py pre-upload drift/ghost-speech audit"
+    }
+  },
+  "npmAdditions": {
+    "@gl-transitions/remotion": "^2.0.0",
+    "gl-transitions": "^3.9.0",
+    "transitionsCatalogCount": 501,
+    "threePinPreserved": "0.187.0"
+  },
+  "cleanRoomPorts": {
+    "src/core/depthRaymarchShader.ts": "MIT textbook 2-stage coarse+fine GLSL raymarch + steepness fade (concept-only inspired by DepthFlow; ZERO AGPL code copied)",
+    "src/utils/whipBlurTransition.tsx": "4 HyperFrames velocity-matched seam transitions (cut_the_curve, zoom_through, inverse_zoom_through, rack_focus_cut) + createGlTransitionPresentation()"
+  },
+  "assetsAdded": {
+    "assets/luts/cg_*.cube": 16,
+    "assets/luts/totalCubeCount": 21,
+    "assets/luts/playcanvas_png": 11,
+    "assets/audio_mit/sfx/clips": 36,
+    "assets/audio_mit/music/clips": 6,
+    "audioMitLicenceNote": "MIT repository by hassancs91; clips generated via ElevenLabs by repo author (marked honestly in config/audio_bank_catalog.json)"
+  },
+  "explicitlySkipped": [
+    "BrokenSource/DepthFlow (AGPL-3.0 code)",
+    "Tencent-Hunyuan/HunyuanWorld-Voyager (60-80 GB VRAM + EU/UK/SK license)",
+    "playcanvas/engine (747 MB redundant 3D engine; 11 tiny LUT PNGs cherry-picked only)",
+    "remotion-dev/remotion (4.6 GB source; already installed remotion@^4.0.548)",
+    "xDarkzx/Audacity-MCP (desktop GUI mod-script-pipe only)",
+    "morluto/rea (407 MB binary RE toolkit)",
+    "stablyai/orca (6.1 GB desktop ADE app)",
+    "microsoft/playwright-cli (redundant with browser_mcp + CDP)",
+    "21st-dev/skill (hosted key-gated UI editor)",
+    "apify/agent-skills (paid scraper Actors)",
+    "googleworkspace/cli (OAuth Drive/Docs CLI)",
+    "vercel-labs/skills (utility npx skills CLI)",
+    "apple-aiml-research/ml-sharp (Research-Only LICENSE_MODEL; optional Colab manual only)",
+    "playcanvas/supersplat (optional browser tool only)",
+    "oxbshw/watch-skill (optional 98 MB QA tool; not mandatory CI core)"
+  ]
+}

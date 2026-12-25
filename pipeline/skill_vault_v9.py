@@ -42,6 +42,7 @@ SCAN_ROOTS: tuple[Path, ...] = (
     CACHE_DIR / "skills_hub",
     CACHE_DIR / "doorlessai",
     CACHE_DIR / "petergpt",
+    Path(__file__).resolve().parent.parent / "vendor",
     AGENTS_SKILLS_DIR,
 )
 
@@ -108,7 +109,9 @@ def _skill_slug(skill_md: Path) -> str:
 
 
 def discover_skills(write_index: bool = False) -> list[dict[str, Any]]:
+    vendor_root = (Path(__file__).resolve().parent.parent / "vendor").resolve()
     seen_real: set[Path] = set()
+    seen_names: set[str] = set()
     entries: dict[str, dict[str, Any]] = {}
     for root in SCAN_ROOTS:
         if not root.exists():
@@ -131,6 +134,11 @@ def discover_skills(write_index: bool = False) -> list[dict[str, Any]]:
                 # Prefer pinned path metadata label while retaining resolved body path
                 entries[slug]["pinned"] = True
                 continue
+            # Avoid duplicating vendored copies of skills already indexed from canonical ~/.cache/skills_hub
+            norm_name = (fm_name or slug).strip().lower()
+            if vendor_root in real.parents and norm_name in seen_names:
+                continue
+            seen_names.add(norm_name)
             tokens = sorted({
                 tok
                 for tok in re.findall(r"[a-z0-9]{2,}", f"{slug} {fm_name} {full_desc}".lower())

@@ -1933,10 +1933,11 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertFalse(any("skills-mcp" in s["path"] for s in skills), "skills-mcp polluted vault_index.json!")
         self.assertFalse(any("skill-router" in s["path"] for s in skills), "skill-router polluted vault_index.json!")
 
-        # 10. 7-gate QA wall runs cleanly on sample episode without crashing
+        # 10. 8-gate QA wall (incl. HyperFrames WALL-08-SEAM-GATE) runs cleanly on sample episode without crashing
         wall = run_qa_wall(self.sample_dir / "episode.v9.json")
-        self.assertEqual(len(wall["gates"]), 7)
+        self.assertEqual(len(wall["gates"]), 8)
         self.assertEqual(wall["gates"][0]["gate"], "WALL-01-OPENMONTAGE")
+        self.assertEqual(wall["gates"][7]["gate"], "WALL-08-SEAM-GATE")
 
     def test_52_director_4pass_production_integration(self) -> None:
         from director_4pass_v9 import evaluate_director_4pass  # type: ignore
@@ -2523,9 +2524,9 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertGreaterEqual(counts.get("deepesh-style", 0), 9)
         self.assertGreaterEqual(len(sc.match_styles("ocean subsea cable globe", engine="explainer-video", catalog=cat)), 1)
 
-        # 3. Audio bank catalog indexes all 232 curated Deepesh items
+        # 3. Audio bank catalog indexes all 232 curated Deepesh items + 42 MIT-repo clips
         ab = load_json(ROOT_DIR / "config" / "audio_bank_catalog.json")
-        self.assertEqual(ab["count"], 232)
+        self.assertGreaterEqual(ab["count"], 274)
 
         # 4. YouTube SEO + MeiGen bridge works cleanly
         self.assertTrue(ysb.probe_youtube_seo()["available"])
@@ -2877,6 +2878,87 @@ class V9UltimateSuiteTests(unittest.TestCase):
         vr_src = (ROOT_DIR / "cloud" / "vrooom_webgpu_runner.mjs").read_text(encoding="utf-8")
         self.assertIn("fileURLToPath(import.meta.url)", vr_src)
         self.assertIn("VROOOM \\(Vulkan Rust", vr_src)
+
+    def test_66_repo_audit_2026_12_25_wiring(self) -> None:
+        import json as _json
+        import numpy as _np
+        import factory_gate as fg  # type: ignore
+        from color_conform_v9 import resolve_lut_path  # type: ignore
+        from cutout_depth_prep import _postprocess_depth, _resize_keep_aspect_mult14  # type: ignore
+        from doctor_v9 import run_doctor  # type: ignore
+        from qa_wall_v9 import gate_seam_gate  # type: ignore
+        from skill_vault_v9 import audit_pinned_tokens  # type: ignore
+        from v9_common import RENDER_ENGINES, TRANSITION_TYPES  # type: ignore
+
+        # 1. Exact package pins intact + @gl-transitions/remotion installed
+        pkg = load_json(ROOT_DIR / "package.json")
+        self.assertEqual(pkg["dependencies"]["three"], "0.187.0")
+        self.assertIn("@gl-transitions/remotion", pkg["dependencies"])
+        self.assertIn("gl-transitions", pkg["dependencies"])
+
+        # 2. TS <-> Python sync for new transitions and engines
+        for tr in ("cut_the_curve", "zoom_through", "inverse_zoom_through", "rack_focus_cut"):
+            self.assertIn(tr, TRANSITION_TYPES)
+            self.assertIn(f'"{tr}"', (ROOT_DIR / "src" / "types" / "episode.v9.ts").read_text(encoding="utf-8"))
+        for eng in ("banana3-25d", "gl-transitions-remotion"):
+            self.assertIn(eng, RENDER_ENGINES)
+            self.assertIn(f'"{eng}"', (ROOT_DIR / "src" / "types" / "episode.v9.ts").read_text(encoding="utf-8"))
+        self.assertIn("banana3-25d", fg.TEMPLATE_DEMO_RISK_ENGINES)
+
+        # 3. DA2S aspect-safe preprocessing (9:16 portrait never squished to square) + edge-fatten postprocess
+        portrait = _np.zeros((1920, 1080, 3), dtype=_np.uint8)
+        resized, nw, nh = _resize_keep_aspect_mult14(portrait, target_size=518)
+        self.assertGreater(nh, nw)
+        self.assertEqual(nw % 14, 0)
+        self.assertEqual(nh % 14, 0)
+        d_in = _np.zeros((64, 64), dtype=_np.float32)
+        d_in[28:36, 28:36] = 1.0
+        d_out = _postprocess_depth(d_in, edge_fatten_size=5)
+        self.assertGreater(float(d_out.sum()), float(d_in.sum()))
+
+        # 4. Clean-room raymarch shader, HyperFrames seam-gate WALL-08, pin_tokens <= 2000
+        self.assertTrue((ROOT_DIR / "src" / "core" / "depthRaymarchShader.ts").is_file())
+        self.assertNotIn("AGPL", (ROOT_DIR / "src" / "core" / "depthRaymarchShader.ts").read_text(encoding="utf-8").split("zero AGPL")[0])
+        sg = gate_seam_gate(None)
+        self.assertEqual(sg["gate"], "WALL-08-SEAM-GATE")
+        self.assertEqual(sg["status"], "SKIP", sg)
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+
+        # 5. LUTs (21 valid LUT_3D_SIZE 17 .cube) + 42 MIT audio clips indexed honestly (274 total)
+        luts = sorted((ROOT_DIR / "assets" / "luts").glob("*.cube"))
+        self.assertGreaterEqual(len(luts), 21)
+        self.assertIsNotNone(resolve_lut_path("cg_studio_punch"))
+        for lp in luts:
+            txt = lp.read_text(encoding="utf-8", errors="ignore")
+            self.assertIn("LUT_3D_SIZE 17", txt, lp.name)
+        acat = load_json(ROOT_DIR / "config" / "audio_bank_catalog.json")
+        self.assertEqual(acat["count"], len(acat["items"]))
+        self.assertGreaterEqual(acat["mitAudioCount"], 42)
+        mit_items = [it for it in acat["items"] if it.get("sourceBank") == "audio_mit"]
+        self.assertEqual(len(mit_items), acat["mitAudioCount"])
+        self.assertTrue(all("ElevenLabs" in str(it.get("licence", "")) for it in mit_items))
+
+        # 6. Doctor reports all new modules honestly & workflow resolves banana3 output path cleanly
+        doc = run_doctor()
+        self.assertTrue(doc["ok"], doc)
+        for key in (
+            "banana3_25d_ready",
+            "seam_gate_mjs",
+            "gl_transitions_remotion",
+            "audio_mit_bank",
+            "depth_raymarch_shader",
+            "color_grade_ai_ready",
+            "zoom_still_ready",
+            "timeline_view_ready",
+        ):
+            self.assertTrue(doc["engines"][key], f"doctor missing {key}")
+        wf_txt = (ROOT_DIR / ".github" / "workflows" / "v9-factory.yml").read_text(encoding="utf-8")
+        self.assertIn("pathlib.Path(out_rel).resolve()", wf_txt)
+        self.assertIn("vendor/banana3_25d/scripts/render_25d_parallax.py", wf_txt)
+        # Ensure vendor_additions manifest parses cleanly
+        va = load_json(ROOT_DIR / "config" / "vendor_additions_2026.json")
+        self.assertEqual(va["npmAdditions"]["threePinPreserved"], "0.187.0")
+        _ = _json.dumps(va)
 
 
 if __name__ == "__main__":

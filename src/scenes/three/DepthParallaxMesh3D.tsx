@@ -3,6 +3,7 @@ import { AbsoluteFill, Img, continueRender, delayRender, interpolate, random, st
 import * as THREE from "three";
 import { HinglishText } from "../../core/HinglishTypography";
 import { PhysicalWorld3D } from "../../core/PhysicalWorld3D";
+import { createDepthRaymarchMaterial, updateDepthRaymarchUniforms } from "../../core/depthRaymarchShader";
 import { getCurveProgress } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
 
@@ -57,7 +58,8 @@ const DisplacedParallaxMeshInner: React.FC<{
   beatFrames: number;
   fps: number;
   isVertical: boolean;
-}> = ({ seed, colorPath, depthMapPath, accentHex, beatFrames, fps, isVertical }) => {
+  useRaymarchShader?: boolean;
+}> = ({ seed, colorPath, depthMapPath, accentHex, beatFrames, fps, isVertical, useRaymarchShader = false }) => {
   const frame = useCurrentFrame();
   const t = Math.min(1, frame / Math.max(1, beatFrames));
   const enter = getCurveProgress(frame, fps, "SOFT_LAND", 16, 0);
@@ -102,6 +104,31 @@ const DisplacedParallaxMeshInner: React.FC<{
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
+
+  const raymarchMat = useMemo(() => {
+    if (!useRaymarchShader || !colorTex || !depthTex) return null;
+    return createDepthRaymarchMaterial(colorTex, depthTex, {
+      strength: 0.044,
+      zoom: 1.07,
+      cameraMode: "steady",
+      focusPlane: 0.5,
+      steepnessFade: 0.7,
+      vignette: 0.0,
+    });
+  }, [useRaymarchShader, colorTex, depthTex]);
+
+  useEffect(() => () => raymarchMat?.dispose(), [raymarchMat]);
+
+  if (raymarchMat && colorTex && depthTex) {
+    updateDepthRaymarchUniforms(raymarchMat, camYaw * 4.5, camPitch * 4.5, 1.07 + t * 0.06, 0.5);
+    return (
+      <group>
+        <mesh material={raymarchMat}>
+          <planeGeometry args={[planeW, planeH, 1, 1]} />
+        </mesh>
+      </group>
+    );
+  }
 
   if (colorTex && depthTex) {
     return (
@@ -235,6 +262,7 @@ export const DepthParallaxMesh3D: React.FC<SceneModuleProps> = ({ beat, palette 
           beatFrames={beatFrames}
           fps={fps}
           isVertical={isVertical}
+          useRaymarchShader={Boolean(beat.visualData?.useRaymarchShader)}
         />
       </PhysicalWorld3D>
 
