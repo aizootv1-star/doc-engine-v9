@@ -243,6 +243,8 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
             "hyperframes_runner": (PROJECT_ROOT / "cloud" / "hyperframes_runner.mjs").is_file() and bool(bins["node"]),
             "hyperframes_cli": bool(shutil.which("hyperframes")),
             "hyperframes_blocks_count": len([p for p in (PROJECT_ROOT / "vendor" / "hyperframes_motion" / "blocks").iterdir() if p.is_dir()]) if (PROJECT_ROOT / "vendor" / "hyperframes_motion" / "blocks").is_dir() else 0,
+            "hyperframes_local_gsap": (PROJECT_ROOT / "vendor" / "hyperframes_motion" / "lib" / "gsap-3.14.2.min.js").is_file(),
+            "engine_departments_ready": (CONFIG_DIR / "ENGINE_DEPARTMENTS.json").is_file(),
         },
         "cloud_auth": {"kaggle_configured": kaggle_auth, "gh_cli": bins["gh"]},
         "episode": ep_status,

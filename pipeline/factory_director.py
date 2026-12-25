@@ -32,6 +32,57 @@ from style_director_v9 import _chunk_script_beats, _extract_stat_and_headline
 from v9_common import BGM_STEMS, CINE_LENS_COMBOS, CONFIG_DIR, DARK_POLARITY_MODULES, FOLEY_CUES, atomic_write_json, load_channel_config, load_json
 
 AUDIO_CAT_PATH = CONFIG_DIR / "audio_bank_catalog.json"
+DEPARTMENTS_PATH = CONFIG_DIR / "ENGINE_DEPARTMENTS.json"
+
+
+def _assign_department(
+    text: str,
+    chosen_mod: str,
+    act: str,
+    is_twist: bool,
+    is_vertical: bool,
+    total_beats: int,
+    hf_used_count: int,
+    used_hf_blocks: set[str],
+    dept_cfg: dict[str, Any],
+) -> tuple[str, str, str]:
+    """Assign each beat to its specialist department ('remotion' or 'hyperframes') for BOTH Shorts & Long-Form."""
+    fmt_key = "shorts_9x16" if is_vertical else "long_16x9"
+    budget = (dept_cfg.get("formatBudgets") or {}).get(fmt_key) or {}
+    max_hf = int(budget.get("maxHyperFramesShots", 3 if is_vertical else 8))
+    max_ratio = float(budget.get("maxHyperFramesRatio", 0.4 if is_vertical else 0.35))
+    cap = max(1, min(max_hf, int(total_beats * max_ratio) or 1))
+    # Never divert core Remotion 3D/host/dossier modules that Remotion uniquely owns!
+    rem_locked = {
+        "DetectiveDeskHost", "SplitTalkingHead", "GlobeChokepoint3D", "AnatomyXRay3D",
+        "CutawayMatrix3D", "ThermalReceiptPrinter", "TornStripUnroll", "CityScaleCubes3D",
+        "IsometricDiorama3D", "TerrainMap3D",
+    }
+    if chosen_mod in rem_locked or hf_used_count >= cap:
+        role = "3d_world" if "3D" in chosen_mod else ("host_narrative" if "Host" in chosen_mod or "Talking" in chosen_mod else "remotion_spine")
+        return "remotion", role, ""
+
+    low = text.lower()
+    slots = ((dept_cfg.get("departments") or {}).get("hyperframes") or {}).get("slotCatalog") or {}
+    incomplete = set((((dept_cfg.get("departments") or {}).get("hyperframes") or {}).get("incompleteBlocks") or {}).keys())
+    best_slot, best_score, best_block = "", 0, ""
+    for slot_name, info in slots.items():
+        kws = [k.lower() for k in info.get("keywords") or []]
+        hits = sum(1 for k in kws if re.search(rf"(?<!\w){re.escape(k)}(?!\w)", low))
+        if is_twist and slot_name == "title_climax_freeze":
+            hits += 2
+        if act == "ACT1_HOOK" and slot_name in {"hook_device_ui", "dolly_vertigo_camera"}:
+            hits += 1
+        if act == "ACT5_ECHO" and slot_name == "payoff_loop_cut":
+            hits += 2
+        if hits > best_score:
+            cands = [b for b in info.get("blocks") or [] if b not in incomplete and b not in used_hf_blocks]
+            if cands:
+                best_slot, best_score, best_block = slot_name, hits, cands[0]
+
+    if best_slot and best_score >= 1 and best_block:
+        return "hyperframes", best_slot, best_block
+    return "remotion", "remotion_spine", ""
 
 # Single twist detector — excludes Hinglish 'par' ("but") & requires ratio_pos >= 0.45 so climax hits late!
 TWIST_RE = re.compile(
@@ -211,6 +262,9 @@ def build_unified_plan(
     is_vertical = all(p != "youtube_long" for p in plats)
     mode = "shorts-9x16" if is_vertical else "pilot"
     ch_cfg = load_channel_config(channel)
+    dept_cfg: dict[str, Any] = load_json(DEPARTMENTS_PATH) if DEPARTMENTS_PATH.is_file() else {}
+    hf_used_count = 0
+    used_hf_blocks: set[str] = set()
     audio_items: list[dict[str, Any]] = []
     if AUDIO_CAT_PATH.is_file():
         audio_items = list(load_json(AUDIO_CAT_PATH).get("items") or [])
@@ -393,7 +447,25 @@ def build_unified_plan(
                 prev_mods[-1] = chosen_mod
                 mod_counts[chosen_mod] += 1
         # Keep compiled episode runnable out-of-the-box on native Remotion (zero GATE-03C demo blocks!)
-        # while transparently saving the 1,038-catalog external winner as an actionable upgrade hint.
+        # while transparently saving department ownership & ready HyperFrames block recommendation.
+        dept_name, dept_role, hf_block = _assign_department(
+            text=text,
+            chosen_mod=chosen_mod,
+            act=act,
+            is_twist=is_twist,
+            is_vertical=is_vertical,
+            total_beats=n_chunks,
+            hf_used_count=hf_used_count,
+            used_hf_blocks=used_hf_blocks,
+            dept_cfg=dept_cfg,
+        )
+        if dept_name == "hyperframes" and hf_block:
+            hf_used_count += 1
+            used_hf_blocks.add(hf_block)
+        vd["department"] = dept_name
+        vd["departmentRole"] = dept_role
+        if hf_block:
+            vd["recommendedHyperFramesBlock"] = hf_block
         if decision["renderEngine"] != "remotion-v9" and chosen_mod not in {"DetectiveDeskHost", "ThermalReceiptPrinter"}:
             vd["suggestedExternalEngine"] = decision["renderEngine"]
             vd["suggestedStyleId"] = decision["engineStyleId"]

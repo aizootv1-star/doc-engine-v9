@@ -170,6 +170,9 @@ def compile_visual_script_to_episode(vdoc: dict[str, Any]) -> dict[str, Any]:
             "whyChosen": se.get("whyChosen") or "",
             "suggestedExternalEngine": se.get("suggestedExternalEngine") or "",
             "suggestedStyleId": se.get("suggestedStyleId") or "",
+            "department": se.get("department") or "remotion",
+            "departmentRole": se.get("departmentRole") or "remotion_spine",
+            "recommendedHyperFramesBlock": se.get("recommendedHyperFramesBlock") or "",
             "recommendedRecipes": list(se.get("recommendedRecipes") or []),
             "hfBlockRefs": list(se.get("hfBlockRefs") or []),
             "useRaymarchShader": bool(sc["mathPhysicsAndShaders"].get("useRaymarchShader")),
@@ -840,6 +843,27 @@ def run_pass2_and_reverify(vdoc: dict[str, Any], out_dir: Path | None = None, co
         atomic_write_json(plan_dir / "visual_script.v2.json", work)
         (plan_dir / "visual_script.md").write_text(render_visual_script_markdown(work), encoding="utf-8")
         (plan_dir / "visual_script_diff.md").write_text(_render_diff_md(work["slug"], p1_report, all_diffs, p2b_report), encoding="utf-8")
+        # Emit shared Remotion <-> HyperFrames theme bridge so both departments share identical colors, fonts, & safe zones!
+        cb = work["macroSheets"]["continuityBible"]
+        pal = cb["palette"]
+        is_shorts = work.get("formatProfile") == "shorts_9x16"
+        atomic_write_json(plan_dir / "hf_theme_vars.json", {
+            "carbonBg": pal.get("bgDark", "#080A0E"),
+            "bg": pal.get("bgLight", "#F2EDE2"),
+            "sheet": pal.get("paperOffWhite", "#FBF8F0"),
+            "accent": pal.get("captionPop", "#FACC15"),
+            "danger": pal.get("danger", "#C8321A"),
+            "ink": pal.get("ink", "#14110E"),
+            "safeTopPx": 164 if is_shorts else 56,
+            "safeBottomPx": 260 if is_shorts else 92,
+            "formatProfile": work.get("formatProfile", "shorts_9x16"),
+            "width": 1080 if is_shorts else 1920,
+            "height": 1920 if is_shorts else 1080,
+            "fps": int(work.get("fps") or 30),
+            "primaryTransition": cb.get("primaryTransition", "cut_the_curve"),
+            "fontDisplay": "Anton, 'Noto Sans Devanagari', sans-serif",
+            "fontBody": "'Noto Sans Devanagari', Inter, system-ui, sans-serif",
+        })
         if compiled_ep is not None:
             atomic_write_json(out_dir / "episode.v9.json", compiled_ep)
             d4 = evaluate_director_4pass(compiled_ep)

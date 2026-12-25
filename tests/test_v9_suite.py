@@ -3133,6 +3133,75 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertGreaterEqual(doc["engines"]["hyperframes_blocks_count"], 29)
         self.assertIn("cloud/hyperframes_runner.mjs", (ROOT_DIR / ".github" / "workflows" / "v9-factory.yml").read_text(encoding="utf-8"))
 
+    def test_70_remotion_hyperframes_departments(self) -> None:
+        import json as _json
+        import shutil as _shutil
+        import factory_gate as fg  # type: ignore
+        from doctor_v9 import run_doctor  # type: ignore
+        from visual_script_critic import run_pass2_and_reverify  # type: ignore
+        from visual_script_v10 import generate_visual_script_pass1  # type: ignore
+
+        # 1. Shared local GSAP unlocks 22/29 blocks & incomplete blocks fail honestly
+        probe = _json.loads(subprocess.check_output(["node", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs"), "--probe"], text=True))
+        self.assertTrue(probe["localGsapAvailable"])
+        self.assertGreaterEqual(probe["readyBlocksCount"], 22)
+        bad_scaf = subprocess.run(
+            ["node", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs"), "--scaffold", "heatmap", "--out", str(Path(tempfile.gettempdir()) / "bad_hf.html")],
+            capture_output=True, text=True,
+        )
+        self.assertNotEqual(bad_scaf.returncode, 0)
+        self.assertIn("incomplete", bad_scaf.stderr + bad_scaf.stdout)
+
+        # 2. Both shorts_9x16 AND long_16x9 emit valid department split + hf_theme_vars.json
+        script = (
+            "Your smartphone screen hides a tiny silicon chip right inside your pocket.\n"
+            "Zoom closer into the depth hallway and see the parallax shift.\n"
+            "Global world map routes carry 99% of internet traffic every second.\n"
+            "Code terminal reveals the exact algorithm behind the camera dolly.\n"
+            "Earth globe oceans surround subsea fiber cables beneath the trench.\n"
+            "Watch the line graph climb from 10 to 500 million users.\n"
+            "Suddenly the twist hits: everything reverses inside one secret frame.\n"
+            "Next time you unlock your phone, remember this payoff loop."
+        )
+        for plat, exp_w, exp_h, max_hf in (("youtube_shorts", 1080, 1920, 3), ("youtube_long", 1920, 1080, 8)):
+            with tempfile.TemporaryDirectory() as td:
+                out_d = Path(td)
+                v1 = generate_visual_script_pass1(script, slug=f"dept-{plat}", channel="main", platforms=[plat], write_files=False)
+                res = run_pass2_and_reverify(v1, out_dir=out_d, compile_episode=True)
+                theme = load_json(out_d / "plan" / "hf_theme_vars.json")
+                self.assertEqual((theme["width"], theme["height"]), (exp_w, exp_h))
+                ep = res["episode"]
+                hf_beats = [b for b in ep["beats"] if b["visualData"].get("department") == "hyperframes"]
+                self.assertGreaterEqual(len(hf_beats), 1, f"Expected >=1 HF beat on {plat}")
+                self.assertLessEqual(len(hf_beats), max_hf)
+                for hb in hf_beats:
+                    self.assertTrue(hb["visualData"].get("recommendedHyperFramesBlock"))
+
+                # 3. End-to-end factory.py hf-scaffold rewrites local GSAP + theme + updates episode & render_plan cleanly
+                if plat == "youtube_shorts":
+                    ep_p = out_d / "episode.v9.json"
+                    hb_id = hf_beats[0]["id"]
+                    subprocess.run(
+                        [sys.executable, str(ROOT_DIR / "factory.py"), "hf-scaffold", "--episode", str(ep_p), "--beat", hb_id, "--block", "code-slice-hero"],
+                        check=True,
+                    )
+                    ep2 = load_json(ep_p)
+                    b2 = next(b for b in ep2["beats"] if b["id"] == hb_id)
+                    self.assertEqual(b2["visualData"]["renderEngine"], "hyperframes")
+                    scaf_html = Path(b2["visualData"]["sourceFile"]).read_text(encoding="utf-8")
+                    self.assertIn("gsap-3.14.2.min.js", scaf_html)
+                    self.assertIn("v9-shared-theme", scaf_html)
+                    rp2 = load_json(out_d / "render_plan.json")
+                    self.assertEqual(rp2["engine_counts"].get("hyperframes"), 1)
+                    gate = fg.run_factory_gate(episode_path=ep_p)
+                    g3c = next(c for c in gate["checks"] if c["gate"] == "GATE-03C-NO-TEMPLATE-DEMO")
+                    self.assertTrue(g3c["ok"], g3c)
+                _shutil.rmtree(out_d, ignore_errors=True)
+
+        doc = run_doctor()
+        self.assertTrue(doc["engines"]["hyperframes_local_gsap"])
+        self.assertTrue(doc["engines"]["engine_departments_ready"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

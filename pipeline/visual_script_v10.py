@@ -553,6 +553,7 @@ def render_visual_script_markdown(vdoc: dict[str, Any]) -> str:
         "## Continuity & Energy Summary",
         f"- **Effects tracked:** {len(vdoc['macroSheets']['masterEffectsInventory'])}",
         f"- **Energy peak:** {max((e['energy0to10'] for e in vdoc['macroSheets']['energyAndRetentionArc']), default=0):.1f}/10",
+        f"- **Department Split:** Remotion=`{sum(1 for s in vdoc['scenes'] if s['styleAndEngine'].get('department') != 'hyperframes')}` | HyperFrames-ready=`{sum(1 for s in vdoc['scenes'] if s['styleAndEngine'].get('department') == 'hyperframes')}`",
         f"- **Lazy Vault / HF Block Recipes Attached:** {sum(len(s['styleAndEngine'].get('recommendedRecipes') or []) for s in vdoc['scenes'])}",
         "",
     ])
@@ -812,6 +813,9 @@ def generate_visual_script_pass1(
                 "heroProp": str(vd.get("heroProp") or ""),
                 "suggestedExternalEngine": str(vd.get("suggestedExternalEngine") or ""),
                 "suggestedStyleId": str(vd.get("suggestedStyleId") or ""),
+                "department": str(vd.get("department") or "remotion"),
+                "departmentRole": str(vd.get("departmentRole") or "remotion_spine"),
+                "recommendedHyperFramesBlock": str(vd.get("recommendedHyperFramesBlock") or ""),
                 "chartItems": list(vd.get("items") or []),
                 "recommendedRecipes": recommended_recipes,
                 "hfBlockRefs": hf_block_refs,

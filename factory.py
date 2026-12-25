@@ -14,6 +14,7 @@ Commands:
   python3 factory.py audit [--episode <json>] [--mp4 <mp4>] [--require-stills-receipt]
   python3 factory.py approve-stills --episode <json> --note "9/9 stills inspected clean"
   python3 factory.py package --title <t> --tags <a,b,c> [--seed 42]
+  python3 factory.py hf-scaffold --episode <json> --beat b003 [--block <id>] [--vars-json <json>]
 """
 
 from __future__ import annotations
@@ -91,6 +92,12 @@ def main(argv: list[str] | None = None) -> int:
     p_pkg.add_argument("--title", required=True)
     p_pkg.add_argument("--tags", default="")
     p_pkg.add_argument("--seed", type=int, default=42)
+
+    p_hf = sub.add_parser("hf-scaffold", help="Scaffold a ready HyperFrames block into an episode beat using shared theme tokens")
+    p_hf.add_argument("--episode", type=Path, required=True)
+    p_hf.add_argument("--beat", required=True)
+    p_hf.add_argument("--block", default=None, help="Override recommendedHyperFramesBlock")
+    p_hf.add_argument("--vars-json", default=None, help="Optional JSON string or path for data-composition-variables")
 
     ns = ap.parse_args(argv)
     if ns.cmd == "status":
@@ -183,6 +190,43 @@ def main(argv: list[str] | None = None) -> int:
         rc1 = _py("youtube_seo_bridge.py", ["audit-seo", "--title", ns.title, "--tags", ns.tags])
         rc2 = _py("youtube_seo_bridge.py", ["blueprint", "--seed", str(ns.seed)])
         return 0 if (rc1 == 0 and rc2 == 0) else 2
+
+    if ns.cmd == "hf-scaffold":
+        ep_p = ns.episode.resolve()
+        ep = json.loads(ep_p.read_text(encoding="utf-8"))
+        beat = next((b for b in ep.get("beats") or [] if b.get("id") == ns.beat), None)
+        if beat is None:
+            print(f"ERROR: Beat '{ns.beat}' not found in {ep_p}", file=sys.stderr)
+            return 2
+        vd = beat.setdefault("visualData", {})
+        block_id = ns.block or vd.get("recommendedHyperFramesBlock")
+        if not block_id:
+            print(f"ERROR: Beat '{ns.beat}' has no recommendedHyperFramesBlock; pass --block <id>", file=sys.stderr)
+            return 2
+        ep_dir = ep_p.parent
+        out_html = ep_dir / "engine_shots" / f"{ns.beat}.html"
+        cmd = [
+            "node", str(ROOT / "cloud" / "hyperframes_runner.mjs"),
+            "--scaffold", str(block_id),
+            "--out", str(out_html),
+            "--duration", str(float(beat.get("durationSec") or 4.0) + 0.5),
+        ]
+        theme_p = ep_dir / "plan" / "hf_theme_vars.json"
+        if theme_p.is_file():
+            cmd.extend(["--theme-json", str(theme_p)])
+        if ns.vars_json:
+            cmd.extend(["--vars-json", str(ns.vars_json)])
+        rc = subprocess.run(cmd, cwd=str(ROOT)).returncode
+        if rc != 0:
+            return rc
+        rel_html = str(out_html.relative_to(ROOT)) if ROOT in out_html.parents else str(out_html)
+        vd["department"] = "hyperframes"
+        vd["renderEngine"] = "hyperframes"
+        vd["engineStyleId"] = str(block_id)
+        vd["sourceFile"] = rel_html
+        vd["brollPresentation"] = "full_stage"
+        ep_p.write_text(json.dumps(ep, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return _py("hybrid_director_v9.py", ["--episode", str(ep_p)])
 
     return 1
 

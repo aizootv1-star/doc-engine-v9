@@ -428,6 +428,16 @@
       "fix": "Add cloud/hyperframes_runner.mjs (--probe, --list-blocks, --scaffold, --html --out via hyperframes@0.10.71 CLI or Playwright window.__timelines), register 'hyperframes' across registry/channels/TS/Python/v9-factory.yml, and gate custom .html source_file in GATE-03C-NO-TEMPLATE-DEMO.",
       "checkType": "file_exists",
       "target": "cloud/hyperframes_runner.mjs"
+    },
+    {
+      "id": "L041",
+      "date": "2026-12-25",
+      "severity": "HIGH",
+      "title": "Remotion + HyperFrames dual-department architecture for BOTH Shorts (9:16) and Long-Form (16:9) with shared theme bridge & offline GSAP",
+      "rootCause": "Without department budgets, a shared theme/safe-zone bridge, or local GSAP, mixed Remotion+HyperFrames films risked style clash, CDN flake, or broken incomplete blocks.",
+      "fix": "Add config/ENGINE_DEPARTMENTS.json, shared vendor/hyperframes_motion/lib/gsap-3.14.2.min.js (22/29 blocks ready), hf_theme_vars.json bridge, factory_director._assign_department(), factory.py hf-scaffold, and strict Rec.709 bt709 tv SAR 1:1 output in cloud/hyperframes_runner.mjs.",
+      "checkType": "file_exists",
+      "target": "config/ENGINE_DEPARTMENTS.json"
     }
   ]
 }

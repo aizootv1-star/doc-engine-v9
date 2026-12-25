@@ -1,0 +1,145 @@
+{
+  "schemaVersion": "engine_departments.v1",
+  "updated": "2026-12-25",
+  "architecture": "Remotion Master Spine + HyperFrames Specialist Shots (cohesive single-film hybrid for BOTH shorts_9x16 and long_16x9)",
+  "formatBudgets": {
+    "shorts_9x16": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "maxHyperFramesShots": 3,
+      "maxHyperFramesRatio": 0.4,
+      "safeTopPx": 164,
+      "safeBottomPx": 260,
+      "transitionOverlapTailSec": 0.5
+    },
+    "long_16x9": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "maxHyperFramesShots": 8,
+      "maxHyperFramesRatio": 0.35,
+      "safeTopPx": 56,
+      "safeBottomPx": 92,
+      "transitionOverlapTailSec": 0.5
+    }
+  },
+  "sharedCohesionContract": {
+    "masterCompositor": "remotion-v9",
+    "colorSpace": "bt709",
+    "colorRange": "tv",
+    "pixelFormat": "yuv420p",
+    "sar": "1:1",
+    "audioMasterLufs": -14.2,
+    "devanagariScaleEm": 0.9,
+    "devanagariLetterSpacing": 0
+  },
+  "departments": {
+    "remotion": {
+      "role": "Master timeline, Devanagari captions, TalkingHostRig, true 3D/physics/maps, transitions, audio & multi-shard Cloud render",
+      "alwaysOwns": [
+        "master_timeline",
+        "devanagari_captions",
+        "lip_sync_host",
+        "audio_mix_lufs",
+        "color_conform_bt709",
+        "multi_shard_cloud_render"
+      ],
+      "specialistModules": [
+        "GlobeChokepoint3D",
+        "GeoLayers3DFlight",
+        "TerrainMap3D",
+        "StudioHero3D",
+        "CutawayMatrix3D",
+        "AnatomyXRay3D",
+        "CityScaleCubes3D",
+        "IsometricDiorama3D",
+        "DepthParallaxMesh3D",
+        "SplitTalkingHead",
+        "DetectiveDeskHost",
+        "ThermalReceiptPrinter",
+        "TornStripUnroll",
+        "PolarityFlipXRay",
+        "GoboDarkDesk",
+        "LottieRiveStage",
+        "ChartDataRaceStage",
+        "CodeIdeStage",
+        "GsapMotionStage",
+        "PaperDoodleStage",
+        "CanvasGenerativeStage",
+        "SubSecondMontage",
+        "ZOcclusionCounterHero",
+        "SplitEvidencePresenter"
+      ],
+      "pairedEcosystem": [
+        "@remotion/three (three@0.187.0 + N8AO + AgX + Rapier)",
+        "@remotion/gsap",
+        "@remotion/lottie",
+        "@remotion/motion-blur",
+        "@remotion/noise",
+        "@remotion/paths",
+        "@remotion/shapes",
+        "@remotion/captions",
+        "@gl-transitions/remotion (501 opt-in WebGL transitions)",
+        "@theatre/core",
+        "@sparkjsdev/spark (3DGS)",
+        "img2threejs (27 PBR priors)",
+        "video-shotcraft (152 demos)",
+        "video-talkcraft",
+        "banana3-25d",
+        "cpp-3d",
+        "manim-ce",
+        "webgpu-vrooom"
+      ]
+    },
+    "hyperframes": {
+      "role": "Fast HTML/CSS/GSAP specialist kinetic graphics, device/UI mockups, dolly-zoom vertigo, data tickers, code reveals, freeze twists & standalone Apache-2.0 reels",
+      "pairedEcosystem": [
+        "hyperframes@0.10.71 CLI (Cloud x64) + Playwright window.__timelines",
+        "vendor/hyperframes_motion/lib/gsap-3.14.2.min.js (shared local GSAP)",
+        "vendor/hyperframes_motion/skills/motion-doctrine",
+        "vendor/hyperframes_motion/skills/cut-the-curve",
+        "vendor/hyperframes_motion/skills/seam-craft",
+        "vendor/hyperframes_motion/skills/captions-overlay",
+        "seam-gate.mjs (WALL-08-SEAM-GATE)",
+        "audio-carve.mjs",
+        "src/core/shaderTransitions/registry.ts"
+      ],
+      "slotCatalog": {
+        "hook_device_ui": {
+          "keywords": ["phone", "iphone", "smartphone", "app", "screen", "ui", "mobile", "pocket", "reel", "notification"],
+          "blocks": ["vfx-iphone-device", "ui-3d-reveal", "orbit-card"]
+        },
+        "dolly_vertigo_camera": {
+          "keywords": ["zoom", "vertigo", "depth", "parallax", "trench", "gehrai", "distance", "hallway", "closer", "perspective"],
+          "blocks": ["camera-dolly-zoom", "vfx-portal"]
+        },
+        "data_ticker_scale": {
+          "keywords": ["chart", "race", "rank", "growth", "gdp", "billion", "trillion", "crore", "lakh", "market", "line", "graph", "flow", "pipeline", "world", "map", "route", "global", "ticker", "news", "headline", "count", "number"],
+          "blocks": ["bar-chart-race", "mk-line-graph", "split-flap-board", "flowchart", "world-map", "news-ticker"]
+        },
+        "code_terminal_tech": {
+          "keywords": ["code", "terminal", "cli", "python", "rust", "api", "chip", "silicon", "algorithm", "software", "github", "docker", "token", "ai", "llm"],
+          "blocks": ["code-3d-extrude", "code-particle-assemble", "code-snippet-apple-terminal-pro", "code-slice-hero"]
+        },
+        "title_climax_freeze": {
+          "keywords": ["twist", "freeze", "shock", "secret", "revealed", "portal", "logo", "title", "climax", "wireframe", "prism"],
+          "blocks": ["beat-freeze-cut", "wireframe-portal-title", "yt-prism-title", "extruded-logo", "transitions-3d"]
+        },
+        "payoff_loop_cut": {
+          "keywords": ["loop", "again", "agli baar", "callback", "match", "glass", "payoff", "ending"],
+          "blocks": ["avatar-match-cut", "vfx-liquid-glass"]
+        }
+      },
+      "incompleteBlocks": {
+        "apple-money-count": ["assets/sfx-production.wav (use assets/audio_mit/ instead)"],
+        "frost-sequence-camera-orbit": ["assets/frost.js"],
+        "glass-shard-title": ["assets/ferndale_studio_01_1k.hdr", "assets/matcap-1.png", "assets/glass-main.js"],
+        "heatmap": ["lib/shaders.iife.js", "no window.__timelines"],
+        "ios26-liquid-glass": ["27 app icons"],
+        "liquid-glass-notification": ["lib/liquid-glass.iife.js", "assets/hyperframes-logo-dark.svg"],
+        "liquid-metal": ["lib/shaders.iife.js", "no window.__timelines"]
+      }
+    }
+  }
+}

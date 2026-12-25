@@ -142,7 +142,7 @@ def _classify_beat_hybrid(
                 "recommended_skills": ["code-to-video-cpp"],
                 "reason": "Custom per-beat C++20 script",
             }
-        if (episode_dir / "engine_shots" / f"{bid}.html").is_file():
+        if (episode_dir / "engine_shots" / f"{bid}.html").is_file() and str(vdata.get("renderEngine") or "").strip().lower() not in {"hyperframes", "webgpu-vrooom", "codefilm-webgl"}:
             return {
                 "beat_id": bid,
                 "durationSec": dur_sec,

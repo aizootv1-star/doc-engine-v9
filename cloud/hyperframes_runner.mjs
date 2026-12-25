@@ -3,13 +3,14 @@
  * First-Class HyperFrames HTML/GSAP Engine Runner (`cloud/hyperframes_runner.mjs`).
  *
  * Bridges Apache-2.0 `heygen-com/hyperframes` (`hyperframes@0.10.71` CLI on Cloud x64 +
- * 29 curated vendored blocks in `vendor/hyperframes_motion/blocks/`) into `doc-engine-v9`:
- *   --probe                              Truthful check of CLI, Node >=22.19, Playwright/Chrome, blocks count
- *   --list-blocks                        List all vendored blocks + composition variables
- *   --scaffold <blockId> --out <file>    Copy a vendored block into episode engine_shots/ with injected vars
- *   --html <file> --out <mp4>            Render via official `hyperframes render` CLI (when --cli-mode or
- *                                        HYPERFRAMES_USE_CLI=1) OR deterministic Playwright `window.__timelines`
- *                                        frame-by-frame capture piped into FFmpeg (no silent fallback!).
+ * 29 curated vendored blocks in `vendor/hyperframes_motion/blocks/`) into `doc-engine-v9`
+ * for BOTH `shorts_9x16` (1080x1920) AND `long_16x9` (1920x1080) cohesive hybrid films:
+ *   --probe                                Truthful check of CLI, Node >=22.19, Chrome, local GSAP, ready blocks
+ *   --list-blocks [--ready-only]           List all blocks with honest `ready`, `hasTimeline`, `missingAssets`, `slot`
+ *   --scaffold <blockId> --out <htmlPath>  Copy block -> episode engine_shots/, rewrite local GSAP, inject vars + theme
+ *   --html <htmlPath> --out <mp4>          Render via `hyperframes@0.10.71` CLI or deterministic Playwright
+ *                                          `window.__timelines` capture -> strict Rec.709 `bt709 tv` + `SAR 1:1` MP4!
+ *   --verify-mp4 <mp4>                     Verify width/height/fps/pix_fmt/colorspace/SAR via ffprobe
  */
 
 import fs from "node:fs";
@@ -19,7 +20,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, "..");
-const BLOCKS_DIR = path.join(PROJECT_ROOT, "vendor", "hyperframes_motion", "blocks");
+const HF_VENDOR = path.join(PROJECT_ROOT, "vendor", "hyperframes_motion");
+const BLOCKS_DIR = path.join(HF_VENDOR, "blocks");
+const LOCAL_GSAP = path.join(HF_VENDOR, "lib", "gsap-3.14.2.min.js");
+const DEPT_CFG_PATH = path.join(PROJECT_ROOT, "config", "ENGINE_DEPARTMENTS.json");
 const PINNED_CLI = "hyperframes@0.10.71";
 
 function parseArgs(argv) {
@@ -39,8 +43,45 @@ function parseArgs(argv) {
   return out;
 }
 
+function loadDepartments() {
+  if (!fs.existsSync(DEPT_CFG_PATH)) return {};
+  try {
+    return JSON.parse(fs.readFileSync(DEPT_CFG_PATH, "utf-8"));
+  } catch {
+    return {};
+  }
+}
+
+function buildBlockToSlotMap(deptCfg) {
+  const map = {};
+  const catalog = deptCfg?.departments?.hyperframes?.slotCatalog || {};
+  for (const [slot, info] of Object.entries(catalog)) {
+    for (const bid of info.blocks || []) map[bid] = slot;
+  }
+  return map;
+}
+
+function inspectBlockAssets(dir, htmlText, hasLocalGsap) {
+  const refs = [];
+  const re = /(?:src|href)="((?!https?:\/\/|data:|#)[^"]+)"/g;
+  let m;
+  while ((m = re.exec(htmlText)) !== null) {
+    refs.push(m[1].split("?")[0]);
+  }
+  const missing = [];
+  for (const rel of refs) {
+    const base = path.basename(rel);
+    if (base === "gsap-3.14.2.min.js" && hasLocalGsap) continue;
+    if (!fs.existsSync(path.join(dir, rel))) missing.push(rel);
+  }
+  return [...new Set(missing)];
+}
+
 export function listVendoredBlocks(blocksDir = BLOCKS_DIR) {
   if (!fs.existsSync(blocksDir)) return [];
+  const deptCfg = loadDepartments();
+  const slotMap = buildBlockToSlotMap(deptCfg);
+  const hasLocalGsap = fs.existsSync(LOCAL_GSAP);
   const rows = [];
   for (const name of fs.readdirSync(blocksDir).sort()) {
     const dir = path.join(blocksDir, name);
@@ -55,31 +96,82 @@ export function listVendoredBlocks(blocksDir = BLOCKS_DIR) {
         title = meta.title || meta.name || name;
         description = String(meta.description || "").slice(0, 140);
       } catch {
-        // Keep folder metadata
+        // keep folder metadata
       }
     }
+    const htmlPath = htmls.length ? path.join(dir, htmls[0]) : null;
+    const htmlText = htmlPath ? fs.readFileSync(htmlPath, "utf-8") : "";
+    const hasTimeline = htmlText.includes("__timelines");
+    const missingAssets = htmlPath ? inspectBlockAssets(dir, htmlText, hasLocalGsap) : ["missing html"];
     rows.push({
       id: name,
       title,
+      slot: slotMap[name] || "general",
+      hasTimeline,
+      missingAssets,
+      ready: Boolean(htmlPath) && hasTimeline && missingAssets.length === 0,
+      formatSupport: ["shorts_9x16", "long_16x9"],
       description,
-      htmlPath: htmls.length ? path.join(dir, htmls[0]) : null,
+      htmlPath,
     });
   }
   return rows;
 }
 
-export function injectVariablesIntoHtml(html, varsObj = {}, durationSec = null) {
+export function buildThemeStyleTag(themeObj = {}) {
+  const bg = themeObj.carbonBg || themeObj.bg || "#080A0E";
+  const sheet = themeObj.sheet || "#111215";
+  const accent = themeObj.accent || "#FACC15";
+  const danger = themeObj.danger || "#C8321A";
+  const ink = themeObj.ink || "#F8FAFC";
+  const safeTop = Number(themeObj.safeTopPx ?? 164);
+  const safeBottom = Number(themeObj.safeBottomPx ?? 260);
+  const fontDisp = themeObj.fontDisplay || "Anton, 'Noto Sans Devanagari', sans-serif";
+  const fontBody = themeObj.fontBody || "'Noto Sans Devanagari', Inter, system-ui, sans-serif";
+  return `<style id="v9-shared-theme">
+  :root {
+    --hf-bg: ${bg};
+    --hf-sheet: ${sheet};
+    --hf-accent: ${accent};
+    --hf-danger: ${danger};
+    --hf-ink: ${ink};
+    --hf-safe-top: ${safeTop}px;
+    --hf-safe-bottom: ${safeBottom}px;
+    --hf-font-display: ${fontDisp};
+    --hf-font-body: ${fontBody};
+  }
+  html, body, #root { background-color: var(--hf-bg); margin: 0; }
+  :lang(hi), .devanagari { letter-spacing: 0 !important; text-transform: none !important; line-height: 1.38; }
+</style>`;
+}
+
+export function injectVariablesIntoHtml(html, varsObj = {}, durationSec = null, themeObj = null, outHtmlPath = null) {
   let out = html;
   if (durationSec != null && Number.isFinite(durationSec) && durationSec > 0) {
     out = out.replace(/data-duration="[^"]*"/, `data-duration="${Number(durationSec).toFixed(2)}"`);
   }
+  // Rewrite local or CDN gsap-3.14.2.min.js to shared offline vendor copy when available!
+  if (fs.existsSync(LOCAL_GSAP)) {
+    const gsapRef = outHtmlPath
+      ? path.relative(path.dirname(path.resolve(outHtmlPath)), LOCAL_GSAP).split(path.sep).join("/")
+      : pathToFileURL(LOCAL_GSAP).href;
+    out = out.replace(
+      /(?:src="assets\/gsap-3\.14\.2\.min\.js"|src="https:\/\/cdn\.jsdelivr\.net\/npm\/gsap@3\.14\.2\/dist\/gsap\.min\.js")/g,
+      `src="${gsapRef}"`,
+    );
+  }
+  const headInjects = [];
+  if (themeObj && Object.keys(themeObj).length > 0) {
+    headInjects.push(buildThemeStyleTag(themeObj));
+  }
   if (varsObj && Object.keys(varsObj).length > 0) {
-    const snippet = `<script>window.__hfVariables = Object.assign({}, window.__hfVariables || {}, ${JSON.stringify(varsObj)});</script>`;
-    if (out.includes("<head>")) {
-      out = out.replace("<head>", `<head>\n    ${snippet}`);
-    } else {
-      out = `${snippet}\n${out}`;
-    }
+    headInjects.push(
+      `<script>window.__hfVariables = Object.assign({}, window.__hfVariables || {}, ${JSON.stringify(varsObj)});</script>`,
+    );
+  }
+  if (headInjects.length > 0) {
+    const block = `\n    ${headInjects.join("\n    ")}`;
+    out = out.includes("<head>") ? out.replace("<head>", `<head>${block}`) : `${block}\n${out}`;
   }
   return out;
 }
@@ -110,6 +202,7 @@ function probeHyperFrames() {
   const ffmpegOk = hasBinary("ffmpeg");
   const chromePath = findChrome();
   const blocks = listVendoredBlocks();
+  const readyBlocks = blocks.filter((b) => b.ready);
   return {
     mode: "hyperframes-html-engine",
     pinnedCli: PINNED_CLI,
@@ -118,32 +211,81 @@ function probeHyperFrames() {
     cliInPath,
     ffmpegOk,
     chromiumFound: Boolean(chromePath),
+    localGsapAvailable: fs.existsSync(LOCAL_GSAP),
     blocksCount: blocks.length,
+    readyBlocksCount: readyBlocks.length,
+    incompleteBlocksCount: blocks.length - readyBlocks.length,
+    formatSupport: ["shorts_9x16", "long_16x9"],
     requiresCustomSource: true,
     available: cliInPath || (Boolean(chromePath) && ffmpegOk),
   };
 }
 
-function scaffoldBlock(blockId, outFile, varsObj, durationSec) {
+function scaffoldBlock(blockId, outFile, varsObj, durationSec, themeObj) {
   const blocks = listVendoredBlocks();
   const hit = blocks.find((b) => b.id === blockId);
   if (!hit || !hit.htmlPath) {
     throw new Error(`Unknown vendored HyperFrames block '${blockId}'. Run --list-blocks to see ${blocks.length} options.`);
   }
-  const srcHtml = fs.readFileSync(hit.htmlPath, "utf-8");
-  const patched = injectVariablesIntoHtml(srcHtml, varsObj, durationSec);
+  if (!hit.ready) {
+    throw new Error(`HyperFrames block '${blockId}' is incomplete (hasTimeline=${hit.hasTimeline}, missing=${hit.missingAssets.join(", ")}). Use --list-blocks --ready-only.`);
+  }
   const absOut = path.resolve(outFile);
+  const srcHtml = fs.readFileSync(hit.htmlPath, "utf-8");
+  const patched = injectVariablesIntoHtml(srcHtml, varsObj, durationSec, themeObj, absOut);
   fs.mkdirSync(path.dirname(absOut), { recursive: true });
   fs.writeFileSync(absOut, patched, "utf-8");
-  return { ok: true, blockId, out: absOut, varsApplied: Object.keys(varsObj || {}) };
+  return {
+    ok: true,
+    blockId,
+    slot: hit.slot,
+    out: absOut,
+    localGsapLinked: fs.existsSync(LOCAL_GSAP),
+    varsApplied: Object.keys(varsObj || {}),
+    themeApplied: Boolean(themeObj && Object.keys(themeObj).length > 0),
+  };
 }
 
-async function renderViaCli(htmlPath, outMp4, quality = "looks") {
+function conformRec709Bt709(inMp4, outMp4, width, height, fps) {
+  const vf = `scale=${width}:${height}:flags=lanczos:in_range=full:out_color_matrix=bt709:out_range=tv,setsar=1,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv`;
+  const res = spawnSync(
+    "ffmpeg",
+    [
+      "-y", "-v", "error", "-i", inMp4,
+      "-vf", vf, "-r", String(fps), "-an",
+      "-c:v", "libx264", "-preset", "medium", "-crf", "16",
+      "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+      "-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off",
+      "-movflags", "+faststart", outMp4,
+    ],
+    { stdio: "inherit" },
+  );
+  if (res.status !== 0) throw new Error(`Rec.709 conform failed (${res.status})`);
+}
+
+function verifyMp4(mp4Path) {
+  const abs = path.resolve(mp4Path);
+  const res = spawnSync(
+    "ffprobe",
+    [
+      "-v", "error", "-select_streams", "v:0",
+      "-show_entries", "stream=width,height,r_frame_rate,pix_fmt,sample_aspect_ratio,color_space,color_primaries,color_transfer,color_range,duration",
+      "-of", "json", abs,
+    ],
+    { encoding: "utf-8" },
+  );
+  if (res.status !== 0) throw new Error(`ffprobe failed: ${res.stderr}`);
+  const st = (JSON.parse(res.stdout).streams || [])[0] || {};
+  const ok = st.pix_fmt === "yuv420p" && st.color_transfer === "bt709" && (st.sample_aspect_ratio === "1:1" || !st.sample_aspect_ratio);
+  return { ok, stream: st };
+}
+
+async function renderViaCli(htmlPath, outMp4, { quality = "looks", width = 1080, height = 1920, fps = 30 }) {
   const absHtml = path.resolve(htmlPath);
   const absOut = path.resolve(outMp4);
+  const rawTmp = `${absOut}.hf_raw.mp4`;
   const projDir = path.dirname(absHtml);
   fs.mkdirSync(path.dirname(absOut), { recursive: true });
-
   const idxPath = path.join(projDir, "index.html");
   let tempCreated = false;
   if (path.basename(absHtml) !== "index.html" && !fs.existsSync(idxPath)) {
@@ -152,25 +294,21 @@ async function renderViaCli(htmlPath, outMp4, quality = "looks") {
   }
   const bin = hasBinary("hyperframes") ? "hyperframes" : "npx";
   const args = hasBinary("hyperframes")
-    ? ["render", "--quality", quality, "-o", absOut]
-    : ["--yes", PINNED_CLI, "render", "--quality", quality, "-o", absOut];
+    ? ["render", "--quality", quality, "-o", rawTmp]
+    : ["--yes", PINNED_CLI, "render", "--quality", quality, "-o", rawTmp];
   try {
     const res = spawnSync(bin, args, { cwd: projDir, stdio: "inherit" });
-    if (res.status !== 0) {
-      throw new Error(`hyperframes CLI exited with code ${res.status}`);
-    }
-    if (!fs.existsSync(absOut) || fs.statSync(absOut).size === 0) {
-      throw new Error(`hyperframes CLI produced empty output: ${absOut}`);
-    }
-    return { ok: true, mode: "cli", out: absOut };
+    if (res.status !== 0) throw new Error(`hyperframes CLI exited with code ${res.status}`);
+    if (!fs.existsSync(rawTmp) || fs.statSync(rawTmp).size === 0) throw new Error(`hyperframes CLI empty output: ${rawTmp}`);
+    conformRec709Bt709(rawTmp, absOut, width, height, fps);
+    return { ok: true, mode: "cli+bt709", out: absOut, verify: verifyMp4(absOut) };
   } finally {
-    if (tempCreated && fs.existsSync(idxPath)) {
-      fs.unlinkSync(idxPath);
-    }
+    if (tempCreated && fs.existsSync(idxPath)) fs.unlinkSync(idxPath);
+    if (fs.existsSync(rawTmp)) fs.unlinkSync(rawTmp);
   }
 }
 
-async function renderViaPlaywrightTimelines(htmlPath, outMp4, { width, height, fps, durationSec, varsObj }) {
+async function renderViaPlaywrightTimelines(htmlPath, outMp4, { width, height, fps, durationSec, varsObj, themeObj }) {
   let playwright;
   try {
     playwright = await import("playwright-core");
@@ -188,15 +326,22 @@ async function renderViaPlaywrightTimelines(htmlPath, outMp4, { width, height, f
 
   const browser = await playwright.chromium.launch(launchOpts);
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
-  if (varsObj && Object.keys(varsObj).length > 0) {
-    await page.addInitScript((v) => {
-      window.__hfVariables = Object.assign({}, window.__hfVariables || {}, v);
-    }, varsObj);
-  }
+  await page.addInitScript(
+    ({ v, t }) => {
+      if (v && Object.keys(v).length > 0) window.__hfVariables = Object.assign({}, window.__hfVariables || {}, v);
+      if (t && t.css) {
+        window.addEventListener("DOMContentLoaded", () => {
+          const st = document.createElement("style");
+          st.textContent = t.css;
+          document.head.appendChild(st);
+        });
+      }
+    },
+    { v: varsObj, t: themeObj ? { css: buildThemeStyleTag(themeObj).replace(/<\/?style[^>]*>/g, "") } : null },
+  );
   await page.goto(pathToFileURL(absHtml).href, { waitUntil: "networkidle" });
   await page.evaluate(() => {
-    const map = window.__timelines || {};
-    Object.values(map).forEach((tl) => {
+    Object.values(window.__timelines || {}).forEach((tl) => {
       if (tl && typeof tl.pause === "function") tl.pause(0);
     });
   });
@@ -206,8 +351,11 @@ async function renderViaPlaywrightTimelines(htmlPath, outMp4, { width, height, f
     [
       "-y", "-v", "error",
       "-f", "image2pipe", "-vcodec", "png", "-r", String(fps), "-i", "-",
+      "-vf", `scale=${width}:${height}:flags=lanczos:in_range=full:out_color_matrix=bt709:out_range=tv,setsar=1,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv`,
       "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "16",
-      "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+      "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+      "-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off",
+      "-movflags", "+faststart",
       absOut,
     ],
     { stdio: ["pipe", "inherit", "inherit"] },
@@ -217,8 +365,7 @@ async function renderViaPlaywrightTimelines(htmlPath, outMp4, { width, height, f
     for (let f = 0; f < totalFrames; f += 1) {
       const t = f / fps;
       await page.evaluate((sec) => {
-        const map = window.__timelines || {};
-        Object.values(map).forEach((tl) => {
+        Object.values(window.__timelines || {}).forEach((tl) => {
           if (tl && typeof tl.seek === "function") tl.seek(sec, false);
         });
       }, t);
@@ -229,7 +376,7 @@ async function renderViaPlaywrightTimelines(htmlPath, outMp4, { width, height, f
     await new Promise((resolve, reject) => {
       ff.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code}`))));
     });
-    return { ok: true, mode: "playwright-timelines", frames: totalFrames, out: absOut };
+    return { ok: true, mode: "playwright-timelines+bt709", frames: totalFrames, out: absOut, verify: verifyMp4(absOut) };
   } finally {
     await browser.close();
   }
@@ -242,42 +389,54 @@ async function main() {
     return;
   }
   if (args["list-blocks"]) {
-    console.log(JSON.stringify(listVendoredBlocks(), null, 2));
+    const blocks = listVendoredBlocks();
+    console.log(JSON.stringify(args["ready-only"] ? blocks.filter((b) => b.ready) : blocks, null, 2));
     return;
   }
-  const varsObj = args["vars-json"]
-    ? JSON.parse(fs.existsSync(String(args["vars-json"])) ? fs.readFileSync(String(args["vars-json"]), "utf-8") : String(args["vars-json"]))
-    : {};
+  if (args["verify-mp4"]) {
+    const v = verifyMp4(String(args["verify-mp4"]));
+    console.log(JSON.stringify(v, null, 2));
+    process.exit(v.ok ? 0 : 1);
+  }
+  const loadJsonArg = (val) =>
+    !val ? null : JSON.parse(fs.existsSync(String(val)) ? fs.readFileSync(String(val), "utf-8") : String(val));
+  const varsObj = loadJsonArg(args["vars-json"]) || {};
+  const themeObj = loadJsonArg(args["theme-json"]);
 
   if (args.scaffold) {
     if (!args.out) throw new Error("--scaffold requires --out <path/to/shot.html>");
-    const res = scaffoldBlock(String(args.scaffold), String(args.out), varsObj, args.duration ? Number(args.duration) : null);
+    const res = scaffoldBlock(
+      String(args.scaffold),
+      String(args.out),
+      varsObj,
+      args.duration ? Number(args.duration) : null,
+      themeObj,
+    );
     console.log(JSON.stringify(res, null, 2));
     return;
   }
 
   if (!args.html || !args.out) {
-    console.error("Usage: hyperframes_runner.mjs --probe | --list-blocks | --scaffold <id> --out <htmlPath> | --html <htmlPath> --out <mp4>");
+    console.error("Usage: hyperframes_runner.mjs --probe | --list-blocks [--ready-only] | --scaffold <id> --out <htmlPath> | --html <htmlPath> --out <mp4> | --verify-mp4 <mp4>");
     process.exit(2);
   }
   const htmlPath = String(args.html);
-  if (!fs.existsSync(htmlPath)) {
-    throw new Error(`HyperFrames HTML source_file missing: ${htmlPath} (zero silent fallback).`);
-  }
+  if (!fs.existsSync(htmlPath)) throw new Error(`HyperFrames HTML source_file missing: ${htmlPath} (zero silent fallback).`);
 
+  const width = Number(args.width || 1080);
+  const height = Number(args.height || 1920);
+  const fps = Number(args.fps || 30);
   const useCli = Boolean(args["cli-mode"]) || process.env.HYPERFRAMES_USE_CLI === "1" || hasBinary("hyperframes");
-  if (useCli) {
-    const res = await renderViaCli(htmlPath, String(args.out), String(args.quality || "looks"));
-    console.log(JSON.stringify(res));
-    return;
-  }
-  const res = await renderViaPlaywrightTimelines(htmlPath, String(args.out), {
-    width: Number(args.width || 1080),
-    height: Number(args.height || 1920),
-    fps: Number(args.fps || 30),
-    durationSec: Number(args.duration || 4.0),
-    varsObj,
-  });
+  const res = useCli
+    ? await renderViaCli(htmlPath, String(args.out), { quality: String(args.quality || "looks"), width, height, fps })
+    : await renderViaPlaywrightTimelines(htmlPath, String(args.out), {
+        width,
+        height,
+        fps,
+        durationSec: Number(args.duration || 4.0),
+        varsObj,
+        themeObj,
+      });
   console.log(JSON.stringify(res));
 }
 
