@@ -440,6 +440,7 @@ jobs:
           fc-cache -f || true
           pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true || pnpm install --no-frozen-lockfile
           python3 -m pip install -q numpy pillow
+          npx remotion browser ensure
       - uses: actions/download-artifact@v4
         with:
           name: prep-${{ inputs.dispatch_uuid }}
@@ -462,15 +463,22 @@ jobs:
           ep = json.loads(ep_p.read_text(encoding="utf-8"))
           if rp_p.is_file():
               rp = json.loads(rp_p.read_text(encoding="utf-8"))
-              by_bid = {str(s["beat_id"]): s for s in rp.get("workloads", {}).get("github_cpu_shots", []) if s.get("video_broll_rel")}
+              cpu_shots = list(rp.get("workloads", {}).get("github_cpu_shots", [])) + list(rp.get("beats", []))
+              by_bid = {str(s["beat_id"]): s for s in cpu_shots if s.get("video_broll_rel")}
               for b in ep.get("beats", []):
                   s = by_bid.get(str(b.get("id")))
                   if s and pathlib.Path(s["video_broll_rel"]).is_file():
                       vd = b.setdefault("visualData", {})
                       vd["videoBrollPath"] = s["video_broll_rel"]
                       vd["brollPresentation"] = s.get("presentation", "full_stage")
+                      if s.get("render_engine"):
+                          vd["renderEngine"] = s["render_engine"]
+                      if s.get("engine_style_id"):
+                          vd["engineStyleId"] = s["engine_style_id"]
+          rig_p = pathlib.Path("episodes/${{ inputs.episode_slug }}/audio/vo_rig_track.json")
+          rig = json.loads(rig_p.read_text(encoding="utf-8")) if rig_p.is_file() else None
           props_p = pathlib.Path("/tmp/preview_props.json")
-          props_p.write_text(json.dumps({"episode": ep, "voRig": None}), encoding="utf-8")
+          props_p.write_text(json.dumps({"episode": ep, "voRig": rig}), encoding="utf-8")
           fps = int(ep.get("fps", 30))
           cursor = 0
           out_pngs = []
@@ -567,7 +575,8 @@ jobs:
           plan_p = ep_dir / "render_plan.json"
           if plan_p.exists():
               plan = json.load(open(plan_p))
-              for s in plan.get("beats", []):
+              cpu_shots = list(plan.get("workloads", {}).get("github_cpu_shots", [])) + list(plan.get("beats", []))
+              for s in cpu_shots:
                   rel = str(s.get("video_broll_rel") or "")
                   if rel and pathlib.Path(rel).exists() and str(s.get("beat_id")) in by_id:
                       vd = by_id[str(s["beat_id"])].setdefault("visualData", {})
@@ -687,8 +696,8 @@ jobs:
             look_qa/
 
   cleanup-stage-branch:
-    needs: stitch-and-conform
-    if: always() && startsWith(inputs.stage_ref, 'stage-')
+    needs: [preview-stills, stitch-and-conform]
+    if: always() && startsWith(inputs.stage_ref, 'stage-') && inputs.stills_only != true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
