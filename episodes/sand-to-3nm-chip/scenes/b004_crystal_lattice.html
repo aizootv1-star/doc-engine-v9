@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>b004 · Silicon Diamond-Cubic Lattice 0.543 nm</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import {
+  T, PI, V, CYAN, YELLOW, lerp, ease,
+  initChipStage, pbr
+} from '/external/chip_studio.js';
+
+const DUR = /*__BEAT_DUR__*/4.68;
+const { st, scene, accent, sweepTex, M, K, frame, finishFrame } = initChipStage({
+  id: 'sand-to-3nm-b004',
+  title: '0.543 nm Silicon Lattice',
+  duration: DUR,
+  daylight: false,
+  warmEnv: false,
+  fov: 32,
+  exposure: 1.10,
+  bgTint: [-10, -4, 16],
+});
+scene.background = sweepTex;
+
+// Build a crisp 2x2x2 supercell of the REAL diamond-cubic silicon crystal lattice!
+const basis = [
+  [0, 0, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [0.5, 0.5, 0],
+  [0.25, 0.25, 0.25], [0.25, 0.75, 0.75], [0.75, 0.25, 0.75], [0.75, 0.75, 0.25],
+];
+const cellSize = 1.65;
+const nodes = [];
+const keySet = new Set();
+for (let ix = -1; ix <= 1; ix++) {
+  for (let iy = -1; iy <= 1; iy++) {
+    for (let iz = -1; iz <= 1; iz++) {
+      for (const [bx, by, bz] of basis) {
+        const px = (ix + bx - 0.5) * cellSize;
+        const py = (iy + by - 0.5) * cellSize;
+        const pz = (iz + bz - 0.5) * cellSize;
+        if (Math.abs(px) > 1.85 || Math.abs(py) > 1.85 || Math.abs(pz) > 1.85) continue;
+        const k = `${px.toFixed(2)},${py.toFixed(2)},${pz.toFixed(2)}`;
+        if (keySet.has(k)) continue;
+        keySet.add(k);
+        nodes.push(V(px, py, pz));
+      }
+    }
+  }
+}
+
+const lattice = K.group(scene, 0, 0.25, 0);
+const atomMat = pbr('#5eaee6', 0.65, 0.20, { emissive: '#114d7c', emissiveIntensity: 0.45 });
+const atomHeroMat = pbr('#3ce4ff', 0.42, 0.16, { emissive: '#1fd6ff', emissiveIntensity: 0.85, toneMapped: false });
+const bondMat = pbr('#9bb4cc', 0.78, 0.28);
+const unitEdgeMat = pbr('#ffe03d', 0.35, 0.25, { emissive: '#ffb800', emissiveIntensity: 0.95, toneMapped: false });
+
+const bondMax = cellSize * Math.sqrt(3) * 0.25 + 0.08;
+const bondGeo = new T.CylinderGeometry(0.036, 0.036, 1, 14);
+const up = V(0, 1, 0);
+
+nodes.forEach((p, idx) => {
+  const half = cellSize * 0.5 + 0.04;
+  const inUnit = Math.abs(p.x) <= half && Math.abs(p.y) <= half && Math.abs(p.z) <= half;
+  const isHero = inUnit && idx % 3 === 0;
+  K.sphere(lattice, isHero ? atomHeroMat : atomMat, p.x, p.y, p.z, inUnit ? 0.148 : 0.105);
+  if (isHero) K.halo(lattice, '#28dcff', p.x, p.y, p.z, 0.56, 0.35);
+});
+
+for (let i = 0; i < nodes.length; i++) {
+  for (let j = i + 1; j < nodes.length; j++) {
+    const d = nodes[i].distanceTo(nodes[j]);
+    if (d > 0.1 && d <= bondMax) {
+      const mid = nodes[i].clone().lerp(nodes[j], 0.5);
+      const dir = nodes[j].clone().sub(nodes[i]).normalize();
+      const b = K.mesh(lattice, bondGeo, bondMat, mid.x, mid.y, mid.z);
+      b.scale.set(1, d, 1);
+      b.quaternion.setFromUnitVectors(up, dir);
+      b.castShadow = false;
+    }
+  }
+}
+
+// Highlighted unit-cell wireframe cube (0.543 nm exact!)
+const uBoxGeo = new T.EdgesGeometry(new T.BoxGeometry(cellSize, cellSize, cellSize));
+const uBox = new T.LineSegments(uBoxGeo, new T.LineBasicMaterial({ color: '#ffe03d', transparent: true, opacity: 0.9 }));
+uBox.position.set(cellSize * 0.5 - 0.825, cellSize * 0.5 - 0.825, cellSize * 0.5 - 0.825);
+// Shift cleanly so unit cell sits centered on [0, cellSize] corner nodes
+uBox.position.set(0.0, 0.0, 0.0);
+lattice.add(uBox);
+
+// Floating glowing golden caliper bar spanning 1 unit cell edge
+const caliper = K.group(lattice, 0, -cellSize * 0.5 - 0.25, cellSize * 0.5);
+K.box(caliper, unitEdgeMat, 0, 0, 0, cellSize, 0.042, 0.042);
+K.box(caliper, unitEdgeMat, -cellSize * 0.5, 0.10, 0, 0.042, 0.24, 0.042);
+K.box(caliper, unitEdgeMat, cellSize * 0.5, 0.10, 0, 0.042, 0.24, 0.042);
+
+K.batch(lattice);
+
+st.start((t, stage) => {
+  const u = t / DUR;
+  const P = stage.isPortrait;
+  lattice.rotation.y = lerp(-0.55, 0.65, u);
+  lattice.rotation.x = lerp(0.18, -0.10, u);
+  accent.position.set(0, 0.4, 2.2);
+  accent.color.set('#28dcff');
+  accent.intensity = 2.6;
+
+  frame(
+    V(0, 0.25, 0),
+    lerp(-0.22, 0.26, u),
+    lerp(0.28, 0.44, u),
+    P ? lerp(6.6, 5.2, u) : lerp(5.9, 4.7, u),
+    0.5,
+    P ? 0.48 : 0.50
+  );
+
+  finishFrame(false, [
+    {
+      text: '0.543 nm',
+      sub: 'SILICON LATTICE UNIT',
+      anchor: V(0, -0.62, 0.85),
+      side: -1,
+      y: 0.13,
+      alpha: ease(0.08, 0.28, u),
+      color: YELLOW,
+    },
+    {
+      text: 'DIAMOND CUBIC',
+      sub: '4 COVALENT BONDS',
+      anchor: V(0.55, 0.72, 0.4),
+      side: 1,
+      y: 0.68,
+      alpha: ease(0.32, 0.52, u),
+      color: CYAN,
+    },
+  ]);
+});
+</script>
+</body>
+</html>

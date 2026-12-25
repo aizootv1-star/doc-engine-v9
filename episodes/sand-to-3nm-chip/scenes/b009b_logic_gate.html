@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>b009b · Billions of 0/1 Switches Firing in Sync</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import {
+  T, V, CYAN, YELLOW, lerp, ease, createRng,
+  initChipStage, pbr, glow
+} from '/external/chip_studio.js';
+
+const DUR = /*__BEAT_DUR__*/3.41;
+const { st, scene, accent, sweepTex, M, K, frame, finishFrame } = initChipStage({
+  id: 'sand-to-3nm-b009b',
+  title: 'Trillions of Logic Decisions',
+  duration: DUR,
+  daylight: false,
+  warmEnv: true,
+  fov: 32,
+  exposure: 1.08,
+});
+scene.background = sweepTex;
+
+// Isometric 3D array of glowing 3nm FinFET switch cells firing binary 1/0 waves across a die floor!
+K.box(scene, M.dieBlack, 0, -0.35, 0, 14, 0.45, 14, 0.05);
+const rng = createRng(404);
+const cellCount = 9;
+const cells = [];
+const offMat = pbr('#3a4859', 0.55, 0.36);
+const onCyan = glow('#29d8ff', 1.35);
+const onGold = glow('#ffbe32', 1.15);
+
+for (let ix = 0; ix < cellCount; ix++) {
+  for (let iz = 0; iz < cellCount; iz++) {
+    const x = (ix - (cellCount - 1) * 0.5) * 0.92;
+    const z = (iz - (cellCount - 1) * 0.5) * 0.92;
+    K.box(scene, M.gunmetal, x, -0.02, z, 0.72, 0.16, 0.72, 0.03);
+    const gate = K.box(scene, offMat.clone(), x, 0.18, z, 0.54, 0.24, 0.54, 0.03);
+    const cap = K.box(scene, M.copper, x, 0.32, z, 0.28, 0.06, 0.48, 0.01);
+    cells.push({ gate, cap, x, z, phase: (ix * 0.45 + iz * 0.32 + rng() * 1.4) });
+  }
+}
+
+// Elevated copper bus rails feeding power across the matrix
+for (let i = -2; i <= 2; i++) {
+  K.box(scene, M.gold, i * 1.84, 0.52, 0, 0.12, 0.08, 8.6, 0.015);
+}
+
+st.start((t, stage) => {
+  const u = t / DUR;
+  const P = stage.isPortrait;
+  cells.forEach(({ gate, cap, phase }) => {
+    const wave = Math.sin(u * 11.0 - phase * 1.6);
+    const active = wave > 0.15;
+    const isGold = wave > 0.72;
+    gate.material.color.set(isGold ? '#ffbe32' : active ? '#28dcff' : '#3a4859');
+    gate.material.emissive.set(isGold ? '#ff9d00' : active ? '#1dcfff' : '#000000');
+    gate.material.emissiveIntensity = isGold ? 1.15 : active ? 0.95 : 0.0;
+    gate.position.y = active ? 0.22 : 0.15;
+    cap.position.y = active ? 0.36 : 0.29;
+  });
+
+  accent.position.set(Math.sin(u * 4) * 1.8, 1.4, Math.cos(u * 4) * 1.8);
+  accent.color.set('#28dcff');
+  accent.intensity = 2.8;
+
+  frame(
+    V(0, 0.15, 0),
+    lerp(-0.48, 0.34, u),
+    lerp(0.55, 0.74, u),
+    P ? lerp(7.6, 6.2, u) : lerp(7.0, 5.6, u),
+    0.5,
+    P ? 0.49 : 0.50
+  );
+
+  finishFrame(false, [
+    {
+      text: '1 / 0 PULSE',
+      sub: 'TRILLIONS OPS / SEC',
+      anchor: V(-0.9, 0.28, 0.9),
+      side: -1,
+      y: 0.13,
+      alpha: ease(0.06, 0.25, u),
+      color: CYAN,
+    },
+    {
+      text: '20B IN SYNC',
+      sub: 'SWITCH MATRIX',
+      anchor: V(1.3, 0.28, -0.5),
+      side: 1,
+      y: 0.68,
+      alpha: ease(0.22, 0.42, u),
+      color: YELLOW,
+    },
+  ]);
+});
+</script>
+</body>
+</html>

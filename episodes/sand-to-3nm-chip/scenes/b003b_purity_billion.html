@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>b003b · 1 Impurity in 1 Billion Atoms</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import {
+  T, V, CYAN, YELLOW, lerp, ease, createRng,
+  initChipStage, pbr, glow
+} from '/external/chip_studio.js';
+
+const DUR = /*__BEAT_DUR__*/2.83;
+const { st, scene, accent, sweepTex, K, frame, finishFrame } = initChipStage({
+  id: 'sand-to-3nm-b003b',
+  title: '1 in 1 Billion Impurity',
+  duration: DUR,
+  daylight: false,
+  warmEnv: false,
+  fov: 32,
+  exposure: 1.08,
+  bgTint: [-6, -2, 10],
+});
+scene.background = sweepTex;
+
+// Dense 7x7x7 array of pure silver-blue silicon atoms, with EXACTLY ONE glowing red-gold impurity atom!
+const grp = K.group(scene, 0, 0.2, 0);
+const pureMat = pbr('#5d8bb0', 0.72, 0.22);
+const impMat = glow('#ffaa22', 1.85);
+const sphereGeo = new T.SphereGeometry(0.115, 16, 12);
+const rng = createRng(999);
+const N = 6;
+const sp = 0.62;
+const grid = new T.InstancedMesh(sphereGeo, pureMat, N * N * N - 1);
+const mat4 = new T.Matrix4();
+let idx = 0;
+let heroPos = V(0, 0, 0);
+for (let x = 0; x < N; x++) {
+  for (let y = 0; y < N; y++) {
+    for (let z = 0; z < N; z++) {
+      const px = (x - (N - 1) * 0.5) * sp;
+      const py = (y - (N - 1) * 0.5) * sp;
+      const pz = (z - (N - 1) * 0.5) * sp;
+      if (x === 3 && y === 3 && z === 3) {
+        heroPos = V(px, py, pz);
+        continue;
+      }
+      mat4.makeTranslation(px, py, pz);
+      grid.setMatrixAt(idx++, mat4);
+    }
+  }
+}
+grid.instanceMatrix.needsUpdate = true;
+grp.add(grid);
+
+// Highlighted lone impurity atom + glowing gold reticle ring
+K.sphere(grp, impMat, heroPos.x, heroPos.y, heroPos.z, 0.205);
+K.halo(grp, '#ffb82e', heroPos.x, heroPos.y, heroPos.z, 1.55, 0.85);
+const reticle = K.ring(grp, glow('#ffe03d', 1.3), heroPos.x, heroPos.y, heroPos.z, 0.48, 0.025, 48);
+reticle.rotation.x = 0.0;
+
+st.start((t, stage) => {
+  const u = t / DUR;
+  const P = stage.isPortrait;
+  grp.rotation.y = lerp(-0.35, 0.45, u);
+  reticle.rotation.z = u * 2.4;
+  const pulse = 1 + 0.14 * Math.sin(u * 12);
+  reticle.scale.setScalar(pulse);
+  accent.position.set(heroPos.x, heroPos.y + 0.2, heroPos.z + 1.8);
+  accent.color.set('#ffb42a');
+  accent.intensity = 3.2;
+
+  frame(
+    V(heroPos.x * 0.6, 0.2 + heroPos.y * 0.4, 0),
+    lerp(-0.2, 0.22, u),
+    lerp(0.24, 0.34, u),
+    P ? lerp(5.4, 3.8, ease(0.0, 0.9, u)) : lerp(4.8, 3.4, u),
+    0.5,
+    P ? 0.49 : 0.50
+  );
+
+  finishFrame(false, [
+    {
+      text: '1 IMPURITY',
+      sub: 'IN 1,000,000,000 Si',
+      anchor: heroPos.clone().add(V(0, 0.2, 0)).applyAxisAngle(V(0, 1, 0), grp.rotation.y),
+      side: -1,
+      y: 0.14,
+      alpha: ease(0.08, 0.32, u),
+      color: YELLOW,
+    },
+    {
+      text: '9N PURITY',
+      sub: '99.9999999% PURE',
+      anchor: V(0.9, -0.5, 0.9),
+      side: 1,
+      y: 0.68,
+      alpha: ease(0.22, 0.45, u),
+      color: CYAN,
+    },
+  ]);
+});
+</script>
+</body>
+</html>

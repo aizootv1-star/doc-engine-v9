@@ -1,0 +1,65 @@
+{
+  "schemaVersion": "v9.0",
+  "episodeSlug": "sand-to-3nm-chip",
+  "testAndCompareGoal": "WatchTimeShare",
+  "variants": [
+    {
+      "id": "A_MYSTERY",
+      "angle": "Investigative Curiosity Gap",
+      "title": "Sand se 3nm Chip: 20 Billion Switches Inside Your Phon",
+      "thumbMode": "paper_dossier",
+      "thumbText": "HIDDEN TRUTH",
+      "elements": [
+        "host_shocked_or_intense_cutout",
+        "map_or_evidence_prop",
+        "vermilion_stamp_text"
+      ],
+      "maxSizeBytes": 2000000
+    },
+    {
+      "id": "B_STAKES",
+      "angle": "Personal Consequence & Numbers",
+      "title": "Sand se 3nm Chip: 20 Billion Switches In: Why It Matters",
+      "thumbMode": "carbon_split",
+      "thumbText": "THE REAL COST",
+      "elements": [
+        "dark_carbon_half",
+        "tabular_stat_badge",
+        "hero_cutout"
+      ],
+      "maxSizeBytes": 2000000
+    },
+    {
+      "id": "C_CONTRAST",
+      "angle": "Illusion vs Reality Split",
+      "title": "Inside The Sand se 3nm Chip: 20 Billion Switches Inside",
+      "thumbMode": "diagonal_guillotine",
+      "thumbText": "EXPOSED",
+      "elements": [
+        "mineral_vs_carbon_split",
+        "single_subject_cutout",
+        "minimal_2_word_hook"
+      ],
+      "maxSizeBytes": 2000000
+    }
+  ],
+  "chapters": [
+    {
+      "time": "00:00",
+      "label": "Cold Open"
+    }
+  ],
+  "midRollBreaksSec": [],
+  "valetSafetyStatus": "PASS_HYBRID_AUTO_MANUAL",
+  "description": "Sand se 3nm Chip: 20 Billion Switches Inside Your Phone — Primary-source visual investigation & data breakdown.\n\nCHAPTERS:\n00:00 Cold Open\n\nVERIFIED SOURCES:\n- [C01] Wikipedia — Apple A18 (N3E ~20B estimate): https://en.wikipedia.org/wiki/Apple_A18\n- [C02] Wikipedia — Wafer (electronics): https://en.wikipedia.org/wiki/Wafer_(electronics)\n- [C03] ASML — EUV lithography systems: https://www.asml.com/en/technology/all-about-microchips/how-microchips-are-made\n- [C04] TSMC — 3nm Technology: https://www.tsmc.com/english/dedicatedFoundry/technology/logic/l_3nm",
+  "nextVideoBridge": null,
+  "pinnedComment": "Which piece of evidence surprised you most? Let us know below.",
+  "qualityGuides": {
+    "copyPolish": "vendor/humanizer/SKILL.md",
+    "preUploadCheck": "vendor/yt_editor_extras/yt_upload.py"
+  },
+  "subtitles": {
+    "hiLatnSrt": "episodes/sand-to-3nm-chip/hi-Latn.srt",
+    "enUsSrt": "episodes/sand-to-3nm-chip/en-US.srt"
+  }
+}

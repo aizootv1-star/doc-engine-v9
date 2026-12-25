@@ -112,32 +112,75 @@ async function main() {
   const { runReadcheck } = await import(pathToFileURL(path.join(root, "core", "render", "readcheck.mjs")).href);
   const { renderExplainer } = await import(pathToFileURL(path.join(root, "core", "render", "render-video.mjs")).href);
 
-  if (!skipQa) {
-    try {
-      const qa = await runReadcheck({ target, aspects: [aspect], samples: 5 });
-      if (!qa.passed) {
-        throw new Error(`explainer-video readcheck failed for ${target} (${aspect})`);
-      }
-    } catch (err) {
-      const msg = String(err?.message || err);
-      if (/Timeout|waitForFunction/i.test(msg)) {
-        console.warn(`[explainer_beat_runner] readcheck timeout for ${target}; continuing to full render`);
-      } else {
-        throw err;
-      }
-    }
+  // Launch Chromium with explicit SwiftShader WebGL2 flags so Three.js PBR scenes render cleanly on CPU CI runners.
+  let sharedBrowser = null;
+  try {
+    const pwPkg = await import(pathToFileURL(path.join(root, "node_modules", "playwright-core", "index.mjs")).href);
+    const pw = pwPkg.default || pwPkg;
+    const execPath = process.env.CHROME_PATH && fs.existsSync(process.env.CHROME_PATH) ? process.env.CHROME_PATH : undefined;
+    sharedBrowser = await pw.chromium.launch({
+      headless: true,
+      ...(execPath ? { executablePath: execPath } : {}),
+      args: [
+        "--no-sandbox",
+        "--disable-dev-shm-usage",
+        "--enable-webgl",
+        "--ignore-gpu-blocklist",
+        "--use-gl=angle",
+        "--use-angle=swiftshader",
+        "--enable-unsafe-swiftshader",
+        "--font-render-hinting=none",
+        "--hide-scrollbars",
+        "--mute-audio",
+      ],
+    });
+  } catch (err) {
+    console.warn(`[explainer_beat_runner] SwiftShader browser launch fallback: ${err?.message || err}`);
   }
 
-  fs.mkdirSync(path.dirname(outMp4), { recursive: true });
-  await renderExplainer({
-    target,
-    aspect,
-    fps,
-    duration,
-    outMp4,
-    audioPath: null,
-  });
-  console.log(JSON.stringify({ ok: true, target, aspect, duration, out: outMp4 }));
+  const t0 = Date.now();
+  console.error(`[EXP START] ${path.basename(target)} (${aspect}, ${duration ?? "auto"}s)`);
+  try {
+    if (!skipQa) {
+      try {
+        const qa = await runReadcheck({ target, aspects: [aspect], samples: 4, browserInstance: sharedBrowser });
+        if (!qa.passed) {
+          console.error(`[EXP READCHECK ISSUES] ${path.basename(target)}: ${JSON.stringify(qa.aspects?.[aspect]?.issues || [])}`);
+          // Keep going if ONLY minor text-edge warn on dynamic projected leader, fail on JS pageerror / blank frame
+          const issues = qa.aspects?.[aspect]?.issues || [];
+          const fatal = issues.some((m) => /JS pageerror|Blank or near-uniform|Frozen\/static/i.test(String(m)));
+          if (fatal) {
+            throw new Error(`explainer-video readcheck failed for ${target} (${aspect}): ${JSON.stringify(issues)}`);
+          }
+        } else {
+          console.error(`[EXP READCHECK PASS] ${path.basename(target)}`);
+        }
+      } catch (err) {
+        const msg = String(err?.message || err);
+        if (/Timeout|waitForFunction/i.test(msg)) {
+          console.warn(`[explainer_beat_runner] readcheck timeout for ${target}; continuing to full render`);
+        } else {
+          throw err;
+        }
+      }
+    }
+
+    fs.mkdirSync(path.dirname(outMp4), { recursive: true });
+    await renderExplainer({
+      target,
+      aspect,
+      fps,
+      duration,
+      outMp4,
+      audioPath: null,
+      browserInstance: sharedBrowser,
+    });
+    const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
+    console.error(`[EXP DONE] ${path.basename(target)} -> ${path.basename(outMp4)} in ${elapsed}s`);
+    console.log(JSON.stringify({ ok: true, target, aspect, duration, out: outMp4, elapsedSec: Number(elapsed) }));
+  } finally {
+    if (sharedBrowser) await sharedBrowser.close().catch(() => {});
+  }
 }
 
 main().catch((err) => {

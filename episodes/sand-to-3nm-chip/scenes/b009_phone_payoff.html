@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>b009 · Bright Bench Smartphone Reassembly Payoff</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import {
+  T, PI, V, TEAL_DARK, lerp, ease, createRng, noise2D,
+  initChipStage, makePcbMaterial, makeSurface, drawSunriseScreen, pbr
+} from '/external/chip_studio.js';
+
+const DUR = /*__BEAT_DUR__*/4.106;
+const { st, scene, sun, accent, M, K, frame, finishFrame } = initChipStage({
+  id: 'sand-to-3nm-b009',
+  title: 'From Sand to Your Screen',
+  duration: DUR,
+  daylight: true,
+  warmEnv: true,
+  fov: 25,
+  exposure: 1.06,
+});
+scene.background = new T.Color('#c7cac5');
+sun.position.set(-3.2, 12.5, 4.0);
+
+// Daylight concrete worktop with subtle tactile bump & machined seam grooves
+const stoneTex = makeSurface(512, 512, (g, w, h) => {
+  const px = g.createImageData(w, h);
+  const rng = createRng(88);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const n = noise2D(x * 0.04, y * 0.04) * 8 + noise2D(x * 0.16, y * 0.16) * 4 + (rng() - 0.5) * 6;
+      const v = Math.max(175, Math.min(220, 200 + n));
+      px.data.set([v, v + 1, v - 1, 255], 4 * (y * w + x));
+    }
+  }
+  g.putImageData(px, 0, 0);
+});
+stoneTex.wrapS = stoneTex.wrapT = T.RepeatWrapping;
+stoneTex.repeat.set(16, 16);
+const bench = K.box(scene, pbr('#d6d8d4', 0.04, 0.85, { map: stoneTex }), 0, -0.55, 0, 220, 0.7, 220);
+bench.castShadow = false;
+K.shadowBlob(scene, 0, -0.19, 0, 8.2, 14.5, 0.55);
+
+// Exploded modern smartphone vertical stack (landscape phone rotated elegantly for 9:16 portrait!)
+const phone = K.group(scene);
+phone.rotation.y = 0.0;
+
+// 1. Titanium unibody lower frame
+const shell = K.group(phone, 0, 0.0, 0);
+K.box(shell, M.titanium, 0, 0, 0, 3.65, 0.24, 7.20, 0.12);
+K.box(shell, M.gunmetal, 0, 0.10, 0, 3.35, 0.12, 6.90, 0.09);
+// Camera bump trim
+K.box(shell, M.titanium, -0.95, -0.15, -2.55, 1.35, 0.14, 1.45, 0.10);
+
+// 2. Logic board + Battery cell + Copper vapor chamber
+const internals = K.group(phone, 0, 0.26, 0);
+const emerald = makePcbMaterial('#0e5a44', '#469070', 77);
+// Battery pouch
+K.box(internals, M.black, 0, 0.09, 1.22, 2.86, 0.20, 4.15, 0.07);
+K.top(internals, pbr('#262930', 0.35, 0.42), 0, 0.20, 1.22, 2.45, 3.65);
+// L-shaped logic board with gleaming 3nm SoC
+K.box(internals, M.boardEdge, 0, 0.08, -2.02, 2.95, 0.14, 1.95, 0.04);
+K.top(internals, emerald, 0, 0.155, -2.02, 2.90, 1.90);
+// Glowing 3nm SoC right on top of the phone motherboard!
+const soc = K.group(internals, -0.15, 0.17, -2.02);
+K.socLid(soc, M, 0.92, 0.92, '3nm SoC', '20B SWITCHES');
+const socPulse = K.halo(internals, '#28dcff', -0.15, 0.48, -2.02, 1.45, 0.35);
+// Copper vapor chamber foil bridge
+K.box(internals, M.copper, 0.92, 0.16, -0.45, 0.65, 0.045, 2.45, 0.015);
+for (let i = -3; i <= 3; i++) K.smd(internals, M, i * 0.34, 0.155, -1.28, 0.8);
+
+// 3. OLED Display glass assembly with procedural sunrise mountain landscape!
+const display = K.group(phone, 0, 0.72, 0);
+K.box(display, M.black, 0, 0, 0, 3.55, 0.14, 7.10, 0.11);
+const screenTex = makeSurface(512, 1024, (g, w, h) => drawSunriseScreen(g, w, h));
+const screenMat = new T.MeshBasicMaterial({ map: screenTex, color: new T.Color('#dfe6ed') });
+const scr = K.top(display, screenMat, 0, 0.075, 0, 3.28, 6.80);
+// Subtle glass specular rim bezel
+K.box(display, M.black, 0, 0.078, -3.12, 0.72, 0.012, 0.18, 0.04);
+
+st.start((t, stage) => {
+  const u = t / DUR;
+  const P = stage.isPortrait;
+  const seat = ease(0.24, 0.48, u);
+  const close = ease(0.38, 0.64, u);
+  const tilt = ease(0.50, 0.94, u);
+
+  internals.position.y = 0.16 + (1 - seat) * 1.45;
+  display.position.y = 0.58 + (1 - close) * 2.85;
+  socPulse.material.opacity = (1 - close) * (0.35 + 0.25 * Math.sin(u * 14));
+  const bright = 0.45 + 0.55 * ease(0.56, 0.72, u);
+  screenMat.color.setScalar(bright);
+  scr.material.needsUpdate = false;
+
+  accent.position.set(0, 1.5, 2.0);
+  accent.intensity = 0.0;
+
+  frame(
+    V(0, lerp(1.35, 0.25, close), 0),
+    lerp(-0.34, 0.04, u),
+    lerp(0.46, 0.34, seat) + tilt * 0.78,
+    P ? lerp(11.4, 9.6, u) : lerp(10.8, 8.8, u),
+    0.5,
+    P ? 0.50 : 0.49
+  );
+
+  const labelVis = 1 - ease(0.40, 0.54, u);
+  finishFrame(true, [
+    {
+      text: '3nm SoC',
+      sub: '20B TRANSISTORS',
+      anchor: V(-0.15, internals.position.y + 0.34, -2.02),
+      side: -1,
+      y: 0.12,
+      alpha: labelVis * ease(0.06, 0.22, u),
+      color: TEAL_DARK,
+    },
+    {
+      text: 'BATTERY & BOARD',
+      sub: 'POWER + LOGIC',
+      anchor: V(0.5, internals.position.y + 0.22, 1.25),
+      side: 1,
+      y: 0.69,
+      alpha: labelVis * ease(0.14, 0.30, u),
+      color: TEAL_DARK,
+    },
+  ]);
+});
+</script>
+</body>
+</html>

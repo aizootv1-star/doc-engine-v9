@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>b007b · Die Edge & Micro-Bump Array</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import {
+  T, V, CYAN, YELLOW, lerp, ease,
+  initChipStage, makeSiliconDieMaterial, glow
+} from '/external/chip_studio.js';
+
+const DUR = /*__BEAT_DUR__*/2.25;
+const { st, scene, accent, sweepTex, M, K, frame, finishFrame } = initChipStage({
+  id: 'sand-to-3nm-b007b',
+  title: 'Micro-Bump Die Prep',
+  duration: DUR,
+  daylight: false,
+  warmEnv: true,
+  fov: 30,
+  exposure: 1.08,
+});
+scene.background = sweepTex;
+
+const silicon = makeSiliconDieMaterial(808);
+const dieGrp = K.group(scene, 0, 0.25, 0);
+K.box(dieGrp, M.dieBlack, 0, 0.18, 0, 4.4, 0.26, 3.2, 0.03);
+K.box(dieGrp, M.nickel, 0, 0.31, 0, 4.42, 0.03, 3.22, 0.01);
+K.top(dieGrp, silicon, 0, 0.335, 0, 4.35, 3.15);
+
+// Glowing underside copper micro-bump grid
+const bumpGeo = new T.SphereGeometry(0.082, 12, 8);
+for (let i = -8; i <= 8; i++) {
+  for (let j = -6; j <= 6; j++) {
+    K.mesh(dieGrp, bumpGeo, (i + j) % 3 === 0 ? M.gold : M.tin, i * 0.24, -0.02, j * 0.24);
+  }
+}
+const edgeGlow = K.ring(dieGrp, glow('#28dcff', 1.1), 0, 0.34, 0, 0.001, 0.001, 4);
+edgeGlow.visible = false;
+K.batch(dieGrp);
+
+st.start((t, stage) => {
+  const u = t / DUR;
+  const P = stage.isPortrait;
+  dieGrp.rotation.y = lerp(-0.28, 0.22, u);
+  dieGrp.rotation.x = lerp(0.18, -0.06, u);
+  accent.position.set(0, 1.3, 1.8);
+  accent.color.set('#38d9ff');
+  accent.intensity = 2.0;
+
+  frame(
+    V(0, 0.15, 0),
+    lerp(0.28, -0.18, u),
+    lerp(0.45, 0.62, u),
+    P ? lerp(5.4, 4.2, u) : lerp(4.8, 3.9, u),
+    0.5,
+    P ? 0.49 : 0.50
+  );
+
+  finishFrame(false, [
+    {
+      text: 'SILICON DIE',
+      sub: 'CUT FROM 300 mm WAFER',
+      anchor: V(0, 0.34, 0.8),
+      side: -1,
+      y: 0.14,
+      alpha: ease(0.05, 0.35, u),
+      color: CYAN,
+    },
+    {
+      text: 'MICRO-BUMPS',
+      sub: 'COPPER / TIN CONTACTS',
+      anchor: V(1.1, 0.0, 0.9),
+      side: 1,
+      y: 0.68,
+      alpha: ease(0.15, 0.45, u),
+      color: YELLOW,
+    },
+  ]);
+});
+</script>
+</body>
+</html>

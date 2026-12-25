@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>b006 · Exploded 3D Chip Package & BGA Matrix</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import {
+  T, PI, V, CYAN, YELLOW, lerp, ease,
+  initChipStage, makePcbMaterial, makeSiliconDieMaterial
+} from '/external/chip_studio.js';
+
+const DUR = /*__BEAT_DUR__*/5.28;
+const { st, scene, accent, sweepTex, M, K, frame, finishFrame } = initChipStage({
+  id: 'sand-to-3nm-b006',
+  title: 'Exploded 3D Chip Package',
+  duration: DUR,
+  daylight: false,
+  warmEnv: true,
+  fov: 32,
+  exposure: 1.06,
+});
+scene.background = sweepTex;
+
+const graphite = makePcbMaterial('#4c5c59', '#7f918c', 411);
+const core = makePcbMaterial('#2d3538', '#b77b47', 605);
+const emerald = makePcbMaterial('#0e5842', '#448a6a', 135);
+const subMask = makePcbMaterial('#175654', '#439a81', 946);
+const silicon = makeSiliconDieMaterial(660);
+
+const root = K.group(scene);
+const layers = [];
+for (let i = 0; i < 3; i++) {
+  const layer = K.group(root);
+  layers.push(layer);
+  K.box(layer, M.boardEdge, 0, -0.08, 0, 7.8, 0.15, 6.0, 0.05);
+  K.top(layer, [graphite, core, emerald][i], 0, 0, 0, 7.76, 5.96);
+  K.box(layer, M.copper, 0, -0.13, 0, 7.81, 0.025, 6.01);
+  for (let j = 0; j < 4; j++) {
+    for (const k of [-1, 1]) {
+      K.cyl(layer, M.gold, k * 3.55, 0.014, j * 1.72 - 2.58, 0.16, 0.03, 18);
+      K.cyl(layer, M.black, k * 3.55, 0.032, j * 1.72 - 2.58, 0.095, 0.02, 16);
+    }
+  }
+  if (i === 2) {
+    for (const k of [-1, 1]) {
+      for (let j = 0; j < 4; j++) K.ic(layer, M, 2.9 * k, 0, -1.85 + j * 1.24, 0.88);
+      for (let j = 0; j < 14; j++) K.smd(layer, M, -2.1 + j * 0.32, 0, 2.45 * k, 0.94, j % 3 ? M.ceramic : M.black);
+    }
+  }
+  K.batch(layer);
+}
+
+const sub = K.group(root);
+const die = K.group(root);
+const cover = K.group(root);
+
+K.box(sub, M.mask, 0, -0.09, 0, 4.45, 0.17, 4.10, 0.036);
+K.top(sub, subMask, 0, 0, 0, 4.44, 4.09);
+K.box(sub, M.gold, 0, -0.125, 0, 4.46, 0.018, 4.11);
+
+// Instanced Tin BGA Solder Ball Grid + Gold Pads
+const ballGeo = new T.SphereGeometry(0.088, 12, 8);
+for (let i = -8; i <= 8; i++) {
+  for (let j = -7; j <= 7; j++) {
+    const x = i * 0.24, z = j * 0.24;
+    K.mesh(sub, ballGeo, M.tin, x, -0.25, z);
+    K.cyl(layers[2], M.gold, x, 0.018, z, 0.095, 0.028, 12);
+  }
+}
+for (const k of [-1, 1]) {
+  for (let i = 0; i < 12; i++) {
+    K.smd(sub, M, -1.8 + i * 0.325, 0, k * 1.68, 0.95);
+    K.smd(sub, M, k * 1.88, 0, -1.25 + i * 0.228, 1.25);
+  }
+}
+
+K.box(die, M.dieBlack, 0, 0.155, 0, 3.12, 0.22, 2.28, 0.032);
+K.box(die, M.nickel, 0, 0.248, 0, 3.13, 0.024, 2.29, 0.01);
+K.top(die, silicon, 0, 0.278, 0, 3.09, 2.25);
+for (let i = 0; i < 18; i++) {
+  for (let j = 0; j < 13; j++) {
+    K.cyl(die, M.gold, -1.36 + i * 0.16, 0.03, -0.96 + j * 0.16, 0.042, 0.056, 8);
+  }
+}
+K.socLid(cover, M, 4.28, 3.92, '3nm PACKAGE', 'BGA · ABF SUBSTRATE');
+
+K.batch(layers[2]);
+K.batch(sub);
+K.batch(die);
+K.shadowBlob(root, 0, -0.78, 0, 11.5, 8.8, 0.72);
+
+st.start((t, stage) => {
+  const u = t / DUR;
+  const P = stage.isPortrait;
+  const open = ease(0.05, 0.45, u);
+  const q = P ? 1.48 : 1.0;
+  const dive = ease(0.62, 0.98, u);
+
+  layers.forEach((o, i) => {
+    o.position.y = -0.44 + i * (0.20 + open * 0.28 * q);
+  });
+  sub.position.y = layers[2].position.y + 0.39 + ease(0.08, 0.42, u) * 0.96 * q;
+  die.position.y = sub.position.y + 0.04 + ease(0.02, 0.36, u) * 1.12 * q;
+  cover.position.y = die.position.y + 0.30 + (ease(0.0, 0.30, u) * 1.50 + dive * (P ? 2.4 : 1.5)) * q;
+
+  const center = lerp(0.55, 2.25 * q, ease(0.02, 0.40, u));
+  accent.position.set(0, die.position.y + 0.9, 1.5);
+  accent.color.set('#38d9ff');
+  accent.intensity = 1.4 + dive * 2.0;
+
+  frame(
+    V(0, lerp(center, die.position.y + 0.22, dive), -0.1),
+    lerp(-0.34, 0.22, u),
+    lerp(0.42, 0.28, ease(0.0, 0.34, u)) + 0.34 * dive,
+    (P ? 11.0 : 9.4) - 0.5 * u - dive * (P ? 5.6 : 5.2),
+    0.5,
+    P ? 0.50 : 0.46
+  );
+
+  finishFrame(false, [
+    {
+      text: 'SILICON DIE',
+      sub: 'LITHOGRAPHY TILES',
+      anchor: V(-1.05, die.position.y + 0.28, 0.55),
+      side: -1,
+      y: 0.14,
+      alpha: ease(0.14, 0.30, u) * (1 - ease(0.76, 0.94, u)),
+      color: CYAN,
+    },
+    {
+      text: 'BGA SOLDER BALLS',
+      sub: 'SUBSTRATE STACK',
+      anchor: V(1.0, sub.position.y - 0.22, 1.45),
+      side: 1,
+      y: 0.69,
+      alpha: ease(0.24, 0.42, u) * (1 - ease(0.72, 0.90, u)),
+      color: YELLOW,
+    },
+  ]);
+});
+</script>
+</body>
+</html>

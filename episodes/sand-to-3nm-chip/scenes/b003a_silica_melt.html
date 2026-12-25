@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>b003a · Melting Silica Sand in Arc Furnace</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import {
+  T, PI, V, CYAN, YELLOW, lerp, ease, createRng,
+  initChipStage, pbr, glow
+} from '/external/chip_studio.js';
+
+const DUR = /*__BEAT_DUR__*/2.37;
+const { st, scene, accent, sweepTex, M, K, frame, finishFrame } = initChipStage({
+  id: 'sand-to-3nm-b003a',
+  title: 'Arc Furnace Silica Melt',
+  duration: DUR,
+  daylight: false,
+  warmEnv: true,
+  fov: 32,
+  exposure: 1.08,
+});
+scene.background = sweepTex;
+
+// Heavy graphite crucible cutaway brimming with glowing orange molten SiO2!
+K.cyl(scene, M.titanium, 0, -0.55, 0, 2.35, 1.35, 48);
+K.ring(scene, M.copper, 0, -0.92, 0, 2.48, 0.085, 64);
+K.ring(scene, M.copper, 0, -0.58, 0, 2.48, 0.085, 64);
+K.ring(scene, M.copper, 0, -0.24, 0, 2.48, 0.085, 64);
+const lava = glow('#ff7b14', 1.75);
+const pool = K.cyl(scene, lava, 0, 0.08, 0, 2.02, 0.16, 48);
+K.halo(scene, '#ff8b1f', 0, 0.35, 0, 5.4, 0.62);
+
+// Falling sparkling silica sand grains plunging into the glowing furnace!
+const rng = createRng(552);
+const grains = Array.from({ length: 48 }, () => ({
+  x: (rng() - 0.5) * 2.2,
+  z: (rng() - 0.5) * 2.2,
+  off: rng(),
+  r: 0.045 + rng() * 0.055,
+  m: K.sphere(scene, rng() > 0.3 ? M.sandWarm : M.quartz, 0, 0, 0, 0.06),
+}));
+grains.forEach((g) => g.m.scale.setScalar(g.r));
+
+// Glowing carbon arc electrode hovering above
+K.cyl(scene, M.gunmetal, 0, 2.15, 0, 0.24, 2.4, 24);
+K.cyl(scene, glow('#ffd066', 1.4), 0, 0.92, 0, 0.22, 0.16, 24);
+
+st.start((t, stage) => {
+  const u = t / DUR;
+  const P = stage.isPortrait;
+  grains.forEach((g) => {
+    const f = (g.off + u * 1.65) % 1;
+    g.m.position.set(g.x * (1 - f * 0.25), lerp(2.8, 0.05, f * f), g.z * (1 - f * 0.25));
+  });
+  pool.scale.set(2.02, 0.16 + 0.025 * Math.sin(u * 14), 2.02);
+  accent.position.set(0, 0.65, 1.4);
+  accent.color.set('#ff8e24');
+  accent.intensity = 4.2;
+
+  frame(
+    V(0, 0.25, 0),
+    lerp(-0.32, 0.25, u),
+    lerp(0.42, 0.56, u),
+    P ? lerp(6.6, 5.4, u) : lerp(6.2, 5.0, u),
+    0.5,
+    P ? 0.49 : 0.50
+  );
+
+  finishFrame(false, [
+    {
+      text: '1,414 °C MELT',
+      sub: 'SILICA SiO₂ → Si',
+      anchor: V(0, 0.18, 0.95),
+      side: -1,
+      y: 0.13,
+      alpha: ease(0.05, 0.30, u),
+      color: YELLOW,
+    },
+    {
+      text: 'FURNACE',
+      sub: 'INDUCTION REFINING',
+      anchor: V(1.6, -0.35, 1.4),
+      side: 1,
+      y: 0.68,
+      alpha: ease(0.15, 0.42, u),
+      color: CYAN,
+    },
+  ]);
+});
+</script>
+</body>
+</html>

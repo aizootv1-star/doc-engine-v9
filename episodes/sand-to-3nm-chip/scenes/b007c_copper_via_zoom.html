@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>b007c · Vertical Copper Via Signal Speed</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import {
+  T, V, CYAN, YELLOW, lerp, ease,
+  initChipStage, pbr, glow
+} from '/external/chip_studio.js';
+
+const DUR = /*__BEAT_DUR__*/3.12;
+const { st, scene, accent, M, K, frame, finishFrame } = initChipStage({
+  id: 'sand-to-3nm-b007c',
+  title: 'Copper Signal Vias',
+  duration: DUR,
+  daylight: false,
+  warmEnv: true,
+  fov: 32,
+  exposure: 1.08,
+});
+scene.background = new T.Color('#231b1a');
+
+// Vertical cutaway stack of 5 copper metal slabs bridged by glowing vertical tungsten vias!
+const viaMat = glow('#29d8ff', 1.25);
+const goldRim = glow('#ffbe32', 0.9);
+const slabs = [];
+for (let lvl = 0; lvl < 5; lvl++) {
+  const y = -1.6 + lvl * 0.85;
+  slabs.push(y);
+  for (let lane = -2; lane <= 2; lane++) {
+    const isZ = lvl % 2 === 0;
+    const x = isZ ? lane * 1.15 : 0;
+    const z = isZ ? 0 : lane * 1.15;
+    const w = isZ ? 0.56 : 5.6;
+    const d = isZ ? 5.6 : 0.56;
+    K.box(scene, lvl === 2 && lane === 0 ? M.gold : M.copper, x, y, z, w, 0.24, d, 0.04);
+  }
+  if (lvl < 4) {
+    for (let k = -1; k <= 1; k++) {
+      K.cyl(scene, M.bronze, k * 1.15, y + 0.42, k * -1.15, 0.16, 0.65, 24);
+      K.ring(scene, M.gold, k * 1.15, y + 0.14, k * -1.15, 0.19, 0.025, 24);
+    }
+  }
+}
+
+// Vertical racing cyan signal pulses zipping UP & ACROSS the copper vias!
+const orbGeo = new T.SphereGeometry(0.115, 16, 12);
+const climbPts = [
+  V(-1.15, -1.5, 2.0), V(-1.15, -1.5, 0), V(-1.15, -0.75, 0),
+  V(0, -0.75, 0), V(0, 0.1, 0), V(0, 0.1, -1.15), V(1.15, 0.95, -1.15), V(1.15, 1.8, -1.15)
+];
+const curve = new T.CurvePath();
+for (let i = 1; i < climbPts.length; i++) curve.add(new T.LineCurve3(climbPts[i - 1], climbPts[i]));
+const traceMat = glow('#ffe03d', 0.85);
+K.mesh(scene, new T.TubeGeometry(curve, 64, 0.045, 10, false), traceMat).castShadow = false;
+const pulses = Array.from({ length: 14 }, () => {
+  const g = K.group(scene);
+  K.mesh(g, orbGeo, viaMat);
+  K.halo(g, '#22d7ff', 0, 0, 0, 0.72, 0.78);
+  return g;
+});
+
+st.start((t, stage) => {
+  const u = t / DUR;
+  const P = stage.isPortrait;
+  pulses.forEach((p, i) => {
+    const f = (i / pulses.length + u * 0.95) % 1;
+    p.position.copy(curve.getPoint(f));
+  });
+  accent.position.set(0, 0.4, 1.8);
+  accent.color.set('#38d9ff');
+  accent.intensity = 2.6;
+
+  frame(
+    V(0, 0.15, 0),
+    lerp(-0.55, 0.35, u),
+    lerp(0.24, 0.42, u),
+    P ? lerp(7.2, 5.8, u) : lerp(6.6, 5.2, u),
+    0.5,
+    P ? 0.49 : 0.50
+  );
+
+  finishFrame(false, [
+    {
+      text: 'SIGNAL SPEED',
+      sub: 'VERTICAL COPPER VIAS',
+      anchor: V(0, 0.1, 0),
+      side: -1,
+      y: 0.13,
+      alpha: ease(0.06, 0.28, u),
+      color: CYAN,
+    },
+    {
+      text: 'ZERO SHORT',
+      sub: 'LOW-k INSULATION',
+      anchor: V(1.15, 1.0, -1.15),
+      side: 1,
+      y: 0.68,
+      alpha: ease(0.18, 0.44, u),
+      color: YELLOW,
+    },
+  ]);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>b002b · 20 Billion Switches vs 8 Billion Humans</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import {
+  T, V, CYAN, YELLOW, lerp, ease,
+  initChipStage, pbr, glow
+} from '/external/chip_studio.js';
+
+const DUR = /*__BEAT_DUR__*/2.83;
+const { st, scene, accent, sweepTex, M, K, frame, finishFrame } = initChipStage({
+  id: 'sand-to-3nm-b002b',
+  title: '2.5x Earth Population',
+  duration: DUR,
+  daylight: false,
+  warmEnv: true,
+  fov: 32,
+  exposure: 1.08,
+});
+scene.background = sweepTex;
+
+// Precision machined reference plinth
+K.box(scene, pbr('#2a2d33', 0.25, 0.60), 0, -0.18, 0, 14, 0.36, 12, 0.04).castShadow = false;
+K.shadowBlob(scene, -1.25, 0.01, 0, 2.8, 2.8, 0.7);
+K.shadowBlob(scene, 1.25, 0.01, 0, 2.8, 2.8, 0.7);
+
+// Left pillar: 8B Earth Population (slate metallic bar = 1.0x reference)
+const earthMat = pbr('#5d6e82', 0.62, 0.32);
+const earthBar = K.box(scene, earthMat, -1.25, 0.85, 0, 1.38, 1.70, 1.38, 0.06);
+K.box(scene, M.gunmetal, -1.25, 0.05, 0, 1.56, 0.10, 1.56, 0.03);
+
+// Right pillar: 20B Transistors on 105 mm2 Die (glowing gold/cyan stepped stack = 2.5x!)
+const chipBar = K.group(scene, 1.25, 0.0, 0);
+const stackGlow = glow('#28dcff', 0.55);
+const goldRim = pbr('#f5bd4f', 0.85, 0.22, { emissive: '#ffaa00', emissiveIntensity: 0.35 });
+K.box(chipBar, M.gunmetal, 0, 0.05, 0, 1.56, 0.10, 1.56, 0.03);
+const layers = [];
+for (let i = 0; i < 10; i++) {
+  const b = K.box(chipBar, i % 2 ? M.copper : goldRim, 0, 0.28 + i * 0.41, 0, 1.36, 0.36, 1.36, 0.04);
+  if (i === 9) K.box(chipBar, stackGlow, 0, 0.28 + i * 0.41 + 0.19, 0, 1.22, 0.05, 1.22, 0.01);
+  layers.push(b);
+}
+const topHalo = K.halo(chipBar, '#28dcff', 0, 4.35, 0, 2.6, 0.45);
+
+st.start((t, stage) => {
+  const u = t / DUR;
+  const P = stage.isPortrait;
+  const grow = ease(0.0, 0.68, u);
+  earthBar.scale.y = Math.max(0.05, grow);
+  earthBar.position.y = 0.08 + 0.85 * earthBar.scale.y;
+  layers.forEach((b, i) => {
+    const f = ease(i * 0.045, 0.22 + i * 0.045, u);
+    b.scale.set(1, Math.max(0.01, f), 1);
+    b.visible = f > 0.02;
+  });
+  topHalo.material.opacity = ease(0.45, 0.82, u) * 0.55;
+
+  accent.position.set(1.25, 3.2, 2.4);
+  accent.color.set('#38d9ff');
+  accent.intensity = 2.8;
+
+  frame(
+    V(0.0, lerp(1.5, 2.1, u), 0.0),
+    lerp(-0.32, 0.24, u),
+    lerp(0.24, 0.34, u),
+    P ? lerp(7.6, 6.8, u) : lerp(6.8, 6.0, u),
+    0.5,
+    P ? 0.49 : 0.50
+  );
+
+  finishFrame(false, [
+    {
+      text: '20B SWITCHES',
+      sub: '1 CHIP · 2.5× HUMANS',
+      anchor: V(1.25, 4.15 * Math.max(0.2, grow), 0.45),
+      side: 1,
+      y: 0.14,
+      alpha: ease(0.18, 0.42, u),
+      color: CYAN,
+    },
+    {
+      text: '~8.2B PEOPLE',
+      sub: 'EARTH POPULATION',
+      anchor: V(-1.25, 1.72 * Math.max(0.2, grow), 0.45),
+      side: -1,
+      y: 0.65,
+      alpha: ease(0.08, 0.30, u),
+      color: YELLOW,
+    },
+  ]);
+});
+</script>
+</body>
+</html>

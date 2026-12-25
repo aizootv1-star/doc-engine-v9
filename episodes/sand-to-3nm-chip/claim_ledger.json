@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "claim_ledger.v9",
+  "episodeSlug": "sand-to-3nm-chip",
+  "updated": "2026-12-25",
+  "claims": [
+    {
+      "id": "C01",
+      "text": "Flagship 3nm smartphone SoCs pack roughly 19 to 20 billion transistors inside a silicon die of about 104 to 105 mm2 (Apple A17 Pro on TSMC N3B: 19B disclosed, ~104 mm2; A18 Pro on N3E: ~20B estimated, ~105 mm2) — about 2.5x Earth's human population.",
+      "confidence": "high",
+      "sources": [
+        {
+          "title": "Wikipedia — Apple A18 (N3E ~20B estimate)",
+          "url": "https://en.wikipedia.org/wiki/Apple_A18"
+        },
+        {
+          "title": "Wikipedia — Apple A17 (19B TSMC N3B)",
+          "url": "https://en.wikipedia.org/wiki/Apple_A17"
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "text": "Electronic-grade silicon starts as silica (quartz sand, SiO2) and is chemically refined to 99.9999999% (9N) purity — roughly 1 impurity atom per 1 billion silicon atoms — then grown into a single diamond-cubic crystal with lattice constant 0.543 nm at 300 K.",
+      "confidence": "high",
+      "sources": [
+        {
+          "title": "Wikipedia — Wafer (electronics)",
+          "url": "https://en.wikipedia.org/wiki/Wafer_(electronics)"
+        },
+        {
+          "title": "WaferWorld — Electronic-grade silicon 9N purity",
+          "url": "https://www.waferworld.com/post/what-is-electronic-grade-silicon"
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "text": "ASML EUV lithography systems generate 13.5 nm extreme ultraviolet light by firing two CO2 laser pulses at falling molten tin droplets 50,000 times per second (50 kHz) inside a vacuum chamber.",
+      "confidence": "high",
+      "sources": [
+        {
+          "title": "ASML — EUV lithography systems",
+          "url": "https://www.asml.com/en/technology/all-about-microchips/how-microchips-are-made"
+        },
+        {
+          "title": "ASML — Generating 13.5 nm EUV light",
+          "url": "https://www.asml.com/en/products/euv-lithography-systems"
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "text": "Leading-edge 3nm/5nm logic chips connect billions of FinFET transistors through a Back-End-of-Line (BEOL) stack of 10 to 20+ (commonly 15+) copper interconnect metal layers separated by low-k dielectric insulation and vertical vias.",
+      "confidence": "high",
+      "sources": [
+        {
+          "title": "TSMC — 3nm Technology",
+          "url": "https://www.tsmc.com/english/dedicatedFoundry/technology/logic/l_3nm"
+        },
+        {
+          "title": "SemiEngineering — Interconnect challenges at 3nm",
+          "url": "https://semiengineering.com/knowledge_centers/materials/interconnects/"
+        }
+      ]
+    }
+  ]
+}

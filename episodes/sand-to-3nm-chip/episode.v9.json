@@ -1,0 +1,1952 @@
+{
+  "schemaVersion": "v9.0",
+  "slug": "sand-to-3nm-chip",
+  "title": "Sand se 3nm Chip: 20 Billion Switches Inside Your Phone",
+  "niche": "product_3d_ad",
+  "language": "hi",
+  "platforms": [
+    "youtube_shorts"
+  ],
+  "mode": "shorts-9x16",
+  "fps": 30,
+  "renderMode": "hybrid",
+  "formatPack": "studio-3d-hero",
+  "captionPreset": "high_contrast_pill",
+  "channelPalette": {
+    "bg": "#18191C",
+    "sheet": "#23252A",
+    "accent": "#28DCFF",
+    "danger": "#FFE03D",
+    "ink": "#F8FAFC",
+    "carbonBg": "#0E0F12"
+  },
+  "postProcessing": {
+    "lutPreset": "none",
+    "ffmpegGrade": "none",
+    "halationOpacity": 0.0,
+    "grainStrength": 0,
+    "n8ao": false,
+    "bloom": false,
+    "agx": false
+  },
+  "beats": [
+    {
+      "id": "b001",
+      "narration": "तुम्हारे फोन का ये नन्हा काला टुकड़ा — असल में साधारण रेत से बना है।",
+      "durationSec": 5.05,
+      "visualModule": "StudioHero3D",
+      "motionCurve": "TACTILE_SNAP",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "crane_orbit",
+      "lightingMode": "clean_daylight",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT1_HOOK",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "shutter_snap",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_ticking.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": true,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "रेत से चिप",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "SiO₂ → 3nm",
+        "statLabel": "SAND TO CHIP",
+        "headline": "रेत से चिप",
+        "lensCombo": "s35-24",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-sand-to-soc",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b001_sand_to_soc.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": true,
+        "informationRole": "hook",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "shotSize": "wide",
+        "shotIntent": "Reveal raw quartz sand transforming into a smartphone 3nm SoC",
+        "lighting": "clean_daylight"
+      },
+      "wordTimings": [
+        {
+          "word": "तुम्हारे",
+          "startSec": 0.0,
+          "endSec": 0.337
+        },
+        {
+          "word": "फोन",
+          "startSec": 0.337,
+          "endSec": 0.673
+        },
+        {
+          "word": "का",
+          "startSec": 0.673,
+          "endSec": 1.01
+        },
+        {
+          "word": "ये",
+          "startSec": 1.01,
+          "endSec": 1.347
+        },
+        {
+          "word": "नन्हा",
+          "startSec": 1.347,
+          "endSec": 1.683
+        },
+        {
+          "word": "काला",
+          "startSec": 1.683,
+          "endSec": 2.02
+        },
+        {
+          "word": "टुकड़ा",
+          "startSec": 2.02,
+          "endSec": 2.357
+        },
+        {
+          "word": "—",
+          "startSec": 2.357,
+          "endSec": 2.693
+        },
+        {
+          "word": "असल",
+          "startSec": 2.693,
+          "endSec": 3.03
+        },
+        {
+          "word": "में",
+          "startSec": 3.03,
+          "endSec": 3.367
+        },
+        {
+          "word": "साधारण",
+          "startSec": 3.367,
+          "endSec": 3.703
+        },
+        {
+          "word": "रेत",
+          "startSec": 3.703,
+          "endSec": 4.04
+        },
+        {
+          "word": "से",
+          "startSec": 4.04,
+          "endSec": 4.377
+        },
+        {
+          "word": "बना",
+          "startSec": 4.377,
+          "endSec": 4.713
+        },
+        {
+          "word": "है।",
+          "startSec": 4.713,
+          "endSec": 5.05
+        }
+      ],
+      "shotIntent": "Reveal raw quartz sand transforming into a smartphone 3nm SoC"
+    },
+    {
+      "id": "b002",
+      "narration": "सौ वर्ग मिलीमीटर सिलिकॉन में लगभग बीस अरब स्विच हैं,",
+      "durationSec": 4.33,
+      "visualModule": "IsometricDiorama3D",
+      "motionCurve": "SNAP_SETTLE",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "corkboard_glide",
+      "lightingMode": "rack_focus_dof",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT2_STAKES",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "clock_tick",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_ticking.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": false,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "बीस अरब स्विच",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "~20B SWITCHES",
+        "statLabel": "105 mm² DIE",
+        "headline": "बीस अरब स्विच",
+        "lensCombo": "s35-35",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-board-20b",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b002_board_20b.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": false,
+        "informationRole": "scale",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "claimRef": "C01",
+        "claimRefs": [
+          "C01"
+        ],
+        "sourceRef": "C01",
+        "shotSize": "medium",
+        "shotIntent": "Orbit oblique PCB showing VRM phases powering 20 billion switches",
+        "lighting": "rack_focus_dof"
+      },
+      "wordTimings": [
+        {
+          "word": "सौ",
+          "startSec": 5.05,
+          "endSec": 5.483
+        },
+        {
+          "word": "वर्ग",
+          "startSec": 5.483,
+          "endSec": 5.916
+        },
+        {
+          "word": "मिलीमीटर",
+          "startSec": 5.916,
+          "endSec": 6.349
+        },
+        {
+          "word": "सिलिकॉन",
+          "startSec": 6.349,
+          "endSec": 6.782
+        },
+        {
+          "word": "में",
+          "startSec": 6.782,
+          "endSec": 7.215
+        },
+        {
+          "word": "लगभग",
+          "startSec": 7.215,
+          "endSec": 7.648
+        },
+        {
+          "word": "बीस",
+          "startSec": 7.648,
+          "endSec": 8.081
+        },
+        {
+          "word": "अरब",
+          "startSec": 8.081,
+          "endSec": 8.514
+        },
+        {
+          "word": "स्विच",
+          "startSec": 8.514,
+          "endSec": 8.947
+        },
+        {
+          "word": "हैं,",
+          "startSec": 8.947,
+          "endSec": 9.38
+        }
+      ],
+      "claimRef": "C01",
+      "claimRefs": [
+        "C01"
+      ],
+      "shotIntent": "Orbit oblique PCB showing VRM phases powering 20 billion switches"
+    },
+    {
+      "id": "b003",
+      "narration": "दुनिया की आबादी से ढाई गुना।",
+      "durationSec": 2.28,
+      "visualModule": "DepthParallaxMesh3D",
+      "motionCurve": "SPRING_SLAM",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "yoyo_focus",
+      "lightingMode": "tungsten_cone",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT2_STAKES",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "splitflap_clack",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_ticking.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": false,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "आबादी से ढाई गुना",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "2.5× HUMANS",
+        "statLabel": "VS 8.2B PEOPLE",
+        "headline": "आबादी से ढाई गुना",
+        "lensCombo": "ff-24",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-pop-scale",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b002b_population_scale.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": false,
+        "informationRole": "scale",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "claimRef": "C01",
+        "claimRefs": [
+          "C01"
+        ],
+        "sourceRef": "C01",
+        "shotSize": "medium_wide",
+        "shotIntent": "Contrast 20B transistor die stack against 8.2B Earth population bar",
+        "lighting": "tungsten_cone"
+      },
+      "wordTimings": [
+        {
+          "word": "दुनिया",
+          "startSec": 9.38,
+          "endSec": 9.76
+        },
+        {
+          "word": "की",
+          "startSec": 9.76,
+          "endSec": 10.14
+        },
+        {
+          "word": "आबादी",
+          "startSec": 10.14,
+          "endSec": 10.52
+        },
+        {
+          "word": "से",
+          "startSec": 10.52,
+          "endSec": 10.9
+        },
+        {
+          "word": "ढाई",
+          "startSec": 10.9,
+          "endSec": 11.28
+        },
+        {
+          "word": "गुना।",
+          "startSec": 11.28,
+          "endSec": 11.66
+        }
+      ],
+      "claimRef": "C01",
+      "claimRefs": [
+        "C01"
+      ],
+      "shotIntent": "Contrast 20B transistor die stack against 8.2B Earth population bar"
+    },
+    {
+      "id": "b004",
+      "narration": "सिलिका रेत को गलाकर",
+      "durationSec": 1.82,
+      "visualModule": "CutawayMatrix3D",
+      "motionCurve": "CRASH_IN",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "crane_orbit",
+      "lightingMode": "polar_crimson_dark",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT3_LOOP",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "whip_air_04s",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_tension.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": false,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "रेत गलाना",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "1,414 °C",
+        "statLabel": "ARC FURNACE",
+        "headline": "रेत गलाना",
+        "lensCombo": "s35-50",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-silica-melt",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b003a_silica_melt.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": false,
+        "informationRole": "mechanism",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "claimRef": "C02",
+        "claimRefs": [
+          "C02"
+        ],
+        "sourceRef": "C02",
+        "shotSize": "closeup",
+        "shotIntent": "Plunge silica grains into glowing 1414C induction furnace crucible",
+        "lighting": "polar_crimson_dark"
+      },
+      "wordTimings": [
+        {
+          "word": "सिलिका",
+          "startSec": 11.66,
+          "endSec": 12.115
+        },
+        {
+          "word": "रेत",
+          "startSec": 12.115,
+          "endSec": 12.57
+        },
+        {
+          "word": "को",
+          "startSec": 12.57,
+          "endSec": 13.025
+        },
+        {
+          "word": "गलाकर",
+          "startSec": 13.025,
+          "endSec": 13.48
+        }
+      ],
+      "claimRef": "C02",
+      "claimRefs": [
+        "C02"
+      ],
+      "shotIntent": "Plunge silica grains into glowing 1414C induction furnace crucible"
+    },
+    {
+      "id": "b005",
+      "narration": "निन्यानवे दशमलव सात बार नौ प्रतिशत शुद्ध करते हैं —",
+      "durationSec": 3.96,
+      "visualModule": "GoboDarkDesk",
+      "motionCurve": "EDITORIAL_EASE",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "yoyo_focus",
+      "lightingMode": "tungsten_cone",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT3_LOOP",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "radar_ping",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_tension.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": false,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "निन्यानवे.सात बार नौ",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "99.9999999%",
+        "statLabel": "9N SILICON",
+        "headline": "निन्यानवे.सात बार नौ",
+        "lensCombo": "s35-35",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-ingot-9n",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b003_ingot_9n.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": false,
+        "informationRole": "mechanism",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "claimRef": "C02",
+        "claimRefs": [
+          "C02"
+        ],
+        "sourceRef": "C02",
+        "shotSize": "medium",
+        "shotIntent": "Lift mirror-polished 9N single-crystal Czochralski silicon ingot",
+        "lighting": "tungsten_cone"
+      },
+      "wordTimings": [
+        {
+          "word": "निन्यानवे",
+          "startSec": 13.48,
+          "endSec": 13.876
+        },
+        {
+          "word": "दशमलव",
+          "startSec": 13.876,
+          "endSec": 14.272
+        },
+        {
+          "word": "सात",
+          "startSec": 14.272,
+          "endSec": 14.668
+        },
+        {
+          "word": "बार",
+          "startSec": 14.668,
+          "endSec": 15.064
+        },
+        {
+          "word": "नौ",
+          "startSec": 15.064,
+          "endSec": 15.46
+        },
+        {
+          "word": "प्रतिशत",
+          "startSec": 15.46,
+          "endSec": 15.856
+        },
+        {
+          "word": "शुद्ध",
+          "startSec": 15.856,
+          "endSec": 16.252
+        },
+        {
+          "word": "करते",
+          "startSec": 16.252,
+          "endSec": 16.648
+        },
+        {
+          "word": "हैं",
+          "startSec": 16.648,
+          "endSec": 17.044
+        },
+        {
+          "word": "—",
+          "startSec": 17.044,
+          "endSec": 17.44
+        }
+      ],
+      "claimRef": "C02",
+      "claimRefs": [
+        "C02"
+      ],
+      "shotIntent": "Lift mirror-polished 9N single-crystal Czochralski silicon ingot"
+    },
+    {
+      "id": "b006",
+      "narration": "एक अरब में एक अशुद्धि।",
+      "durationSec": 2.28,
+      "visualModule": "GeoLayers3DFlight",
+      "motionCurve": "GLIDE",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "tip_follow",
+      "lightingMode": "polar_crimson_dark",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT3_LOOP",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "clock_tick",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_tension.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": false,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "एक अशुद्धि",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "1 / 1B",
+        "statLabel": "IMPURITY LIMIT",
+        "headline": "एक अशुद्धि",
+        "lensCombo": "s35-85",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-purity-billion",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b003b_purity_billion.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": false,
+        "informationRole": "mechanism",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "claimRef": "C02",
+        "claimRefs": [
+          "C02"
+        ],
+        "sourceRef": "C02",
+        "shotSize": "extreme_closeup",
+        "shotIntent": "Isolate single glowing impurity atom among pure silicon crystal nodes",
+        "lighting": "polar_crimson_dark"
+      },
+      "wordTimings": [
+        {
+          "word": "एक",
+          "startSec": 17.44,
+          "endSec": 17.896
+        },
+        {
+          "word": "अरब",
+          "startSec": 17.896,
+          "endSec": 18.352
+        },
+        {
+          "word": "में",
+          "startSec": 18.352,
+          "endSec": 18.808
+        },
+        {
+          "word": "एक",
+          "startSec": 18.808,
+          "endSec": 19.264
+        },
+        {
+          "word": "अशुद्धि।",
+          "startSec": 19.264,
+          "endSec": 19.72
+        }
+      ],
+      "claimRef": "C02",
+      "claimRefs": [
+        "C02"
+      ],
+      "shotIntent": "Isolate single glowing impurity atom among pure silicon crystal nodes"
+    },
+    {
+      "id": "b007",
+      "narration": "इसे परफेक्ट क्रिस्टल में जमाते हैं,",
+      "durationSec": 2.07,
+      "visualModule": "TerrainMap3D",
+      "motionCurve": "MAP_GLIDE",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "corkboard_glide",
+      "lightingMode": "clean_daylight",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT3_LOOP",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "shutter_snap",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_tension.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": false,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "परफेक्ट क्रिस्टल",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "300 mm",
+        "statLabel": "SILICON WAFER",
+        "headline": "परफेक्ट क्रिस्टल",
+        "lensCombo": "ff-50",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-wafer-slicer",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b004a_wafer_slicer.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": false,
+        "informationRole": "mechanism",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "claimRef": "C02",
+        "claimRefs": [
+          "C02"
+        ],
+        "sourceRef": "C02",
+        "shotSize": "medium_wide",
+        "shotIntent": "Slice mirrored 300mm wafers with sweeping cyan laser plane",
+        "lighting": "clean_daylight"
+      },
+      "wordTimings": [
+        {
+          "word": "इसे",
+          "startSec": 19.72,
+          "endSec": 20.065
+        },
+        {
+          "word": "परफेक्ट",
+          "startSec": 20.065,
+          "endSec": 20.41
+        },
+        {
+          "word": "क्रिस्टल",
+          "startSec": 20.41,
+          "endSec": 20.755
+        },
+        {
+          "word": "में",
+          "startSec": 20.755,
+          "endSec": 21.1
+        },
+        {
+          "word": "जमाते",
+          "startSec": 21.1,
+          "endSec": 21.445
+        },
+        {
+          "word": "हैं,",
+          "startSec": 21.445,
+          "endSec": 21.79
+        }
+      ],
+      "claimRef": "C02",
+      "claimRefs": [
+        "C02"
+      ],
+      "shotIntent": "Slice mirrored 300mm wafers with sweeping cyan laser plane"
+    },
+    {
+      "id": "b008",
+      "narration": "जहाँ दो परमाणुओं की दूरी सिर्फ आधा नैनोमीटर है।",
+      "durationSec": 4.13,
+      "visualModule": "PolarityFlipXRay",
+      "motionCurve": "GLIDE",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "tip_follow",
+      "lightingMode": "polar_crimson_dark",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT3_LOOP",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "radar_ping",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_tension.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": false,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "आधा नैनोमीटर",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "0.543 nm",
+        "statLabel": "ATOM SPACING",
+        "headline": "आधा नैनोमीटर",
+        "lensCombo": "s35-85",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-crystal-lattice",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b004_crystal_lattice.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": false,
+        "informationRole": "mechanism",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "claimRef": "C02",
+        "claimRefs": [
+          "C02"
+        ],
+        "sourceRef": "C02",
+        "shotSize": "extreme_closeup",
+        "shotIntent": "Measure 0.543nm unit cell inside diamond-cubic silicon crystal lattice",
+        "lighting": "polar_crimson_dark"
+      },
+      "wordTimings": [
+        {
+          "word": "जहाँ",
+          "startSec": 21.79,
+          "endSec": 22.249
+        },
+        {
+          "word": "दो",
+          "startSec": 22.249,
+          "endSec": 22.708
+        },
+        {
+          "word": "परमाणुओं",
+          "startSec": 22.708,
+          "endSec": 23.167
+        },
+        {
+          "word": "की",
+          "startSec": 23.167,
+          "endSec": 23.626
+        },
+        {
+          "word": "दूरी",
+          "startSec": 23.626,
+          "endSec": 24.084
+        },
+        {
+          "word": "सिर्फ",
+          "startSec": 24.084,
+          "endSec": 24.543
+        },
+        {
+          "word": "आधा",
+          "startSec": 24.543,
+          "endSec": 25.002
+        },
+        {
+          "word": "नैनोमीटर",
+          "startSec": 25.002,
+          "endSec": 25.461
+        },
+        {
+          "word": "है।",
+          "startSec": 25.461,
+          "endSec": 25.92
+        }
+      ],
+      "claimRef": "C02",
+      "claimRefs": [
+        "C02"
+      ],
+      "shotIntent": "Measure 0.543nm unit cell inside diamond-cubic silicon crystal lattice"
+    },
+    {
+      "id": "b009",
+      "narration": "पचास हज़ार बार प्रति सेकंड, पिघले टिन पर लेज़र मारकर",
+      "durationSec": 4.78,
+      "visualModule": "StudioHero3D",
+      "motionCurve": "CRASH_IN",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "crane_orbit",
+      "lightingMode": "rack_focus_dof",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT3_LOOP",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "geiger_tick",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_tension.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": true,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "पचास हज़ार लेज़र",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "50,000 Hz",
+        "statLabel": "TIN PLASMA",
+        "headline": "पचास हज़ार लेज़र",
+        "lensCombo": "s35-24",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-euv-laser",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b005_euv_laser.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": true,
+        "informationRole": "mechanism",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "claimRef": "C03",
+        "claimRefs": [
+          "C03"
+        ],
+        "sourceRef": "C03",
+        "shotSize": "wide",
+        "shotIntent": "Capture CO2 laser striking molten tin droplet to emit 13.5nm EUV",
+        "lighting": "rack_focus_dof"
+      },
+      "wordTimings": [
+        {
+          "word": "पचास",
+          "startSec": 25.92,
+          "endSec": 26.398
+        },
+        {
+          "word": "हज़ार",
+          "startSec": 26.398,
+          "endSec": 26.876
+        },
+        {
+          "word": "बार",
+          "startSec": 26.876,
+          "endSec": 27.354
+        },
+        {
+          "word": "प्रति",
+          "startSec": 27.354,
+          "endSec": 27.832
+        },
+        {
+          "word": "सेकंड,",
+          "startSec": 27.832,
+          "endSec": 28.31
+        },
+        {
+          "word": "पिघले",
+          "startSec": 28.31,
+          "endSec": 28.788
+        },
+        {
+          "word": "टिन",
+          "startSec": 28.788,
+          "endSec": 29.266
+        },
+        {
+          "word": "पर",
+          "startSec": 29.266,
+          "endSec": 29.744
+        },
+        {
+          "word": "लेज़र",
+          "startSec": 29.744,
+          "endSec": 30.222
+        },
+        {
+          "word": "मारकर",
+          "startSec": 30.222,
+          "endSec": 30.7
+        }
+      ],
+      "claimRef": "C03",
+      "claimRefs": [
+        "C03"
+      ],
+      "shotIntent": "Capture CO2 laser striking molten tin droplet to emit 13.5nm EUV"
+    },
+    {
+      "id": "b010",
+      "narration": "तेरह दशमलव पांच नैनोमीटर यूवी बनती है।",
+      "durationSec": 3.09,
+      "visualModule": "IsometricDiorama3D",
+      "motionCurve": "TACTILE_SNAP",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "corkboard_glide",
+      "lightingMode": "polar_crimson_dark",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT3_LOOP",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "whip_air_04s",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_tension.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": false,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "यूवी रोशनी",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "13.5 nm EUV",
+        "statLabel": "LITHOGRAPHY",
+        "headline": "यूवी रोशनी",
+        "lensCombo": "s35-50",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-wafer-exposure",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b005b_wafer_exposure.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": false,
+        "informationRole": "mechanism",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "claimRef": "C03",
+        "claimRefs": [
+          "C03"
+        ],
+        "sourceRef": "C03",
+        "shotSize": "medium",
+        "shotIntent": "Sweep violet-cyan EUV exposure beam across 300mm wafer die grid",
+        "lighting": "polar_crimson_dark"
+      },
+      "wordTimings": [
+        {
+          "word": "तेरह",
+          "startSec": 30.7,
+          "endSec": 31.141
+        },
+        {
+          "word": "दशमलव",
+          "startSec": 31.141,
+          "endSec": 31.583
+        },
+        {
+          "word": "पांच",
+          "startSec": 31.583,
+          "endSec": 32.024
+        },
+        {
+          "word": "नैनोमीटर",
+          "startSec": 32.024,
+          "endSec": 32.466
+        },
+        {
+          "word": "यूवी",
+          "startSec": 32.466,
+          "endSec": 32.907
+        },
+        {
+          "word": "बनती",
+          "startSec": 32.907,
+          "endSec": 33.349
+        },
+        {
+          "word": "है।",
+          "startSec": 33.349,
+          "endSec": 33.79
+        }
+      ],
+      "claimRef": "C03",
+      "claimRefs": [
+        "C03"
+      ],
+      "shotIntent": "Sweep violet-cyan EUV exposure beam across 300mm wafer die grid"
+    },
+    {
+      "id": "b011",
+      "narration": "तैयार सिलिकॉन डाई को",
+      "durationSec": 1.7,
+      "visualModule": "DepthParallaxMesh3D",
+      "motionCurve": "SNAP_SETTLE",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "yoyo_focus",
+      "lightingMode": "clean_daylight",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT3_LOOP",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "splitflap_clack",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_groove.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": false,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "सिलिकॉन डाई",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "MICRO-BUMPS",
+        "statLabel": "SILICON DIE",
+        "headline": "सिलिकॉन डाई",
+        "lensCombo": "ff-50",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-micro-bumps",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b007b_signal_bus.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": false,
+        "informationRole": "mechanism",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "shotSize": "closeup",
+        "shotIntent": "Inspect gold-tin micro-bump contacts on diced silicon processor die",
+        "lighting": "clean_daylight"
+      },
+      "wordTimings": [
+        {
+          "word": "तैयार",
+          "startSec": 33.79,
+          "endSec": 34.215
+        },
+        {
+          "word": "सिलिकॉन",
+          "startSec": 34.215,
+          "endSec": 34.64
+        },
+        {
+          "word": "डाई",
+          "startSec": 34.64,
+          "endSec": 35.065
+        },
+        {
+          "word": "को",
+          "startSec": 35.065,
+          "endSec": 35.49
+        }
+      ],
+      "shotIntent": "Inspect gold-tin micro-bump contacts on diced silicon processor die"
+    },
+    {
+      "id": "b012",
+      "narration": "हज़ारों नन्हे सोल्डर बॉल्स और परतों वाले सब्सट्रेट पर जोड़ा जाता है।",
+      "durationSec": 4.73,
+      "visualModule": "GeoLayers3DFlight",
+      "motionCurve": "MAP_GLIDE",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "corkboard_glide",
+      "lightingMode": "clean_daylight",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT3_LOOP",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "shutter_snap",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_groove.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": false,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "सोल्डर बॉल्स",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "BGA MATRIX",
+        "statLabel": "SUBSTRATE STACK",
+        "headline": "सोल्डर बॉल्स",
+        "lensCombo": "s35-35",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-package-exploded",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b006_package_exploded.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": false,
+        "informationRole": "mechanism",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "shotSize": "medium_wide",
+        "shotIntent": "Explode PCB, tin BGA solder balls, ABF substrate, die, and heat spreader",
+        "lighting": "clean_daylight"
+      },
+      "wordTimings": [
+        {
+          "word": "हज़ारों",
+          "startSec": 35.49,
+          "endSec": 35.884
+        },
+        {
+          "word": "नन्हे",
+          "startSec": 35.884,
+          "endSec": 36.278
+        },
+        {
+          "word": "सोल्डर",
+          "startSec": 36.278,
+          "endSec": 36.672
+        },
+        {
+          "word": "बॉल्स",
+          "startSec": 36.672,
+          "endSec": 37.067
+        },
+        {
+          "word": "और",
+          "startSec": 37.067,
+          "endSec": 37.461
+        },
+        {
+          "word": "परतों",
+          "startSec": 37.461,
+          "endSec": 37.855
+        },
+        {
+          "word": "वाले",
+          "startSec": 37.855,
+          "endSec": 38.249
+        },
+        {
+          "word": "सब्सट्रेट",
+          "startSec": 38.249,
+          "endSec": 38.643
+        },
+        {
+          "word": "पर",
+          "startSec": 38.643,
+          "endSec": 39.038
+        },
+        {
+          "word": "जोड़ा",
+          "startSec": 39.038,
+          "endSec": 39.432
+        },
+        {
+          "word": "जाता",
+          "startSec": 39.432,
+          "endSec": 39.826
+        },
+        {
+          "word": "है।",
+          "startSec": 39.826,
+          "endSec": 40.22
+        }
+      ],
+      "shotIntent": "Explode PCB, tin BGA solder balls, ABF substrate, die, and heat spreader"
+    },
+    {
+      "id": "b013",
+      "narration": "भीतर तांबे की पंद्रह से ज़्यादा मंज़िलें हैं,",
+      "durationSec": 3.16,
+      "visualModule": "TerrainMap3D",
+      "motionCurve": "WHIP_PAN",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "tip_follow",
+      "lightingMode": "tungsten_cone",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT3_LOOP",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "whip_air_04s",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_groove.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": false,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "तांबे की मंज़िलें",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "15+ LAYERS",
+        "statLabel": "COPPER BEOL",
+        "headline": "तांबे की मंज़िलें",
+        "lensCombo": "s35-50",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-copper-maze",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b007_copper_maze.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": false,
+        "informationRole": "mechanism",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "claimRef": "C04",
+        "claimRefs": [
+          "C04"
+        ],
+        "sourceRef": "C04",
+        "shotSize": "closeup",
+        "shotIntent": "Track cyan carrier pulses zipping along mitred copper BEOL metal maze",
+        "lighting": "tungsten_cone"
+      },
+      "wordTimings": [
+        {
+          "word": "भीतर",
+          "startSec": 40.22,
+          "endSec": 40.615
+        },
+        {
+          "word": "तांबे",
+          "startSec": 40.615,
+          "endSec": 41.01
+        },
+        {
+          "word": "की",
+          "startSec": 41.01,
+          "endSec": 41.405
+        },
+        {
+          "word": "पंद्रह",
+          "startSec": 41.405,
+          "endSec": 41.8
+        },
+        {
+          "word": "से",
+          "startSec": 41.8,
+          "endSec": 42.195
+        },
+        {
+          "word": "ज़्यादा",
+          "startSec": 42.195,
+          "endSec": 42.59
+        },
+        {
+          "word": "मंज़िलें",
+          "startSec": 42.59,
+          "endSec": 42.985
+        },
+        {
+          "word": "हैं,",
+          "startSec": 42.985,
+          "endSec": 43.38
+        }
+      ],
+      "claimRef": "C04",
+      "claimRefs": [
+        "C04"
+      ],
+      "shotIntent": "Track cyan carrier pulses zipping along mitred copper BEOL metal maze"
+    },
+    {
+      "id": "b014",
+      "narration": "जिन पर बिजली के सिग्नल दौड़ते रहते हैं।",
+      "durationSec": 2.57,
+      "visualModule": "CutawayMatrix3D",
+      "motionCurve": "GLIDE",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "crane_orbit",
+      "lightingMode": "tungsten_cone",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT3_LOOP",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "clock_tick",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_groove.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": false,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "बिजली सिग्नल",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "VIAS",
+        "statLabel": "SIGNAL PATH",
+        "headline": "बिजली सिग्नल",
+        "lensCombo": "s35-85",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-copper-vias",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b007c_copper_via_zoom.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": false,
+        "informationRole": "mechanism",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "claimRef": "C04",
+        "claimRefs": [
+          "C04"
+        ],
+        "sourceRef": "C04",
+        "shotSize": "extreme_closeup",
+        "shotIntent": "Climb vertical copper vias through low-k dielectric layers",
+        "lighting": "tungsten_cone"
+      },
+      "wordTimings": [
+        {
+          "word": "जिन",
+          "startSec": 43.38,
+          "endSec": 43.701
+        },
+        {
+          "word": "पर",
+          "startSec": 43.701,
+          "endSec": 44.023
+        },
+        {
+          "word": "बिजली",
+          "startSec": 44.023,
+          "endSec": 44.344
+        },
+        {
+          "word": "के",
+          "startSec": 44.344,
+          "endSec": 44.665
+        },
+        {
+          "word": "सिग्नल",
+          "startSec": 44.665,
+          "endSec": 44.986
+        },
+        {
+          "word": "दौड़ते",
+          "startSec": 44.986,
+          "endSec": 45.308
+        },
+        {
+          "word": "रहते",
+          "startSec": 45.308,
+          "endSec": 45.629
+        },
+        {
+          "word": "हैं।",
+          "startSec": 45.629,
+          "endSec": 45.95
+        }
+      ],
+      "claimRef": "C04",
+      "claimRefs": [
+        "C04"
+      ],
+      "shotIntent": "Climb vertical copper vias through low-k dielectric layers"
+    },
+    {
+      "id": "b015",
+      "narration": "सबसे नीचे तीन नैनोमीटर ट्रांज़िस्टर है।",
+      "durationSec": 3.1,
+      "visualModule": "GoboDarkDesk",
+      "motionCurve": "SNAP_SETTLE",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "corkboard_glide",
+      "lightingMode": "rack_focus_dof",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT4_CLIMAX",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "radar_ping",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_tension.mp3",
+      "bgmDropMs": 260,
+      "tensionPeak": false,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "तीन नैनोमीटर",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "3nm FinFET",
+        "statLabel": "SILICON FINS",
+        "headline": "तीन नैनोमीटर",
+        "lensCombo": "s35-35",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-finfet-field",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b008a_transistor_field.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": false,
+        "informationRole": "climax",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "shotSize": "medium",
+        "shotIntent": "Dive through canyon of parallel raised 3nm FinFET silicon fins",
+        "lighting": "rack_focus_dof"
+      },
+      "wordTimings": [
+        {
+          "word": "सबसे",
+          "startSec": 45.95,
+          "endSec": 46.467
+        },
+        {
+          "word": "नीचे",
+          "startSec": 46.467,
+          "endSec": 46.983
+        },
+        {
+          "word": "तीन",
+          "startSec": 46.983,
+          "endSec": 47.5
+        },
+        {
+          "word": "नैनोमीटर",
+          "startSec": 47.5,
+          "endSec": 48.017
+        },
+        {
+          "word": "ट्रांज़िस्टर",
+          "startSec": 48.017,
+          "endSec": 48.533
+        },
+        {
+          "word": "है।",
+          "startSec": 48.533,
+          "endSec": 49.05
+        }
+      ],
+      "shotIntent": "Dive through canyon of parallel raised 3nm FinFET silicon fins"
+    },
+    {
+      "id": "b016",
+      "narration": "गेट वोल्टेज से चैनल खुलकर शून्य या एक बनता है।",
+      "durationSec": 4.16,
+      "visualModule": "PolarityFlipXRay",
+      "motionCurve": "SPRING_SLAM",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "yoyo_focus",
+      "lightingMode": "polar_crimson_dark",
+      "transitionType": "rack_focus_cut",
+      "narrativeAct": "ACT4_CLIMAX",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "sub_pulse_tight",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_tension.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": true,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "शून्य या एक",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "0 / 1 GATE",
+        "statLabel": "CHANNEL SWITCH",
+        "headline": "शून्य या एक",
+        "lensCombo": "s35-85",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-finfet-cutaway",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b008_finfet_cutaway.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": true,
+        "informationRole": "climax",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "shotSize": "extreme_closeup",
+        "shotIntent": "Cut open 3nm FinFET gate switching cyan electron channel from 0 to 1",
+        "lighting": "polar_crimson_dark"
+      },
+      "wordTimings": [
+        {
+          "word": "गेट",
+          "startSec": 49.05,
+          "endSec": 49.466
+        },
+        {
+          "word": "वोल्टेज",
+          "startSec": 49.466,
+          "endSec": 49.882
+        },
+        {
+          "word": "से",
+          "startSec": 49.882,
+          "endSec": 50.298
+        },
+        {
+          "word": "चैनल",
+          "startSec": 50.298,
+          "endSec": 50.714
+        },
+        {
+          "word": "खुलकर",
+          "startSec": 50.714,
+          "endSec": 51.13
+        },
+        {
+          "word": "शून्य",
+          "startSec": 51.13,
+          "endSec": 51.546
+        },
+        {
+          "word": "या",
+          "startSec": 51.546,
+          "endSec": 51.962
+        },
+        {
+          "word": "एक",
+          "startSec": 51.962,
+          "endSec": 52.378
+        },
+        {
+          "word": "बनता",
+          "startSec": 52.378,
+          "endSec": 52.794
+        },
+        {
+          "word": "है।",
+          "startSec": 52.794,
+          "endSec": 53.21
+        }
+      ],
+      "shotIntent": "Cut open 3nm FinFET gate switching cyan electron channel from 0 to 1"
+    },
+    {
+      "id": "b017",
+      "narration": "यही बीस अरब स्विच हर सेकंड खरबों फैसले लेकर",
+      "durationSec": 2.86,
+      "visualModule": "SplitEvidencePresenter",
+      "motionCurve": "TACTILE_SNAP",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "crane_orbit",
+      "lightingMode": "rack_focus_dof",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT5_ECHO",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "splitflap_clack",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_calm.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": false,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "खरबों फैसले",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "20B SYNC",
+        "statLabel": "TRILLIONS / SEC",
+        "headline": "खरबों फैसले",
+        "lensCombo": "ff-24",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-logic-matrix",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b009b_logic_gate.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": false,
+        "informationRole": "payoff",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "claimRef": "C01",
+        "claimRefs": [
+          "C01"
+        ],
+        "sourceRef": "C01",
+        "shotSize": "medium_wide",
+        "shotIntent": "Fire synchronized binary 1/0 waves across 3D transistor switch matrix",
+        "lighting": "rack_focus_dof"
+      },
+      "wordTimings": [
+        {
+          "word": "यही",
+          "startSec": 53.21,
+          "endSec": 53.528
+        },
+        {
+          "word": "बीस",
+          "startSec": 53.528,
+          "endSec": 53.846
+        },
+        {
+          "word": "अरब",
+          "startSec": 53.846,
+          "endSec": 54.163
+        },
+        {
+          "word": "स्विच",
+          "startSec": 54.163,
+          "endSec": 54.481
+        },
+        {
+          "word": "हर",
+          "startSec": 54.481,
+          "endSec": 54.799
+        },
+        {
+          "word": "सेकंड",
+          "startSec": 54.799,
+          "endSec": 55.117
+        },
+        {
+          "word": "खरबों",
+          "startSec": 55.117,
+          "endSec": 55.434
+        },
+        {
+          "word": "फैसले",
+          "startSec": 55.434,
+          "endSec": 55.752
+        },
+        {
+          "word": "लेकर",
+          "startSec": 55.752,
+          "endSec": 56.07
+        }
+      ],
+      "claimRef": "C01",
+      "claimRefs": [
+        "C01"
+      ],
+      "shotIntent": "Fire synchronized binary 1/0 waves across 3D transistor switch matrix"
+    },
+    {
+      "id": "b018",
+      "narration": "तुम्हारी स्क्रीन पर ये वीडियो चलाते हैं।",
+      "durationSec": 3.556,
+      "visualModule": "ZOcclusionCounterHero",
+      "motionCurve": "SOFT_LAND",
+      "enterFrames": 12,
+      "hostMode": "NONE",
+      "cameraMode": "crane_orbit",
+      "lightingMode": "clean_daylight",
+      "transitionType": "zoom_through",
+      "narrativeAct": "ACT5_ECHO",
+      "maxStaticHoldSec": 1.8,
+      "audioLeadMs": -50,
+      "sfxCues": [
+        {
+          "cue": "shutter_snap",
+          "leadMs": -50
+        }
+      ],
+      "bgmStem": "bgm_calm.mp3",
+      "bgmDropMs": 0,
+      "tensionPeak": true,
+      "voPauseAfterMs": 120,
+      "typography": {
+        "headline": "तुम्हारी स्क्रीन",
+        "letterSpacing": 0,
+        "lineHeight": 1.38
+      },
+      "visualData": {
+        "statValue": "SCREEN ON",
+        "statLabel": "FROM SAND",
+        "headline": "तुम्हारी स्क्रीन",
+        "lensCombo": "s35-24",
+        "renderEngine": "explainer-video",
+        "engineStyleId": "branch-hardware-3d-phone-payoff",
+        "sourceFile": "episodes/sand-to-3nm-chip/scenes/b009_phone_payoff.html",
+        "brollPresentation": "full_stage",
+        "hideFullStageHud": true,
+        "cohesiveTransitionFamily": "zoom_through",
+        "ffmpegGrade": "none",
+        "lutPreset": "none",
+        "shutterBlur": false,
+        "heroMoment": true,
+        "informationRole": "payoff",
+        "captionPreset": "high_contrast_pill",
+        "textureKeywords": [
+          "silicon wafer",
+          "copper trace",
+          "branch-hardware-3d",
+          "beveled metal"
+        ],
+        "shotSize": "wide",
+        "shotIntent": "Reassemble phone on bright daylight bench and illuminate sunrise screen",
+        "lighting": "clean_daylight"
+      },
+      "wordTimings": [
+        {
+          "word": "तुम्हारी",
+          "startSec": 56.07,
+          "endSec": 56.578
+        },
+        {
+          "word": "स्क्रीन",
+          "startSec": 56.578,
+          "endSec": 57.086
+        },
+        {
+          "word": "पर",
+          "startSec": 57.086,
+          "endSec": 57.594
+        },
+        {
+          "word": "ये",
+          "startSec": 57.594,
+          "endSec": 58.102
+        },
+        {
+          "word": "वीडियो",
+          "startSec": 58.102,
+          "endSec": 58.61
+        },
+        {
+          "word": "चलाते",
+          "startSec": 58.61,
+          "endSec": 59.118
+        },
+        {
+          "word": "हैं।",
+          "startSec": 59.118,
+          "endSec": 59.626
+        }
+      ],
+      "shotIntent": "Reassemble phone on bright daylight bench and illuminate sunrise screen"
+    }
+  ]
+}

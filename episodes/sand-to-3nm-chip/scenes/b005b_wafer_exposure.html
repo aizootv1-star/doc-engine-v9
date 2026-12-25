@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>b005b · EUV Wafer Lithography Exposure Sweep</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import {
+  T, PI, V, CYAN, YELLOW, lerp, ease,
+  initChipStage, makeWaferGridMaterial, pbr
+} from '/external/chip_studio.js';
+
+const DUR = /*__BEAT_DUR__*/3.64;
+const { st, scene, accent, sweepTex, M, K, frame, finishFrame } = initChipStage({
+  id: 'sand-to-3nm-b005b',
+  title: 'EUV Wafer Exposure',
+  duration: DUR,
+  daylight: false,
+  warmEnv: false,
+  fov: 32,
+  exposure: 1.08,
+  bgTint: [-10, -4, 14],
+});
+scene.background = sweepTex;
+
+// Precision wafer chuck table + 300mm rainbow-grid wafer
+const waferGrp = K.group(scene, 0, -0.65, 0);
+K.cyl(waferGrp, M.titanium, 0, -0.22, 0, 2.85, 0.34, 64);
+K.ring(waferGrp, M.gold, 0, -0.04, 0, 2.68, 0.05, 64);
+const waferMat = makeWaferGridMaterial();
+K.cyl(waferGrp, M.siliconRaw, 0, 0.02, 0, 2.48, 0.09, 64);
+const wFace = K.mesh(waferGrp, new T.CircleGeometry(2.45, 64), waferMat, 0, 0.072, 0);
+wFace.rotation.x = -PI / 2;
+wFace.castShadow = false;
+
+// Overhead EUV projector lens barrel + glowing violet-cyan scan slit beam
+const lens = K.group(scene, 0, 2.15, 0);
+K.cyl(lens, M.gunmetal, 0, 0.35, 0, 0.92, 1.3, 40);
+K.ring(lens, M.nickel, 0, -0.25, 0, 0.85, 0.08, 40);
+K.cyl(lens, pbr('#8fdcff', 0.1, 0.1, { emissive: '#58bfff', emissiveIntensity: 2.0, toneMapped: false }), 0, -0.32, 0, 0.65, 0.06, 40);
+
+const beamMat = new T.MeshBasicMaterial({ color: '#6fd8ff', transparent: true, opacity: 0.42, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
+const cone = K.mesh(scene, new T.CylinderGeometry(0.45, 0.12, 2.55, 32, 1, true), beamMat, 0, 0.62, 0);
+cone.castShadow = false;
+const spot = K.halo(scene, '#4fd6ff', 0, -0.50, 0, 2.2, 0.85);
+const violet = K.halo(scene, '#a66eff', 0, -0.50, 0, 3.0, 0.45);
+
+st.start((t, stage) => {
+  const u = t / DUR;
+  const P = stage.isPortrait;
+  const scanX = lerp(-1.35, 1.35, ease(0.06, 0.94, u));
+  const scanZ = Math.sin(u * PI * 3) * 0.55;
+  lens.position.x = scanX;
+  lens.position.z = scanZ;
+  cone.position.x = scanX;
+  cone.position.z = scanZ;
+  spot.position.set(scanX, -0.52, scanZ);
+  violet.position.set(scanX, -0.50, scanZ);
+  waferGrp.rotation.y = u * 0.18;
+
+  accent.position.set(scanX, 0.2, scanZ + 1.1);
+  accent.color.set('#58cbff');
+  accent.intensity = 3.6;
+
+  frame(
+    V(0, 0.15, 0),
+    lerp(-0.32, 0.28, u),
+    lerp(0.55, 0.68, u),
+    P ? lerp(7.0, 5.6, u) : lerp(6.6, 5.2, u),
+    0.5,
+    P ? 0.49 : 0.50
+  );
+
+  finishFrame(false, [
+    {
+      text: '13.5 nm BEAM',
+      sub: 'PATTERN EXPOSURE',
+      anchor: V(scanX, -0.52, scanZ),
+      side: -1,
+      y: 0.14,
+      alpha: ease(0.08, 0.28, u),
+      color: CYAN,
+    },
+    {
+      text: 'DIE GRID',
+      sub: '300 mm SILICON WAFER',
+      anchor: V(0.85, -0.58, 1.25),
+      side: 1,
+      y: 0.69,
+      alpha: ease(0.20, 0.45, u),
+      color: YELLOW,
+    },
+  ]);
+});
+</script>
+</body>
+</html>

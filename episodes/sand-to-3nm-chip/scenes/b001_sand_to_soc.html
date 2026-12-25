@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>b001 · Sand to 3nm SoC</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import {
+  T, PI, V, CYAN, YELLOW, createRng, lerp, ease,
+  initChipStage, makePcbMaterial, makeSiliconDieMaterial, pbr
+} from '/external/chip_studio.js';
+
+const DUR = /*__BEAT_DUR__*/5.6;
+const { st, scene, accent, sweepTex, M, K, frame, finishFrame } = initChipStage({
+  id: 'sand-to-3nm-b001',
+  title: 'Sand to 3nm SoC',
+  duration: DUR,
+  daylight: false,
+  warmEnv: true,
+  fov: 32,
+  exposure: 1.08,
+});
+scene.background = sweepTex;
+
+const graphite = makePcbMaterial('#4c5d5a', '#81938d', 470);
+const dieTex = makeSiliconDieMaterial(712);
+
+// Dark studio workbench slab
+K.box(scene, pbr('#2a2c31', 0.14, 0.72), 0, -0.30, 0, 26, 0.50, 26, 0.04).castShadow = false;
+
+// Left side: silica sand mound + gleaming hexagonal quartz crystals (SiO2)
+const sandGrp = K.group(scene, -1.85, -0.05, 0.35);
+const rng = createRng(1041);
+const moundGeo = new T.ConeGeometry(1.75, 0.92, 48, 8);
+const pos = moundGeo.attributes.position;
+for (let i = 0; i < pos.count; i++) {
+  const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+  const r = Math.hypot(vx, vz);
+  const bump = (1 - Math.min(1, r / 1.8)) * 0.18 * Math.sin(vx * 3.1 + vz * 2.4);
+  pos.setY(i, vy + bump);
+}
+moundGeo.computeVertexNormals();
+const mound = K.mesh(sandGrp, moundGeo, M.sandWarm, 0, 0.36, 0);
+mound.scale.set(1.08, 0.85, 0.96);
+
+// Scatter sparkling sand grains
+for (let i = 0; i < 110; i++) {
+  const a = rng() * PI * 2;
+  const rad = 0.25 + Math.pow(rng(), 0.7) * 1.65;
+  const gx = Math.cos(a) * rad;
+  const gz = Math.sin(a) * rad;
+  const gy = Math.max(0.03, (1 - rad / 1.9) * 0.66) + rng() * 0.05;
+  K.sphere(sandGrp, i % 5 === 0 ? M.quartz : i % 2 ? M.sandWarm : M.sandDark, gx, gy, gz, 0.035 + rng() * 0.04);
+}
+// Hero quartz hexagonal prisms bursting from sand
+const crystalGroup = K.group(sandGrp, 0, 0.48, 0);
+const specs = [
+  [0.0, 0.1, 0.0, 0.22, 1.45, 0.12, -0.10],
+  [-0.38, -0.02, 0.28, 0.16, 1.08, 0.38, 0.26],
+  [0.42, -0.06, -0.16, 0.17, 1.12, -0.34, 0.22],
+  [0.18, -0.08, 0.44, 0.12, 0.86, 0.22, 0.48],
+  [-0.25, -0.10, -0.38, 0.13, 0.80, -0.45, -0.22],
+];
+for (const [cx, cy, cz, r, h, rx, rz] of specs) {
+  const g = K.group(crystalGroup, cx, cy, cz);
+  g.rotation.set(rx, rng() * PI, rz);
+  K.cyl(g, M.quartz, 0, h * 0.45, 0, r, h * 0.9, 6);
+  const tip = K.mesh(g, new T.ConeGeometry(r, h * 0.35, 6), M.quartz, 0, h * 1.07, 0);
+  tip.castShadow = false;
+}
+
+// Curved glowing golden transformation arc connecting Sand -> SoC
+const arcPts = [V(-1.75, 1.55, 0.25), V(-0.1, 2.35, -0.25), V(1.65, 1.05, 0.0)];
+const arcCurve = new T.QuadraticBezierCurve3(...arcPts);
+const arcMat = pbr('#ffcf54', 0.3, 0.2, { emissive: '#ffba26', emissiveIntensity: 1.25, toneMapped: false });
+const arcMesh = K.mesh(scene, new T.TubeGeometry(arcCurve, 48, 0.035, 10, false), arcMat);
+arcMesh.castShadow = false;
+const sparkBeads = Array.from({ length: 12 }, () => {
+  const g = K.group(scene);
+  K.sphere(g, arcMat, 0, 0, 0, 0.068);
+  K.halo(g, '#ffdd55', 0, 0, 0, 0.44, 0.65);
+  return g;
+});
+
+// Right side: machined smartphone SoC module resting on PCB carrier
+const chipGrp = K.group(scene, 1.65, -0.05, -0.15);
+K.shadowBlob(chipGrp, 0, 0.01, 0, 4.4, 4.4, 0.72);
+K.box(chipGrp, M.boardEdge, 0, 0.11, 0, 3.35, 0.22, 3.35, 0.05);
+K.top(chipGrp, graphite, 0, 0.225, 0, 3.30, 3.30);
+// Surround SMD passives
+for (let i = -4; i <= 4; i++) {
+  K.smd(chipGrp, M, i * 0.32, 0.225, -1.35, 0.9);
+  K.smd(chipGrp, M, i * 0.32, 0.225, 1.35, 0.9);
+  K.smd(chipGrp, M, -1.35, 0.225, i * 0.32, 0.9, M.black);
+  K.smd(chipGrp, M, 1.35, 0.225, i * 0.32, 0.9, M.black);
+}
+// Substrate + Silicon Die + Laser-etched floating lid
+K.box(chipGrp, M.mask, 0, 0.32, 0, 2.28, 0.15, 2.28, 0.03);
+K.box(chipGrp, M.dieBlack, 0, 0.48, 0, 1.62, 0.18, 1.38, 0.025);
+K.top(chipGrp, dieTex, 0, 0.576, 0, 1.58, 1.34);
+const dieGlow = K.halo(chipGrp, '#28dcff', 0, 0.72, 0, 2.4, 0.28);
+const lidGrp = K.group(chipGrp, 0, 0.56, 0);
+K.socLid(lidGrp, M, 2.15, 2.15, '3nm SoC', '105 mm² · SiO₂ → Si');
+
+K.batch(sandGrp);
+
+st.start((t, stage) => {
+  const u = t / DUR;
+  const P = stage.isPortrait;
+  const lift = ease(0.20, 0.65, u);
+  lidGrp.position.y = 0.56 + lift * 1.15;
+  dieGlow.material.opacity = 0.18 + lift * 0.42;
+  crystalGroup.rotation.y = u * 0.42;
+  arcMesh.visible = u > 0.1;
+  sparkBeads.forEach((b, i) => {
+    const f = (i / sparkBeads.length + u * 1.45) % 1;
+    b.position.copy(arcCurve.getPoint(f));
+    b.visible = u > 0.12;
+  });
+  accent.position.set(1.65, 1.15, 0.35);
+  accent.color.set('#38d9ff');
+  accent.intensity = 1.4 + lift * 1.8;
+
+  frame(
+    V(lerp(-0.15, 0.55, ease(0.18, 0.9, u)), 0.55 + lift * 0.15, 0.0),
+    lerp(-0.42, 0.28, u),
+    lerp(0.46, 0.60, u),
+    P ? lerp(7.8, 6.2, u) : lerp(6.8, 5.4, u),
+    0.5,
+    P ? 0.48 : 0.50
+  );
+
+  finishFrame(false, [
+    {
+      text: 'SiO₂ SAND',
+      sub: 'QUARTZ CRYSTAL',
+      anchor: V(-1.85, 1.50, 0.35),
+      side: -1,
+      y: 0.13,
+      alpha: ease(0.06, 0.22, u) * (1 - ease(0.76, 0.96, u)),
+      color: YELLOW,
+    },
+    {
+      text: '3nm SoC DIE',
+      sub: '~105 mm² SILICON',
+      anchor: V(1.65, 0.55 + lift * 0.1, -0.15),
+      side: 1,
+      y: 0.66,
+      alpha: ease(0.30, 0.50, u),
+      color: CYAN,
+    },
+  ]);
+});
+</script>
+</body>
+</html>

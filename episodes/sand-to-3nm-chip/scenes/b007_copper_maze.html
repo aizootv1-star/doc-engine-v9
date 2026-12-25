@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>b007 · 15+ Copper Interconnect Metal Layers</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import {
+  T, V, CYAN, YELLOW, lerp, ease,
+  initChipStage, pbr, glow
+} from '/external/chip_studio.js';
+
+const DUR = /*__BEAT_DUR__*/3.71;
+const { st, scene, accent, M, K, frame, finishFrame } = initChipStage({
+  id: 'sand-to-3nm-b007',
+  title: '15+ Copper Interconnect Layers',
+  duration: DUR,
+  daylight: false,
+  warmEnv: true,
+  fov: 32,
+  exposure: 1.06,
+});
+scene.background = new T.Color('#281f21');
+
+const route = [[-1.35, 0, 12], [-1.35, 0, 2.8], [-0.15, 0, 1.6], [-0.15, 0, -1.8], [1.12, 0, -3.05], [1.12, 0, -14]].map((x) => V(...x));
+const path = new T.CurvePath();
+for (let i = 1; i < route.length; i++) path.add(new T.LineCurve3(route[i - 1], route[i]));
+const len = path.getLength();
+
+const track = K.traceGeometry(route, 0.34, 0.25, 0.014);
+const liner = K.traceGeometry(route, 0.37, 0.055, 0.008);
+const plated = pbr('#b3663e', 0.78, 0.32);
+const lowK = pbr('#2d414b', 0.42, 0.34);
+const currentMat = glow('#ffad28', 0.90);
+
+// Base silicon dielectric bed + lower metal bus rails (M1–M4)
+K.box(scene, M.dieBlack, 0, -1.45, -2, 28, 0.42, 30);
+for (let i = -15; i <= 15; i++) {
+  const x = i * 0.65;
+  K.box(scene, i % 3 ? M.bronze : M.tin, x, -1.00, -2, 0.38, 0.28, 24, 0.036);
+  for (let j = -5; j <= 4; j++) {
+    const z = j * 1.75;
+    if ((j + i) % 3 === 0) {
+      K.cyl(scene, M.copper, x, -0.64, z, 0.148, 0.54, 14);
+      K.cyl(scene, M.gold, x, -0.42, z, 0.185, 0.078, 14);
+    }
+  }
+}
+// Orthogonal crossbar level (M5–M8)
+for (let i = -18; i <= 18; i++) {
+  K.box(scene, i % 4 ? plated : lowK, 0, -0.52, i * 0.58, 22, 0.20, 0.33, 0.022);
+}
+// Main routed mitred copper highways + towering vertical vias (M9–M15)
+for (let i = -16; i <= 16; i++) {
+  const dx = 0.60 * i;
+  K.mesh(scene, track, i === 0 ? M.gold : i % 4 ? M.copper : plated, dx, 0, 0);
+  K.mesh(scene, liner, M.bronze, dx, -0.13, 0);
+  if (i === 0) K.mesh(scene, K.traceGeometry(route, 0.12, 0.03, 0.006), currentMat, 0, 0.138, 0);
+  let last;
+  for (let j = -5; j <= 3; j++) {
+    const z = j * 1.70;
+    if (i === 0 || (i + 2 * j) % 4) continue;
+    const k = route.findIndex((v) => v.z <= z);
+    const a = route[k - 1], b = route[k];
+    const x = lerp(a.x, b.x, (z - a.z) / (b.z - a.z)) + dx;
+    K.cyl(scene, M.bronze, x, -0.23, z, 0.13, 0.48, 18);
+    K.cyl(scene, M.gold, x, 0.125, z, 0.20, 0.064, 18);
+    if (Math.abs(i) < 3 || (j + 2 * i) % 5 === 0) continue;
+    const level = i % 3 === 0 ? 0.90 : 1.24;
+    K.cyl(scene, plated, x, level * 0.5 + 0.05, z, 0.155, level - 0.12, 18);
+    K.ring(scene, M.gold, x, 0.20, z, 0.155, 0.025, 24);
+    K.box(scene, M.copper, x, level, z, 0.42, 0.21, 0.64, 0.04);
+    if (last && z - last.z < 3.5) {
+      const mid = last.clone().lerp(V(x, level, z), 0.5);
+      K.box(scene, M.copper, mid.x, mid.y, mid.z, 0.31, 0.16, Math.hypot(x - last.x, z - last.z), 0.022).rotation.y = Math.atan2(x - last.x, z - last.z);
+    }
+    last = V(x, level, z);
+  }
+}
+K.batch(scene);
+
+// Glowing cyan signal carrier pulses zipping along the golden bus
+const carrierMat = glow('#29c9fb', 1.15);
+const orbGeo = new T.SphereGeometry(0.115, 16, 12);
+const beads = Array.from({ length: 30 }, () => {
+  const g = K.group(scene);
+  K.mesh(g, orbGeo, carrierMat);
+  K.halo(g, '#1bcaff', 0, 0.04, 0.06, 0.72, 0.70);
+  return g;
+});
+
+st.start((t, stage) => {
+  const u = t / DUR;
+  const P = stage.isPortrait;
+  const dist = 8.4 + 8.6 * u;
+  const at = (d) => path.getPoint(Math.max(0.01, Math.min(0.99, (dist + d) / len)));
+  const focus = at(-0.7).add(at(0)).add(at(0.7)).multiplyScalar(1 / 3);
+
+  beads.forEach((o, i) => {
+    const f = (i / beads.length + t * 2.3 / len) % 1;
+    o.position.copy(path.getPoint(f));
+    o.position.y = 0.275;
+  });
+
+  accent.position.copy(focus);
+  accent.position.y = 1.15;
+  accent.color.set('#ffba42');
+  accent.intensity = 2.4;
+
+  frame(
+    focus,
+    lerp(0.46, -0.32, u),
+    lerp(0.54, 0.94, u),
+    P ? 5.2 - 0.7 * u : 5.8 - 1.4 * u,
+    0.5,
+    P ? 0.50 : 0.52
+  );
+  scene.fog = new T.Fog('#281f21', st.W > st.H ? 9 : 11, 22);
+
+  finishFrame(false, [
+    {
+      text: '15+ METAL LAYERS',
+      sub: 'COPPER BEOL STACK',
+      anchor: at(0).add(V(0, 0.18, 0)),
+      side: -1,
+      y: 0.12,
+      alpha: ease(0.06, 0.22, u),
+      color: YELLOW,
+    },
+    {
+      text: 'VERTICAL VIAS',
+      sub: 'SIGNAL INTERCONNECT',
+      anchor: at(0.3).add(V(1.15, 0.62, 0.4)),
+      side: 1,
+      y: 0.68,
+      alpha: ease(0.32, 0.50, u),
+      color: CYAN,
+    },
+  ]);
+});
+</script>
+</body>
+</html>
