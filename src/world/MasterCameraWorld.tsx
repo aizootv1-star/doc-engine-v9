@@ -245,13 +245,13 @@ export const MasterCameraWorld: React.FC<MasterCameraWorldProps> = ({
         />
       )}
 
-      {/* Video 3 & Twist Polarity Crimson Bloom + Dark Vignette */}
+      {/* Subtle crisp edge vignette only (zero milky fog over hero!) */}
       {lightingMode === "polar_crimson_dark" && (
         <AbsoluteFill
           style={{
             pointerEvents: "none",
             background:
-              "radial-gradient(circle at 50% 45%, rgba(200,50,26,0.22) 0%, rgba(12,12,12,0.78) 82%)",
+              "radial-gradient(circle at 50% 45%, rgba(200,50,26,0.08) 0%, transparent 52%, rgba(8,10,14,0.38) 100%)",
             zIndex: 24,
           }}
         />
@@ -292,26 +292,28 @@ export const MasterCameraWorld: React.FC<MasterCameraWorldProps> = ({
         </>
       )}
 
-      {/* Deterministic 12fps Subtle Film Grain / Analog Paper Texture */}
-      <AbsoluteFill
-        style={{
-          pointerEvents: "none",
-          opacity: isCrimsonDark ? 0.055 : 0.04,
-          backgroundImage:
-            "repeating-radial-gradient(circle at 0 0, transparent 0, rgba(20,17,14,0.35) 1px, transparent 2px)",
-          backgroundSize: "6px 6px",
-          transform: `translate3d(${grainShiftX}px, ${grainShiftY}px, 0)`,
-        }}
-      />
+      {/* Ultra-clean zero-haze mode: skip smoky CSS radial-dot grain on clean daylight frames */}
+      {(isCrimsonDark || lightingMode === "gobo_blinds" || lightingMode === "daylight_kraft") && (
+        <AbsoluteFill
+          style={{
+            pointerEvents: "none",
+            opacity: 0.018,
+            backgroundImage:
+              "repeating-radial-gradient(circle at 0 0, transparent 0, rgba(20,17,14,0.28) 1px, transparent 2px)",
+            backgroundSize: "6px 6px",
+            transform: `translate3d(${grainShiftX}px, ${grainShiftY}px, 0)`,
+          }}
+        />
+      )}
 
-      {/* Subtle directional vignette without crushing image contrast */}
+      {/* Minimal feathered edge contrast without crushing shadows or adding haze */}
       <AbsoluteFill
         style={{
           pointerEvents: "none",
           background:
             height > width
-              ? "linear-gradient(180deg, rgba(17,18,21,0.05) 0%, transparent 18%, transparent 72%, rgba(17,18,21,0.22) 100%)"
-              : "radial-gradient(circle at 50% 48%, transparent 62%, rgba(17,18,21,0.16) 100%)",
+              ? "linear-gradient(180deg, rgba(10,12,16,0.04) 0%, transparent 16%, transparent 78%, rgba(10,12,16,0.14) 100%)"
+              : "radial-gradient(circle at 50% 48%, transparent 70%, rgba(10,12,16,0.10) 100%)",
         }}
       />
     </AbsoluteFill>

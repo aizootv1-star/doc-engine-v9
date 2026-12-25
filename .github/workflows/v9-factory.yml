@@ -29,6 +29,11 @@ on:
         required: false
         type: boolean
         default: false
+      stills_only:
+        description: "Render per-beat preview stills & contact sheet only (skip full MP4 shards until user approves)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -408,9 +413,99 @@ jobs:
           name: cpu-shots-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots/
 
+  preview-stills:
+    needs: [precheck-and-audio, pre-render-cpu-engines]
+    if: always() && inputs.stills_only == true && needs.precheck-and-audio.result == 'success' && (needs.pre-render-cpu-engines.result == 'success' || needs.pre-render-cpu-engines.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.stage_ref }}
+          fetch-depth: 1
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-remotion-pw
+      - name: Install Chromium/FFmpeg libs & deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-extra fontconfig libegl1 libgl1 libgbm1 libxkbcommon0 libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libasound2t64 || true
+          fc-cache -f || true
+          pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true || pnpm install --no-frozen-lockfile
+          python3 -m pip install -q numpy pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: prep-${{ inputs.dispatch_uuid }}
+          path: episodes/${{ inputs.episode_slug }}
+      - uses: actions/download-artifact@v4
+        if: needs.pre-render-cpu-engines.result == 'success'
+        with:
+          name: cpu-shots-${{ inputs.dispatch_uuid }}
+          path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots/
+      - name: Inject CPU shots & render 12-beat preview stills + contact sheet
+        run: |
+          EP_DIR="episodes/${{ inputs.episode_slug }}"
+          mkdir -p public preview_stills
+          ln -sfn ../assets public/assets
+          ln -sfn ../episodes public/episodes
+          python3 - << 'PY'
+          import json, os, pathlib, subprocess
+          ep_p = pathlib.Path("episodes/${{ inputs.episode_slug }}/episode.v9.json")
+          rp_p = pathlib.Path("episodes/${{ inputs.episode_slug }}/render_plan.json")
+          ep = json.loads(ep_p.read_text(encoding="utf-8"))
+          if rp_p.is_file():
+              rp = json.loads(rp_p.read_text(encoding="utf-8"))
+              by_bid = {str(s["beat_id"]): s for s in rp.get("workloads", {}).get("github_cpu_shots", []) if s.get("video_broll_rel")}
+              for b in ep.get("beats", []):
+                  s = by_bid.get(str(b.get("id")))
+                  if s and pathlib.Path(s["video_broll_rel"]).is_file():
+                      vd = b.setdefault("visualData", {})
+                      vd["videoBrollPath"] = s["video_broll_rel"]
+                      vd["brollPresentation"] = s.get("presentation", "full_stage")
+          props_p = pathlib.Path("/tmp/preview_props.json")
+          props_p.write_text(json.dumps({"episode": ep, "voRig": None}), encoding="utf-8")
+          fps = int(ep.get("fps", 30))
+          cursor = 0
+          out_pngs = []
+          for b in ep.get("beats", []):
+              dur_f = max(15, int(round(float(b["durationSec"]) * fps)))
+              mid_f = cursor + int(dur_f * 0.58)
+              out_png = pathlib.Path(f"preview_stills/{b['id']}.png")
+              subprocess.run([
+                  "npx", "remotion", "still", "src/index.ts", "${{ inputs.composition_id }}",
+                  str(out_png), f"--frame={mid_f}", f"--props={props_p}", "--gl=swangle", "--timeout=120000"
+              ], check=True)
+              out_pngs.append((b["id"], out_png))
+              cursor += dur_f
+          from PIL import Image, ImageDraw
+          cols = 4
+          rows = (len(out_pngs) + cols - 1) // cols
+          tw, th = 360, 640
+          sheet = Image.new("RGB", (cols * tw, rows * th), (10, 12, 16))
+          dr = ImageDraw.Draw(sheet)
+          for i, (bid, p) in enumerate(out_pngs):
+              r, c = divmod(i, cols)
+              im = Image.open(p).convert("RGB").resize((tw, th))
+              sheet.paste(im, (c * tw, r * th))
+              dr.rectangle([c * tw + 8, r * th + 8, c * tw + 88, r * th + 34], fill=(0, 0, 0))
+              dr.text((c * tw + 16, r * th + 15), bid, fill=(250, 204, 21))
+          sheet.save("preview_stills/sheet_12beats.jpg", quality=92)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview-stills-${{ inputs.episode_slug }}-${{ inputs.dispatch_uuid }}
+          path: preview_stills/
+
   render-shard:
     needs: [precheck-and-audio, pre-render-cpu-engines]
-    if: always() && needs.precheck-and-audio.result == 'success' && (needs.pre-render-cpu-engines.result == 'success' || needs.pre-render-cpu-engines.result == 'skipped')
+    if: always() && inputs.stills_only != true && needs.precheck-and-audio.result == 'success' && (needs.pre-render-cpu-engines.result == 'success' || needs.pre-render-cpu-engines.result == 'skipped')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true

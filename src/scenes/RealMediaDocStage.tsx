@@ -104,13 +104,13 @@ export const RealMediaDocStage: React.FC<SceneModuleProps> = ({ beat, palette })
         mediaLayer
       )}
 
-      {/* Localized editorial edge scrims (center imagery stays crisp & un-crushed) */}
+      {/* Clean feathered top/bottom scrim only for text contrast (center photo stays vibrant & haze-free!) */}
       <AbsoluteFill
         style={{
           pointerEvents: "none",
           background: isVertical
-            ? "linear-gradient(180deg, rgba(6,11,22,0.72) 0%, rgba(6,11,22,0.0) 30%, rgba(6,11,22,0.0) 62%, rgba(6,11,22,0.82) 100%)"
-            : "linear-gradient(180deg, rgba(6,11,22,0.62) 0%, rgba(6,11,22,0.0) 32%, rgba(6,11,22,0.0) 68%, rgba(6,11,22,0.76) 100%)",
+            ? "linear-gradient(180deg, rgba(6,10,18,0.44) 0%, rgba(6,10,18,0.0) 26%, rgba(6,10,18,0.0) 70%, rgba(6,10,18,0.48) 100%)"
+            : "linear-gradient(180deg, rgba(6,10,18,0.38) 0%, rgba(6,10,18,0.0) 26%, rgba(6,10,18,0.0) 72%, rgba(6,10,18,0.46) 100%)",
         }}
       />
 
@@ -124,45 +124,43 @@ export const RealMediaDocStage: React.FC<SceneModuleProps> = ({ beat, palette })
         <path
           d={accentPath}
           fill="none"
-          stroke={palette.danger || "#C8321A"}
-          strokeWidth={isVertical ? 6 : 5}
+          stroke={palette.danger || "#FACC15"}
+          strokeWidth={isVertical ? 5 : 4}
           strokeLinecap="round"
           strokeDasharray={evolved.strokeDasharray}
           strokeDashoffset={evolved.strokeDashoffset}
         />
       </svg>
 
-      {/* Safe-zone headline & stat card */}
+      {/* Clean frameless 2027 headline & stat callout (zero bulky opaque box!) */}
       {(headline || statVal || statLabel) && (
         <div
           style={{
             position: "absolute",
-            top: isVertical ? 260 : 48,
-            left: isVertical ? 56 : 64,
-            maxWidth: isVertical ? width - 112 : Math.round(width * 0.46),
-            backgroundColor: "rgba(6, 11, 22, 0.84)",
-            borderLeft: `6px solid ${palette.danger || "#C8321A"}`,
-            borderTop: "1px solid rgba(255,255,255,0.22)",
-            borderRight: "1px solid rgba(255,255,255,0.22)",
-            borderBottom: "1px solid rgba(255,255,255,0.22)",
-            padding: isVertical ? "14px 22px" : "12px 20px",
+            top: isVertical ? 148 : 48,
+            left: isVertical ? 60 : 64,
+            maxWidth: isVertical ? width - 120 : Math.round(width * 0.48),
+            borderLeft: "5px solid #FACC15",
+            padding: isVertical ? "6px 0 6px 20px" : "4px 0 4px 18px",
             opacity: Math.min(1, enterSp * 1.4),
-            transform: `translate3d(${((1 - enterSp) * -20).toFixed(1)}px, 0, 0)`,
+            transform: `translate3d(${((1 - enterSp) * -18).toFixed(1)}px, 0, 0)`,
             pointerEvents: "none",
             zIndex: 16,
           }}
         >
           {statLabel && (
-            <HinglishText text={statLabel} sizePx={isVertical ? 19 : 15} variant="mono" weight={800} color="#93C5FD" />
+            <div style={{ textShadow: "0 2px 10px rgba(0,0,0,0.88)" }}>
+              <HinglishText text={statLabel} sizePx={isVertical ? 22 : 16} variant="mono" weight={800} color="#FACC15" />
+            </div>
           )}
           {statVal && (
-            <div style={{ marginTop: 2 }}>
-              <HinglishText text={statVal} sizePx={isVertical ? 54 : 44} variant="display" weight={900} color="#F8FAFC" />
+            <div style={{ marginTop: 2, textShadow: "0 4px 18px rgba(0,0,0,0.92)" }}>
+              <HinglishText text={statVal} sizePx={isVertical ? 64 : 48} variant="display" weight={900} color="#FFFFFF" />
             </div>
           )}
           {headline && headline !== statVal && (
-            <div style={{ marginTop: 4 }}>
-              <HinglishText text={headline} sizePx={isVertical ? 30 : 24} variant="body" weight={700} color="#F1F5F9" />
+            <div style={{ marginTop: 4, textShadow: "0 3px 14px rgba(0,0,0,0.92)" }}>
+              <HinglishText text={headline} sizePx={isVertical ? 32 : 24} variant="body" weight={700} color="#F1F5F9" />
             </div>
           )}
         </div>

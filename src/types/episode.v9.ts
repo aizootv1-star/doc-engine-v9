@@ -312,7 +312,7 @@ export interface BeatV9 {
   visualData?: VisualDataSpec;
 }
 
-export type CaptionPreset = "museum_bar" | "hormozi_pop" | "minimal_doc";
+export type CaptionPreset = "museum_bar" | "hormozi_pop" | "minimal_doc" | "high_contrast_pill";
 
 export type NicheKey =
   | "business"

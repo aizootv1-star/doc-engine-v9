@@ -77,12 +77,14 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
   const validTimings = wordTimings && wordTimings.length > 0 ? wordTimings : null;
   const isHormozi = preset === "hormozi_pop";
   const isMinimalDoc = preset === "minimal_doc";
+  const isHighContrastPill = preset === "high_contrast_pill";
+  const isModernDark = isHormozi || isMinimalDoc || isHighContrastPill;
 
   let content: React.ReactNode;
   if (cleanWords.length > 0) {
     const activeIdx = resolveActiveWordIndex(cleanWords, validTimings, currentSec, durationInFrames / fps);
 
-    const chunkSize = isHormozi ? (isVertical ? 3 : 4) : isVertical ? 6 : 9;
+    const chunkSize = isHormozi || isHighContrastPill ? (isVertical ? 4 : 6) : isVertical ? 6 : 9;
     const chunkIdx = Math.floor(Math.max(0, activeIdx) / chunkSize);
     const chunk = cleanWords.slice(chunkIdx * chunkSize, (chunkIdx + 1) * chunkSize);
     const hasDeva = chunk.some((w) => DEVANAGARI_TEST_RE.test(w));
@@ -91,16 +93,17 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
       <div
         style={{
           fontFamily: V9_FONTS.stackSans,
-          fontSize: isHormozi ? (isVertical ? 54 : 40) : isVertical ? 40 : 28,
-          fontWeight: isHormozi ? 900 : 800,
-          lineHeight: 1.38,
+          fontSize: isHighContrastPill ? (isVertical ? 54 : 40) : isHormozi ? (isVertical ? 54 : 40) : isVertical ? 42 : 28,
+          fontWeight: isModernDark ? 800 : 800,
+          lineHeight: isHighContrastPill ? 1.32 : 1.38,
           letterSpacing: hasDeva ? 0 : -0.2,
           textAlign: "center",
           fontVariantNumeric: "tabular-nums",
           display: "flex",
           flexWrap: "wrap",
           justifyContent: "center",
-          gap: isHormozi ? "8px 14px" : "6px 10px",
+          alignItems: "center",
+          gap: isHighContrastPill ? "6px 14px" : isHormozi ? "8px 14px" : "6px 10px",
         }}
       >
         {chunk.map((wordStr, idx) => {
@@ -108,28 +111,34 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
           const isActive = globalIdx === activeIdx;
           const isDevaWord = DEVANAGARI_TEST_RE.test(wordStr);
           const isNumeric = !isDevaWord && NUMERIC_EMPHASIS_RE.test(wordStr.replace(/[,.;:!?]/g, ""));
-          const wordBg = isHormozi
-            ? isActive
-              ? "#FACC15"
-              : "transparent"
-            : isMinimalDoc
-              ? "transparent"
-              : isActive
-                ? "#C8321A"
-                : "transparent";
-          const wordFg = isHormozi
-            ? isActive
-              ? "#111215"
-              : "#FFFFFF"
-            : isMinimalDoc
+          const wordBg = isHighContrastPill
+            ? "transparent"
+            : isHormozi
               ? isActive
                 ? "#FACC15"
-                : "#F8FAFC"
-              : isActive
-                ? "#FBF8F0"
-                : isNumeric
-                  ? accentColor
-                  : "#14110E";
+                : "transparent"
+              : isMinimalDoc
+                ? "transparent"
+                : isActive
+                  ? "#C8321A"
+                  : "transparent";
+          const wordFg = isHighContrastPill
+            ? isActive
+              ? "#FACC15"
+              : "#FFFFFF"
+            : isHormozi
+              ? isActive
+                ? "#111215"
+                : "#FFFFFF"
+              : isMinimalDoc
+                ? isActive
+                  ? "#FACC15"
+                  : "#F8FAFC"
+                : isActive
+                  ? "#FBF8F0"
+                  : isNumeric
+                    ? accentColor
+                    : "#14110E";
           return (
             <span
               key={`${globalIdx}-${wordStr}`}
@@ -137,13 +146,19 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
                 display: "inline-block",
                 color: wordFg,
                 backgroundColor: wordBg,
-                padding: isActive ? "1px 8px" : "1px 2px",
+                padding: isHighContrastPill ? "2px 4px" : isActive ? "1px 8px" : "1px 2px",
                 borderRadius: isHormozi ? 8 : 4,
                 fontFamily: isDevaWord ? V9_FONTS.devanagari : V9_FONTS.sans,
-                fontSize: isDevaWord ? "0.90em" : "1em",
+                fontSize: isDevaWord ? (isHighContrastPill ? "0.98em" : "0.90em") : "1em",
                 letterSpacing: 0,
-                textShadow: isHormozi && !isActive ? "0 3px 0 #111215, 0 0 12px rgba(0,0,0,0.9)" : undefined,
-                transform: isActive ? `scale(${isHormozi ? 1.14 : 1.05})` : "scale(1)",
+                textShadow: isHighContrastPill
+                  ? isActive
+                    ? "0 4px 14px rgba(0,0,0,0.92), 0 0 18px rgba(250,204,21,0.38)"
+                    : "0 3px 12px rgba(0,0,0,0.92), 0 1px 2px rgba(0,0,0,0.95)"
+                  : isHormozi && !isActive
+                    ? "0 3px 0 #111215, 0 0 12px rgba(0,0,0,0.9)"
+                    : undefined,
+                transform: isActive ? `scale(${isHormozi ? 1.14 : isHighContrastPill ? 1.09 : 1.05})` : "scale(1)",
               }}
             >
               {wordStr}
@@ -156,11 +171,11 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
     content = (
       <HinglishText
         text={cleanText}
-        sizePx={isVertical ? 38 : 26}
-        weight={700}
+        sizePx={isVertical ? 44 : 28}
+        weight={800}
         variant="body"
         align="center"
-        color={isHormozi || isMinimalDoc ? "#FFFFFF" : "#14110E"}
+        color={isModernDark ? "#FFFFFF" : "#14110E"}
       />
     );
   }
@@ -169,12 +184,12 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
     <div
       style={{
         position: "absolute",
-        left: isVertical ? 72 : Math.round(width * 0.14),
-        right: isVertical ? 72 : Math.round(width * 0.14),
-        bottom: isVertical ? 268 : 42,
+        left: isVertical ? 60 : Math.round(width * 0.14),
+        right: isVertical ? 60 : Math.round(width * 0.14),
+        bottom: isVertical ? 292 : 46,
         display: "flex",
         justifyContent: "center",
-        zIndex: 40,
+        zIndex: 60,
         opacity: p,
         transform: `translate3d(0, ${Math.round((1 - p) * 14)}px, 0)`,
         pointerEvents: "none",
@@ -182,30 +197,39 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
     >
       <div
         style={
-          isHormozi
+          isHighContrastPill
             ? {
-                backgroundColor: "rgba(17, 18, 21, 0.82)",
-                border: `2px solid ${accentColor}`,
-                boxShadow: "0 10px 24px rgba(0,0,0,0.45)",
-                borderRadius: 14,
-                padding: isVertical ? "14px 26px" : "10px 22px",
-                maxWidth: isVertical ? "100%" : Math.round(width * 0.72),
+                backgroundColor: "rgba(9, 11, 16, 0.72)",
+                border: "1px solid rgba(255, 255, 255, 0.14)",
+                boxShadow: "0 14px 36px rgba(0,0,0,0.55)",
+                borderRadius: 20,
+                padding: isVertical ? "14px 28px" : "10px 24px",
+                maxWidth: isVertical ? "94%" : Math.round(width * 0.76),
               }
-            : isMinimalDoc
+            : isHormozi
               ? {
-                  backgroundColor: "rgba(11, 15, 23, 0.78)",
-                  borderBottom: `3px solid ${accentColor}`,
-                  padding: isVertical ? "12px 22px" : "10px 22px",
-                  maxWidth: isVertical ? "100%" : Math.round(width * 0.74),
+                  backgroundColor: "rgba(17, 18, 21, 0.82)",
+                  border: `2px solid ${accentColor}`,
+                  boxShadow: "0 10px 24px rgba(0,0,0,0.45)",
+                  borderRadius: 14,
+                  padding: isVertical ? "14px 26px" : "10px 22px",
+                  maxWidth: isVertical ? "100%" : Math.round(width * 0.72),
                 }
-              : {
-                  backgroundColor: "#FBF8F0",
-                  border: "2px solid #14110E",
-                  borderLeft: `8px solid ${accentColor}`,
-                  boxShadow: "5px 5px 0 #14110E",
-                  padding: isVertical ? "16px 24px" : "12px 24px",
-                  maxWidth: isVertical ? "100%" : Math.round(width * 0.74),
-                }
+              : isMinimalDoc
+                ? {
+                    backgroundColor: "rgba(11, 15, 23, 0.78)",
+                    borderBottom: `3px solid ${accentColor}`,
+                    padding: isVertical ? "12px 22px" : "10px 22px",
+                    maxWidth: isVertical ? "100%" : Math.round(width * 0.74),
+                  }
+                : {
+                    backgroundColor: "#FBF8F0",
+                    border: "2px solid #14110E",
+                    borderLeft: `8px solid ${accentColor}`,
+                    boxShadow: "5px 5px 0 #14110E",
+                    padding: isVertical ? "16px 24px" : "12px 24px",
+                    maxWidth: isVertical ? "100%" : Math.round(width * 0.74),
+                  }
         }
       >
         {content}

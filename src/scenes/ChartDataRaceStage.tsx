@@ -90,46 +90,38 @@ export const ChartDataRaceStage: React.FC<SceneModuleProps> = ({ beat, palette }
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: palette.bg,
-        padding: isVertical ? "88px 48px 280px" : "48px 64px 124px",
+        background: "radial-gradient(circle at 50% 28%, #1C1610 0%, #0C0E14 68%, #07080B 100%)",
+        padding: isVertical ? "132px 56px 390px" : "56px 72px 132px",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
+        justifyContent: "center",
+        gap: isVertical ? 44 : 28,
         overflow: "hidden",
       }}
     >
       <div
         style={{
-          backgroundColor: palette.sheet,
-          border: `2px solid ${palette.ink}`,
-          boxShadow: `6px 6px 0 ${palette.ink}`,
-          padding: isVertical ? "14px 18px" : "12px 22px",
-          maxWidth: isVertical ? "100%" : "68%",
+          borderLeft: "5px solid #FACC15",
+          paddingLeft: 20,
           opacity: Math.min(1, enter),
         }}
       >
-        <HinglishText text={stamp} sizePx={isVertical ? 16 : 13} variant="mono" weight={800} color={palette.danger} />
-        <div style={{ marginTop: 4 }}>
-          <HinglishText text={headline} sizePx={isVertical ? 42 : 34} variant="display" weight={900} color={palette.ink} />
+        <HinglishText text={stamp} sizePx={isVertical ? 20 : 15} variant="mono" weight={800} color="#FACC15" />
+        <div style={{ marginTop: 6 }}>
+          <HinglishText text={headline} sizePx={isVertical ? 58 : 42} variant="display" weight={900} color="#FFFFFF" />
         </div>
       </div>
 
       <div
         style={{
-          flex: 1,
-          marginTop: 22,
-          backgroundColor: palette.sheet,
-          border: `2px solid ${palette.ink}`,
-          boxShadow: `8px 8px 0 ${palette.ink}`,
-          padding: isVertical ? "22px 20px" : "26px 32px",
           display: "flex",
           flexDirection: "column",
-          justifyContent: "space-around",
-          gap: 14,
+          justifyContent: "center",
+          gap: isVertical ? 42 : 26,
         }}
       >
         {isCandlestick ? (
-          <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ position: "relative", width: "100%", height: isVertical ? 520 : 380, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <svg
               viewBox={`0 0 ${cPlotW} ${cPlotH}`}
               style={{ width: "100%", height: "100%", overflow: "visible" }}
@@ -141,7 +133,7 @@ export const ChartDataRaceStage: React.FC<SceneModuleProps> = ({ beat, palette }
                   y1={cPlotH * g}
                   x2={cPlotW * Math.min(1, enter * 1.2)}
                   y2={cPlotH * g}
-                  stroke={palette.ink}
+                  stroke="#FFFFFF"
                   strokeOpacity={0.14}
                   strokeDasharray="6 6"
                   strokeWidth={2}
@@ -157,7 +149,7 @@ export const ChartDataRaceStage: React.FC<SceneModuleProps> = ({ beat, palette }
                 const bodyH = Math.max(6, Math.abs(mapY(c.open) - mapY(c.close)));
                 const isUp = c.close >= c.open;
                 const barP = getCurveProgress(frame, fps, "POP_OVER", 12, idx * 2);
-                const fill = isUp ? palette.accent : palette.danger;
+                const fill = isUp ? "#FACC15" : "#EF4444";
                 const scaledH = bodyH * Math.max(0.05, Math.min(1, barP));
                 return (
                   <g key={idx} opacity={Math.min(1, barP * 1.2)}>
@@ -166,7 +158,7 @@ export const ChartDataRaceStage: React.FC<SceneModuleProps> = ({ beat, palette }
                       y1={yHi}
                       x2={cx + cw / 2}
                       y2={yHi + (yLo - yHi) * Math.min(1, barP)}
-                      stroke={palette.ink}
+                      stroke="#E2E8F0"
                       strokeWidth={3}
                     />
                     <rect
@@ -174,9 +166,8 @@ export const ChartDataRaceStage: React.FC<SceneModuleProps> = ({ beat, palette }
                       y={yTop + (bodyH - scaledH)}
                       width={cw}
                       height={scaledH}
+                      rx={3}
                       fill={fill}
-                      stroke={palette.ink}
-                      strokeWidth={2}
                     />
                   </g>
                 );
@@ -184,7 +175,7 @@ export const ChartDataRaceStage: React.FC<SceneModuleProps> = ({ beat, palette }
               <path
                 d={trendPath}
                 fill="none"
-                stroke={palette.ink}
+                stroke="#FFFFFF"
                 strokeWidth={4}
                 strokeDasharray="2400"
                 strokeDashoffset={2400 * (1 - growP)}
@@ -193,38 +184,44 @@ export const ChartDataRaceStage: React.FC<SceneModuleProps> = ({ beat, palette }
           </div>
         ) : rawItems.map((item, idx) => {
           const targetNum = nums[idx];
-          const barEnter = getCurveProgress(frame, fps, "POP_OVER", 14, idx * 3);
-          const curPct = (targetNum / maxVal) * 100 * growP * Math.min(1.06, barEnter);
+          const barEnter = getCurveProgress(frame, fps, "POP_OVER", 12, idx * 3);
+          const curPct = (targetNum / maxVal) * 100 * growP * Math.min(1.04, barEnter);
           const animatedNum = Math.round(targetNum * growP);
           const displaySuffix = item.value.replace(/^[^0-9.-]*/, "").replace(/-?\d+(?:\.\d+)?/, "");
           const displayPrefix = item.value.match(/^[^0-9.-]*/)?.[0] || "";
+          const barColor = item.highlight
+            ? "linear-gradient(90deg, #F59E0B 0%, #FACC15 100%)"
+            : idx === 0
+              ? "linear-gradient(90deg, #0EA5E9 0%, #38BDF8 100%)"
+              : "linear-gradient(90deg, #EF4444 0%, #F87171 100%)";
           return (
-            <div key={idx} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div key={idx} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                <HinglishText text={item.label} sizePx={isVertical ? 22 : 18} variant="mono" weight={800} color={palette.ink} />
+                <HinglishText text={item.label} sizePx={isVertical ? 28 : 22} variant="mono" weight={800} color="#E2E8F0" />
                 <HinglishText
                   text={`${displayPrefix}${animatedNum}${displaySuffix}`}
-                  sizePx={isVertical ? 28 : 24}
+                  sizePx={isVertical ? 54 : 38}
                   variant="display"
                   weight={900}
-                  color={item.highlight ? palette.danger : palette.accent}
+                  color={item.highlight ? "#FACC15" : idx === 0 ? "#38BDF8" : "#F87171"}
                 />
               </div>
               <div
                 style={{
                   width: "100%",
-                  height: isVertical ? 30 : 28,
-                  backgroundColor: palette.bg,
-                  border: `2px solid ${palette.ink}`,
+                  height: isVertical ? 40 : 32,
+                  borderRadius: 999,
+                  backgroundColor: "rgba(255,255,255,0.08)",
                   overflow: "hidden",
                 }}
               >
                 <div
                   style={{
-                    width: `${Math.max(4, Math.min(100, curPct)).toFixed(1)}%`,
+                    width: `${Math.max(5, Math.min(100, curPct)).toFixed(1)}%`,
                     height: "100%",
-                    backgroundColor: item.highlight ? palette.danger : palette.accent,
-                    borderRight: `2px solid ${palette.ink}`,
+                    borderRadius: 999,
+                    background: barColor,
+                    boxShadow: item.highlight ? "0 0 24px rgba(250,204,21,0.45)" : undefined,
                   }}
                 />
               </div>

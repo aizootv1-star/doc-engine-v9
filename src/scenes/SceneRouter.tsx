@@ -187,160 +187,87 @@ const EngineFullStage: React.FC<{
   beat: SceneModuleProps["beat"];
   palette: SceneModuleProps["palette"];
   badgeText: string;
-}> = ({ videoPath, beat, palette, badgeText }) => {
+}> = ({ videoPath, beat }) => {
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
   const isVertical = height > width;
   const headline = beat.typography?.headline || beat.visualData?.caption;
   const statRaw = beat.visualData?.statValue;
-  const statLabel = beat.visualData?.statLabel || beat.visualData?.worldPreset?.replace(/_/g, " ").toUpperCase();
+  const statLabel = beat.visualData?.statLabel;
 
-  const enterDur = Math.min(24, beat.enterFrames || 16);
+  const enterDur = Math.min(20, beat.enterFrames || 14);
   const cardEnter = getCurveProgress(frame, fps, beat.motionCurve, enterDur, 2);
-  const cardFollowDeg = followPendulumLag(
-    (f) => getCurveProgress(f, fps, beat.motionCurve, enterDur, 2),
-    frame,
-    fps,
-    { swingHz: 1.8, damp: 0.25, gain: 2.0 },
-  );
-  const countP = interpolate(frame, [4, 28], [0, 1], {
+  const countP = interpolate(frame, [4, 24], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
-    easing: Easing.out(Easing.cubic),
+    easing: Easing.out(Easing.exp),
   });
-  const underlineW = interpolate(frame, [10, 32], [0, 100], {
+  const underlineW = interpolate(frame, [8, 26], [0, 100], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
   });
   const statVal = animateStatText(statRaw, countP);
 
+  // Clean 2027 full-bleed presentation: ZERO dev watermark badges, ZERO corner L ticks, ZERO cream paper boxes!
   return (
-    <AbsoluteFill style={{ backgroundColor: "#0B0E14", overflow: "hidden" }}>
+    <AbsoluteFill style={{ backgroundColor: "#080A0E", overflow: "hidden" }}>
       <OffthreadVideo
         src={staticFile(videoPath)}
         muted
         style={{ width: "100%", height: "100%", objectFit: "cover" }}
       />
-      {/* Localized edge scrims only (keeps center 3D render crisp & uncrushed) */}
+      {/* Light feathered top/bottom edge scrim only for crisp text contrast — center 100% razor-sharp! */}
       <div
         style={{
           position: "absolute",
           inset: 0,
           pointerEvents: "none",
           background:
-            "linear-gradient(180deg, rgba(11,14,20,0.68) 0%, rgba(11,14,20,0.0) 32%, rgba(11,14,20,0.0) 64%, rgba(11,14,20,0.78) 100%)",
+            "linear-gradient(180deg, rgba(8,10,14,0.46) 0%, rgba(8,10,14,0.0) 24%, rgba(8,10,14,0.0) 72%, rgba(8,10,14,0.48) 100%)",
         }}
       />
-      {/* Subtle archival viewfinder registration marks (`L` corner ticks) */}
-      {[
-        { top: 24, left: 24, bt: true, bl: true },
-        { top: 24, right: 24, bt: true, br: true },
-        { bottom: isVertical ? 268 : 24, left: 24, bb: true, bl: true },
-        { bottom: isVertical ? 268 : 24, right: 24, bb: true, br: true },
-      ].map((c, idx) => (
-        <div
-          key={idx}
-          style={{
-            position: "absolute",
-            ...c,
-            width: 18,
-            height: 18,
-            opacity: 0.42 * cardEnter,
-            pointerEvents: "none",
-            borderTop: c.bt ? "2px solid #FBF8F0" : undefined,
-            borderBottom: c.bb ? "2px solid #FBF8F0" : undefined,
-            borderLeft: c.bl ? "2px solid #FBF8F0" : undefined,
-            borderRight: c.br ? "2px solid #FBF8F0" : undefined,
-            zIndex: 14,
-          }}
-        />
-      ))}
-
-      {/* Top-right engine & chapter indicator pill */}
-      <div
-        style={{
-          position: "absolute",
-          top: isVertical ? 38 : 34,
-          right: isVertical ? 48 : 48,
-          display: "flex",
-          gap: 8,
-          alignItems: "center",
-          opacity: cardEnter,
-          transform: `translate3d(0, ${Math.round((1 - cardEnter) * -12)}px, 0)`,
-          zIndex: 16,
-          pointerEvents: "none",
-        }}
-      >
-        {beat.chapterTitle && (
-          <div
-            style={{
-              backgroundColor: "#111215",
-              color: "#FBF8F0",
-              border: "1.5px solid #FBF8F0",
-              padding: "4px 10px",
-              fontSize: 12,
-              fontWeight: 800,
-              letterSpacing: "0.06em",
-            }}
-          >
-            {beat.chapterTitle.toUpperCase()}
-          </div>
-        )}
-        <div
-          style={{
-            backgroundColor: "#C8321A",
-            color: "#FBF8F0",
-            border: "1.5px solid #14110E",
-            boxShadow: "3px 3px 0 #14110E",
-            padding: "4px 10px",
-            fontSize: 12,
-            fontWeight: 800,
-            letterSpacing: "0.06em",
-          }}
-        >
-          {badgeText}
-        </div>
-      </div>
 
       {(headline || statVal) && (
         <div
           style={{
             position: "absolute",
-            top: isVertical ? 88 : 42,
-            left: isVertical ? 48 : 56,
-            maxWidth: isVertical ? width - 96 : Math.round(width * 0.44),
-            backgroundColor: palette.sheet,
-            border: `2px solid ${palette.ink}`,
-            boxShadow: `6px 6px 0px ${palette.ink}`,
-            padding: isVertical ? "14px 20px" : "12px 18px",
+            top: isVertical ? 128 : 48,
+            left: isVertical ? 60 : 64,
+            right: isVertical ? 60 : undefined,
+            maxWidth: isVertical ? width - 120 : Math.round(width * 0.46),
             opacity: cardEnter,
-            transform: `translate3d(${Math.round((1 - cardEnter) * -22)}px, 0, 0) scale(${(0.95 + cardEnter * 0.05).toFixed(4)}) rotate(${Math.max(-2.2, Math.min(2.2, cardFollowDeg)).toFixed(2)}deg)`,
+            transform: `translate3d(0, ${Math.round((1 - cardEnter) * 16)}px, 0)`,
             zIndex: 16,
             pointerEvents: "none",
           }}
         >
           {statLabel && (
-            <HinglishText text={statLabel} sizePx={isVertical ? 18 : 14} variant="mono" weight={800} color={palette.danger} />
+            <div style={{ textShadow: "0 2px 10px rgba(0,0,0,0.85)" }}>
+              <HinglishText text={statLabel} sizePx={isVertical ? 22 : 16} variant="mono" weight={800} color="#FACC15" />
+            </div>
           )}
           {statVal && (
-            <div style={{ marginTop: 2 }}>
-              <HinglishText text={statVal} sizePx={isVertical ? 52 : 42} variant="display" weight={900} color={palette.ink} />
+            <div style={{ marginTop: 4, textShadow: "0 4px 18px rgba(0,0,0,0.9)" }}>
+              <HinglishText text={statVal} sizePx={isVertical ? 62 : 48} variant="display" weight={900} color="#FFFFFF" />
             </div>
           )}
           {headline && headline !== statVal && (
-            <div style={{ marginTop: 4 }}>
-              <HinglishText text={headline} sizePx={isVertical ? 28 : 22} variant="body" weight={700} color={palette.accent} />
-              <div
-                style={{
-                  marginTop: 6,
-                  height: 3,
-                  width: `${underlineW.toFixed(1)}%`,
-                  backgroundColor: palette.danger,
-                }}
-              />
+            <div style={{ marginTop: 6, textShadow: "0 3px 14px rgba(0,0,0,0.9)" }}>
+              <HinglishText text={headline} sizePx={isVertical ? 32 : 24} variant="body" weight={700} color="#F1F5F9" />
             </div>
           )}
+          <div
+            style={{
+              marginTop: 10,
+              height: 4,
+              width: `${Math.round(underlineW * 0.36)}%`,
+              minWidth: underlineW > 1 ? 64 : 0,
+              borderRadius: 2,
+              backgroundColor: "#FACC15",
+              boxShadow: "0 0 12px rgba(250,204,21,0.45)",
+            }}
+          />
         </div>
       )}
     </AbsoluteFill>
