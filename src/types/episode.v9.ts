@@ -234,6 +234,7 @@ export interface VisualDataSpec {
     | "earshot"
     | "claude-draw"
     | "codefilm-webgl"
+    | "webgpu-vrooom"
     | "effectcraft";
   engineStyleId?: string;
   computeTarget?: "github_cpu" | "kaggle_gpu" | "colab_gpu" | "local";

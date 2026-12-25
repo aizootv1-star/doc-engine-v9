@@ -221,6 +221,37 @@ jobs:
             ~/.cache/anatomy_glb
           key: v9-cpu-engines-${{ runner.os }}-v1
 
+      - name: Check whether episode uses opt-in webgpu-vrooom
+        id: vrooom_check
+        run: |
+          EP_DIR="episodes/${{ inputs.episode_slug }}"
+          if [ -f "$EP_DIR/render_plan.json" ] && grep -q '"webgpu-vrooom"' "$EP_DIR/render_plan.json"; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore cached google/vrooom ICD (only when webgpu-vrooom used)
+        id: vrooom_cache
+        if: steps.vrooom_check.outputs.needed == 'true'
+        uses: actions/cache@v4
+        with:
+          path: "${{ runner.temp }}/vrooom_dist"
+          key: "vrooom-so-linux-x86_64-cf2c4ab843e73f35e0e6b9fbb77a34255262ed87"
+
+      - name: Build google/vrooom ICD on cache miss (only when webgpu-vrooom used)
+        if: steps.vrooom_check.outputs.needed == 'true' && steps.vrooom_cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends clang wayland-protocols libwayland-dev libxcb1-dev libxcb-shm0-dev libvulkan-dev pkg-config
+          rm -rf "$RUNNER_TEMP/vrooom"
+          git clone --no-checkout --filter=blob:none https://github.com/google/vrooom.git "$RUNNER_TEMP/vrooom"
+          git -C "$RUNNER_TEMP/vrooom" checkout cf2c4ab843e73f35e0e6b9fbb77a34255262ed87
+          cargo build --manifest-path "$RUNNER_TEMP/vrooom/Cargo.toml" --release -p vrooom-icd
+          mkdir -p "$RUNNER_TEMP/vrooom_dist"
+          cp "$RUNNER_TEMP/vrooom/target/release/libvulkan_vrooom.so" "$RUNNER_TEMP/vrooom_dist/"
+          cp "$RUNNER_TEMP/vrooom/vrooom_icd.json.in" "$RUNNER_TEMP/vrooom_dist/"
+
       - name: Render pure-CPU cpp-3d & explainer-video shots
         env:
           ALLOW_TEMPLATE_DEMO: ${{ inputs.allow_template_demo && '1' || '0' }}
@@ -229,6 +260,13 @@ jobs:
           sudo apt-get install -y -qq ffmpeg g++ fonts-noto-core fonts-noto-extra fontconfig libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libgbm1 libasound2t64 || true
           python3 -m pip install -q numpy pillow
           EP_DIR="episodes/${{ inputs.episode_slug }}"
+          if [ "${{ steps.vrooom_check.outputs.needed }}" = "true" ]; then
+            sudo apt-get install -y -qq xvfb libvulkan1 || true
+            sed -e "s|@LIBRARY_PATH@|$RUNNER_TEMP/vrooom_dist/libvulkan_vrooom.so|g" \
+                -e "s|@API_VERSION@|1.4.369|g" \
+                "$RUNNER_TEMP/vrooom_dist/vrooom_icd.json.in" > "$RUNNER_TEMP/vrooom_icd_release.json"
+            export VROOOM_ICD="$RUNNER_TEMP/vrooom_icd_release.json"
+          fi
           if grep -q '"manim-ce"' "$EP_DIR/render_plan.json"; then
             sudo apt-get install -y -qq libcairo2-dev libpango1.0-dev pkg-config || true
             python3 -m pip install -q manim || true
@@ -238,7 +276,8 @@ jobs:
             python3 cloud/anatomy_fetcher.py --source hubmap-mit
           fi
           python3 - << 'PY'
-          import concurrent.futures, json, os, pathlib, shutil, subprocess
+          import concurrent.futures, json, os, pathlib, shutil, subprocess, threading
+          VROOOM_LOCK = threading.Lock()
           ep_json = json.load(open("episodes/${{ inputs.episode_slug }}/episode.v9.json"))
           ep_beats = {str(b.get("id")): b for b in ep_json.get("beats", [])}
           plan = json.load(open("episodes/${{ inputs.episode_slug }}/render_plan.json"))
@@ -297,6 +336,25 @@ jobs:
                       "--fps", str(s.get("fps", 30)),
                       "--out", out_rel,
                   ], check=True)
+              elif eng == "webgpu-vrooom":
+                  src_file = s.get("source_file")
+                  if not (src_file and pathlib.Path(src_file).is_file()):
+                      raise RuntimeError(f"Beat {bid}: webgpu-vrooom shot missing custom .wgsl/.html source_file (got {src_file!r}).")
+                  flag = "--html" if pathlib.Path(src_file).suffix.lower() == ".html" else "--wgsl"
+                  with VROOOM_LOCK:
+                      subprocess.run([
+                          "xvfb-run", "-a", "-s", "-screen 0 1280x2048x24",
+                          "node", "cloud/vrooom_webgpu_runner.mjs",
+                          flag, src_file,
+                          "--icd", os.environ["VROOOM_ICD"],
+                          "--wave-width", "64",
+                          "--threads", "2",
+                          "--width", str(s.get("width", 1080)),
+                          "--height", str(s.get("height", 1920)),
+                          "--duration", str(s.get("renderSeconds", s.get("durationSec", 4.0))),
+                          "--fps", str(s.get("fps", 30)),
+                          "--out", out_rel,
+                      ], check=True)
               elif eng in {"sculta-bonedry", "jolteon"}:
                   # ZERO silent fallbacks! Fail loudly if Rust 3D CLI binary is absent.
                   probe = subprocess.run(["python3", "cloud/rust_3d_runner.py", "--probe"], text=True, capture_output=True)

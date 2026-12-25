@@ -76,6 +76,14 @@
       "runner": "cloud/webgpu_three_runner.mjs",
       "notes": "Playwright Chromium WebGL2 runner; requires --allow-preview-fallback when Chromium/Playwright absent."
     },
+    "webgpu-vrooom": {
+      "status": "github_cpu_ok",
+      "computeTargets": ["github_cpu"],
+      "runner": "cloud/vrooom_webgpu_runner.mjs",
+      "requiresCustomSource": true,
+      "pinnedRef": "cf2c4ab843e73f35e0e6b9fbb77a34255262ed87",
+      "notes": "Opt-in custom WGSL/WebGPU shader B-roll engine via cached google/vrooom Vulkan 1.4 CPU ICD (unlocked 61ms median 1080x1920 WGSL compute+render where swangle failed OperationError in Run 51727897818). Serialized with VROOOM_THREADS=2; Remotion multi-shard rendering stays on --gl=swangle."
+    },
     "motion-design-cdp": {
       "status": "github_cpu_ok",
       "computeTargets": ["github_cpu", "colab_gpu"],

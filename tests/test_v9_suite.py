@@ -2785,6 +2785,72 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertIn("setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv", joined)
             self.assertIn("colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off", joined)
 
+    def test_65_vrooom_webgpu_optin_wiring(self) -> None:
+        import json as _json
+        import factory_gate as fg  # type: ignore
+        from v9_common import RENDER_ENGINES  # type: ignore
+
+        # 1. Registered cleanly across registry, v9_common, channels, SceneRouter, and episode.v9.ts
+        self.assertIn("webgpu-vrooom", RENDER_ENGINES)
+        reg = load_json(ROOT_DIR / "config" / "engines_registry.json")["engines"]["webgpu-vrooom"]
+        self.assertEqual(reg["status"], "github_cpu_ok")
+        self.assertTrue(reg["requiresCustomSource"])
+        self.assertEqual(reg["runner"], "cloud/vrooom_webgpu_runner.mjs")
+
+        ch_files = sorted((ROOT_DIR / "config" / "channels").glob("*.json"))
+        self.assertGreaterEqual(len(ch_files), 12)
+        for cf in ch_files:
+            self.assertIn("webgpu-vrooom", load_json(cf).get("allowedEngines", []), cf.name)
+
+        self.assertIn("webgpu-vrooom", (ROOT_DIR / "src" / "types" / "episode.v9.ts").read_text(encoding="utf-8"))
+        self.assertIn("VROOOM WEBGPU SHADER", (ROOT_DIR / "src" / "scenes" / "SceneRouter.tsx").read_text(encoding="utf-8"))
+
+        # 2. v9-factory.yml stays --gl=swangle on render shards & serializes webgpu-vrooom with VROOOM_THREADS=2
+        wf = (ROOT_DIR / ".github" / "workflows" / "v9-factory.yml").read_text(encoding="utf-8")
+        self.assertIn("--gl=swangle", wf)
+        self.assertNotIn("--gl=vulkan", wf)
+        self.assertIn("VROOOM_LOCK", wf)
+        self.assertIn('vrooom-so-linux-x86_64-cf2c4ab843e73f35e0e6b9fbb77a34255262ed87', wf)
+
+        # 3. GATE-03C blocks webgpu-vrooom lacking custom .wgsl/.html source_file
+        self.assertIn("webgpu-vrooom", fg.TEMPLATE_DEMO_RISK_ENGINES)
+        with tempfile.TemporaryDirectory() as td:
+            ep_dir = Path(td)
+            ep_p = ep_dir / "episode.v9.json"
+            ep_p.write_text(_json.dumps({
+                "schemaVersion": "v9", "slug": "tmp-vrm", "niche": "science", "fps": 30,
+                "beats": [{
+                    "id": "b001", "durationSec": 4.0, "narration": "WebGPU caustic test.",
+                    "visualModule": "StudioHero3D", "cameraMode": "crane_orbit", "lightingMode": "clean_daylight",
+                    "motionCurve": "SNAP_SETTLE", "enterFrames": 12, "hostMode": "NONE", "hostPose": "NEUTRAL",
+                    "typography": {"headline": "CAUSTICS"},
+                    "visualData": {"renderEngine": "webgpu-vrooom", "statValue": "60FPS"},
+                }],
+            }), encoding="utf-8")
+            (ep_dir / "render_plan.json").write_text(_json.dumps({
+                "workloads": {"github_cpu_shots": [{"beat_id": "b001", "render_engine": "webgpu-vrooom"}]}
+            }), encoding="utf-8")
+            rep = fg.run_factory_gate(episode_path=ep_p)
+            td_g = next(c for c in rep["checks"] if c["gate"] == "GATE-03C-NO-TEMPLATE-DEMO")
+            self.assertFalse(td_g["ok"], td_g)
+
+        # 4. cloud/vrooom_webgpu_runner.mjs probe + WGSL harness export work cleanly without Chrome
+        probe = subprocess.run(
+            ["node", str(ROOT_DIR / "cloud" / "vrooom_webgpu_runner.mjs"), "--probe"],
+            capture_output=True, text=True, check=True,
+        )
+        pdata = _json.loads(probe.stdout)
+        self.assertEqual(pdata["mode"], "google-vrooom-vulkan-webgpu")
+        self.assertTrue(pdata["requiresCustomSource"])
+        harness = subprocess.run(
+            [
+                "node", "-e",
+                "import('./cloud/vrooom_webgpu_runner.mjs').then(m=>{const h=m.buildWgslHarnessHtml('@group(0) @binding(0) var<uniform> u: vec4f; @compute @workgroup_size(64) fn cs_main() {}',1080,1920,30,120); if(!h.includes('HAS_COMPUTE = true')) process.exit(2); console.log('HARNESS_OK');})",
+            ],
+            cwd=str(ROOT_DIR), capture_output=True, text=True, check=True,
+        )
+        self.assertIn("HARNESS_OK", harness.stdout)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -26,7 +26,7 @@ from v9_common import PROJECT_ROOT, load_json
 from validate_schema import validate_episode_schema
 
 BANNED_SILENT_ENGINES = frozenset({"ltx-video", "vork", "sculta-bonedry", "jolteon", "effectcraft", "filmcraft", "earshot-cli", "claude-draw"})
-TEMPLATE_DEMO_RISK_ENGINES = frozenset({"explainer-video", "cpp-3d"})
+TEMPLATE_DEMO_RISK_ENGINES = frozenset({"explainer-video", "cpp-3d", "webgpu-vrooom"})
 
 
 def _resolve_existing_source(raw: str | None) -> Path | None:

@@ -359,6 +359,7 @@ function resolveEngineBadge(beat: SceneModuleProps["beat"]): string {
   if (eng === "raw-edl") return "FOOTAGE NLE";
   if (eng === "claude-draw") return "PROCEDURAL ART CPU";
   if (eng === "codefilm-webgl") return "WEBGL2 60FPS";
+  if (eng === "webgpu-vrooom") return "VROOOM WEBGPU SHADER";
   if (eng === "effectcraft") return "RUST EFFECTCRAFT";
   return "3D EXHIBIT";
 }

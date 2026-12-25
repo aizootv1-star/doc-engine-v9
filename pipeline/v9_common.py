@@ -146,6 +146,7 @@ RENDER_ENGINES = (
     "earshot",
     "claude-draw",
     "codefilm-webgl",
+    "webgpu-vrooom",
     "effectcraft",
     "3d-animator-look",
     "video-shotcraft",

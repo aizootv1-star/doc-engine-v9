@@ -280,6 +280,16 @@
       "checkType": "code_note",
       "target": "pipeline/color_conform_v9.py",
       "requiredPattern": "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off"
+    },
+    {
+      "id": "L027",
+      "date": "2026-12-25",
+      "severity": "HIGH",
+      "title": "Keep google/vrooom strictly opt-in for custom WebGPU/WGSL clips (shards stay on --gl=swangle)",
+      "rootCause": "A/B Run 51727897818 proved swangle beats vrooom 1.68x on 60f Remotion multi-concurrency shards (115.73s vs 193.91s), while vrooom unlocked 1080x1920 WebGPU WGSL compute+render (61ms med) where swangle failed with OperationError.",
+      "fix": "Wire opt-in webgpu-vrooom engine via cloud/vrooom_webgpu_runner.mjs (serialized VROOOM_THREADS=2, GATE-03C custom .wgsl/.html required, cached libvulkan_vrooom.so) and keep v9-factory.yml render shards on --gl=swangle.",
+      "checkType": "file_exists",
+      "target": "cloud/vrooom_webgpu_runner.mjs"
     }
   ]
 }
