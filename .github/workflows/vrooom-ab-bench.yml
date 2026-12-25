@@ -1,0 +1,434 @@
+name: VROOOM vs Swangle A/B Benchmark (Isolated R&D)
+
+on:
+  workflow_dispatch:
+    inputs:
+      vrooom_ref:
+        description: "Pinned google/vrooom commit SHA or tag"
+        required: false
+        default: "cf2c4ab843e73f35e0e6b9fbb77a34255262ed87"
+      wave_widths:
+        description: "Comma-separated VROOOM_WAVE_WIDTH values to test (e.g. 64,16)"
+        required: false
+        default: "64,16"
+      run_remotion_ab:
+        description: "Also A/B test Remotion RealisticStage3D-9x16 still & 60f clip"
+        required: false
+        type: boolean
+        default: true
+      run_webgpu_test:
+        description: "Run WebGPU WGSL compute+render probe on all backends"
+        required: false
+        type: boolean
+        default: true
+      skip_vulkan_microbench:
+        description: "Skip native run_bench.sh (VROOOM vs Lavapipe)"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-vrooom:
+    name: Build & Cache google/vrooom + Vulkan Microbench
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install Rust/Vulkan build & bench dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            clang \
+            gcc \
+            glslang-tools \
+            libvulkan-dev \
+            libwayland-dev \
+            libxcb-shm0-dev \
+            libxcb1-dev \
+            mesa-vulkan-drivers \
+            pkg-config \
+            vulkan-tools \
+            wayland-protocols
+
+      - name: Checkout pinned google/vrooom
+        run: |
+          REF="${{ inputs.vrooom_ref }}"
+          rm -rf "$RUNNER_TEMP/vrooom"
+          git clone --no-checkout --filter=blob:none https://github.com/google/vrooom.git "$RUNNER_TEMP/vrooom"
+          git -C "$RUNNER_TEMP/vrooom" checkout "$REF"
+          git -C "$RUNNER_TEMP/vrooom" log -n 1 --oneline
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "${{ runner.temp }}/vrooom -> target"
+          shared-key: "vrooom-build-x86_64"
+
+      - name: Cache compiled libvulkan_vrooom.so by pinned ref
+        id: bin-cache
+        uses: actions/cache@v4
+        with:
+          path: "${{ runner.temp }}/vrooom_dist"
+          key: "vrooom-so-linux-x86_64-${{ inputs.vrooom_ref }}"
+
+      - name: Build release ICD (on cache miss)
+        if: steps.bin-cache.outputs.cache-hit != 'true'
+        working-directory: "${{ runner.temp }}/vrooom"
+        run: |
+          rustc --version
+          cargo --version
+          cargo build --release -p vrooom-icd
+          mkdir -p "$RUNNER_TEMP/vrooom_dist"
+          cp target/release/libvulkan_vrooom.so "$RUNNER_TEMP/vrooom_dist/"
+          cp vrooom_icd.json.in "$RUNNER_TEMP/vrooom_dist/"
+          ls -lh "$RUNNER_TEMP/vrooom_dist/"
+
+      - name: Verify ICD enumeration & run Vulkan microbenchmarks vs Lavapipe
+        run: |
+          OUT="$RUNNER_TEMP/vrooom_bench_out"
+          mkdir -p "$OUT"
+          sed -e "s|@LIBRARY_PATH@|$RUNNER_TEMP/vrooom_dist/libvulkan_vrooom.so|g" \
+              -e "s|@API_VERSION@|1.4.369|g" \
+              "$RUNNER_TEMP/vrooom_dist/vrooom_icd.json.in" > "$RUNNER_TEMP/vrooom_dist/vrooom_icd_release.json"
+
+          echo "=== vulkaninfo (VROOOM) ===" | tee "$OUT/vulkaninfo_vrooom.txt"
+          VK_DRIVER_FILES="$RUNNER_TEMP/vrooom_dist/vrooom_icd_release.json" vulkaninfo --summary | tee -a "$OUT/vulkaninfo_vrooom.txt"
+          grep -qi "vrooom" "$OUT/vulkaninfo_vrooom.txt"
+
+          echo "=== vulkaninfo (Lavapipe) ===" | tee "$OUT/vulkaninfo_lavapipe.txt"
+          VK_DRIVER_FILES="/usr/share/vulkan/icd.d/lvp_icd.x86_64.json" vulkaninfo --summary | tee -a "$OUT/vulkaninfo_lavapipe.txt" || true
+
+          if [ "${{ inputs.skip_vulkan_microbench }}" != "true" ]; then
+            cd "$RUNNER_TEMP/vrooom"
+            IFS=',' read -ra WAVES <<< "${{ inputs.wave_widths }}"
+            for W in "${WAVES[@]}"; do
+              W="$(echo "$W" | tr -d '[:space:]')"
+              [ -n "$W" ] || continue
+              echo "=== run_bench.sh (W=$W) ==="
+              ./scripts/run_bench.sh --driver both --vrooom-icd "$RUNNER_TEMP/vrooom_dist/vrooom_icd_release.json" \
+                --lavapipe-icd /usr/share/vulkan/icd.d/lvp_icd.x86_64.json \
+                --wave-width "$W" --iters 5 --warmup 1 --size 1024 | tee "$OUT/bench_w${W}.txt"
+              ./scripts/run_bench.sh --driver both --vrooom-icd "$RUNNER_TEMP/vrooom_dist/vrooom_icd_release.json" \
+                --lavapipe-icd /usr/share/vulkan/icd.d/lvp_icd.x86_64.json \
+                --wave-width "$W" --iters 5 --warmup 1 --size 1024 --json > "$OUT/bench_w${W}.json" || true
+            done
+          fi
+          {
+            echo "## Native Vulkan Microbench (\`${{ inputs.vrooom_ref }}\`)"
+            for f in "$OUT"/bench_w*.txt; do
+              [ -f "$f" ] || continue
+              echo "### $(basename "$f")"
+              echo '```'
+              cat "$f"
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vrooom-icd-x86_64
+          path: |
+            ${{ runner.temp }}/vrooom_dist/
+            ${{ runner.temp }}/vrooom_bench_out/
+          retention-days: 7
+
+  chrome-and-remotion-ab:
+    name: Chrome Three.js + WebGPU + Remotion A/B
+    needs: build-vrooom
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: vrooom-icd-x86_64
+          path: "${{ runner.temp }}/vrooom_art"
+
+      - name: Restore cached PBR textures/HDRI (optional read-only)
+        uses: actions/cache/restore@v4
+        with:
+          path: assets/textures
+          key: v9-skill-caches-v2
+          restore-keys: v9-skill-caches-
+
+      - name: Install Chrome runtime, Vulkan loader, Lavapipe, Xvfb, FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            ffmpeg \
+            fonts-noto-core \
+            fontconfig \
+            libasound2t64 \
+            libatk-bridge2.0-0 \
+            libatk1.0-0 \
+            libcups2 \
+            libdrm2 \
+            libgbm1 \
+            libnss3 \
+            libvulkan1 \
+            libxkbcommon0 \
+            mesa-vulkan-drivers \
+            vulkan-tools \
+            xvfb
+          fc-cache -f || true
+          which google-chrome || which chromium || which chromium-browser || true
+          google-chrome --version || true
+          pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true || pnpm install --no-frozen-lockfile
+          python3 -m pip install -q numpy pillow
+          if [ ! -f assets/textures/hdri/studio_small_09_1k.hdr ] || [ ! -d assets/textures/concrete_floor_worn_001 ]; then
+            python3 pipeline/asset_harvester_v9.py --sync-core || true
+          fi
+          mkdir -p public/assets
+          [ -d assets/textures ] && cp -rn assets/textures public/assets/ || true
+
+      - name: Prepare ICD manifest & Chrome info
+        run: |
+          DIST="$RUNNER_TEMP/vrooom_art/vrooom_dist"
+          [ -d "$DIST" ] || DIST="$RUNNER_TEMP/vrooom_art"
+          SO="$(find "$RUNNER_TEMP/vrooom_art" -name 'libvulkan_vrooom.so' | head -n 1)"
+          TPL="$(find "$RUNNER_TEMP/vrooom_art" -name 'vrooom_icd.json.in' | head -n 1)"
+          [ -n "$SO" ] && [ -n "$TPL" ]
+          sed -e "s|@LIBRARY_PATH@|$SO|g" \
+              -e "s|@API_VERSION@|1.4.369|g" \
+              "$TPL" > "$RUNNER_TEMP/vrooom_icd_release.json"
+          cat "$RUNNER_TEMP/vrooom_icd_release.json"
+          echo "VROOOM_ICD=$RUNNER_TEMP/vrooom_icd_release.json" >> "$GITHUB_ENV"
+          echo "LVP_ICD=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json" >> "$GITHUB_ENV"
+          echo "CHROME_BIN=$(command -v google-chrome || command -v chromium || command -v chromium-browser)" >> "$GITHUB_ENV"
+          echo "AB_OUT=$RUNNER_TEMP/vrooom_ab_out" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/vrooom_ab_out"
+
+      - name: Subtest A — Three.js r187 WebGL2 + WebGPU (swangle vs vrooom vs lavapipe)
+        run: |
+          GPU_FLAG="${{ inputs.run_webgpu_test }}"
+          [ "$GPU_FLAG" = "true" ] && GPU_NUM=1 || GPU_NUM=0
+
+          xvfb-run -a -s "-screen 0 1280x2048x24" node scripts/bench_vrooom_ab.mjs \
+            --backend swangle --out "$AB_OUT/swangle" --width 1080 --height 1920 --frames 60 --webgpu "$GPU_NUM" || true
+
+          IFS=',' read -ra WAVES <<< "${{ inputs.wave_widths }}"
+          for W in "${WAVES[@]}"; do
+            W="$(echo "$W" | tr -d '[:space:]')"
+            [ -n "$W" ] || continue
+            xvfb-run -a -s "-screen 0 1280x2048x24" node scripts/bench_vrooom_ab.mjs \
+              --backend vrooom --icd "$VROOOM_ICD" --wave-width "$W" \
+              --out "$AB_OUT/vrooom_w${W}" --width 1080 --height 1920 --frames 60 --webgpu "$GPU_NUM" || true
+          done
+
+          xvfb-run -a -s "-screen 0 1280x2048x24" node scripts/bench_vrooom_ab.mjs \
+            --backend lavapipe --icd "$LVP_ICD" \
+            --out "$AB_OUT/lavapipe" --width 1080 --height 1920 --frames 60 --webgpu "$GPU_NUM" || true
+
+      - name: Subtest B — Remotion RealisticStage3D-9x16 A/B (swangle vs vrooom)
+        if: inputs.run_remotion_ab == true
+        run: |
+          mkdir -p "$AB_OUT/remotion"
+          cat > "$RUNNER_TEMP/chrome_vk_wrapper.sh" << 'EOF'
+          #!/usr/bin/env bash
+          ARGS=()
+          EXTRA_FEATS=""
+          for a in "$@"; do
+            case "$a" in
+              --use-angle=swiftshader*|--enable-unsafe-swiftshader|--use-gl=angle|--use-angle=vulkan|--use-vulkan=*)
+                ;;
+              --enable-features=*)
+                val="${a#--enable-features=}"
+                if [ -n "$EXTRA_FEATS" ]; then
+                  EXTRA_FEATS="${EXTRA_FEATS},${val}"
+                else
+                  EXTRA_FEATS="$val"
+                fi
+                ;;
+              *)
+                ARGS+=("$a")
+                ;;
+            esac
+          done
+          FEATS="Vulkan,DefaultANGLEVulkan"
+          [ -n "$EXTRA_FEATS" ] && FEATS="${FEATS},${EXTRA_FEATS}"
+          echo "[vk-wrapper] $REAL_CHROME --enable-features=${FEATS} ${ARGS[*]}" >> "${VK_WRAPPER_LOG:-/dev/null}"
+          exec "$REAL_CHROME" \
+            --use-gl=angle \
+            --use-angle=vulkan \
+            --use-vulkan=native \
+            --enable-unsafe-webgpu \
+            --enable-features="$FEATS" \
+            --disable-gpu-sandbox \
+            --disable-gpu-driver-bug-workarounds \
+            --ignore-gpu-blocklist \
+            --ozone-platform=x11 \
+            "${ARGS[@]}"
+          EOF
+          chmod +x "$RUNNER_TEMP/chrome_vk_wrapper.sh"
+
+          run_rem() {
+            local name="$1"
+            shift
+            local t0 t1 rc dt
+            t0=$(python3 -c 'import time; print(f"{time.time():.3f}")')
+            set +e
+            "$@" > "$AB_OUT/remotion/${name}.log" 2>&1
+            rc=$?
+            set -e
+            t1=$(python3 -c 'import time; print(f"{time.time():.3f}")')
+            dt=$(python3 -c "print(f'{$t1-$t0:.2f}')")
+            echo "[remotion $name] rc=$rc elapsed=${dt}s"
+            echo "{\"name\":\"$name\",\"rc\":$rc,\"elapsed_s\":$dt}" >> "$AB_OUT/remotion/timings.jsonl"
+          }
+
+          run_rem still_swangle npx remotion still src/index.ts RealisticStage3D-9x16 \
+            "$AB_OUT/remotion/still_swangle.png" --frame=60 --gl=swangle --timeout=120000
+
+          run_rem video60_swangle npx remotion render src/index.ts RealisticStage3D-9x16 \
+            "$AB_OUT/remotion/video60_swangle.mp4" --frames=0-59 --gl=swangle --concurrency=2 --timeout=180000
+
+          run_rem still_vrooom env REAL_CHROME="$CHROME_BIN" VK_WRAPPER_LOG="$AB_OUT/remotion/wrapper_vrooom.log" \
+            REMOTION_GL=angle VK_DRIVER_FILES="$VROOOM_ICD" VK_ICD_FILENAMES="$VROOOM_ICD" \
+            VK_LOADER_DEBUG="driver,warn,error" VROOOM_WAVE_WIDTH=64 VROOOM_STATS=1 \
+            xvfb-run -a -s "-screen 0 1280x2048x24" \
+            npx remotion still src/index.ts RealisticStage3D-9x16 \
+            "$AB_OUT/remotion/still_vrooom.png" --frame=60 --gl=vulkan \
+            --browser-executable="$RUNNER_TEMP/chrome_vk_wrapper.sh" --timeout=120000
+
+          run_rem video60_vrooom env REAL_CHROME="$CHROME_BIN" VK_WRAPPER_LOG="$AB_OUT/remotion/wrapper_vrooom.log" \
+            REMOTION_GL=angle VK_DRIVER_FILES="$VROOOM_ICD" VK_ICD_FILENAMES="$VROOOM_ICD" \
+            VK_LOADER_DEBUG="driver,warn,error" VROOOM_WAVE_WIDTH=64 VROOOM_STATS=1 \
+            xvfb-run -a -s "-screen 0 1280x2048x24" \
+            npx remotion render src/index.ts RealisticStage3D-9x16 \
+            "$AB_OUT/remotion/video60_vrooom.mp4" --frames=0-59 --gl=vulkan --concurrency=2 \
+            --browser-executable="$RUNNER_TEMP/chrome_vk_wrapper.sh" --timeout=180000
+
+          run_rem still_lavapipe env REAL_CHROME="$CHROME_BIN" VK_WRAPPER_LOG="$AB_OUT/remotion/wrapper_lvp.log" \
+            REMOTION_GL=angle VK_DRIVER_FILES="$LVP_ICD" VK_ICD_FILENAMES="$LVP_ICD" \
+            VK_LOADER_DEBUG="driver,warn,error" \
+            xvfb-run -a -s "-screen 0 1280x2048x24" \
+            npx remotion still src/index.ts RealisticStage3D-9x16 \
+            "$AB_OUT/remotion/still_lavapipe.png" --frame=60 --gl=vulkan \
+            --browser-executable="$RUNNER_TEMP/chrome_vk_wrapper.sh" --timeout=120000
+
+      - name: Generate A/B report, pixel diffs & comparison sheets
+        run: |
+          python3 - << 'PY'
+          import json, math, os, pathlib
+          import numpy as np
+          from PIL import Image, ImageDraw
+
+          out = pathlib.Path(os.environ["AB_OUT"])
+
+          def diff_metrics(ref_p, cand_p):
+              if not (ref_p.exists() and cand_p.exists()):
+                  return None
+              a = np.asarray(Image.open(ref_p).convert("RGB"), dtype=np.float32)
+              b = np.asarray(Image.open(cand_p).convert("RGB"), dtype=np.float32)
+              if a.shape != b.shape:
+                  b = np.asarray(Image.open(cand_p).convert("RGB").resize((a.shape[1], a.shape[0])), dtype=np.float32)
+              d = np.abs(a - b)
+              mae = float(d.mean())
+              mse = float(((a - b) ** 2).mean())
+              psnr = 99.0 if mse < 1e-6 else 20.0 * math.log10(255.0 / math.sqrt(mse))
+              return {"mae": round(mae, 3), "psnr_db": round(psnr, 2), "max_diff": round(float(d.max()), 1)}
+
+          def make_sheet(items, dest_jpg, tile_w=360, tile_h=640):
+              valid = [(lbl, p) for lbl, p in items if p.exists()]
+              if not valid:
+                  return
+              canvas = Image.new("RGB", (tile_w * len(valid), tile_h), (18, 18, 22))
+              dr = ImageDraw.Draw(canvas)
+              for i, (lbl, p) in enumerate(valid):
+                  im = Image.open(p).convert("RGB").resize((tile_w, tile_h))
+                  canvas.paste(im, (i * tile_w, 0))
+                  dr.rectangle([i * tile_w + 8, 8, i * tile_w + 8 + len(lbl) * 8 + 14, 34], fill=(0, 0, 0))
+                  dr.text((i * tile_w + 15, 15), lbl, fill=(255, 220, 120))
+              canvas.save(dest_jpg, quality=92)
+
+          dirs = sorted(d for d in out.iterdir() if d.is_dir() and (d / "result.json").exists())
+          results = {}
+          for d in dirs:
+              results[d.name] = json.loads((d / "result.json").read_text())
+
+          lines = ["## Chrome Three.js r187 WebGL2 + WebGPU A/B (1080x1920, 60f)", ""]
+          lines.append("| Backend | GL Renderer | Cold ms | Median ms | p95 ms | FPS | Diff vs swangle | WebGPU |")
+          lines.append("|---|---|---:|---:|---:|---:|---|---|")
+          ref_gl = out / "swangle" / "webgl_f030.png"
+          for name, r in results.items():
+              w = r.get("webgl") or {}
+              g = r.get("webgpu") or {}
+              gl_r = (w.get("glInfo") or {}).get("unmaskedRenderer") or (w.get("glInfo") or {}).get("renderer") or w.get("error", "err")
+              gl_r = str(gl_r).replace("|", "/")[:48]
+              dm = diff_metrics(ref_gl, out / name / "webgl_f030.png") if name != "swangle" else None
+              dm_s = f"MAE {dm['mae']} / {dm['psnr_db']}dB" if dm else ("baseline" if name == "swangle" else "n/a")
+              gpu_s = f"OK {g.get('medianFrameMs')}ms ({(g.get('adapterInfo') or {}).get('vendor','')})" if g.get("ok") else str(g.get("error", "skipped")).replace("|", "/")[:36]
+              lines.append(f"| `{name}` | {gl_r} | {w.get('coldFrameMs','n/a')} | {w.get('medianFrameMs','n/a')} | {w.get('p95FrameMs','n/a')} | {w.get('fpsEquiv','n/a')} | {dm_s} | {gpu_s} |")
+
+          make_sheet([(n, out / n / "webgl_f030.png") for n in results], out / "webgl_ab_sheet.jpg")
+          make_sheet([(n, out / n / "webgpu_f15.png") for n in results], out / "webgpu_ab_sheet.jpg")
+
+          # Check VK loader evidence
+          lines += ["", "### Vulkan Loader / VROOOM Stats Check"]
+          for name in results:
+              log_p = out / name / f"chrome_{name.split('_')[0]}.stderr.log"
+              if not log_p.exists():
+                  log_p = next((out / name).glob("*.stderr.log"), None)
+              if log_p and log_p.exists():
+                  txt = log_p.read_text(errors="replace")
+                  hits = [ln.strip() for ln in txt.splitlines() if any(k in ln.lower() for k in ("vrooom", "lavapipe", "llvmpipe", "swiftshader", "vulkan", "error"))]
+                  lines.append(f"- **`{name}`**: {len(hits)} matching stderr lines (sample: `{hits[0][:110] if hits else 'none'}`)")
+                  stats = [ln.strip() for ln in txt.splitlines() if "vrooom" in ln.lower() or "stat" in ln.lower()][-6:]
+                  if stats and "vrooom" in name:
+                      lines.append("  - stats tail: " + " | ".join(f"`{s[:90]}`" for s in stats))
+
+          # Remotion section
+          rem_dir = out / "remotion"
+          rem_timings = rem_dir / "timings.jsonl"
+          if rem_timings.exists():
+              lines += ["", "## Remotion `RealisticStage3D-9x16` A/B", "", "| Run | Exit | Elapsed (s) | Diff vs swangle |", "|---|---:|---:|---|"]
+              for ln in rem_timings.read_text().splitlines():
+                  rec = json.loads(ln)
+                  nm = rec["name"]
+                  diff_s = "-"
+                  if nm == "still_vrooom":
+                      dm = diff_metrics(rem_dir / "still_swangle.png", rem_dir / "still_vrooom.png")
+                      diff_s = f"MAE {dm['mae']} / {dm['psnr_db']}dB" if dm else "missing"
+                  elif nm == "still_lavapipe":
+                      dm = diff_metrics(rem_dir / "still_swangle.png", rem_dir / "still_lavapipe.png")
+                      diff_s = f"MAE {dm['mae']} / {dm['psnr_db']}dB" if dm else "missing"
+                  lines.append(f"| `{nm}` | {rec['rc']} | {rec['elapsed_s']} | {diff_s} |")
+              make_sheet([
+                  ("swangle f60", rem_dir / "still_swangle.png"),
+                  ("vrooom f60", rem_dir / "still_vrooom.png"),
+                  ("lavapipe f60", rem_dir / "still_lavapipe.png"),
+              ], out / "remotion_ab_sheet.jpg")
+
+          report = "\n".join(lines) + "\n"
+          (out / "REPORT.md").write_text(report)
+          (out / "summary.json").write_text(json.dumps(results, indent=2))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("\n" + report)
+          print(report)
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vrooom-ab-results
+          path: "${{ runner.temp }}/vrooom_ab_out/"
+          retention-days: 7
