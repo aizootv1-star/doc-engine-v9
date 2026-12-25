@@ -57,10 +57,10 @@ export const PolarityFlipXRay: React.FC<SceneModuleProps> = ({ beat }) => {
   });
   const ledOffset = -(frame * 4) % 480;
 
-  const tickerLabel = beat.visualData?.gridWords?.length
-    ? beat.visualData.gridWords.join(" // ")
-    : `${(beat.typography?.headline || "SYSTEM OVERRIDE").toUpperCase()} // ${(beat.visualData?.statValue || "CRITICAL SHIFT").toUpperCase()}`;
-  const tickerText = `${tickerLabel} // ${tickerLabel}`;
+  const showLockdownBars = preset === "lockdown_gate";
+  const tickerText = beat.visualData?.gridWords?.length
+    ? beat.visualData.gridWords.slice(0, 3).join("  •  ")
+    : `${(beat.typography?.headline || "SYSTEM OVERRIDE").toUpperCase()}  •  ${(beat.visualData?.statValue || "CRITICAL SHIFT").toUpperCase()}`;
   const badgeText = beat.visualData?.statLabel || (frame >= jamFrame ? (beat.visualData?.statValue || "THRESHOLD BREACHED") : "SIGNAL MONITOR");
 
   return (
@@ -85,37 +85,47 @@ export const PolarityFlipXRay: React.FC<SceneModuleProps> = ({ beat }) => {
         <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(6,9,15,0.45) 0%, rgba(6,9,15,0.68) 100%)" }} />
       </AbsoluteFill>
 
-      {/* Descending Metallic Vertical Security Bars (`sheet-03 #63` IPO Gate motif) */}
+      {/* Clean architectural crimson-carbon stage (gate bars strictly opt-in via actionPreset="lockdown_gate") */}
       <div
         style={{
           position: "absolute",
-          left: isVertical ? "8%" : "14%",
-          right: isVertical ? "8%" : "14%",
-          top: isVertical ? 140 : 62,
-          bottom: isVertical ? 260 : 88,
-          border: "10px solid #475569",
-          borderRadius: 12,
+          left: isVertical ? "7%" : "12%",
+          right: isVertical ? "7%" : "12%",
+          top: isVertical ? 148 : 62,
+          bottom: isVertical ? 360 : 120,
+          border: showLockdownBars ? "10px solid #475569" : "2px solid rgba(200,50,26,0.55)",
+          borderRadius: 16,
+          backgroundColor: showLockdownBars ? "transparent" : "rgba(11,14,20,0.42)",
           overflow: "hidden",
-          boxShadow: "0 24px 60px rgba(0,0,0,0.8)",
-          transform: `translate3d(0, ${Math.round((1 - gateDrop) * -120)}%, 0)`,
+          boxShadow: "0 24px 60px rgba(0,0,0,0.72)",
+          transform: `translate3d(0, ${Math.round((1 - gateDrop) * -100)}%, 0)`,
         }}
       >
-        {/* Top Glowing Amber LED Ticker Banner */}
-        <div style={{ height: 52, backgroundColor: "#0F172A", borderBottom: "4px solid #334155", display: "flex", alignItems: "center", overflow: "hidden", whiteSpace: "nowrap" }}>
-          <div style={{ transform: `translate3d(${ledOffset}px, 0, 0)`, fontFamily: "V9Mono, monospace", fontSize: 24, fontWeight: 900, color: "#FACC15", letterSpacing: "0.08em" }}>
+        {/* Top Padded Amber Header Strip (never mid-word clipped!) */}
+        <div style={{ minHeight: 54, padding: "10px 22px", backgroundColor: "#0F172A", borderBottom: "2px solid rgba(250,204,21,0.45)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+          <div style={{ transform: showLockdownBars ? `translate3d(${ledOffset}px, 0, 0)` : undefined, fontFamily: "V9Mono, monospace", fontSize: isVertical ? 20 : 18, fontWeight: 900, color: "#FACC15", letterSpacing: "0.08em", textAlign: "center", whiteSpace: showLockdownBars ? "nowrap" : "normal" }}>
             {tickerText}
           </div>
         </div>
 
-        {/* Vertical Gate Bars */}
-        <div style={{ position: "absolute", inset: "52px 0 0 0", display: "flex", justifyContent: "space-between", padding: "0 24px", pointerEvents: "none" }}>
-          {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} style={{ width: 10, height: "100%", background: "linear-gradient(90deg, #94A3B8 0%, #334155 100%)", boxShadow: "4px 0 12px rgba(0,0,0,0.6)" }} />
-          ))}
-        </div>
+        {/* Vertical Gate Bars ONLY for explicit lockdown_gate presets */}
+        {showLockdownBars && (
+          <div style={{ position: "absolute", inset: "54px 0 0 0", display: "flex", justifyContent: "space-between", padding: "0 24px", pointerEvents: "none" }}>
+            {Array.from({ length: 12 }).map((_, i) => (
+              <div key={i} style={{ width: 10, height: "100%", background: "linear-gradient(90deg, #94A3B8 0%, #334155 100%)", boxShadow: "4px 0 12px rgba(0,0,0,0.6)" }} />
+            ))}
+          </div>
+        )}
+
+        {/* Ambient focus rings on clean dark X-Ray mode */}
+        {!showLockdownBars && (
+          <div style={{ position: "absolute", left: "50%", top: "54%", transform: "translate(-50%, -50%)", opacity: 0.36, pointerEvents: "none" }}>
+            <FocusRadarRings sizePx={isVertical ? 360 : 420} color="#C8321A" />
+          </div>
+        )}
 
         {/* Center Glossy Lockdown Plaque over Gate Bars */}
-        <div style={{ position: "relative", zIndex: 15, height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, padding: 32, textAlign: "center" }}>
+        <div style={{ position: "relative", zIndex: 15, height: "calc(100% - 54px)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, padding: 32, textAlign: "center" }}>
           <CapsulePill text={badgeText} color="red" sizePx={24} startFrame={6} tiltDeg={-2} />
           <ImpactTitle3D text={beat.typography?.headline || "SYSTEM FROZEN"} sizePx={isVertical ? 76 : 68} startFrame={10} />
           {beat.visualData?.caption && (

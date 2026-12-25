@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, interpolate, random, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Easing, interpolate, random, useCurrentFrame, useVideoConfig } from "remotion";
 import { HinglishText } from "../core/HinglishTypography";
 import { getCurveProgress } from "../core/motionCurves.v9";
 import type { SceneModuleProps } from "./sceneTypes";
@@ -47,9 +47,12 @@ export const ChartDataRaceStage: React.FC<SceneModuleProps> = ({ beat, palette }
   const isVertical = height > width;
   const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));
 
-  const growP = interpolate(frame, [4, Math.max(20, beatFrames - 8)], [0.08, 1], {
+  // Settle bars fast (0-35% of beat) with expo.out, then HOLD settled target numbers cleanly for 65% of the beat!
+  const settleEndFrame = Math.min(Math.max(18, beatFrames - 10), Math.max(22, Math.round(beatFrames * 0.35)));
+  const growP = interpolate(frame, [4, settleEndFrame], [0.08, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
+    easing: Easing.out(Easing.exp),
   });
   const enter = getCurveProgress(frame, fps, "SNAP_SETTLE", 14, 0);
 

@@ -24,6 +24,11 @@ on:
         description: "Number of parallel render shards (5-20)"
         required: true
         default: "20"
+      allow_template_demo:
+        description: "Allow raw explainer-video/cpp-3d built-in demo scenes without custom source_file (R&D only)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -95,7 +100,11 @@ jobs:
             python3 pipeline/audio_master_v9.py --vo-raw "$EP_DIR/audio/vo_raw.wav" --out-dir "$EP_DIR/audio" --episode "$EP_DIR/episode.v9.json"
           fi
           python3 pipeline/qa_suite_v9.py --episode "$EP_DIR/episode.v9.json"
-          python3 pipeline/factory_gate.py --episode "$EP_DIR/episode.v9.json"
+          DEMO_FLAG=""
+          if [ "${{ inputs.allow_template_demo }}" = "true" ]; then
+            DEMO_FLAG="--allow-template-demo"
+          fi
+          python3 pipeline/factory_gate.py --episode "$EP_DIR/episode.v9.json" $DEMO_FLAG
 
       - name: Verify Strict Colab GPU Barrier (if required)
         env:
@@ -213,6 +222,8 @@ jobs:
           key: v9-cpu-engines-${{ runner.os }}-v1
 
       - name: Render pure-CPU cpp-3d & explainer-video shots
+        env:
+          ALLOW_TEMPLATE_DEMO: ${{ inputs.allow_template_demo && '1' || '0' }}
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg g++ fonts-noto-core fonts-noto-extra fontconfig libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libgbm1 libasound2t64 || true
@@ -243,6 +254,10 @@ jobs:
               b_head = str((b_meta.get("typography") or {}).get("headline") or b_meta.get("visualData", {}).get("statValue") or s.get("engine_style_id") or bid)
               b_eq = str(b_meta.get("visualData", {}).get("caption") or b_meta.get("narration") or s.get("engine_style_id") or "V9 SCENE")[:72]
               if eng == "cpp-3d":
+                  src_file = s.get("source_file")
+                  if not (src_file and pathlib.Path(src_file).is_file()):
+                      if os.environ.get("ALLOW_TEMPLATE_DEMO") != "1":
+                          raise RuntimeError(f"Beat {bid}: cpp-3d shot missing custom source_file (got {src_file!r}); refusing raw built-in template demo.")
                   cmd = [
                       "python3", "cloud/cpp3d_runner.py",
                       "--out", out_rel,
@@ -251,13 +266,17 @@ jobs:
                       "--width", str(s.get("width", 1920)),
                       "--height", str(s.get("height", 1080)),
                   ]
-                  if s.get("source_file") and pathlib.Path(s["source_file"]).exists():
-                      cmd.extend(["--cpp-file", s["source_file"]])
+                  if src_file and pathlib.Path(src_file).is_file():
+                      cmd.extend(["--cpp-file", src_file])
                   else:
                       cmd.extend(["--style-id", str(s.get("engine_style_id", "503"))])
                   subprocess.run(cmd, check=True)
               elif eng == "explainer-video":
-                  target = s.get("source_file") or s.get("engine_style_id") or "vox-halftone"
+                  src_file = s.get("source_file")
+                  if not (src_file and pathlib.Path(src_file).is_file()):
+                      if os.environ.get("ALLOW_TEMPLATE_DEMO") != "1":
+                          raise RuntimeError(f"Beat {bid}: explainer-video shot missing custom source_file (got {src_file!r}); refusing raw built-in template demo.")
+                  target = src_file or s.get("engine_style_id") or "vox-halftone"
                   subprocess.run([
                       "node", "cloud/explainer_beat_runner.mjs",
                       "--target", str(target),

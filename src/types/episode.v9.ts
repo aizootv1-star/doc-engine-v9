@@ -144,6 +144,7 @@ export type ActionPresetId =
   | "imec_corridor_map"
   | "host_outro"
   | "polarity_flip_slam"
+  | "lockdown_gate"
   | "vertical_packet_scroll"
   | "envelope_flowchart"
   | "corkboard_cover_reveal"

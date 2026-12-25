@@ -108,15 +108,15 @@ export const MasterCameraWorld: React.FC<MasterCameraWorldProps> = ({
     const roll = dutchSlamRollDeg(frame, 15, 16);
     camTransformExtras = ` rotate(${roll.toFixed(2)}deg)`;
   } else if (cameraMode === "yoyo_focus") {
-    const yoyo = yoYoFocusTransform(frame, effectiveDuration, -width * 0.07, -height * 0.03, width * 0.07, height * 0.03);
+    const yoyo = yoYoFocusTransform(frame, effectiveDuration, -width * 0.028, -height * 0.018, width * 0.028, height * 0.018);
     camScale = Math.max(orbital.scale, yoyo.scale);
     camTx += yoyo.tx;
     camTy += yoyo.ty;
   } else if (cameraMode === "corkboard_glide") {
-    const tiltX = Math.sin(frame * 0.03) * 3.5 + 4;
-    const tiltZ = Math.cos(frame * 0.025) * 1.6;
-    camTx += Math.sin(frame * 0.025) * (width * 0.022);
-    camTy += Math.cos(frame * 0.02) * (height * 0.018);
+    const tiltX = Math.sin(frame * 0.03) * 3.0 + 3.2;
+    const tiltZ = Math.cos(frame * 0.025) * 1.4;
+    camTx += Math.sin(frame * 0.025) * (width * 0.014);
+    camTy += Math.cos(frame * 0.02) * (height * 0.014);
     camTransformExtras = ` perspective(1400px) rotateX(${tiltX.toFixed(2)}deg) rotateZ(${tiltZ.toFixed(2)}deg)`;
   } else if (cameraMode === "vertical_scroll") {
     const scrollProgress = frame / Math.max(1, effectiveDuration);

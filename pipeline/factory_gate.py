@@ -26,6 +26,55 @@ from v9_common import PROJECT_ROOT, load_json
 from validate_schema import validate_episode_schema
 
 BANNED_SILENT_ENGINES = frozenset({"ltx-video", "vork", "sculta-bonedry", "jolteon", "effectcraft", "filmcraft", "earshot-cli", "claude-draw"})
+TEMPLATE_DEMO_RISK_ENGINES = frozenset({"explainer-video", "cpp-3d"})
+
+
+def _resolve_existing_source(raw: str | None) -> Path | None:
+    if not raw or not str(raw).strip():
+        return None
+    cand = Path(str(raw).strip())
+    if cand.is_file():
+        return cand
+    rel = PROJECT_ROOT / cand
+    return rel if rel.is_file() else None
+
+
+def _check_no_template_demo(
+    episode_path: Path,
+    episode: dict[str, Any],
+    allow_template_demo: bool = False,
+    require_custom_sources: bool = False,
+) -> dict[str, Any]:
+    if allow_template_demo:
+        return {"ok": True, "issues": [], "detail": "override (--allow-template-demo)"}
+    issues: list[str] = []
+    plan_path = episode_path.parent / "render_plan.json"
+    if plan_path.is_file():
+        plan = load_json(plan_path)
+        for shot in (plan.get("workloads") or {}).get("github_cpu_shots") or []:
+            eng = str(shot.get("render_engine") or "").strip().lower()
+            if eng not in TEMPLATE_DEMO_RISK_ENGINES:
+                continue
+            bid = str(shot.get("beat_id") or "?")
+            src = shot.get("source_file")
+            if _resolve_existing_source(src) is None:
+                issues.append(
+                    f"Beat {bid} ({eng}/{shot.get('engine_style_id') or '?'}): missing custom source_file "
+                    f"(got {src!r}); refusing raw built-in template demo"
+                )
+    if require_custom_sources:
+        for b in episode.get("beats") or []:
+            vd = b.get("visualData") or {}
+            eng = str(vd.get("renderEngine") or "").strip().lower()
+            if eng not in TEMPLATE_DEMO_RISK_ENGINES:
+                continue
+            src = vd.get("sourceFile") or vd.get("source_file")
+            if _resolve_existing_source(src) is None:
+                issues.append(
+                    f"Beat {b.get('id')} ({eng}/{vd.get('engineStyleId') or '?'}): missing visualData.sourceFile "
+                    "(require_custom_sources=True)"
+                )
+    return {"ok": len(issues) == 0, "issues": issues, "detail": "ok" if not issues else "; ".join(issues[:4])}
 
 
 def _check_no_bypass(episode: dict[str, Any], allow_preview_fallback: bool = False) -> dict[str, Any]:
@@ -62,6 +111,8 @@ def run_factory_gate(
     mp4_path: Path | None = None,
     require_stills_receipt: bool = False,
     allow_preview_fallback: bool = False,
+    allow_template_demo: bool = False,
+    require_custom_sources: bool = False,
 ) -> dict[str, Any]:
     checks: list[dict[str, Any]] = []
 
@@ -99,6 +150,18 @@ def run_factory_gate(
                 "gate": "GATE-03B-SCHEMA-STRICT",
                 "ok": len(s_errs) == 0,
                 "detail": "ok" if not s_errs else "; ".join(s_errs[:4]),
+            })
+
+            td_chk = _check_no_template_demo(
+                episode_path,
+                ep,
+                allow_template_demo=allow_template_demo,
+                require_custom_sources=require_custom_sources,
+            )
+            checks.append({
+                "gate": "GATE-03C-NO-TEMPLATE-DEMO",
+                "ok": td_chk["ok"],
+                "detail": td_chk["detail"],
             })
 
             d4 = evaluate_director_4pass(ep)
@@ -145,6 +208,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--mp4", type=Path, default=None)
     ap.add_argument("--require-stills-receipt", action="store_true")
     ap.add_argument("--allow-preview-fallback", action="store_true")
+    ap.add_argument("--allow-template-demo", action="store_true", help="Explicitly permit raw explainer-video/cpp-3d template demos (R&D only)")
+    ap.add_argument("--require-custom-sources", action="store_true", help="Also require visualData.sourceFile on episode.v9.json explainer-video/cpp-3d beats")
     ap.add_argument("--json", action="store_true")
     ns = ap.parse_args(argv)
 
@@ -153,6 +218,8 @@ def main(argv: list[str] | None = None) -> int:
         mp4_path=ns.mp4,
         require_stills_receipt=ns.require_stills_receipt,
         allow_preview_fallback=ns.allow_preview_fallback,
+        allow_template_demo=ns.allow_template_demo,
+        require_custom_sources=ns.require_custom_sources,
     )
     if ns.json:
         print(json.dumps(rep, indent=2))

@@ -236,6 +236,50 @@
       "checkType": "code_ban",
       "target": "src/scenes/GoboDarkDesk.tsx",
       "bannedPattern": "scene_crude_tanker_noir.jpg"
+    },
+    {
+      "id": "L023",
+      "date": "2026-12-25",
+      "severity": "BLOCKER",
+      "title": "Block raw built-in explainer-video/cpp-3d demo templates without custom source_file",
+      "rootCause": "Honey run 51639425906 rendered built-in 'Pancreas', blood-vessel, chocolate-bar, and 'Clarity.' demos because render_plan.json omitted custom source_file and v9-factory.yml fell back to --style-id / template IDs.",
+      "fix": "Enforce GATE-03C-NO-TEMPLATE-DEMO in pipeline/factory_gate.py and hard RuntimeError in .github/workflows/v9-factory.yml unless explicit allow_template_demo=true is passed.",
+      "checkType": "code_note",
+      "target": "pipeline/factory_gate.py",
+      "requiredPattern": "GATE-03C-NO-TEMPLATE-DEMO"
+    },
+    {
+      "id": "L024",
+      "date": "2026-12-25",
+      "severity": "HIGH",
+      "title": "Manim 9:16 portrait horizontal crop from hardcoded 16:9 frame width",
+      "rootCause": "Manim shrinks frame_width to 4.5 on 1080x1920 renders while equation box was hardcoded width=10.6, clipping text past left/right borders.",
+      "fix": "Set orientation-aware config.frame_width/frame_height (9.0x16.0 portrait), wrap long equations, stack flow_diagram vertically, and apply _fit() auto-scaling across all 5 templates in cloud/manim_runner.py.",
+      "checkType": "code_note",
+      "target": "cloud/manim_runner.py",
+      "requiredPattern": "config.frame_width"
+    },
+    {
+      "id": "L025",
+      "date": "2026-12-25",
+      "severity": "HIGH",
+      "title": "Screen-space captions dimmed under zIndex:24 lighting masks & HUD badges clipped by yoyo_focus",
+      "rootCause": "MuseumSubtitleBar sat inside MasterCameraWorld's transformed stacking context, underneath zIndex:24 polar_crimson_dark/gobo_blinds overlays; yoyo_focus panned +/-7% pushing top-left badges off-screen.",
+      "fix": "Lift MuseumSubtitleBar outside MasterCameraWorld into a screen-space sibling in src/MainV9.tsx, clamp yoyo_focus pan to +/-2.8%, remove unrequested lockdown prison bars from PolarityFlipXRay, and settle ChartDataRaceStage bars by 35%.",
+      "checkType": "code_note",
+      "target": "src/MainV9.tsx",
+      "requiredPattern": "Screen-space captions sit OUTSIDE MasterCameraWorld"
+    },
+    {
+      "id": "L026",
+      "date": "2026-12-25",
+      "severity": "MEDIUM",
+      "title": "Preserve strict Rec.709 color_transfer=bt709 (never leak iec61966-2-1)",
+      "rootCause": "x264 preserved input sRGB VUI transfer tag (iec61966-2-1) when only FFmpeg stream flags were passed.",
+      "fix": "Add setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv and -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off in pipeline/color_conform_v9.py.",
+      "checkType": "code_note",
+      "target": "pipeline/color_conform_v9.py",
+      "requiredPattern": "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off"
     }
   ]
 }

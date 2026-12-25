@@ -37,18 +37,44 @@ def _esc(s: str, limit: int = 72) -> str:
     return str(s).replace("\\", "\\\\").replace('"', "'").replace("\n", " ")[:limit]
 
 
+def _wrap_text(s: str, width: int) -> str:
+    import textwrap
+
+    return "\\n".join(textwrap.wrap(s, width=width, break_long_words=True) or [s])
+
+
 def _build_manim_script(
     title: str,
     equation: str,
     dur_sec: float,
     scene_type: str = "equation",
     data: dict[str, Any] | None = None,
+    width: int = 1920,
+    height: int = 1080,
 ) -> str:
     data = data or {}
     st = scene_type if scene_type in SCENE_TYPES else "equation"
+    is_portrait = int(height) > int(width)
+    frame_w = 9.0 if is_portrait else 14.222
+    frame_h = 16.0 if is_portrait else 8.0
+    safe_w = 7.4 if is_portrait else 12.2
+    safe_h = 10.6 if is_portrait else 5.2
     t_str = _esc(title, 64)
-    eq_str = _esc(equation, 84)
+    eq_raw = _esc(equation, 96)
+    eq_wrapped = _wrap_text(eq_raw, 20) if (is_portrait and len(eq_raw) > 20) else eq_raw
     hold = max(0.3, round(dur_sec - 2.0, 2))
+    preamble = (
+        f"config.frame_width = {frame_w}\n"
+        f"config.frame_height = {frame_h}\n"
+        "def _fit(mob, max_w, max_h=None):\n"
+        "    if mob.width > max_w:\n"
+        "        mob.scale_to_fit_width(max_w)\n"
+        "    if max_h is not None and mob.height > max_h:\n"
+        "        mob.scale_to_fit_height(max_h)\n"
+        "    return mob\n"
+    )
+    top_buff = 1.6 if is_portrait else 0.5
+    bot_buff = 2.9 if is_portrait else 0.4
 
     if st == "curve":
         amp = float(data.get("amp", 1.8))
@@ -56,14 +82,17 @@ def _build_manim_script(
         decay = float(data.get("decay", 0.18))
         x_label = _esc(data.get("x_label", "Time (s)"), 24)
         y_label = _esc(data.get("y_label", "Signal"), 24)
+        ax_w = safe_w - 0.6
+        ax_h = 5.4 if is_portrait else 4.2
         return f'''from manim import *
 import numpy as np
 
+{preamble}
 class V9MathBeat(Scene):
     def construct(self):
         self.camera.background_color = "#111215"
-        hdr = Text("{t_str}", color="#38BDF8", font_size=38).to_edge(UP, buff=0.5)
-        ax = Axes(x_range=[0, 8, 1], y_range=[-2.5, 2.5, 1], x_length=10.0, y_length=4.4,
+        hdr = _fit(Text("{t_str}", color="#38BDF8", font_size=38), {safe_w}).to_edge(UP, buff={top_buff})
+        ax = Axes(x_range=[0, 8, 1], y_range=[-2.5, 2.5, 1], x_length={ax_w:.2f}, y_length={ax_h:.2f},
                   axis_config={{"color": "#94A3B8"}}).shift(DOWN * 0.2)
         labels = ax.get_axis_labels(Text("{x_label}", font_size=22, color="#CBD5E1"),
                                     Text("{y_label}", font_size=22, color="#CBD5E1"))
@@ -71,7 +100,7 @@ class V9MathBeat(Scene):
         fn = lambda x: {amp} * np.sin({freq} * x) * np.exp(-{decay} * x)
         curve = always_redraw(lambda: ax.plot(fn, x_range=[0, tracker.get_value()], color="#38BDF8", stroke_width=5))
         dot = always_redraw(lambda: Dot(ax.c2p(tracker.get_value(), fn(tracker.get_value())), color="#FACC15", radius=0.11))
-        cap = Text("{eq_str}", color="#FBF8F0", font_size=26).to_edge(DOWN, buff=0.4)
+        cap = _fit(Text("{eq_wrapped}", color="#FBF8F0", font_size=28), {safe_w}).to_edge(DOWN, buff={bot_buff})
         self.play(Write(hdr), Create(ax), FadeIn(labels), run_time=0.7)
         self.add(curve, dot)
         self.play(tracker.animate.set_value(8.0), run_time={max(1.0, round(dur_sec - 1.3, 2))}, rate_func=smooth)
@@ -84,18 +113,21 @@ class V9MathBeat(Scene):
         labels_py = repr([_esc(b[0], 14) for b in bars[:6]])
         vals_py = repr([float(b[1]) for b in bars[:6]])
         unit = _esc(data.get("unit", ""), 8)
+        chart_w = safe_w - 0.5
+        chart_h = 5.8 if is_portrait else 4.4
         return f'''from manim import *
 
+{preamble}
 class V9MathBeat(Scene):
     def construct(self):
         self.camera.background_color = "#111215"
-        hdr = Text("{t_str}", color="#38BDF8", font_size=38).to_edge(UP, buff=0.5)
+        hdr = _fit(Text("{t_str}", color="#38BDF8", font_size=38), {safe_w}).to_edge(UP, buff={top_buff})
         chart = BarChart(values={vals_py}, bar_names={labels_py},
                          y_range=[0, max(100, max({vals_py}) * 1.2)],
-                         y_length=4.5, x_length=9.6,
+                         y_length={chart_h:.2f}, x_length={chart_w:.2f},
                          bar_colors=["#38BDF8", "#FACC15", "#C8321A", "#22C55E", "#A78BFA", "#FB923C"]).shift(DOWN * 0.25)
         lbls = chart.get_bar_labels(font_size=24, color="#FBF8F0")
-        cap = Text("{eq_str} {unit}".strip(), color="#CBD5E1", font_size=24).to_edge(DOWN, buff=0.35)
+        cap = _fit(Text("{eq_wrapped} {unit}".strip(), color="#CBD5E1", font_size=26), {safe_w}).to_edge(DOWN, buff={bot_buff})
         self.play(Write(hdr), Create(chart.axes), run_time=0.6)
         self.play(LaggedStart(*[GrowFromEdge(b, DOWN) for b in chart.bars], lag_ratio=0.18), run_time=1.2)
         self.play(FadeIn(lbls), FadeIn(cap), run_time=0.45)
@@ -105,25 +137,32 @@ class V9MathBeat(Scene):
     if st == "flow_diagram":
         nodes = data.get("nodes") or ["QR Scan", "PSP App", "NPCI Switch", "Bank HSM"]
         nodes_py = repr([_esc(n, 16) for n in nodes[:5]])
+        arrange_dir = "DOWN" if is_portrait else "RIGHT"
+        box_w_u = 4.6 if is_portrait else 2.2
+        box_h_u = 1.15 if is_portrait else 1.2
+        buff_u = 0.55 if is_portrait else 0.72
+        arrow_pair = "boxes[i].get_bottom(), boxes[i + 1].get_top()" if is_portrait else "boxes[i].get_right(), boxes[i + 1].get_left()"
         return f'''from manim import *
 
+{preamble}
 class V9MathBeat(Scene):
     def construct(self):
         self.camera.background_color = "#111215"
-        hdr = Text("{t_str}", color="#38BDF8", font_size=38).to_edge(UP, buff=0.55)
+        hdr = _fit(Text("{t_str}", color="#38BDF8", font_size=38), {safe_w}).to_edge(UP, buff={top_buff})
         names = {nodes_py}
         boxes = VGroup()
         for i, name in enumerate(names):
-            r = RoundedRectangle(corner_radius=0.15, width=2.2, height=1.2,
+            r = RoundedRectangle(corner_radius=0.15, width={box_w_u}, height={box_h_u},
                                  color="#38BDF8" if i < len(names) - 1 else "#22C55E",
                                  fill_color="#1E293B", fill_opacity=0.92, stroke_width=3)
-            txt = Text(name, font_size=22, color="#FBF8F0")
+            txt = _fit(Text(name, font_size=24, color="#FBF8F0"), {box_w_u - 0.35:.2f})
             boxes.add(VGroup(r, txt))
-        boxes.arrange(RIGHT, buff=0.75).shift(DOWN * 0.1)
-        arrows = VGroup(*[Arrow(boxes[i].get_right(), boxes[i + 1].get_left(), buff=0.08, color="#FACC15", stroke_width=4)
+        boxes.arrange({arrange_dir}, buff={buff_u})
+        _fit(boxes, {safe_w}, {safe_h - 1.6:.2f}).move_to(ORIGIN)
+        arrows = VGroup(*[Arrow({arrow_pair}, buff=0.08, color="#FACC15", stroke_width=4)
                           for i in range(len(boxes) - 1)])
         pulse = Dot(color="#FACC15", radius=0.14).move_to(boxes[0].get_center())
-        cap = Text("{eq_str}", color="#CBD5E1", font_size=24).to_edge(DOWN, buff=0.45)
+        cap = _fit(Text("{eq_wrapped}", color="#CBD5E1", font_size=26), {safe_w}).to_edge(DOWN, buff={bot_buff})
         self.play(Write(hdr), LaggedStart(*[FadeIn(b, shift=UP * 0.25) for b in boxes], lag_ratio=0.14), run_time=1.0)
         self.play(Create(arrows), FadeIn(cap), run_time=0.6)
         for i in range(len(boxes) - 1):
@@ -136,38 +175,44 @@ class V9MathBeat(Scene):
         end_v = float(data.get("end", 100))
         target_v = float(data.get("target", 75))
         step_v = max(1.0, (end_v - start_v) / 5.0)
+        nl_len = safe_w - 0.6
         return f'''from manim import *
 
+{preamble}
 class V9MathBeat(Scene):
     def construct(self):
         self.camera.background_color = "#111215"
-        hdr = Text("{t_str}", color="#38BDF8", font_size=38).to_edge(UP, buff=0.55)
-        nl = NumberLine(x_range=[{start_v}, {end_v}, {step_v}], length=10.2,
+        hdr = _fit(Text("{t_str}", color="#38BDF8", font_size=38), {safe_w}).to_edge(UP, buff={top_buff})
+        nl = NumberLine(x_range=[{start_v}, {end_v}, {step_v}], length={nl_len:.2f},
                         color="#CBD5E1", include_numbers=True, font_size=24).shift(DOWN * 0.15)
         tracker = ValueTracker({start_v})
         ptr = always_redraw(lambda: Triangle(color="#C8321A", fill_opacity=1).scale(0.28).rotate(PI).next_to(nl.n2p(tracker.get_value()), UP, buff=0.18))
         val_txt = always_redraw(lambda: Text(f"{{tracker.get_value():.1f}}", color="#FACC15", font_size=36).next_to(ptr, UP, buff=0.2))
-        cap = Text("{eq_str}", color="#FBF8F0", font_size=26).to_edge(DOWN, buff=0.45)
+        cap = _fit(Text("{eq_wrapped}", color="#FBF8F0", font_size=28), {safe_w}).to_edge(DOWN, buff={bot_buff})
         self.play(Write(hdr), Create(nl), FadeIn(cap), run_time=0.7)
         self.add(ptr, val_txt)
         self.play(tracker.animate.set_value({target_v}), run_time={max(0.9, round(dur_sec - 1.3, 2))}, rate_func=smooth)
         self.wait(0.35)
 '''
 
-    # Default: upgraded `equation` reveal with accent rule
+    # Default: upgraded orientation-aware `equation` reveal with padded box & auto-fit text
     run_t = max(0.8, round(dur_sec - 0.8, 2))
+    box_w = safe_w
+    box_h = 4.6 if is_portrait else 3.2
+    bar_half = (box_w - 1.4) * 0.5
     return f'''from manim import *
 
+{preamble}
 class V9MathBeat(Scene):
     def construct(self):
         self.camera.background_color = "#111215"
-        hdr = Text("{t_str}", color="#38BDF8", font_size=40).to_edge(UP, buff=0.6)
-        box = RoundedRectangle(corner_radius=0.18, width=10.6, height=3.1, color="#38BDF8",
-                               fill_color="#0F172A", fill_opacity=0.85, stroke_width=4)
-        eq = Text("{eq_str}", color="#FBF8F0", font_size=46)
-        bar = Line(LEFT * 4.4, RIGHT * 4.4, color="#FACC15", stroke_width=5).next_to(eq, DOWN, buff=0.35)
+        hdr = _fit(Text("{t_str}", color="#38BDF8", font_size=40), {safe_w}).to_edge(UP, buff={top_buff})
+        eq = _fit(Text("{eq_wrapped}", color="#FBF8F0", font_size=44, line_spacing=1.25), {box_w - 1.0:.2f}, {box_h - 1.3:.2f})
+        box = RoundedRectangle(corner_radius=0.22, width={box_w:.2f}, height=max({box_h:.2f}, eq.height + 1.4), color="#38BDF8",
+                               fill_color="#0F172A", fill_opacity=0.88, stroke_width=4)
+        bar = Line(LEFT * {bar_half:.2f}, RIGHT * {bar_half:.2f}, color="#FACC15", stroke_width=5).next_to(eq, DOWN, buff=0.35)
         self.play(Write(hdr), Create(box), run_time=0.65)
-        self.play(FadeIn(eq, scale=1.08), Create(bar), run_time={min(1.4, run_t):.2f})
+        self.play(FadeIn(eq, scale=1.06), Create(bar), run_time={min(1.4, run_t):.2f})
         self.wait({max(0.2, round(dur_sec - 1.7, 2))})
 '''
 
@@ -283,7 +328,10 @@ def render_manim_beat(
         with tempfile.TemporaryDirectory(prefix=f"manim_{beat_id}_") as td:
             td_p = Path(td)
             py_file = td_p / "scene.py"
-            py_file.write_text(_build_manim_script(title, equation, dur_sec, scene_type=scene_type, data=data), encoding="utf-8")
+            py_file.write_text(
+                _build_manim_script(title, equation, dur_sec, scene_type=scene_type, data=data, width=width, height=height),
+                encoding="utf-8",
+            )
             media_dir = td_p / "media"
             cmd = [
                 "manim",

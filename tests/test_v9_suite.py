@@ -2692,6 +2692,99 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertEqual(s2["visualMode"], "2.5D")
         self.assertEqual(s2["cameraRigAndContinuity"]["lensCombo"], "s35-50")
 
+    def test_64_honey_audit_permanent_fixes(self) -> None:
+        import sys as _sys
+        import json as _json
+        import shutil as _shutil
+        import factory_gate as fg  # type: ignore
+        from color_conform_v9 import build_conform_command  # type: ignore
+
+        # 1. GATE-03C-NO-TEMPLATE-DEMO blocks raw explainer-video/cpp-3d shots missing source_file
+        with tempfile.TemporaryDirectory() as td:
+            ep_dir = Path(td)
+            sample_ep = {
+                "schemaVersion": "v9",
+                "slug": "tmp-demo-block",
+                "niche": "science",
+                "fps": 30,
+                "beats": [
+                    {
+                        "id": "b001",
+                        "durationSec": 4.0,
+                        "narration": "Test science beat for template gate check.",
+                        "visualModule": "StudioHero3D",
+                        "cameraMode": "crane_orbit",
+                        "lightingMode": "clean_daylight",
+                        "motionCurve": "SNAP_SETTLE",
+                        "enterFrames": 12,
+                        "hostMode": "NONE",
+                        "hostPose": "NEUTRAL",
+                        "typography": {"headline": "TEST"},
+                        "visualData": {"renderEngine": "explainer-video", "engineStyleId": "bio-cellular-micro", "statValue": "99%"},
+                    }
+                ],
+            }
+            ep_p = ep_dir / "episode.v9.json"
+            ep_p.write_text(_json.dumps(sample_ep), encoding="utf-8")
+            rp_p = ep_dir / "render_plan.json"
+            rp_p.write_text(_json.dumps({
+                "workloads": {
+                    "github_cpu_shots": [
+                        {"beat_id": "b001", "render_engine": "explainer-video", "engine_style_id": "bio-cellular-micro"}
+                    ]
+                }
+            }), encoding="utf-8")
+            blocked = fg.run_factory_gate(episode_path=ep_p)
+            td_gate = next(c for c in blocked["checks"] if c["gate"] == "GATE-03C-NO-TEMPLATE-DEMO")
+            self.assertFalse(td_gate["ok"], td_gate)
+            # Explicit override passes GATE-03C only
+            ovr = fg.run_factory_gate(episode_path=ep_p, allow_template_demo=True)
+            td_ovr = next(c for c in ovr["checks"] if c["gate"] == "GATE-03C-NO-TEMPLATE-DEMO")
+            self.assertTrue(td_ovr["ok"], td_ovr)
+            # Existing custom source_file passes GATE-03C cleanly
+            custom_html = ep_dir / "b001_scene.html"
+            custom_html.write_text("<html><body>honey</body></html>", encoding="utf-8")
+            rp_p.write_text(_json.dumps({
+                "workloads": {
+                    "github_cpu_shots": [
+                        {"beat_id": "b001", "render_engine": "explainer-video", "engine_style_id": "bio-cellular-micro", "source_file": str(custom_html)}
+                    ]
+                }
+            }), encoding="utf-8")
+            passed = fg.run_factory_gate(episode_path=ep_p)
+            td_ok = next(c for c in passed["checks"] if c["gate"] == "GATE-03C-NO-TEMPLATE-DEMO")
+            self.assertTrue(td_ok["ok"], td_ok)
+            _shutil.rmtree(ep_dir, ignore_errors=True)
+
+        # 2. Manim 9:16 portrait scripts compile cleanly, set frame_width=9.0, stack flow vertically
+        _sys.path.insert(0, str(ROOT_DIR / "cloud"))
+        import manim_runner as mr  # type: ignore
+
+        for st in mr.SCENE_TYPES:
+            code_p = mr._build_manim_script("pH 3.2 - 4.5 ACID SHIELD", "pH 3.2 - 4.5 | Gluconic Acid | H2O2", 4.6, scene_type=st, width=1080, height=1920)
+            compile(code_p, f"<manim_portrait_{st}>", "exec")
+            self.assertIn("config.frame_width = 9.0", code_p)
+            self.assertIn("config.frame_height = 16.0", code_p)
+            self.assertIn("def _fit(", code_p)
+            if st == "flow_diagram":
+                self.assertIn("boxes.arrange(DOWN", code_p)
+
+        # 3. Caption sits OUTSIDE MasterCameraWorld, ChartDataRaceStage settles fast w/ expo.out, PolarityFlipXRay bars opt-in
+        main_tsx = (ROOT_DIR / "src" / "MainV9.tsx").read_text(encoding="utf-8")
+        self.assertGreater(main_tsx.index("<MuseumSubtitleBar"), main_tsx.index("</MasterCameraWorld>"))
+        chart_tsx = (ROOT_DIR / "src" / "scenes" / "ChartDataRaceStage.tsx").read_text(encoding="utf-8")
+        self.assertIn("beatFrames * 0.35", chart_tsx)
+        self.assertIn("Easing.out(Easing.exp)", chart_tsx)
+        xray_tsx = (ROOT_DIR / "src" / "scenes" / "PolarityFlipXRay.tsx").read_text(encoding="utf-8")
+        self.assertIn('preset === "lockdown_gate"', xray_tsx)
+
+        # 4. color_conform_v9 locks Rec.709 transfer via setparams + x264-params (fullrange=off)
+        for hal in (0.0, 0.12):
+            cmd = build_conform_command(Path("in.mp4"), Path("in.wav"), Path("out.mp4"), 5.0, target_width=1080, target_height=1920, halation_opacity=hal)
+            joined = " ".join(cmd)
+            self.assertIn("setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv", joined)
+            self.assertIn("colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off", joined)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -121,6 +121,7 @@ def build_conform_command(
 
     vf_steps.append(f"noise=c0s={grain_strength}:c0f=t+u:c1s=0:c2s=0:all_seed=42")
     vf_steps.append("format=yuv420p")
+    vf_steps.append("setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv")
     if crop_step:
         vf_steps.append(crop_step)
 
@@ -130,9 +131,13 @@ def build_conform_command(
 
     if halation_opacity > 0.005:
         op = max(0.02, min(0.45, float(halation_opacity)))
-        tail_idx = -2 if crop_step else -1
+        tail_idx = -3 if crop_step else -2
         pre_chain = ",".join(vf_steps[:tail_idx])
-        tail_chain = f"format=yuv420p,{crop_step}" if crop_step else "format=yuv420p"
+        tail_chain = (
+            f"format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv,{crop_step}"
+            if crop_step
+            else "format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv"
+        )
         fc = (
             f"[0:v:0]{pre_chain},split=2[base][hi];"
             f"[hi]eq=brightness=-0.62:contrast=2.1,gblur=sigma=9[glow];"
@@ -169,6 +174,8 @@ def build_conform_command(
             "bt709",
             "-color_range",
             "tv",
+            "-x264-params",
+            "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off",
             "-c:a",
             "aac",
             "-b:a",
@@ -214,6 +221,8 @@ def build_conform_command(
         "bt709",
         "-color_range",
         "tv",
+        "-x264-params",
+        "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off",
         "-c:a",
         "aac",
         "-b:a",

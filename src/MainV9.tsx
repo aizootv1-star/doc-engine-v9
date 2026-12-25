@@ -91,46 +91,49 @@ const BeatFrameWrapper: React.FC<{
     beat.visualModule === "SplitTalkingHead";
 
   return (
-    <MasterCameraWorld
-      curve={beat.motionCurve}
-      enterFrames={beat.enterFrames}
-      beatDurationFrames={Math.max(15, Math.round(beat.durationSec * fps))}
-      darkPolarity={isDark}
-      bgColor={palette.bg}
-      carbonColor={palette.carbonBg}
-      whipGhostActive={beat.motionCurve === "WHIP_PAN"}
-      cameraMode={resolveCameraMode(beat)}
-      lightingMode={resolveLightingMode(beat)}
-      binderIndex={beat.visualData?.binderIndex}
-    >
-      <SceneRouter beat={beat} palette={palette} globalFrame={globalFrame} voRig={voRig} />
-      {!hideOuterHost && (
-        <TalkingHostRig
-          mode={beat.hostMode}
-          pose={beat.hostPose}
-          globalFrame={globalFrame}
-          voRig={voRig}
-          pipYpx={beat.pipYpx}
-          cutoutPath={beat.hostCutoutPath || beat.visualData?.cutoutPath}
-          accentColor={palette.danger}
-          sceneAmbientHex={
-            isDark || beat.visualModule === "IsometricDiorama3D" || beat.visualModule === "CutawayMatrix3D"
-              ? "#88DCFF"
-              : beat.visualModule === "GlobeChokepoint3D"
-                ? "#71E9ED"
-                : lightingMode === "tungsten_cone"
-                  ? "#FFB36B"
-                  : palette.bg
-          }
-        />
-      )}
+    <AbsoluteFill>
+      <MasterCameraWorld
+        curve={beat.motionCurve}
+        enterFrames={beat.enterFrames}
+        beatDurationFrames={Math.max(15, Math.round(beat.durationSec * fps))}
+        darkPolarity={isDark}
+        bgColor={palette.bg}
+        carbonColor={palette.carbonBg}
+        whipGhostActive={beat.motionCurve === "WHIP_PAN"}
+        cameraMode={resolveCameraMode(beat)}
+        lightingMode={resolveLightingMode(beat)}
+        binderIndex={beat.visualData?.binderIndex}
+      >
+        <SceneRouter beat={beat} palette={palette} globalFrame={globalFrame} voRig={voRig} />
+        {!hideOuterHost && (
+          <TalkingHostRig
+            mode={beat.hostMode}
+            pose={beat.hostPose}
+            globalFrame={globalFrame}
+            voRig={voRig}
+            pipYpx={beat.pipYpx}
+            cutoutPath={beat.hostCutoutPath || beat.visualData?.cutoutPath}
+            accentColor={palette.danger}
+            sceneAmbientHex={
+              isDark || beat.visualModule === "IsometricDiorama3D" || beat.visualModule === "CutawayMatrix3D"
+                ? "#88DCFF"
+                : beat.visualModule === "GlobeChokepoint3D"
+                  ? "#71E9ED"
+                  : lightingMode === "tungsten_cone"
+                    ? "#FFB36B"
+                    : palette.bg
+            }
+          />
+        )}
+      </MasterCameraWorld>
+      {/* Screen-space captions sit OUTSIDE MasterCameraWorld so camera pans & zIndex:24 grade masks never dim or clip them */}
       <MuseumSubtitleBar
         narration={beat.displayText || beat.narration}
         accentColor={palette.accent}
         wordTimings={beat.wordTimings}
         preset={beat.visualData?.captionPreset || episodeCaptionPreset}
       />
-    </MasterCameraWorld>
+    </AbsoluteFill>
   );
 };
 
