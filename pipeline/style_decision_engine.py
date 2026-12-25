@@ -211,6 +211,9 @@ def decide_beat_style(
         if mod_counts.get(eid, 0) > 0:
             score += min(-1.0, -1.5 * mod_counts[eid])
 
+        if eng == "cpp-3d" and re.fullmatch(r"[0-9a-f]{2,4}", eid.lower()) and len(overlap) < 3:
+            # Prevent short hex cpp-3d style IDs (e.g. '55d' Whip blades) from hijacking beats via 1-2 generic words
+            continue
         row = (score, e, overlap[:5], sem_hits)
         scored_by_engine.setdefault(eng, []).append(row)
         all_scored.append(row)

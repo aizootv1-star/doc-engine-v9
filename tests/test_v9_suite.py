@@ -3027,6 +3027,55 @@ class V9UltimateSuiteTests(unittest.TestCase):
         wf_txt = (ROOT_DIR / ".github" / "workflows" / "v9-factory.yml").read_text(encoding="utf-8")
         self.assertIn("sync_cloud_engines.sh auto", wf_txt)
 
+    def test_68_production_audit_v11_fixes(self) -> None:
+        from local_skill_rag import load_skill_docs  # type: ignore
+        from style_director_v9 import _extract_stat_and_headline  # type: ignore
+        from visual_script_critic import run_pass2_and_reverify  # type: ignore
+        from visual_script_v10 import generate_visual_script_pass1  # type: ignore
+
+        # 1. Zero fake 'EXHIBIT 01' placeholder & clean Hinglish headline trimming
+        stat, hl = _extract_stat_and_headline("Matlab bina GPS bina WiFi bina internet", 13)
+        self.assertEqual(stat, "")
+        self.assertFalse(hl.lower().endswith(" bina"), hl)
+        stat_n, _ = _extract_stat_and_headline("400 meter neeche submarine", 0)
+        self.assertIn("400", stat_n)
+
+        # 2. Zero transmission fog in GlbBallisticsStage / RealisticStage3D & zero silent paper fallback in SceneRouter
+        self.assertNotIn("transmission", (ROOT_DIR / "src" / "scenes" / "three" / "GlbBallisticsStage.tsx").read_text(encoding="utf-8"))
+        self.assertNotIn("transmission", (ROOT_DIR / "src" / "scenes" / "three" / "RealisticStage3D.tsx").read_text(encoding="utf-8"))
+        self.assertNotIn("default:\n      return <TornStripUnroll", (ROOT_DIR / "src" / "scenes" / "SceneRouter.tsx").read_text(encoding="utf-8"))
+        self.assertNotIn("PRIMARY", (ROOT_DIR / "src" / "scenes" / "ChartDataRaceStage.tsx").read_text(encoding="utf-8"))
+
+        # 3. Non-video dev/coding skills excluded from video RAG
+        titles = {d["title"].lower() for d in load_skill_docs()}
+        for bad in ("test-driven-development", "code-review-and-quality"):
+            self.assertNotIn(bad, titles)
+
+        # 4. End-to-end Pass 1 -> Pass 2 -> Compile preserves recipes/hfBlockRefs/raymarch/suggestedExternalEngine,
+        #    uses varied atmospheric lighting, and stays runnable on remotion-v9 with ZERO GATE-03C blocks!
+        script = (
+            "Tumhara phone har roz tumhari pocket mein GPS se bhi zyada accurate location jaanta hai.\n"
+            "99% log sochte hain airplane mode mein phone blind ho jata hai. Par sach ulta hai.\n"
+            "Andar ek tiny MEMS gyroscope chip hai — baal se 50 guna patli silicon spring.\n"
+            "Accelerometers 400 baar per second gravity vector record karte hain.\n"
+            "Nuclear submarines bhi yahi use karti hain samundar ke 400 meter neeche.\n"
+            "Phir twist aata hai — magnetometer tumhare room ke steel pillars padhta hai."
+        )
+        v1 = generate_visual_script_pass1(script, slug="audit-v11-test", channel="main", platforms=["youtube_shorts"], write_files=False)
+        res = run_pass2_and_reverify(v1, out_dir=None, compile_episode=True)
+        ep = res["episode"]
+        self.assertIsNotNone(ep)
+        lights = {b["lightingMode"] for b in ep["beats"]}
+        self.assertGreaterEqual(len(lights), 2, f"Expected varied lighting, got {lights}")
+        for b in ep["beats"]:
+            vd = b["visualData"]
+            self.assertNotRegex(str(vd.get("statValue") or ""), r"^EXHIBIT\s+\d+$")
+            self.assertEqual(vd["renderEngine"], "remotion-v9")
+            self.assertGreaterEqual(len(vd.get("recommendedRecipes") or []), 1)
+            self.assertIn("useRaymarchShader", vd)
+            if b["visualModule"] == "ChartDataRaceStage":
+                self.assertGreaterEqual(len(vd.get("items") or []), 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

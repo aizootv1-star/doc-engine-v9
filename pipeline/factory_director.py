@@ -40,6 +40,75 @@ TWIST_RE = re.compile(
 )
 
 CAMERA_CYCLE = ("corkboard_glide", "dutch_slam", "yoyo_focus", "crane_orbit", "vertical_scroll", "tip_follow")
+MODULE_CAMERA_PREFS: dict[str, tuple[str, ...]] = {
+    "GlobeChokepoint3D": ("tip_follow", "crane_orbit"),
+    "GeoLayers3DFlight": ("tip_follow", "corkboard_glide"),
+    "TerrainMap3D": ("crane_orbit", "tip_follow"),
+    "CutawayMatrix3D": ("crane_orbit", "yoyo_focus"),
+    "AnatomyXRay3D": ("crane_orbit", "yoyo_focus"),
+    "IsometricDiorama3D": ("crane_orbit", "corkboard_glide"),
+    "CityScaleCubes3D": ("crane_orbit", "vertical_scroll"),
+    "StudioHero3D": ("yoyo_focus", "crane_orbit"),
+    "DepthParallaxMesh3D": ("yoyo_focus", "corkboard_glide"),
+    "ThermalReceiptPrinter": ("vertical_scroll", "corkboard_glide"),
+    "CodeIdeStage": ("vertical_scroll", "yoyo_focus"),
+    "ChartDataRaceStage": ("yoyo_focus", "corkboard_glide"),
+    "PolarityFlipXRay": ("dutch_slam", "yoyo_focus"),
+    "GoboDarkDesk": ("dutch_slam", "crane_orbit"),
+    "DetectiveDeskHost": ("corkboard_glide", "yoyo_focus"),
+    "SplitEvidencePresenter": ("corkboard_glide", "yoyo_focus"),
+    "PaperDoodleStage": ("corkboard_glide", "dutch_slam"),
+    "GsapMotionStage": ("yoyo_focus", "corkboard_glide"),
+    "LottieRiveStage": ("yoyo_focus", "corkboard_glide"),
+    "CanvasGenerativeStage": ("crane_orbit", "yoyo_focus"),
+    "SubSecondMontage": ("dutch_slam", "yoyo_focus"),
+    "ZOcclusionCounterHero": ("dutch_slam", "yoyo_focus"),
+    "TornStripUnroll": ("vertical_scroll", "corkboard_glide"),
+    "SplitTalkingHead": ("yoyo_focus", "corkboard_glide"),
+}
+
+
+def _choose_camera_for_scene(mod: str, act: str, is_twist: bool, idx: int, prev_cam: str) -> str:
+    if is_twist:
+        return "dutch_slam" if prev_cam != "dutch_slam" else "yoyo_focus"
+    prefs = list(MODULE_CAMERA_PREFS.get(mod, CAMERA_CYCLE))
+    for cand in prefs:
+        if cand != prev_cam:
+            return cand
+    return next((c for c in CAMERA_CYCLE if c != prev_cam), CAMERA_CYCLE[idx % len(CAMERA_CYCLE)])
+
+
+def _choose_lighting_for_scene(mod: str, domain: str, is_twist: bool, text: str, idx: int) -> str:
+    low = text.lower()
+    if mod in DARK_POLARITY_MODULES:
+        return "polar_crimson_dark"
+    if is_twist:
+        return "gobo_blinds"
+    if any(k in low for k in ("submarine", "ocean", "trench", "dark", "night", "shadow", "secret", "magnetic", "mystery", "vault", "blind", "raaz", "andhera", "gehra")):
+        return "gobo_blinds" if idx % 2 == 0 else "tungsten_cone"
+    if domain in {"crime_mystery_history", "ocean_subsea_geo"}:
+        return "tungsten_cone" if idx % 2 == 0 else "gobo_blinds"
+    if mod in {"ThermalReceiptPrinter", "TornStripUnroll", "DetectiveDeskHost", "PaperDoodleStage"}:
+        return "daylight_kraft" if idx % 2 == 0 else "tungsten_cone"
+    if mod in {"AnatomyXRay3D", "CutawayMatrix3D", "StudioHero3D", "DepthParallaxMesh3D"}:
+        return "rack_focus_dof" if idx % 2 == 1 else "clean_daylight"
+    return "clean_daylight"
+
+
+def _extract_chart_items_from_text(text: str, stat_val: str) -> list[dict[str, Any]]:
+    clean = re.sub(r"\[CLAIM:[^\]]+\]", "", text).strip()
+    matches = re.findall(r"\b(\d+(?:[.,]\d+)?\s*(?:%|x|X|ms|s|m|km|mm|cm|GHz|Hz|GB|MB|KB|cr|crore|lakh|B|M|K)?)\b", clean)
+    uniq: list[str] = []
+    for m in matches:
+        val = m.strip()
+        if val and val not in uniq:
+            uniq.append(val)
+    if stat_val and stat_val not in uniq:
+        uniq.insert(0, stat_val)
+    if not uniq:
+        # Honest: zero fabricated percentages when narration has no numeric metrics!
+        return []
+    return [{"label": f"METRIC {i + 1}", "value": v, "highlight": i == 0} for i, v in enumerate(uniq[:4])]
 CATEGORY_TO_FOLEY_CUE: dict[str, str] = {
     "camera": "shutter_snap",
     "riser": "sub_pulse_tight",
@@ -246,13 +315,11 @@ def build_unified_plan(
         mod_counts[chosen_mod] += 1
         fam_counts[mod_to_fam.get(chosen_mod, "other")] += 1
 
-        cam = CAMERA_CYCLE[idx % len(CAMERA_CYCLE)]
-        if cam == prev_cam:
-            cam = CAMERA_CYCLE[(idx + 1) % len(CAMERA_CYCLE)]
-
         is_twist = (not twist_used) and (act == "ACT4_CLIMAX" or is_late_twist_zone)
         if is_twist:
             twist_used = True
+        cam = _choose_camera_for_scene(chosen_mod, act, is_twist, idx, prev_cam)
+        prev_cam = cam
         cohesive_trans = _choose_cohesive_transition(channel, idx, is_twist=is_twist)
 
         sfx_cat = "riser" if is_twist else str(decision.get("sfxCategory") or ("camera" if idx == 0 else ("click" if any(ch.isdigit() for ch in text) else "whoosh")))
@@ -316,16 +383,22 @@ def build_unified_plan(
             vd["heroProp"] = hero_prop
         if is_twist:
             vd["stampDesign"] = "rubber"
-        # Single Source of Truth: let 4-axis style_decision_engine own renderEngine/engineStyleId!
-        # (Removed legacy elif exp_matches/cpp_matches override that matched 2-char substrings like 'ai' in 'paisa'.)
+        if chosen_mod == "ChartDataRaceStage":
+            c_items = _extract_chart_items_from_text(text, stat_val)
+            if c_items:
+                vd["items"] = c_items
+            else:
+                # Never assign a bar chart to a beat with zero real numbers!
+                chosen_mod = "GsapMotionStage" if "GsapMotionStage" not in last_two else "StudioHero3D"
+                prev_mods[-1] = chosen_mod
+                mod_counts[chosen_mod] += 1
+        # Keep compiled episode runnable out-of-the-box on native Remotion (zero GATE-03C demo blocks!)
+        # while transparently saving the 1,038-catalog external winner as an actionable upgrade hint.
         if decision["renderEngine"] != "remotion-v9" and chosen_mod not in {"DetectiveDeskHost", "ThermalReceiptPrinter"}:
-            vd["renderEngine"] = decision["renderEngine"]
-            vd["engineStyleId"] = decision["engineStyleId"]
-        else:
-            vd["renderEngine"] = "remotion-v9"
-            vd["engineStyleId"] = chosen_mod
-        if vd["renderEngine"] not in {"remotion", "remotion-v9", "three"}:
-            vd["brollPresentation"] = "pip_exhibit"
+            vd["suggestedExternalEngine"] = decision["renderEngine"]
+            vd["suggestedStyleId"] = decision["engineStyleId"]
+        vd["renderEngine"] = "remotion-v9"
+        vd["engineStyleId"] = chosen_mod
         prev_engines.append(str(vd["renderEngine"]))
         prev_styles.append(str(vd["engineStyleId"]))
 
@@ -341,7 +414,7 @@ def build_unified_plan(
             "enterFrames": 10 if t_acc < 6.0 else 14,
             "hostMode": "NONE" if "3D" in chosen_mod else ("CORNER_PIP" if idx % 4 == 1 else "NONE"),
             "cameraMode": cam,
-            "lightingMode": "polar_crimson_dark" if chosen_mod in DARK_POLARITY_MODULES else ("gobo_blinds" if is_twist else "clean_daylight"),
+            "lightingMode": _choose_lighting_for_scene(chosen_mod, str(decision.get("domain") or "general"), is_twist, text, idx),
             "transitionType": cohesive_trans,
             "maxStaticHoldSec": 1.4 if t_acc < 6.0 else 1.8,
             "audioLeadMs": -50,

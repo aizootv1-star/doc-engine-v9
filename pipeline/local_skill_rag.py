@@ -44,6 +44,15 @@ def tokenize(text: str) -> list[str]:
 def load_skill_docs() -> list[dict[str, Any]]:
     docs: list[dict[str, Any]] = []
     seen_titles: set[str] = set()
+    # Exclude non-video coding/devops/admin skills so video recipes stay 100% filmmaking/motion/audio craft!
+    excluded_non_video = (
+        "test-driven-development", "code-review-and-quality", "systematic-debugging",
+        "a11y-debugging", "cookie-debugging", "memory-leak-debugging", "firebase",
+        "firestore", "xcode-", "android-", "git-", "pr-review", "security-rules",
+        "career-ops", "supabase", "prisma", "docker", "gstack", "bmad", "gsd-",
+        "debug-optimize-lcp", "chrome-devtools", "inspect-in-devtools", "troubleshooting",
+        "setup-", "deploy-", "backend-", "sql-", "auth-",
+    )
     if VAULT_INDEX.is_file():
         try:
             raw = json.loads(VAULT_INDEX.read_text(encoding="utf-8"))
@@ -56,11 +65,14 @@ def load_skill_docs() -> list[dict[str, Any]]:
             if not isinstance(e, dict):
                 continue
             title = str(e.get("name") or e.get("id") or "")
+            tl = title.strip().lower()
+            if any(bad in tl for bad in excluded_non_video):
+                continue
             desc = str(e.get("description") or e.get("summary") or "")
             repo = str(e.get("repo") or e.get("source") or "")
             path = str(e.get("path") or "")
             text = f"{title} {repo} {desc}"
-            seen_titles.add(title.strip().lower())
+            seen_titles.add(tl)
             docs.append({
                 "source": "skills",
                 "title": title,

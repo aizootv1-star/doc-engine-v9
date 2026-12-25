@@ -244,14 +244,16 @@ const DeformingPolySheet: React.FC<{
     <mesh geometry={geo} position={position} castShadow receiveShadow>
       <meshPhysicalMaterial
         color="#FDE68A"
-        roughness={0.1}
-        metalness={0.04}
-        transmission={0.76}
-        thickness={0.55}
+        roughness={0.12}
+        metalness={0.08}
         ior={1.58}
         specularIntensity={1.0}
+        clearcoat={1.0}
+        clearcoatRoughness={0.06}
+        envMapIntensity={1.9}
         transparent
-        opacity={0.86}
+        opacity={0.42}
+        depthWrite={false}
         side={THREE.DoubleSide}
       />
     </mesh>
@@ -293,26 +295,28 @@ const PinataRapierGlassShatter: React.FC<{
 
     const outerMat = new THREE.MeshPhysicalMaterial({
       color: "#D6F3FF",
-      roughness: 0.03,
-      metalness: 0.04,
-      transmission: 0.96,
+      roughness: 0.04,
+      metalness: 0.08,
       ior: 1.52,
-      thickness: 1.4,
       specularIntensity: 1.0,
       clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      envMapIntensity: 2.1,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.38,
+      depthWrite: false,
     });
     const innerMat = new THREE.MeshPhysicalMaterial({
       color: "#9CE3FF",
       roughness: 0.08,
-      metalness: 0.06,
-      transmission: 0.88,
+      metalness: 0.1,
       ior: 1.52,
-      thickness: 1.0,
       specularIntensity: 1.0,
+      clearcoat: 0.8,
+      envMapIntensity: 1.7,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.52,
+      depthWrite: false,
     });
 
     const slabGeo = new THREE.BoxGeometry(1.76, 2.06, 0.06);
@@ -547,15 +551,16 @@ export const GlbBallisticsStage: React.FC<{
             <boxGeometry args={[1.76, 2.06, 0.06]} />
             <meshPhysicalMaterial
               color="#CFEFFF"
-              roughness={0.03}
-              metalness={0.04}
-              transmission={0.96}
+              roughness={0.04}
+              metalness={0.08}
               ior={1.52}
-              thickness={1.4}
               specularIntensity={1.0}
               clearcoat={1.0}
+              clearcoatRoughness={0.04}
+              envMapIntensity={2.1}
               transparent
-              opacity={0.78}
+              opacity={0.36}
+              depthWrite={false}
             />
           </mesh>
         )}
@@ -568,14 +573,16 @@ export const GlbBallisticsStage: React.FC<{
           <boxGeometry args={[1.76, 2.06, 0.06]} />
           <meshPhysicalMaterial
             color="#BAE6FD"
-            roughness={0.04}
-            transmission={0.92}
+            roughness={0.05}
+            metalness={0.08}
             ior={1.52}
-            thickness={1.1}
             specularIntensity={1.0}
             clearcoat={1.0}
+            clearcoatRoughness={0.05}
+            envMapIntensity={1.9}
             transparent
-            opacity={0.72}
+            opacity={0.32}
+            depthWrite={false}
           />
         </mesh>
 

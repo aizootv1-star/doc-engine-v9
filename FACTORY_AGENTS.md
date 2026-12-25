@@ -24,7 +24,7 @@
    - **Movement:** zero unmotivated `LINEAR_TICK`; anticipation + follow-through; volume-preserving squash/stretch; idle life `1–3%`.
    - **Light:** 1 focal point/beat (rest `>= 30%` darker), consistent key + rim + soft pool, 3 depth layers, core-only glow, `blenderPostFx.ts` (`N8AO + Bloom + DOF + AgX`) on hero 3D.
    - **Camera:** **real >= 2 intentional camera modes** (not just curve swaps!), push-in tension / punch-in hit, bg parallax `20–40%`, **1 cohesive transition style per video** (+ max 1 twist accent), safe zones respected.
-   - **Sound:** hit cues on EVERY major entrance/impact/reveal (`±1f`) from `config/audio_bank_catalog.json` (`232` curated SFX/music) or `sfx_synth_v9.py`; `-20..-24 dB` ducked bed + 1-beat silence before climax.
+   - **Sound:** hit cues on EVERY major entrance/impact/reveal (`±1f`) from `config/audio_bank_catalog.json` (`274` curated SFX/music — `assets/audio_mit/` auto-preferred) or `sfx_synth_v9.py`; `-20..-24 dB` ducked bed + 1-beat silence before climax.
 4. **Stills-First Mandatory Gate:** Render & visually inspect real preview PNG stills (`read_file`) before ANY multi-shard MP4 video render.
 
 ## Stage 4 — YouTube Packaging, SEO, Thumbnails & MeiGen (`Agent 04` + `youtube-automation`)

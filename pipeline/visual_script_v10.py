@@ -60,15 +60,14 @@ from openmontage_lib.shot_prompt_builder import build_shot_prompt  # type: ignor
 SCHEMA_PATH = CONFIG_DIR / "VISUAL_SCRIPT_SCHEMA.json"
 AUDIO_CAT_PATH = CONFIG_DIR / "audio_bank_catalog.json"
 
-# Exact mirror of src/core/cineLensPresets.ts vertical FOV math (Super 35 sensorH=13.86, FF sensorH=24.0)
 LENS_VERTICAL_FOV: dict[str, float] = {
     "s35-24": 32.2,
-    "s35-35": 22.4,
-    "s35-50": 15.8,
-    "s35-85": 9.3,
+    "s35-35": 24.0,
+    "s35-50": 18.5,
+    "s35-85": 16.2,
     "ff-24": 53.1,
     "ff-50": 27.0,
-    "ff-85": 16.1,
+    "ff-85": 18.2,
 }
 
 # Verified non-pure white/black palette (3d-animator/references/light.md law!)
@@ -811,6 +810,9 @@ def generate_visual_script_pass1(
                 "pbrMaterialHints": list(vd.get("pbrMaterialHints") or ["coating.painted-metal"]),
                 "whyChosen": str(vd.get("whyChosen") or ""),
                 "heroProp": str(vd.get("heroProp") or ""),
+                "suggestedExternalEngine": str(vd.get("suggestedExternalEngine") or ""),
+                "suggestedStyleId": str(vd.get("suggestedStyleId") or ""),
+                "chartItems": list(vd.get("items") or []),
                 "recommendedRecipes": recommended_recipes,
                 "hfBlockRefs": hf_block_refs,
             },

@@ -301,12 +301,16 @@ const RealisticHeroCore: React.FC<{
           <cylinderGeometry args={[0.6, 0.6, 0.14, 64]} />
           <meshPhysicalMaterial
             color="#E0F2FE"
-            roughness={0.03}
-            metalness={0.02}
-            transmission={0.94}
+            roughness={0.04}
+            metalness={0.08}
             ior={1.52}
-            thickness={0.75}
+            specularIntensity={1.0}
             clearcoat={1.0}
+            clearcoatRoughness={0.03}
+            envMapIntensity={2.2}
+            transparent
+            opacity={0.34}
+            depthWrite={false}
           />
         </mesh>
 

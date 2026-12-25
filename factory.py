@@ -120,7 +120,13 @@ def main(argv: list[str] | None = None) -> int:
         if rc1 != 0:
             return rc1
         vs_v1 = ROOT / "episodes" / ns.slug / "plan" / "visual_script.v1.json"
-        return _py("visual_script_critic.py", ["fix", str(vs_v1)])
+        rc2 = _py("visual_script_critic.py", ["fix", str(vs_v1)])
+        if rc2 != 0:
+            return rc2
+        ep_json = ROOT / "episodes" / ns.slug / "episode.v9.json"
+        if ep_json.is_file():
+            return _py("hybrid_director_v9.py", ["--episode", str(ep_json)])
+        return 0
 
     if ns.cmd == "visual-plan":
         args = ["--script", str(ns.script), "--slug", ns.slug, "--channel", ns.channel, "--lang", ns.lang, "--platforms", ns.platforms]

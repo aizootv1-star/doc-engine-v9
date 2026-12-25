@@ -168,12 +168,19 @@ def compile_visual_script_to_episode(vdoc: dict[str, Any]) -> dict[str, Any]:
             "engineStyleId": se.get("engineStyleId") or se.get("visualModule"),
             "outsideChannelPool": bool(se.get("outsideChannelPool")),
             "whyChosen": se.get("whyChosen") or "",
+            "suggestedExternalEngine": se.get("suggestedExternalEngine") or "",
+            "suggestedStyleId": se.get("suggestedStyleId") or "",
+            "recommendedRecipes": list(se.get("recommendedRecipes") or []),
+            "hfBlockRefs": list(se.get("hfBlockRefs") or []),
+            "useRaymarchShader": bool(sc["mathPhysicsAndShaders"].get("useRaymarchShader")),
             "visualMode": sc["visualMode"],
             "cameraKeyframeSheet": cm.get("keyframeSheet"),
             "handOffVector": cm.get("handOffVector"),
             "effectToggles": sc["mathPhysicsAndShaders"]["effectToggles"],
             "effectsDensity": ed.get("effectsDensity"),
         }
+        if se.get("chartItems"):
+            vd["items"] = list(se["chartItems"])
         if ed.get("stampDesign"):
             vd["stampDesign"] = ed["stampDesign"]
         if se.get("heroProp"):
@@ -404,6 +411,23 @@ def _evaluate_checks(vdoc: dict[str, Any]) -> dict[str, Any]:
         if re.search(r"[\u0900-\u097F]", str(ty.get("headline") or "") + str(sc["narrativeAndRetention"].get("narration") or "")):
             if float(ty.get("devanagariLetterSpacing", 0)) > 0 or bool(ty.get("devanagariUppercase", False)):
                 add("DEVANAGARI_TYPO_VIOLATION", "AUTO_FIX", sid, "Positive letterSpacing or uppercase forbidden on Devanagari")
+
+    # Stop rubber-stamping fake placeholders, empty charts, flat lighting, & weak hooks!
+    hook_mean = float((vdoc.get("hookAudit") or {}).get("mean") or 100.0)
+    if hook_mean < 65.0:
+        add("LOW_HOOK_SCORE", "WARN", scenes[0]["sceneId"], f"Hook score {hook_mean:.1f}/100 < 65 — sharpen opening contradiction/stakes", auto_fixable=False)
+
+    daylight_count = sum(1 for s in scenes if s["lightingAndMaterials"].get("lightingMode") == "clean_daylight")
+    if len(scenes) >= 6 and (daylight_count / len(scenes)) >= 0.80:
+        add("FLAT_LIGHTING_MONOTONY", "AUTO_FIX", "ALL", f"{daylight_count}/{len(scenes)} scenes stuck on clean_daylight (zero mood arc)")
+
+    for sc in scenes:
+        sid_c = sc["sceneId"]
+        sv_c = str(sc["typographyAndCaptions"].get("statValue") or "").strip()
+        if re.fullmatch(r"EXHIBIT\s+\d+", sv_c, re.I):
+            add("FAKE_STAT_PLACEHOLDER", "AUTO_FIX", sid_c, f"Fake placeholder statValue '{sv_c}' — clear to empty")
+        if sc["styleAndEngine"].get("visualModule") == "ChartDataRaceStage" and not sc["styleAndEngine"].get("chartItems"):
+            add("CHART_MISSING_ITEMS", "AUTO_FIX", sid_c, "ChartDataRaceStage has no real numeric items")
 
     if len(scenes) >= 4 and (accent_moves / len(scenes)) > float(th.get("maxAccentMoveRatio", 0.34)):
         add("ACCENT_MOVE_OVERUSE", "AUTO_FIX", "ALL", f"Accent camera moves {accent_moves}/{len(scenes)} > 34%")
@@ -733,6 +757,28 @@ def _apply_auto_fixes(vdoc: dict[str, Any], report: dict[str, Any]) -> list[dict
             sc["editingAndTransitions"]["isSignatureShot"] = True
             sc["audioAndSync"]["bgmDropMs"] = 650
             _record_fix(sc, diff_rows, rule, "isSignatureShot", False, True, "Mark climax twist + 650ms BGM drop")
+
+        elif rule == "FAKE_STAT_PLACEHOLDER":
+            old = sc["typographyAndCaptions"].get("statValue")
+            sc["typographyAndCaptions"]["statValue"] = ""
+            _record_fix(sc, diff_rows, rule, "statValue", old, "", "Remove fake EXHIBIT placeholder stat")
+
+        elif rule == "CHART_MISSING_ITEMS" and not _is_locked(sc, "visualMode"):
+            old_mod = sc["styleAndEngine"]["visualModule"]
+            sc["styleAndEngine"]["visualModule"] = "GsapMotionStage"
+            sc["styleAndEngine"]["engineStyleId"] = "GsapMotionStage"
+            sc["visualMode"] = MODULE_TO_VISUAL_MODE["GsapMotionStage"]
+            _record_fix(sc, diff_rows, rule, "visualModule", old_mod, "GsapMotionStage", "Avoid empty bar chart with zero numeric data")
+
+        elif rule == "FLAT_LIGHTING_MONOTONY":
+            alt_lights = ("tungsten_cone", "rack_focus_dof", "daylight_kraft", "gobo_blinds")
+            changed_n = 0
+            for i_s, s_it in enumerate(scenes):
+                if i_s % 2 == 1 and s_it["lightingAndMaterials"].get("lightingMode") == "clean_daylight":
+                    s_it["lightingAndMaterials"]["lightingMode"] = alt_lights[(i_s // 2) % len(alt_lights)]
+                    changed_n += 1
+            if changed_n:
+                _record_fix(scenes[0], diff_rows, rule, "lightingMode", "clean_daylight (flat)", f"varied {changed_n} scenes", "Add atmospheric contrast across film")
 
     _recompute_timeline(vdoc)
     cb = vdoc["macroSheets"]["continuityBible"]

@@ -304,10 +304,24 @@ def _chunk_script_lines(raw_text: str, max_words_per_beat: int = 12) -> list[str
 
 def _extract_stat_and_headline(text: str, fallback_idx: int) -> tuple[str, str]:
     clean = re.sub(r"\[CLAIM:[A-Za-z0-9_-]+\]", "", text).strip()
-    m = NUMBER_TOKEN_RE.search(clean)
-    stat = m.group(0).strip() if m else f"EXHIBIT {fallback_idx + 1:02d}"
+    # Extract clean numeric stat without slicing words like "400 baar" -> "400 b" or "3 microscopic" -> "3 m"!
+    m_stat = re.search(
+        r"(?:₹|\$|€)?\d[\d,.]*(?:%|\s*(?:x|X|km|mm|cm|m|ms|s|Hz|GHz|GB|MB|KB|cr|crore|lakh|billion|trillion|million|meter|baar|guna|sec)\b|\+)?",
+        clean,
+        re.I,
+    )
+    stat = m_stat.group(0).strip() if m_stat else ""
     words = [w.strip(".,!?:;\"'") for w in clean.split() if len(w.strip(".,!?:;\"'")) >= 2]
-    headline = " ".join(words[:4]) if words else f"EXHIBIT {fallback_idx + 1:02d}"
+    # Trim trailing dangling Hinglish/English conjunctions so headlines never end mid-clause
+    stop_tail = {
+        "bina", "se", "ke", "ka", "ki", "ko", "aur", "par", "mein", "me", "jo", "to",
+        "hai", "hain", "tha", "the", "thi", "bhi", "kya", "ek", "ye", "wo", "har", "per",
+        "and", "or", "of", "in", "on", "to", "for", "with", "from", "by", "at", "a", "an",
+    }
+    picked = words[:4]
+    while len(picked) > 2 and picked[-1].lower() in stop_tail:
+        picked.pop()
+    headline = " ".join(picked) if picked else ""
     # Guard Devanagari: keep casing untouched so Devanagari never collides with CSS uppercase
     return stat[:22], headline[:34]
 
@@ -357,7 +371,7 @@ def choose_visual_for_text(
 
     eligible_fallbacks = [c for c in DAYLIGHT_FALLBACKS if _permitted(c[0])]
     if not eligible_fallbacks:
-        fb_mod = str((channel_cfg or {}).get("defaultFallbackModule") or "TornStripUnroll")
+        fb_mod = str((channel_cfg or {}).get("defaultFallbackModule") or "StudioHero3D")
         eligible_fallbacks = [(fb_mod, "TACTILE_SNAP", "NONE", "neutral_explain", "static_drift", "clean_daylight", "whip_blur", None, "marker_brush")]
 
     if chosen is None or not _permitted(chosen[0]):

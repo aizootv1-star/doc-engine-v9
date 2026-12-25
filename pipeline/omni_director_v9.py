@@ -282,7 +282,7 @@ def omni_direct_episode(
     allowed_mods = set(channel_cfg.get("allowedModules") or [])
     banned_mods = set(channel_cfg.get("bannedModules") or [])
     allowed_engines = set(channel_cfg.get("allowedEngines") or [])
-    fallback_mod = str(channel_cfg.get("defaultFallbackModule") or "TornStripUnroll")
+    fallback_mod = str(channel_cfg.get("defaultFallbackModule") or "StudioHero3D")
     dark_cap = float(channel_cfg.get("darkRatioCap", 0.32))
     eligible_pool = [
         m for m in (channel_cfg.get("allowedModules") or [fallback_mod])

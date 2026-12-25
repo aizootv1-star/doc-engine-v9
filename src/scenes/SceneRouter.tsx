@@ -160,7 +160,25 @@ function renderPrimaryScene(props: SceneModuleProps): React.ReactNode {
     case "CodeIdeStage":
       return <CodeIdeStage {...props} />;
     default:
-      return <TornStripUnroll {...props} />;
+      return (
+        <AbsoluteFill
+          style={{
+            backgroundColor: "#080A0E",
+            alignItems: "center",
+            justifyContent: "center",
+            border: "4px solid #C8321A",
+            padding: 48,
+          }}
+        >
+          <HinglishText
+            text={`UNKNOWN MODULE: ${String(props.beat.visualModule)}`}
+            sizePx={36}
+            variant="mono"
+            weight={800}
+            color="#F87171"
+          />
+        </AbsoluteFill>
+      );
   }
 }
 

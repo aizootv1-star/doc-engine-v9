@@ -27,7 +27,7 @@ def build_offline_scaffold(
     ch_cfg = load_channel_config(niche)
     allowed_mods = set(ch_cfg.get("allowedModules") or [])
     banned_mods = set(ch_cfg.get("bannedModules") or [])
-    fallback_mod = str(ch_cfg.get("defaultFallbackModule") or "TornStripUnroll")
+    fallback_mod = str(ch_cfg.get("defaultFallbackModule") or "StudioHero3D")
     claims = ledger.get("claims", [])
     beats: list[dict[str, Any]] = []
 

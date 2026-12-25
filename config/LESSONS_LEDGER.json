@@ -363,6 +363,61 @@
       "checkType": "code_note",
       "target": "pipeline/audio_master_v9.py",
       "requiredPattern": "resolve_sfx_file"
+    },
+    {
+      "id": "L035",
+      "date": "2026-12-25",
+      "severity": "BLOCKER",
+      "title": "Ban MeshPhysicalMaterial transmission in GlbBallisticsStage & RealisticStage3D (SwANGLE opaque fog)",
+      "rootCause": "L013 fixed img2threejsMaterials.ts but left transmission={0.76..0.96} live in GlbBallisticsStage.tsx and RealisticStage3D.tsx, causing opaque grey refraction fog under headless SwANGLE.",
+      "fix": "Replace transmission with SwANGLE-safe clearcoat + specularIntensity + envMapIntensity + transparent/opacity/depthWrite=false.",
+      "checkType": "code_ban",
+      "target": "src/scenes/three/GlbBallisticsStage.tsx",
+      "bannedPattern": "transmission"
+    },
+    {
+      "id": "L036",
+      "date": "2026-12-25",
+      "severity": "BLOCKER",
+      "title": "Ban silent TornStripUnroll paper fallback inside SceneRouter unknown module switch",
+      "rootCause": "SceneRouter default branch silently rendered TornStripUnroll paper when visualModule was unrecognized, violating neutral Omni mode (L011).",
+      "fix": "Render explicit dark diagnostic error card showing UNKNOWN MODULE name instead of paper fallback; change director fallback defaults to StudioHero3D.",
+      "checkType": "code_ban",
+      "target": "src/scenes/SceneRouter.tsx",
+      "bannedPattern": "default:\n      return <TornStripUnroll"
+    },
+    {
+      "id": "L037",
+      "date": "2026-12-25",
+      "severity": "HIGH",
+      "title": "Kill fake 'EXHIBIT 01' placeholder stat badges & empty ChartDataRaceStage bars",
+      "rootCause": "style_director_v9._extract_stat_and_headline invented EXHIBIT 01..99 when beats had no numbers, and ChartDataRaceStage rendered fake PRIMARY 92% bars when visualData.items was empty.",
+      "fix": "Return empty stat string when no real number exists, trim dangling Hinglish conjunctions from headlines, populate real items or swap ChartDataRaceStage -> GsapMotionStage, and flag FAKE_STAT_PLACEHOLDER / CHART_MISSING_ITEMS in visual_script_critic.py.",
+      "checkType": "code_ban",
+      "target": "pipeline/style_director_v9.py",
+      "bannedPattern": "f\"EXHIBIT {"
+    },
+    {
+      "id": "L038",
+      "date": "2026-12-25",
+      "severity": "HIGH",
+      "title": "Propagate recommendedRecipes, hfBlockRefs, useRaymarchShader, and suggestedExternalEngine into compiled episode.v9.json",
+      "rootCause": "compile_visual_script_to_episode() dropped auto-attached lazy-vault recipes, HF blocks, and raymarch shader flags between visual_script.v2.json and episode.v9.json.",
+      "fix": "Carry all recipe/block/raymarch/chartItems/suggestion fields into episode.v9.json inside visual_script_critic.py and auto-emit render_plan.json inside factory.py plan.",
+      "checkType": "code_note",
+      "target": "pipeline/visual_script_critic.py",
+      "requiredPattern": "recommendedRecipes"
+    },
+    {
+      "id": "L039",
+      "date": "2026-12-25",
+      "severity": "MEDIUM",
+      "title": "Filter non-video dev/coding skills out of local_skill_rag & block short-hex cpp-3d false matches",
+      "rootCause": "test-driven-development and code-review-and-quality leaked into video RAG, and cpp-3d/55d ('Whip blades') hijacked beats via 1 generic word ('room').",
+      "fix": "Exclude dev/devops skills in local_skill_rag.py and require sem_hits >= 2 for short hex cpp-3d IDs in style_decision_engine.py.",
+      "checkType": "code_note",
+      "target": "pipeline/local_skill_rag.py",
+      "requiredPattern": "excluded_non_video"
     }
   ]
 }

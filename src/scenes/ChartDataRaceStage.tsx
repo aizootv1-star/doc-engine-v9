@@ -61,9 +61,7 @@ export const ChartDataRaceStage: React.FC<SceneModuleProps> = ({ beat, palette }
   const rawItems = beat.visualData?.items?.length
     ? beat.visualData.items.slice(0, 5)
     : [
-        { label: "PRIMARY", value: "92%", highlight: true },
-        { label: "SECONDARY", value: "48%", highlight: false },
-        { label: "BASELINE", value: "19%", highlight: false },
+        { label: "SUPPLY DATA ITEMS", value: "0", highlight: true },
       ];
 
   const nums = rawItems.map((it) => Math.max(1, parseNumericValue(it.value)));
