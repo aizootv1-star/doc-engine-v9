@@ -427,7 +427,8 @@ async function renderViaCli(htmlPath, outMp4, { quality = "looks", width = 1080,
     ? ["render", "--quality", quality, "-o", rawTmp]
     : ["--yes", PINNED_CLI, "render", "--quality", quality, "-o", rawTmp];
   try {
-    const res = spawnSync(bin, args, { cwd: stageDir, stdio: "inherit" });
+    const res = spawnSync(bin, args, { cwd: stageDir, stdio: "inherit", timeout: 150000 });
+    if (res.error) throw new Error(`hyperframes CLI error: ${res.error.message}`);
     if (res.status !== 0) throw new Error(`hyperframes CLI exited with code ${res.status}`);
     if (!fs.existsSync(rawTmp) || fs.statSync(rawTmp).size === 0) throw new Error(`hyperframes CLI empty output: ${rawTmp}`);
     conformRec709Bt709(rawTmp, absOut, width, height, fps);

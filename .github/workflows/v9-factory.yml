@@ -282,6 +282,9 @@ jobs:
           if grep -q '"banana3-25d"' "$EP_DIR/render_plan.json"; then
             python3 -m pip install -q opencv-python-headless || true
           fi
+          if grep -q '"hyperframes"' "$EP_DIR/render_plan.json"; then
+            which hyperframes >/dev/null 2>&1 || npm install -g --no-audit --no-fund hyperframes@0.10.71
+          fi
           python3 -m pip install -q yt-dlp || true
           SYNC_SHOTCRAFT=0
           SYNC_IMG2THREEJS=0
@@ -298,8 +301,9 @@ jobs:
             python3 cloud/anatomy_fetcher.py --source hubmap-mit
           fi
           python3 - << 'PY'
-          import concurrent.futures, json, os, pathlib, shutil, subprocess, threading
+          import concurrent.futures, json, os, pathlib, shutil, subprocess, threading, time
           VROOOM_LOCK = threading.Lock()
+          HF_LOCK = threading.Lock()
           ep_json = json.load(open("episodes/${{ inputs.episode_slug }}/episode.v9.json"))
           ep_beats = {str(b.get("id")): b for b in ep_json.get("beats", [])}
           plan = json.load(open("episodes/${{ inputs.episode_slug }}/render_plan.json"))
@@ -394,16 +398,20 @@ jobs:
                       raise RuntimeError(f"Beat {bid}: hyperframes shot missing custom .html source_file (got {src_file!r}).")
                   hf_env = dict(os.environ)
                   hf_env.setdefault("HYPERFRAMES_USE_CLI", "1")
-                  subprocess.run([
-                      "node", "cloud/hyperframes_runner.mjs",
-                      "--html", str(pathlib.Path(src_file).resolve()),
-                      "--out", str(pathlib.Path(out_rel).resolve()),
-                      "--width", str(s.get("width", 1080)),
-                      "--height", str(s.get("height", 1920)),
-                      "--fps", str(s.get("fps", 30)),
-                      "--duration", str(s.get("renderSeconds", s.get("durationSec", 4.0))),
-                      "--quality", "looks",
-                  ], env=hf_env, check=True)
+                  t0 = time.monotonic()
+                  print(f"[HF START] {bid} -> {src_file}", flush=True)
+                  with HF_LOCK:
+                      subprocess.run([
+                          "node", "cloud/hyperframes_runner.mjs",
+                          "--html", str(pathlib.Path(src_file).resolve()),
+                          "--out", str(pathlib.Path(out_rel).resolve()),
+                          "--width", str(s.get("width", 1080)),
+                          "--height", str(s.get("height", 1920)),
+                          "--fps", str(s.get("fps", 30)),
+                          "--duration", str(s.get("renderSeconds", s.get("durationSec", 4.0))),
+                          "--quality", "looks",
+                      ], env=hf_env, check=True, timeout=180)
+                  print(f"[HF DONE] {bid} in {time.monotonic() - t0:.1f}s", flush=True)
               elif eng in {"sculta-bonedry", "jolteon"}:
                   # ZERO silent fallbacks! Fail loudly if Rust 3D CLI binary is absent.
                   probe = subprocess.run(["python3", "cloud/rust_3d_runner.py", "--probe"], text=True, capture_output=True)
