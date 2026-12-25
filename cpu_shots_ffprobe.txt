@@ -1,0 +1,81 @@
+=== b001 (831038 bytes) ===
+width=1920
+height=1080
+sample_aspect_ratio=1:1
+pix_fmt=yuv420p
+color_range=tv
+color_transfer=bt709
+r_frame_rate=30/1
+duration=5.400000
+=== b003 (2368234 bytes) ===
+width=1920
+height=1080
+sample_aspect_ratio=1:1
+pix_fmt=yuv420p
+color_range=tv
+color_transfer=bt709
+r_frame_rate=30/1
+duration=5.233008
+=== b007 (734878 bytes) ===
+width=1920
+height=1080
+sample_aspect_ratio=1:1
+pix_fmt=yuv420p
+color_range=tv
+color_transfer=bt709
+r_frame_rate=30/1
+duration=5.066016
+=== b009 (102435 bytes) ===
+width=1920
+height=1080
+sample_aspect_ratio=N/A
+pix_fmt=yuv420p
+color_range=unknown
+color_transfer=unknown
+r_frame_rate=30/1
+duration=5.700000
+=== b011 (406273 bytes) ===
+width=1920
+height=1080
+sample_aspect_ratio=1:1
+pix_fmt=yuv420p
+color_range=tv
+color_transfer=bt709
+r_frame_rate=30/1
+duration=5.300000
+=== b013 (360398 bytes) ===
+width=1920
+height=1080
+sample_aspect_ratio=1:1
+pix_fmt=yuv420p
+color_range=tv
+color_transfer=bt709
+r_frame_rate=30/1
+duration=5.066667
+=== b014 (341148 bytes) ===
+width=1920
+height=1080
+sample_aspect_ratio=1:1
+pix_fmt=yuv420p
+color_range=tv
+color_transfer=bt709
+r_frame_rate=30/1
+duration=5.300000
+=== b016 (622384 bytes) ===
+width=1920
+height=1080
+sample_aspect_ratio=1:1
+pix_fmt=yuv420p
+color_range=tv
+color_transfer=bt709
+r_frame_rate=30/1
+duration=4.866667
+=== b020 (348213 bytes) ===
+width=1920
+height=1080
+sample_aspect_ratio=1:1
+pix_fmt=yuv420p
+color_range=tv
+color_transfer=bt709
+r_frame_rate=30/1
+duration=5.066667
