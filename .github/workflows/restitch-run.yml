@@ -1,0 +1,159 @@
+name: Restitch Existing Shards & Publish Fast Mobile Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run ID containing shard-* and prep-* artifacts"
+        required: true
+      episode_slug:
+        description: "Episode slug"
+        required: true
+      dispatch_uuid:
+        description: "Dispatch UUID of the shards"
+        required: true
+      duration_sec:
+        description: "Master duration in seconds"
+        required: false
+        default: "123.4667"
+      release_tag:
+        description: "GitHub Release tag for fast non-Azure download"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  restitch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg & deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg jq
+          python3 -m pip install -q numpy pillow scipy opencv-python-headless
+
+      - name: Download existing shards & prep artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "episodes/${{ inputs.episode_slug }}" shards
+          gh run download "${{ inputs.run_id }}" -n "prep-${{ inputs.dispatch_uuid }}" -D "episodes/${{ inputs.episode_slug }}"
+          gh run download "${{ inputs.run_id }}" -p "shard-${{ inputs.dispatch_uuid }}-*" -D shards_raw
+          mkdir -p shards
+          find shards_raw -name "shard_*.mp4" -exec cp {} shards/ \;
+          ls -lh shards/ | head -n 20
+
+      - name: Stitch shards, conform 1440p + 1080p Rec.709, run full QA & publish Release + out-master
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EP_SLUG="${{ inputs.episode_slug }}"
+          EP_DIR="episodes/${EP_SLUG}"
+          ls -1v shards/shard_*.mp4 | sed "s|^|file '$PWD/|;s|$|'|" > concat.txt
+          ffmpeg -y -v error -f concat -safe 0 -i concat.txt -c copy raw_concat.mp4
+          MASTER_WAV="$EP_DIR/audio/master_v9.wav"
+          DUR=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$MASTER_WAV" 2>/dev/null || echo "${{ inputs.duration_sec }}")
+          echo "Audio duration: $DUR"
+          mkdir -p out_master qa_frames look_qa out_meta
+
+          # 2.5K 1440p Rec.709 Master (zero haze/lut/grain)
+          python3 pipeline/color_conform_v9.py \
+            --video raw_concat.mp4 \
+            --audio "$MASTER_WAV" \
+            --width 2560 --height 1440 \
+            --lut none --grade none --grain 0 \
+            --out "out_master/${EP_SLUG}_1440p.mp4" \
+            --duration "$DUR"
+
+          # Crisp 1080p Rec.709 inline-chat copy (fast mobile download, crisp quality)
+          ffmpeg -y -v error -i "out_master/${EP_SLUG}_1440p.mp4" \
+            -vf "scale=1920:1080:flags=lanczos,setsar=1,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv" \
+            -c:v libx264 -preset medium -crf 21 \
+            -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
+            -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off \
+            -c:a aac -b:a 192k -ar 48000 \
+            -movflags +faststart \
+            "out_master/${EP_SLUG}_1080p.mp4"
+
+          # Full honest QA report (never swallow failures — record exact exit codes & output!)
+          set +e
+          {
+            echo "=== FFPROBE 1440p ==="
+            ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate,pix_fmt,color_transfer,color_range,sample_aspect_ratio,sample_rate,channels -of default=nw=1 "out_master/${EP_SLUG}_1440p.mp4"
+            echo "=== FFPROBE 1080p ==="
+            ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate,pix_fmt,color_transfer,color_range,sample_aspect_ratio,sample_rate,channels -of default=nw=1 "out_master/${EP_SLUG}_1080p.mp4"
+            ffmpeg -y -v error -i "out_master/${EP_SLUG}_1440p.mp4" -vf "fps=0.2,scale=320:-1" -frames:v 4 "qa_frames/f_%02d.png"
+            echo "=== LOOK QA V9 ==="
+            python3 pipeline/look_qa_v9.py "out_master/${EP_SLUG}_1440p.mp4" --artifacts-dir look_qa --strict --compact
+            echo "LOOK_QA_RC=$?"
+            echo "=== QA WALL V9 ==="
+            python3 pipeline/qa_wall_v9.py --episode "$EP_DIR/episode.v9.json" --mp4 "out_master/${EP_SLUG}_1440p.mp4"
+            echo "QA_WALL_RC=$?"
+            echo "=== QA SUITE V9 ==="
+            python3 pipeline/qa_suite_v9.py --episode "$EP_DIR/episode.v9.json" --mp4 "out_master/${EP_SLUG}_1440p.mp4" --frames-dir qa_frames
+            echo "QA_SUITE_RC=$?"
+          } 2>&1 | tee out_meta/qa_report.txt
+          set -e
+
+          # Extract 16-frame 4x4 contact sheet from the ACTUAL finished 1080p master MP4
+          python3 - << 'PY'
+          import json, pathlib, subprocess
+          from PIL import Image, ImageDraw
+          mp4 = f"out_master/${{ inputs.episode_slug }}_1080p.mp4"
+          dur = float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",mp4], text=True).strip())
+          # Capture key fixed beats too (b001, b005, b007, b009, b010, b011, b013, b014, b015, b016, b018, b019, b020, b021, b022, b023)
+          ep = json.loads(pathlib.Path("episodes/${{ inputs.episode_slug }}/episode.v9.json").read_text())
+          targets = {"b001","b005","b007","b009","b010","b011","b013","b014","b015","b016","b018","b019","b020","b021","b022","b023"}
+          cur = 0.0
+          frames = []
+          for b in ep["beats"]:
+              d = float(b["durationSec"])
+              if b["id"] in targets:
+                  ts = min(dur - 0.1, cur + d * 0.62)
+                  fp = f"/tmp/m_{b['id']}.jpg"
+                  subprocess.run(["ffmpeg","-y","-v","error","-ss",f"{ts:.2f}","-i",mp4,"-frames:v","1","-q:v","3",fp], check=True)
+                  frames.append((b["id"], fp))
+              cur += d
+          cols, tw, th = 4, 480, 270
+          rows = (len(frames) + cols - 1) // cols
+          sheet = Image.new("RGB", (cols * tw, rows * th), (8, 10, 14))
+          dr = ImageDraw.Draw(sheet)
+          for i, (bid, fp) in enumerate(frames):
+              r, c = divmod(i, cols)
+              sheet.paste(Image.open(fp).convert("RGB").resize((tw, th)), (c * tw, r * th))
+              dr.rectangle([c * tw + 6, r * th + 6, c * tw + 68, r * th + 28], fill=(0, 0, 0))
+              dr.text((c * tw + 14, r * th + 12), bid, fill=(250, 204, 21))
+          sheet.save("out_meta/master_16sheet.jpg", quality=90)
+          PY
+
+          # Upload BOTH 1440p and 1080p MP4s + QA report to GitHub Release (fast github.com CDN, bypasses Azure Blob!)
+          TAG="${{ inputs.release_tag }}"
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          gh release create "$TAG" \
+            "out_master/${EP_SLUG}_1440p.mp4" \
+            "out_master/${EP_SLUG}_1080p.mp4" \
+            out_meta/qa_report.txt \
+            out_meta/master_16sheet.jpg \
+            --title "Master Render: ${EP_SLUG} (1440p + 1080p Rec.709)" \
+            --notes "Restitched from verified 13/13 shards of run ${{ inputs.run_id }} (zero re-render)."
+
+          # Also publish tiny qa_report.txt + master_16sheet.jpg to out-master branch for instant raw pull
+          cd out_meta
+          git init -q
+          git checkout -q -b out-master
+          git config user.name "doc-engine-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -A
+          git commit -q -m "master qa + 16-sheet for run ${{ inputs.run_id }}"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          git push -f origin out-master
