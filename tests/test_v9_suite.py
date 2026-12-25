@@ -3141,16 +3141,77 @@ class V9UltimateSuiteTests(unittest.TestCase):
         from visual_script_critic import run_pass2_and_reverify  # type: ignore
         from visual_script_v10 import generate_visual_script_pass1  # type: ignore
 
-        # 1. Shared local GSAP unlocks 22/29 blocks & incomplete blocks fail honestly
+        # 1. All 29/29 HyperFrames blocks ready with deduplicated offline assets + honest WebGPU flags
+        import re as _re
         probe = _json.loads(subprocess.check_output(["node", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs"), "--probe"], text=True))
         self.assertTrue(probe["localGsapAvailable"])
-        self.assertGreaterEqual(probe["readyBlocksCount"], 22)
+        self.assertEqual(probe["blocksCount"], 29)
+        self.assertEqual(probe["readyBlocksCount"], 29, probe)
+        self.assertEqual(probe["incompleteBlocksCount"], 0, probe)
+        self.assertEqual(
+            sorted(probe["webGpuBlocks"]),
+            ["frost-sequence-camera-orbit", "heatmap", "liquid-metal"],
+        )
+        rows = _json.loads(subprocess.check_output(["node", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs"), "--list-blocks"], text=True))
+        by_id = {r["id"]: r for r in rows}
+        self.assertTrue(by_id["heatmap"]["usesWebGpuShader"])
+        self.assertTrue(by_id["liquid-metal"]["usesWebGpuShader"])
+        self.assertTrue(by_id["frost-sequence-camera-orbit"]["requiresWebGpu"])
+        self.assertTrue(by_id["frost-sequence-camera-orbit"]["hasTimeline"])
+
         bad_scaf = subprocess.run(
-            ["node", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs"), "--scaffold", "heatmap", "--out", str(Path(tempfile.gettempdir()) / "bad_hf.html")],
+            ["node", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs"), "--scaffold", "nonexistent-block", "--out", str(Path(tempfile.gettempdir()) / "bad_hf.html")],
             capture_output=True, text=True,
         )
         self.assertNotEqual(bad_scaf.returncode, 0)
-        self.assertIn("incomplete", bad_scaf.stderr + bad_scaf.stdout)
+        self.assertIn("Unknown vendored HyperFrames block", bad_scaf.stderr + bad_scaf.stdout)
+
+        # Verify all 7 previously incomplete blocks scaffold cleanly with rebased paths that exist on disk
+        with tempfile.TemporaryDirectory() as sc_td:
+            sc_dir = Path(sc_td) / "episodes" / "hf-check" / "engine_shots"
+            for bid in (
+                "apple-money-count",
+                "frost-sequence-camera-orbit",
+                "glass-shard-title",
+                "heatmap",
+                "ios26-liquid-glass",
+                "liquid-glass-notification",
+                "liquid-metal",
+                "vfx-iphone-device",
+                "wireframe-portal-title",
+                "code-slice-hero",
+                "orbit-card",
+            ):
+                out_p = sc_dir / f"{bid}.html"
+                res_s = _json.loads(
+                    subprocess.check_output(
+                        ["node", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs"), "--scaffold", bid, "--out", str(out_p)],
+                        text=True,
+                    )
+                )
+                self.assertTrue(res_s["ok"], bid)
+                html_txt = out_p.read_text(encoding="utf-8")
+                for pat in (
+                    r'(?:src|href)="((?!https?://|data:|#|file://)[^"]+)"',
+                    r'url\(["\']?((?!https?://|data:|#|file://)[^"\')]+)["\']?\)',
+                    r'(?:loader\.load|assetUrl)\(["\']((?!https?://|data:|#|file://)[^"\']+)["\']',
+                ):
+                    for m in _re.finditer(pat, html_txt):
+                        rel = m.group(1).split("?")[0].strip()
+                        if not rel or "${" in rel or "+" in rel:
+                            continue
+                        self.assertTrue((out_p.parent / rel).resolve().exists(), f"{bid}: broken rebased ref {rel}")
+                fm = _re.search(r'window\.__frostAssetBase\s*\|\|\s*"([^"]+)"', html_txt)
+                if fm:
+                    self.assertTrue((out_p.parent / fm.group(1) / "fonts/Geist-Bold.ttf").resolve().exists(), bid)
+                if bid in ("heatmap", "liquid-metal"):
+                    # Must refuse empty Playwright __timelines fallback honestly
+                    no_pw = subprocess.run(
+                        ["node", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs"), "--html", str(out_p), "--out", str(sc_dir / f"{bid}.mp4")],
+                        capture_output=True, text=True,
+                    )
+                    self.assertNotEqual(no_pw.returncode, 0)
+                    self.assertIn("WebGPU", no_pw.stderr + no_pw.stdout)
 
         # 2. Both shorts_9x16 AND long_16x9 emit valid department split + hf_theme_vars.json
         script = (

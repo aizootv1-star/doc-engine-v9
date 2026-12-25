@@ -63,8 +63,9 @@ def _assign_department(
         return "remotion", role, ""
 
     low = text.lower()
-    slots = ((dept_cfg.get("departments") or {}).get("hyperframes") or {}).get("slotCatalog") or {}
-    incomplete = set((((dept_cfg.get("departments") or {}).get("hyperframes") or {}).get("incompleteBlocks") or {}).keys())
+    hf_cfg = (dept_cfg.get("departments") or {}).get("hyperframes") or {}
+    slots = hf_cfg.get("slotCatalog") or {}
+    excluded = set((hf_cfg.get("incompleteBlocks") or {}).keys()) | set(hf_cfg.get("webGpuBlocks") or [])
     best_slot, best_score, best_block = "", 0, ""
     for slot_name, info in slots.items():
         kws = [k.lower() for k in info.get("keywords") or []]
@@ -76,7 +77,7 @@ def _assign_department(
         if act == "ACT5_ECHO" and slot_name == "payoff_loop_cut":
             hits += 2
         if hits > best_score:
-            cands = [b for b in info.get("blocks") or [] if b not in incomplete and b not in used_hf_blocks]
+            cands = [b for b in info.get("blocks") or [] if b not in excluded and b not in used_hf_blocks]
             if cands:
                 best_slot, best_score, best_block = slot_name, hits, cands[0]
 

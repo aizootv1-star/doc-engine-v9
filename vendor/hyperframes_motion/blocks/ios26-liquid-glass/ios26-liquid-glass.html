@@ -1165,7 +1165,7 @@
         if (fp.z > bp.z) root.rotation.y += Math.PI;
       }
 
-      loader.load("models/iphone.glb", function (gltf) {
+      loader.load("../../lib/models/iphone.glb", function (gltf) {
         var m = gltf.scene;
         var box = new THREE.Box3().setFromObject(m);
         var sz = box.getSize(new THREE.Vector3());

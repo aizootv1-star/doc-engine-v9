@@ -20,17 +20,17 @@
     <style>
       @font-face {
         font-family: "Geist";
-        src: url("assets/fonts/Geist-Regular.ttf") format("truetype");
+        src: url("../../lib/fonts/Geist-Regular.ttf") format("truetype");
         font-weight: 400;
       }
       @font-face {
         font-family: "Geist";
-        src: url("assets/fonts/Geist-SemiBold.ttf") format("truetype");
+        src: url("../../lib/fonts/Geist-SemiBold.ttf") format("truetype");
         font-weight: 600;
       }
       @font-face {
         font-family: "Geist";
-        src: url("assets/fonts/Geist-Bold.ttf") format("truetype");
+        src: url("../../lib/fonts/Geist-Bold.ttf") format("truetype");
         font-weight: 700;
       }
       * {
@@ -805,7 +805,7 @@
         typeof __hyperframes !== "undefined" && __hyperframes.assetUrl
           ? __hyperframes.assetUrl(path)
           : path;
-      const ttfBuffer = await fetch(assetUrl("assets/fonts/Geist-Bold.ttf")).then((r) =>
+      const ttfBuffer = await fetch(assetUrl("../../lib/fonts/Geist-Bold.ttf")).then((r) =>
         r.arrayBuffer(),
       );
       const font = new FontLoader().parse(new TTFLoader().parse(ttfBuffer));

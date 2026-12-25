@@ -63,16 +63,28 @@ function buildBlockToSlotMap(deptCfg) {
 
 function inspectBlockAssets(dir, htmlText, hasLocalGsap) {
   const refs = [];
-  const re = /(?:src|href)="((?!https?:\/\/|data:|#)[^"]+)"/g;
-  let m;
-  while ((m = re.exec(htmlText)) !== null) {
-    refs.push(m[1].split("?")[0]);
+  const patterns = [
+    /(?:src|href)="((?!https?:\/\/|data:|#|file:\/\/)[^"]+)"/g,
+    /url\(["']?((?!https?:\/\/|data:|#|file:\/\/)[^"')]+)["']?\)/g,
+    /(?:loader\.load|assetUrl)\(["']((?!https?:\/\/|data:|#|file:\/\/)[^"']+)["']/g,
+  ];
+  for (const re of patterns) {
+    let m;
+    while ((m = re.exec(htmlText)) !== null) {
+      const rel = m[1].split("?")[0].trim();
+      if (!rel || rel.includes("${") || rel.includes("+")) continue;
+      refs.push(rel);
+    }
+  }
+  const frostBase = htmlText.match(/window\.__frostAssetBase\s*\|\|\s*"([^"]+)"/);
+  if (frostBase) {
+    refs.push(`${frostBase[1]}fonts/Geist-Bold.ttf`);
   }
   const missing = [];
   for (const rel of refs) {
     const base = path.basename(rel);
     if (base === "gsap-3.14.2.min.js" && hasLocalGsap) continue;
-    if (!fs.existsSync(path.join(dir, rel))) missing.push(rel);
+    if (!fs.existsSync(path.resolve(dir, rel))) missing.push(rel);
   }
   return [...new Set(missing)];
 }
@@ -102,14 +114,20 @@ export function listVendoredBlocks(blocksDir = BLOCKS_DIR) {
     const htmlPath = htmls.length ? path.join(dir, htmls[0]) : null;
     const htmlText = htmlPath ? fs.readFileSync(htmlPath, "utf-8") : "";
     const hasTimeline = htmlText.includes("__timelines");
+    const requiresWebGpu = /\bdata-requires-webgpu\b/.test(htmlText);
+    const noTimeline = /\bdata-no-timeline\b/.test(htmlText);
+    const usesWebGpuShader = requiresWebGpu && noTimeline && /\bdata-shader=/.test(htmlText);
     const missingAssets = htmlPath ? inspectBlockAssets(dir, htmlText, hasLocalGsap) : ["missing html"];
     rows.push({
       id: name,
       title,
       slot: slotMap[name] || "general",
       hasTimeline,
+      requiresWebGpu,
+      noTimeline,
+      usesWebGpuShader,
       missingAssets,
-      ready: Boolean(htmlPath) && hasTimeline && missingAssets.length === 0,
+      ready: Boolean(htmlPath) && (hasTimeline || usesWebGpuShader) && missingAssets.length === 0,
       formatSupport: ["shorts_9x16", "long_16x9"],
       description,
       htmlPath,
@@ -145,10 +163,66 @@ export function buildThemeStyleTag(themeObj = {}) {
 </style>`;
 }
 
-export function injectVariablesIntoHtml(html, varsObj = {}, durationSec = null, themeObj = null, outHtmlPath = null) {
+function rebaseOneRef(rawRef, srcDir, outDir, trailingSlash = false) {
+  if (!rawRef || /^(?:https?:\/\/|data:|#|file:\/\/)/.test(rawRef) || rawRef.includes("${") || rawRef.includes("+")) {
+    return null;
+  }
+  const qIdx = rawRef.indexOf("?");
+  const cleanRef = qIdx >= 0 ? rawRef.slice(0, qIdx) : rawRef;
+  const suffix = qIdx >= 0 ? rawRef.slice(qIdx) : "";
+  const absTarget = path.resolve(srcDir, cleanRef);
+  if (!fs.existsSync(absTarget)) return null;
+  let rel = path.relative(outDir, absTarget).split(path.sep).join("/");
+  if (trailingSlash && !rel.endsWith("/")) rel += "/";
+  return `${rel}${suffix}`;
+}
+
+function rebaseRelativeAssetRefs(html, srcDir, outHtmlPath) {
+  if (!srcDir || !outHtmlPath) return { html, count: 0 };
+  const outDir = path.dirname(path.resolve(outHtmlPath));
+  let count = 0;
+  let out = html;
+  const bump = (re, replacer) => {
+    out = out.replace(re, (...args) => {
+      const next = replacer(...args);
+      if (next !== args[0]) count += 1;
+      return next;
+    });
+  };
+  bump(/((?:src|href)=")((?!https?:\/\/|data:|#|file:\/\/)[^"]+)(")/g, (full, pfx, ref, sfx) => {
+    const next = rebaseOneRef(ref, srcDir, outDir);
+    return next ? `${pfx}${next}${sfx}` : full;
+  });
+  bump(/(url\(["']?)((?!https?:\/\/|data:|#|file:\/\/)[^"')]+)(["']?\))/g, (full, pfx, ref, sfx) => {
+    const next = rebaseOneRef(ref, srcDir, outDir);
+    return next ? `${pfx}${next}${sfx}` : full;
+  });
+  bump(/((?:loader\.load|assetUrl)\(["'])((?!https?:\/\/|data:|#|file:\/\/)[^"']+)(["'])/g, (full, pfx, ref, sfx) => {
+    const next = rebaseOneRef(ref, srcDir, outDir);
+    return next ? `${pfx}${next}${sfx}` : full;
+  });
+  bump(/(window\.__frostAssetBase\s*\|\|\s*")([^"]+)(")/g, (full, pfx, ref, sfx) => {
+    const next = rebaseOneRef(ref, srcDir, outDir, true);
+    return next ? `${pfx}${next}${sfx}` : full;
+  });
+  return { html: out, count };
+}
+
+export function injectVariablesIntoHtml(
+  html,
+  varsObj = {},
+  durationSec = null,
+  themeObj = null,
+  outHtmlPath = null,
+  srcDir = null,
+) {
   let out = html;
   if (durationSec != null && Number.isFinite(durationSec) && durationSec > 0) {
     out = out.replace(/data-duration="[^"]*"/, `data-duration="${Number(durationSec).toFixed(2)}"`);
+  }
+  // Rebase ALL existing local block assets (scripts, GLBs, fonts, HDR, matcap, icons, audio_mit) relative to outHtmlPath
+  if (srcDir && outHtmlPath) {
+    out = rebaseRelativeAssetRefs(out, srcDir, outHtmlPath).html;
   }
   // Rewrite local or CDN gsap-3.14.2.min.js to shared offline vendor copy when available!
   if (fs.existsSync(LOCAL_GSAP)) {
@@ -203,6 +277,7 @@ function probeHyperFrames() {
   const chromePath = findChrome();
   const blocks = listVendoredBlocks();
   const readyBlocks = blocks.filter((b) => b.ready);
+  const webGpuBlocks = blocks.filter((b) => b.requiresWebGpu);
   return {
     mode: "hyperframes-html-engine",
     pinnedCli: PINNED_CLI,
@@ -215,6 +290,8 @@ function probeHyperFrames() {
     blocksCount: blocks.length,
     readyBlocksCount: readyBlocks.length,
     incompleteBlocksCount: blocks.length - readyBlocks.length,
+    webGpuBlocksCount: webGpuBlocks.length,
+    webGpuBlocks: webGpuBlocks.map((b) => b.id),
     formatSupport: ["shorts_9x16", "long_16x9"],
     requiresCustomSource: true,
     available: cliInPath || (Boolean(chromePath) && ffmpegOk),
@@ -228,11 +305,12 @@ function scaffoldBlock(blockId, outFile, varsObj, durationSec, themeObj) {
     throw new Error(`Unknown vendored HyperFrames block '${blockId}'. Run --list-blocks to see ${blocks.length} options.`);
   }
   if (!hit.ready) {
-    throw new Error(`HyperFrames block '${blockId}' is incomplete (hasTimeline=${hit.hasTimeline}, missing=${hit.missingAssets.join(", ")}). Use --list-blocks --ready-only.`);
+    throw new Error(`HyperFrames block '${blockId}' is incomplete (hasTimeline=${hit.hasTimeline}, usesWebGpuShader=${hit.usesWebGpuShader}, missing=${hit.missingAssets.join(", ")}). Use --list-blocks --ready-only.`);
   }
   const absOut = path.resolve(outFile);
+  const srcDir = path.dirname(hit.htmlPath);
   const srcHtml = fs.readFileSync(hit.htmlPath, "utf-8");
-  const patched = injectVariablesIntoHtml(srcHtml, varsObj, durationSec, themeObj, absOut);
+  const patched = injectVariablesIntoHtml(srcHtml, varsObj, durationSec, themeObj, absOut, srcDir);
   fs.mkdirSync(path.dirname(absOut), { recursive: true });
   fs.writeFileSync(absOut, patched, "utf-8");
   return {
@@ -241,6 +319,8 @@ function scaffoldBlock(blockId, outFile, varsObj, durationSec, themeObj) {
     slot: hit.slot,
     out: absOut,
     localGsapLinked: fs.existsSync(LOCAL_GSAP),
+    requiresWebGpu: hit.requiresWebGpu,
+    usesWebGpuShader: hit.usesWebGpuShader,
     varsApplied: Object.keys(varsObj || {}),
     themeApplied: Boolean(themeObj && Object.keys(themeObj).length > 0),
   };
@@ -309,13 +389,19 @@ async function renderViaCli(htmlPath, outMp4, { quality = "looks", width = 1080,
 }
 
 async function renderViaPlaywrightTimelines(htmlPath, outMp4, { width, height, fps, durationSec, varsObj, themeObj }) {
+  const absHtml = path.resolve(htmlPath);
+  const htmlText = fs.readFileSync(absHtml, "utf-8");
+  if (/\bdata-requires-webgpu\b/.test(htmlText) && /\bdata-no-timeline\b/.test(htmlText)) {
+    throw new Error(
+      `HyperFrames block requires WebGPU shader runtime (data-requires-webgpu + data-no-timeline): ${absHtml}. Render with --cli-mode (${PINNED_CLI} + WebGPU ICD) or google/vrooom instead of empty Playwright __timelines.`,
+    );
+  }
   let playwright;
   try {
     playwright = await import("playwright-core");
   } catch {
     throw new Error("playwright-core not installed and hyperframes CLI unavailable (zero silent fallback).");
   }
-  const absHtml = path.resolve(htmlPath);
   const absOut = path.resolve(outMp4);
   fs.mkdirSync(path.dirname(absOut), { recursive: true });
   const totalFrames = Math.max(1, Math.round(durationSec * fps));

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=1920, height=1080" />
     <title>Frost Sequence Rig</title>
-    <script src="assets/gsap-3.14.2.min.js"></script>
+    <script src="../../lib/gsap-3.14.2.min.js"></script>
     <script>
       // frost.js reads its asset base when it loads; beside this file when mounted.
       if (typeof __hyperframes !== "undefined" && __hyperframes.assetUrl)
@@ -3166,7 +3166,7 @@
           ...opts,
           previewPixelRatio,
           rig: { duration: DURATION, mode: values.assemblyMode, sequence: true, sample: sampleRig },
-          fontUrl: (window.__frostAssetBase || "assets/") + "fonts/Geist-Bold.ttf",
+          fontUrl: (window.__frostAssetBase || "../../lib/") + "fonts/Geist-Bold.ttf",
           onProgress: (msg) => {
             stage.dataset.state = msg;
             buildStatus.textContent = "Building Frost · " + msg;

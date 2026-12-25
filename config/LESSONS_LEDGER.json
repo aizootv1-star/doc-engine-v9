@@ -438,6 +438,17 @@
       "fix": "Add config/ENGINE_DEPARTMENTS.json, shared vendor/hyperframes_motion/lib/gsap-3.14.2.min.js (22/29 blocks ready), hf_theme_vars.json bridge, factory_director._assign_department(), factory.py hf-scaffold, and strict Rec.709 bt709 tv SAR 1:1 output in cloud/hyperframes_runner.mjs.",
       "checkType": "file_exists",
       "target": "config/ENGINE_DEPARTMENTS.json"
+    },
+    {
+      "id": "L042",
+      "date": "2026-12-25",
+      "severity": "HIGH",
+      "title": "Complete 29/29 deduplicated HyperFrames block assets, CSS url()/load() rebasing & honest WebGPU flags",
+      "rootCause": "7 blocks lacked assets/libs, inspectBlockAssets missed CSS url()/loader.load()/assetUrl(), shared GLBs & OFL fonts risked duplication, and scaffolding did not rebase local assets relative to outHtmlPath; heatmap/liquid-metal intentionally use data-requires-webgpu + data-no-timeline.",
+      "fix": "Deduplicate shared shaders.iife.js, liquid-glass.iife.js, iphone.glb, macbook.glb, Geist/Archivo OFL TTFs in vendor/hyperframes_motion/lib/; fetch missing block assets + procedural studio matcap-1.png; reuse chime-reward.mp3; audit url()/loader.load()/assetUrl() and rebase all relative refs on --scaffold; honestly flag requiresWebGpu/usesWebGpuShader and block empty Playwright __timelines fallback.",
+      "checkType": "code_note",
+      "target": "cloud/hyperframes_runner.mjs",
+      "requiredPattern": "rebaseRelativeAssetRefs"
     }
   ]
 }

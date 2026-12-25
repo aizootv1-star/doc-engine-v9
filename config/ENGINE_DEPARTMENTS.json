@@ -108,7 +108,7 @@
       "slotCatalog": {
         "hook_device_ui": {
           "keywords": ["phone", "iphone", "smartphone", "app", "screen", "ui", "mobile", "pocket", "reel", "notification"],
-          "blocks": ["vfx-iphone-device", "ui-3d-reveal", "orbit-card"]
+          "blocks": ["vfx-iphone-device", "ui-3d-reveal", "orbit-card", "ios26-liquid-glass", "liquid-glass-notification"]
         },
         "dolly_vertigo_camera": {
           "keywords": ["zoom", "vertigo", "depth", "parallax", "trench", "gehrai", "distance", "hallway", "closer", "perspective"],
@@ -116,7 +116,7 @@
         },
         "data_ticker_scale": {
           "keywords": ["chart", "race", "rank", "growth", "gdp", "billion", "trillion", "crore", "lakh", "market", "line", "graph", "flow", "pipeline", "world", "map", "route", "global", "ticker", "news", "headline", "count", "number"],
-          "blocks": ["bar-chart-race", "mk-line-graph", "split-flap-board", "flowchart", "world-map", "news-ticker"]
+          "blocks": ["bar-chart-race", "mk-line-graph", "split-flap-board", "flowchart", "world-map", "news-ticker", "apple-money-count"]
         },
         "code_terminal_tech": {
           "keywords": ["code", "terminal", "cli", "python", "rust", "api", "chip", "silicon", "algorithm", "software", "github", "docker", "token", "ai", "llm"],
@@ -124,22 +124,16 @@
         },
         "title_climax_freeze": {
           "keywords": ["twist", "freeze", "shock", "secret", "revealed", "portal", "logo", "title", "climax", "wireframe", "prism"],
-          "blocks": ["beat-freeze-cut", "wireframe-portal-title", "yt-prism-title", "extruded-logo", "transitions-3d"]
+          "blocks": ["beat-freeze-cut", "wireframe-portal-title", "yt-prism-title", "extruded-logo", "transitions-3d", "glass-shard-title"]
         },
         "payoff_loop_cut": {
           "keywords": ["loop", "again", "agli baar", "callback", "match", "glass", "payoff", "ending"],
           "blocks": ["avatar-match-cut", "vfx-liquid-glass"]
         }
       },
-      "incompleteBlocks": {
-        "apple-money-count": ["assets/sfx-production.wav (use assets/audio_mit/ instead)"],
-        "frost-sequence-camera-orbit": ["assets/frost.js"],
-        "glass-shard-title": ["assets/ferndale_studio_01_1k.hdr", "assets/matcap-1.png", "assets/glass-main.js"],
-        "heatmap": ["lib/shaders.iife.js", "no window.__timelines"],
-        "ios26-liquid-glass": ["27 app icons"],
-        "liquid-glass-notification": ["lib/liquid-glass.iife.js", "assets/hyperframes-logo-dark.svg"],
-        "liquid-metal": ["lib/shaders.iife.js", "no window.__timelines"]
-      }
+      "webGpuBlocks": ["frost-sequence-camera-orbit", "heatmap", "liquid-metal"],
+      "webGpuNote": "All 29/29 vendored blocks have complete offline assets. frost-sequence-camera-orbit has window.__timelines + data-requires-webgpu; heatmap and liquid-metal declare data-requires-webgpu + data-no-timeline (shader-only, opt-in via --cli-mode/WebGPU ICD or google/vrooom, excluded from default CPU routing).",
+      "incompleteBlocks": {}
     }
   }
 }
