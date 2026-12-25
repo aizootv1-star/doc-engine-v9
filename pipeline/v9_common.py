@@ -160,6 +160,7 @@ RENDER_ENGINES = (
     "realistic-stage-3d",
     "banana3-25d",
     "gl-transitions-remotion",
+    "hyperframes",
 )
 NARRATIVE_ACTS = ("ACT1_HOOK", "ACT2_STAKES", "ACT3_LOOP", "ACT4_CLIMAX", "ACT5_ECHO")
 STORY_BEAT_TYPES = (

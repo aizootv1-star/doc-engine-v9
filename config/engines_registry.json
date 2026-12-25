@@ -631,6 +631,18 @@
       ],
       "runner": "assets/audio_mit/catalog.json",
       "notes": "42 loudness-normalized (-20 LUFS) SFX & music MP3 clips from MIT claude-youtube-editor indexed in config/audio_bank_catalog.json."
+    },
+    "hyperframes": {
+      "status": "github_cpu_ok",
+      "computeTargets": [
+        "github_cpu",
+        "colab_gpu"
+      ],
+      "runner": "cloud/hyperframes_runner.mjs",
+      "requiresCustomSource": true,
+      "npmPackage": "hyperframes@0.10.71",
+      "blocksDir": "vendor/hyperframes_motion/blocks",
+      "notes": "First-class Apache-2.0 HyperFrames HTML/GSAP video engine (hyperframes@0.10.71 CLI on Cloud x64 or deterministic Playwright window.__timelines capture + 29 curated scaffoldable blocks). Zero npm bloat on phone; GATE-03C requires custom .html source_file."
     }
   }
 }

@@ -3076,6 +3076,63 @@ class V9UltimateSuiteTests(unittest.TestCase):
             if b["visualModule"] == "ChartDataRaceStage":
                 self.assertGreaterEqual(len(vd.get("items") or []), 1)
 
+    def test_69_hyperframes_engine_wiring(self) -> None:
+        import json as _json
+        import factory_gate as fg  # type: ignore
+        import hybrid_director_v9 as hd  # type: ignore
+        from doctor_v9 import run_doctor  # type: ignore
+        from v9_common import RENDER_ENGINES  # type: ignore
+
+        self.assertIn("hyperframes", RENDER_ENGINES)
+        self.assertIn("hyperframes", fg.TEMPLATE_DEMO_RISK_ENGINES)
+        self.assertIn("hyperframes", (ROOT_DIR / "src" / "types" / "episode.v9.ts").read_text(encoding="utf-8"))
+        self.assertIn("HYPERFRAMES HTML", (ROOT_DIR / "src" / "scenes" / "SceneRouter.tsx").read_text(encoding="utf-8"))
+        reg = load_json(ROOT_DIR / "config" / "engines_registry.json")["engines"]["hyperframes"]
+        self.assertEqual(reg["runner"], "cloud/hyperframes_runner.mjs")
+        self.assertTrue(reg["requiresCustomSource"])
+        for cf in sorted((ROOT_DIR / "config" / "channels").glob("*.json")):
+            self.assertIn("hyperframes", load_json(cf).get("allowedEngines", []), cf.name)
+
+        subprocess.run(["node", "--check", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs")], check=True)
+        probe = _json.loads(subprocess.check_output(["node", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs"), "--probe"], text=True))
+        self.assertEqual(probe["mode"], "hyperframes-html-engine")
+        self.assertGreaterEqual(probe["blocksCount"], 29)
+        self.assertTrue(probe["requiresCustomSource"])
+
+        with tempfile.TemporaryDirectory() as td:
+            out_html = Path(td) / "b001_dolly.html"
+            scaf = _json.loads(
+                subprocess.check_output(
+                    [
+                        "node", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs"),
+                        "--scaffold", "camera-dolly-zoom",
+                        "--out", str(out_html),
+                        "--duration", "4.5",
+                        "--vars-json", '{"direction":"in","strength":2.2}',
+                    ],
+                    text=True,
+                )
+            )
+            self.assertTrue(scaf["ok"])
+            txt = out_html.read_text(encoding="utf-8")
+            self.assertIn("window.__hfVariables", txt)
+            self.assertIn('"direction":"in"', txt)
+            self.assertIn('data-duration="4.50"', txt)
+
+            dec = hd._classify_beat_hybrid(
+                {"id": "b001", "durationSec": 4.5, "narration": "dolly zoom", "visualData": {"renderEngine": "hyperframes", "sourceFile": str(out_html)}},
+                beat_idx=0, slug="hf-tmp", niche="main", mode="hybrid",
+                episode_dir=None, verified_explainer=set(), prefer_vork=False,
+            )
+            self.assertEqual(dec["render_engine"], "hyperframes")
+            self.assertEqual(dec["compute_target"], "github_cpu")
+            self.assertEqual(dec["source_file"], str(out_html))
+
+        doc = run_doctor()
+        self.assertTrue(doc["engines"]["hyperframes_runner"])
+        self.assertGreaterEqual(doc["engines"]["hyperframes_blocks_count"], 29)
+        self.assertIn("cloud/hyperframes_runner.mjs", (ROOT_DIR / ".github" / "workflows" / "v9-factory.yml").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

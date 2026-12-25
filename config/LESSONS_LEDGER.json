@@ -418,6 +418,16 @@
       "checkType": "code_note",
       "target": "pipeline/local_skill_rag.py",
       "requiredPattern": "excluded_non_video"
+    },
+    {
+      "id": "L040",
+      "date": "2026-12-25",
+      "severity": "HIGH",
+      "title": "First-class HyperFrames HTML/GSAP engine runner (cloud/hyperframes_runner.mjs) gated by GATE-03C",
+      "rootCause": "HyperFrames blocks & skills were vendored without a real render runner linking them to Cloud MP4 output.",
+      "fix": "Add cloud/hyperframes_runner.mjs (--probe, --list-blocks, --scaffold, --html --out via hyperframes@0.10.71 CLI or Playwright window.__timelines), register 'hyperframes' across registry/channels/TS/Python/v9-factory.yml, and gate custom .html source_file in GATE-03C-NO-TEMPLATE-DEMO.",
+      "checkType": "file_exists",
+      "target": "cloud/hyperframes_runner.mjs"
     }
   ]
 }

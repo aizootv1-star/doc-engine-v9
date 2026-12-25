@@ -388,6 +388,22 @@ jobs:
                       "--config", str(pathlib.Path(src_file).resolve()),
                       "--output", str(out_abs),
                   ], check=True)
+              elif eng == "hyperframes":
+                  src_file = s.get("source_file")
+                  if not (src_file and pathlib.Path(src_file).is_file()):
+                      raise RuntimeError(f"Beat {bid}: hyperframes shot missing custom .html source_file (got {src_file!r}).")
+                  hf_env = dict(os.environ)
+                  hf_env.setdefault("HYPERFRAMES_USE_CLI", "1")
+                  subprocess.run([
+                      "node", "cloud/hyperframes_runner.mjs",
+                      "--html", str(pathlib.Path(src_file).resolve()),
+                      "--out", str(pathlib.Path(out_rel).resolve()),
+                      "--width", str(s.get("width", 1080)),
+                      "--height", str(s.get("height", 1920)),
+                      "--fps", str(s.get("fps", 30)),
+                      "--duration", str(s.get("renderSeconds", s.get("durationSec", 4.0))),
+                      "--quality", "looks",
+                  ], env=hf_env, check=True)
               elif eng in {"sculta-bonedry", "jolteon"}:
                   # ZERO silent fallbacks! Fail loudly if Rust 3D CLI binary is absent.
                   probe = subprocess.run(["python3", "cloud/rust_3d_runner.py", "--probe"], text=True, capture_output=True)

@@ -241,7 +241,8 @@ export interface VisualDataSpec {
     | "webgpu-vrooom"
     | "effectcraft"
     | "banana3-25d"
-    | "gl-transitions-remotion";
+    | "gl-transitions-remotion"
+    | "hyperframes";
   engineStyleId?: string;
   computeTarget?: "github_cpu" | "kaggle_gpu" | "colab_gpu" | "local";
   gsapMorphPair?: "barrel_to_coin" | "chip_to_globe" | "lock_to_shield" | "vault_to_key" | "factory_to_spark";
