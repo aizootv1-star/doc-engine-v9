@@ -124,10 +124,10 @@ st.start((t, stage) => {
   accent.intensity = 1.4 + lift * 1.8;
 
   frame(
-    V(lerp(-0.15, 0.55, ease(0.18, 0.9, u)), 0.55 + lift * 0.15, 0.0),
-    lerp(-0.42, 0.28, u),
-    lerp(0.46, 0.60, u),
-    P ? lerp(7.8, 6.2, u) : lerp(6.8, 5.4, u),
+    V(lerp(-0.1, 0.35, ease(0.18, 0.9, u)), 0.55 + lift * 0.12, 0.0),
+    lerp(-0.34, 0.24, u),
+    lerp(0.46, 0.58, u),
+    P ? lerp(6.8, 5.8, u) : lerp(7.0, 5.6, u),
     0.5,
     P ? 0.48 : 0.50
   );

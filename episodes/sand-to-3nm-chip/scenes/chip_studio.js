@@ -547,8 +547,21 @@ export function initChipStage({ id, title, duration, events = [], daylight = fal
 
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.shadowColor = bright ? 'rgba(255,255,255,0.6)' : color === YELLOW ? 'rgba(255,162,0,0.85)' : 'rgba(0,180,255,0.85)';
-      ctx.shadowBlur = bright ? 6 : 14;
+      // Sleek dark/light frosted pill backing so callouts stay 100% razor-readable over molten pools, wafers & copper traces
+      const estW = Math.min(P ? 580 : 490, Math.max(text.length * size * 0.62, sub ? sub.length * (P ? 18 : 16) : 0) + 40);
+      const pillH = sub ? size * 1.72 : size * 1.24;
+      const pillX = left && alignX === undefined ? x - 18 : x - estW + 18;
+      const pillY = ly - size * 0.60;
+      ctx.fillStyle = bright ? 'rgba(248,250,252,0.86)' : 'rgba(10,12,18,0.78)';
+      ctx.strokeStyle = bright ? 'rgba(15,92,110,0.45)' : (color === YELLOW ? 'rgba(255,224,61,0.48)' : 'rgba(40,220,255,0.48)');
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, estW, pillH, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowColor = bright ? 'rgba(255,255,255,0.35)' : color === YELLOW ? 'rgba(255,162,0,0.55)' : 'rgba(0,180,255,0.55)';
+      ctx.shadowBlur = bright ? 4 : 8;
       const { width } = st.drawText(text, x, ly, {
         size,
         weight: 700,
@@ -557,27 +570,27 @@ export function initChipStage({ id, title, duration, events = [], daylight = fal
         color,
         align: left && alignX === undefined ? 'left' : 'right',
         baseline: 'middle',
-        maxWidth: P ? 560 : 480,
+        maxWidth: P ? 540 : 460,
         strokeColor: outline,
-        strokeWidth: bright ? 3.0 : 3.5,
+        strokeWidth: bright ? 1.5 : 2.2,
         role: 'component',
       });
       if (sub) {
-        st.drawText(sub, x, ly + size * 0.76, {
-          size: P ? 28 : 26,
+        st.drawText(sub, x, ly + size * 0.72, {
+          size: P ? 26 : 24,
           weight: 600,
-          letterSpacing: 1.6,
+          letterSpacing: 1.5,
           family: 'Menlo, "JetBrains Mono", monospace',
-          color: bright ? '#23313d' : '#d8e4ef',
+          color: bright ? '#1f2937' : '#e2ebf5',
           align: left && alignX === undefined ? 'left' : 'right',
           baseline: 'middle',
-          maxWidth: P ? 560 : 460,
+          maxWidth: P ? 540 : 450,
           strokeColor: outline,
-          strokeWidth: 2.2,
+          strokeWidth: 1.4,
           role: 'label',
         });
       }
-      const base = ly + (ay < ly ? -1 : 1) * size * (sub ? 1.15 : 0.62);
+      const base = ly + (ay < ly ? -size * 0.62 : (sub ? size * 1.14 : size * 0.66));
       const start = alignX !== undefined && left ? x - width + 4 : x - side * 4;
       const elbow = alignX !== undefined && left ? x + 6 : x - side * (Math.min(width, 280) + 10);
       ctx.shadowBlur = 0;

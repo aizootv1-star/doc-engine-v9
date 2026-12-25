@@ -99,12 +99,12 @@ st.start((t, stage) => {
   accent.intensity = 0.0;
 
   frame(
-    V(0, lerp(1.35, 0.25, close), 0),
+    V(0, lerp(1.15, 0.22, close), 0),
     lerp(-0.34, 0.04, u),
-    lerp(0.46, 0.34, seat) + tilt * 0.78,
-    P ? lerp(11.4, 9.6, u) : lerp(10.8, 8.8, u),
+    lerp(0.46, 0.34, seat) + tilt * 0.72,
+    P ? lerp(7.4, 6.2, u) : lerp(9.2, 7.6, u),
     0.5,
-    P ? 0.50 : 0.49
+    P ? 0.49 : 0.49
   );
 
   const labelVis = 1 - ease(0.40, 0.54, u);
