@@ -58,6 +58,7 @@ def run_serial_pipeline(
     script_file: Path | None = None,
     force: bool = False,
     compact: bool = False,
+    fetch_data: bool = False,
 ) -> None:
     ep_dir = EPISODES_DIR / slug
     i_start = STEPS.index(from_step)
@@ -115,6 +116,8 @@ def run_serial_pipeline(
             _run(["python3", "pipeline/cutout_gate.py", "--despill", str(cutout_dir)], compact=compact)
         elif not compact:
             print("  (skipped: no PNGs in assets_cutout/)")
+        if fetch_data and ep_json.exists():
+            _run(["python3", "pipeline/auto_data_enricher.py", "--episode", str(ep_json)], compact=compact)
         if render_mode != "off" and ep_json.exists():
             if auto_direct and ep_json.exists():
                 b_w, b_h = ("1080", "1920") if comp_id == "ShortsV9-9x16" else ("1920", "1080")
@@ -284,6 +287,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--ship-target", default="github", choices=["kaggle", "github"])
     parser.add_argument("--strict-claims", action="store_true", help="Enforce crossVerified=true & real URLs.")
     parser.add_argument("--force", action="store_true", help="Bypass DAG stage caches and re-run active steps.")
+    parser.add_argument("--fetch-data", action="store_true", help="Auto-enrich beats using 30 verified zero-key public APIs (cached, offline-safe).")
     parser.add_argument("-q", "--compact", action="store_true", help="Low-token compact summary output for AI agents.")
     args = parser.parse_args(argv)
 
@@ -305,6 +309,7 @@ def main(argv: list[str] | None = None) -> int:
         script_file=args.script,
         force=args.force,
         compact=args.compact,
+        fetch_data=args.fetch_data,
     )
     if args.compact:
         print(f"PIPELINE_OK: slug={args.slug} steps={args.from_step}..{args.to_step}")

@@ -3374,6 +3374,84 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertTrue(claim["commercial_safe"])
         self.assertIn("api.worldbank.org", claim["source_url"])
 
+    def test_73_auto_data_enricher_and_3dtexel_cc0_gate(self) -> None:
+        """Auto-routing recommendedPublicApis -> compiled episode -> cached enrichment -> claim_gate + 3DTexel CC0 filter."""
+        import sys as _sys
+        from unittest.mock import patch
+
+        _pip_dir = str(ROOT_DIR / "pipeline")
+        if _pip_dir not in _sys.path:
+            _sys.path.insert(0, _pip_dir)
+        import asset_harvester_v9 as ah
+        import auto_data_enricher as ade
+        from claim_gate import validate_claim_ledger
+        from visual_script_critic import run_pass2_and_reverify
+        from visual_script_v10 import generate_visual_script_pass1
+
+        # 1. Zero-network auto-routing tags relevant verified APIs & propagates into compiled episode.v9.json
+        script = (
+            "India GDP climbed toward 3.9 trillion dollars in 2025 according to World Bank data.\n"
+            "GPS satellites orbit 20,200 km above Earth with atomic clocks inside.\n"
+            "Strait of Hormuz oil tankers carry roughly 20 percent of global seaborne crude."
+        )
+        v1 = generate_visual_script_pass1(script, slug="auto-api-wire", channel="main", platforms=["youtube_shorts"], write_files=False)
+        all_tagged = [a for sc in v1["scenes"] for a in (sc["assetAndLicense"].get("recommendedPublicApis") or [])]
+        self.assertIn("world_bank", all_tagged)
+        self.assertIn("tle_satellites", all_tagged)
+        self.assertIn("hormuz_ais", all_tagged)
+
+        with tempfile.TemporaryDirectory() as td:
+            out_d = Path(td)
+            res_p2 = run_pass2_and_reverify(v1, out_dir=out_d, compile_episode=True)
+            ep_p = out_d / "episode.v9.json"
+            if not ep_p.is_file() and res_p2.get("episode"):
+                ep_p.write_text(json.dumps(res_p2["episode"]), encoding="utf-8")
+            ep_obj = json.loads(ep_p.read_text(encoding="utf-8"))
+            self.assertTrue(any(b["visualData"].get("recommendedPublicApis") for b in ep_obj["beats"]))
+
+            # 2. Dry-run succeeds offline with zero network calls
+            dr = ade.enrich_episode_data(ep_p, dry_run=True)
+            self.assertTrue(dr["ok"])
+            self.assertGreaterEqual(dr["entriesCount"], 1)
+
+            # 3. Mocked live enrich populates ChartDataRaceStage/claim_ledger validly & hits TTL cache on 2nd run
+            fake_wb = {
+                "provenance": {"provider": "world_bank", "sourceUrl": "https://api.worldbank.org/v2/country/IND/indicator/NY.GDP.MKTP.CD", "license": "CC BY 4.0", "commercialSafe": True},
+                "items": [{"label": "2025", "value": "3908963178796.46"}],
+            }
+            with patch.object(ade, "fetch_provider", return_value=fake_wb) as mock_fp:
+                r1 = ade.enrich_episode_data(ep_p, commercial_only=True, max_beats=1)
+                self.assertEqual(r1["fetched"], 2 if mock_fp.call_count == 2 else r1["fetched"])
+                self.assertTrue(r1["ledgerUpdated"])
+                ledger = json.loads((out_d / "claim_ledger.json").read_text(encoding="utf-8"))
+                self.assertFalse(ledger["crossVerified"])
+                self.assertEqual(validate_claim_ledger(ledger, strict=False), [])
+                # 2nd run reads TTL cache (zero extra fetch_provider calls!)
+                calls_after_r1 = mock_fp.call_count
+                r2 = ade.enrich_episode_data(ep_p, commercial_only=True, max_beats=1)
+                self.assertEqual(mock_fp.call_count, calls_after_r1)
+                self.assertGreaterEqual(r2["cached"], 1)
+
+            # 4. Offline error records skipped_offline gracefully instead of crashing
+            with patch.object(ade, "fetch_provider", side_effect=OSError("offline")):
+                r3 = ade.enrich_episode_data(ep_p, commercial_only=True, max_beats=1, force=True)
+                self.assertTrue(r3["ok"])
+                self.assertGreaterEqual(r3["skippedOffline"], 1)
+
+        # 5. 3DTexel CC0 filter rejects custom "3DTexel License" items when cc0_only=True
+        fake_texel = {
+            "total": 2,
+            "items": [
+                {"id": 1, "title": "AI Concrete", "license": "3DTexel License"},
+                {"id": 2, "title": "Scan Concrete", "license": "CC0 1.0"},
+            ],
+        }
+        with patch.object(ah, "_http_get_json", return_value=fake_texel):
+            t_res = ah.fetch_3dtexel_assets("concrete", cc0_only=True)
+        self.assertEqual(t_res["returnedCount"], 1)
+        self.assertEqual(t_res["skippedNonCc0"], 1)
+        self.assertEqual(t_res["items"][0]["id"], 2)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -30,6 +30,7 @@ from hinglish_hookscore import score_hook
 from storyboard_planner_v9 import module_to_family, render_storyboard_sheet
 from style_decision_engine import get_channel_lut_and_grade, get_channel_primary_transition
 from local_skill_rag import load_hf_block_docs, load_skill_docs, bm25_search
+from auto_data_enricher import suggest_public_apis
 from v9_common import (
     BGM_STEMS,
     CAMERA_MODES,
@@ -836,6 +837,13 @@ def generate_visual_script_pass1(
                 "requiresPerspDewarp": vis_mode == "DOSSIER",
                 "requiresGlbValidate": False,
                 "pbrMaterialHints": list(vd.get("pbrMaterialHints") or []),
+                "recommendedPublicApis": suggest_public_apis(
+                    raw_narr_clean,
+                    visual_module=vmod,
+                    domain=domain,
+                    visual_mode=vis_mode,
+                    commercial_only=True,
+                ),
             },
             "mathPhysicsAndShaders": {
                 "techniques": list(tech["techniques"]),

@@ -248,6 +248,8 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
             "lemo_extras_ready": (PROJECT_ROOT / "vendor" / "lemo_extras" / "PROVENANCE.txt").is_file(),
             "lemo_qa_bridge_ready": (PROJECT_ROOT / "pipeline" / "lemo_qa_bridge.py").is_file(),
             "lemo_fx_shaders_ready": (PROJECT_ROOT / "src" / "core" / "lemoFxShaders.ts").is_file(),
+            "verified_public_apis": len((load_json(CONFIG_DIR / "VERIFIED_PUBLIC_APIS.json").get("apis") or {})) if (CONFIG_DIR / "VERIFIED_PUBLIC_APIS.json").is_file() else 0,
+            "auto_data_enricher_ready": (PROJECT_ROOT / "pipeline" / "auto_data_enricher.py").is_file(),
         },
         "cloud_auth": {"kaggle_configured": kaggle_auth, "gh_cli": bins["gh"]},
         "episode": ep_status,
@@ -279,6 +281,7 @@ def main(argv: list[str] | None = None) -> int:
             "vault": rep["skill_vault"]["indexed"],
             "pin_tokens": rep["skill_vault"]["estimatedTokensPerTurn"],
             "registry": rep["registry_engines_count"],
+            "public_apis": rep["engines"]["verified_public_apis"],
             "auth": rep["cloud_auth"],
         }
         if rep["episode"]:
