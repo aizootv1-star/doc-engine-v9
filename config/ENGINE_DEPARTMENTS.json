@@ -95,7 +95,7 @@
     "hyperframes": {
       "role": "Fast HTML/CSS/GSAP specialist kinetic graphics, device/UI mockups, dolly-zoom vertigo, data tickers, code reveals, freeze twists & standalone Apache-2.0 reels",
       "pairedEcosystem": [
-        "hyperframes@0.10.71 CLI (Cloud x64) + Playwright window.__timelines",
+        "hyperframes@0.10.74 CLI (Cloud x64) + Playwright window.__timelines",
         "vendor/hyperframes_motion/lib/gsap-3.14.2.min.js (shared local GSAP)",
         "vendor/hyperframes_motion/skills/motion-doctrine",
         "vendor/hyperframes_motion/skills/cut-the-curve",

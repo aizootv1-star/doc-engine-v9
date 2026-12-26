@@ -2,13 +2,13 @@
 /**
  * First-Class HyperFrames HTML/GSAP Engine Runner (`cloud/hyperframes_runner.mjs`).
  *
- * Bridges Apache-2.0 `heygen-com/hyperframes` (`hyperframes@0.10.71` CLI on Cloud x64 +
+ * Bridges Apache-2.0 `heygen-com/hyperframes` (`hyperframes@0.10.74` CLI on Cloud x64 +
  * 29 curated vendored blocks in `vendor/hyperframes_motion/blocks/`) into `doc-engine-v9`
  * for BOTH `shorts_9x16` (1080x1920) AND `long_16x9` (1920x1080) cohesive hybrid films:
  *   --probe                                Truthful check of CLI, Node >=22.19, Chrome, local GSAP, ready blocks
  *   --list-blocks [--ready-only]           List all blocks with honest `ready`, `hasTimeline`, `missingAssets`, `slot`
  *   --scaffold <blockId> --out <htmlPath>  Copy block -> episode engine_shots/, rewrite local GSAP, inject vars + theme
- *   --html <htmlPath> --out <mp4>          Render via `hyperframes@0.10.71` CLI or deterministic Playwright
+ *   --html <htmlPath> --out <mp4>          Render via `hyperframes@0.10.74` CLI or deterministic Playwright
  *                                          `window.__timelines` capture -> strict Rec.709 `bt709 tv` + `SAR 1:1` MP4!
  *   --verify-mp4 <mp4>                     Verify width/height/fps/pix_fmt/colorspace/SAR via ffprobe
  */
@@ -25,7 +25,7 @@ const HF_VENDOR = path.join(PROJECT_ROOT, "vendor", "hyperframes_motion");
 const BLOCKS_DIR = path.join(HF_VENDOR, "blocks");
 const LOCAL_GSAP = path.join(HF_VENDOR, "lib", "gsap-3.14.2.min.js");
 const DEPT_CFG_PATH = path.join(PROJECT_ROOT, "config", "ENGINE_DEPARTMENTS.json");
-const PINNED_CLI = "hyperframes@0.10.71";
+const PINNED_CLI = "hyperframes@0.10.74";
 
 function parseArgs(argv) {
   const out = {};
@@ -158,6 +158,12 @@ export function buildThemeStyleTag(themeObj = {}) {
     --hf-safe-bottom: ${safeBottom}px;
     --hf-font-display: ${fontDisp};
     --hf-font-body: ${fontBody};
+    /* Law 1-8 2D Realism Tokens: razor-sharp hierarchy, beveled cards, directional rim, zero milky veil */
+    --v9-card-radius: 16px;
+    --v9-rim-border: 1px solid rgba(255, 255, 255, 0.14);
+    --v9-shadow-key: 0 22px 48px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    --v9-paper-grain-opacity: 0.02;
+    --v9-ease-cinema: cubic-bezier(0.16, 1, 0.3, 1);
   }
   html, body, #root { background-color: var(--hf-bg); margin: 0; }
   :lang(hi), .devanagari { letter-spacing: 0 !important; text-transform: none !important; line-height: 1.38; }

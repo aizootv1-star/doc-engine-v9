@@ -18,8 +18,26 @@ import {
   RoundedBevelBox,
   WaveRibbon3D,
 } from "../../core/PhysicalWorld3D";
+import { createOpticalGlassMaterial } from "../../core/img2threejsMaterials";
+import { resolveActiveRealismProfile } from "../../core/proceduralPbrKit";
 import { apartExplodeK, lockImpactShake } from "../../core/motionCurves.v9";
 import { HinglishText } from "../../core/HinglishTypography";
+
+const OpticalApertureLens: React.FC<{ position: [number, number, number] }> = ({ position }) => {
+  const glassMat = useMemo(() => {
+    const prof = resolveActiveRealismProfile();
+    return createOpticalGlassMaterial(
+      { color: "#DCEFFF", ior: 1.52, thickness: 0.75, roughness: 0.03, opacity: 0.22, rimIntensity: 0.9 },
+      prof.backend,
+    );
+  }, []);
+  useEffect(() => () => glassMat.dispose(), [glassMat]);
+  return (
+    <mesh position={position} rotation={[Math.PI / 2, 0, 0]} material={glassMat} castShadow>
+      <cylinderGeometry args={[0.58, 0.58, 0.14, 64]} />
+    </mesh>
+  );
+};
 
 export interface Showcase30sV10Props {
   hdriPath?: string;
@@ -384,19 +402,8 @@ const ShowcaseWorldInner: React.FC<{
           <meshStandardMaterial color={goldHex} metalness={0.95} roughness={0.2} />
         </mesh>
 
-        {/* Transmissive optical glass aperture lens (ior 1.52) */}
-        <mesh position={[0, 0, 0.42 + 0.72 * explodeK]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-          <cylinderGeometry args={[0.58, 0.58, 0.14, 64]} />
-          <meshPhysicalMaterial
-            color="#E0F2FE"
-            roughness={0.03}
-            metalness={0.02}
-            transmission={0.94}
-            ior={1.52}
-            thickness={0.75}
-            clearcoat={1.0}
-          />
-        </mesh>
+        {/* Backend-aware optical glass aperture lens (ior 1.52: Fresnel+Beer-Lambert on SwANGLE, real transmission on GPU) */}
+        <OpticalApertureLens position={[0, 0, 0.42 + 0.72 * explodeK]} />
 
         {/* Precision anodized cyan outer rim */}
         <mesh position={[0, 0, 0.51 + 0.96 * explodeK]} rotation={[0, 0, tSec * 0.4]}>
@@ -473,7 +480,6 @@ export const Showcase30sV10: React.FC<Showcase30sV10Props> = ({
         fov={40}
         showFloor={false}
         hdriPath={hdriPath}
-        enablePostFx={false}
       >
         <ShowcaseWorldInner accentHex={accentHex} dangerHex={dangerHex} goldHex={goldHex} />
       </PhysicalWorld3D>

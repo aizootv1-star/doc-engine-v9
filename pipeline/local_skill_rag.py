@@ -255,12 +255,49 @@ def bm25_search(query: str, docs: list[dict[str, Any]], top_k: int = 8, k1: floa
     return [item for _, item in scored[:top_k]]
 
 
+def load_lemo_extras_docs() -> list[dict[str, Any]]:
+    """Index MIT-only `vendor/lemo_extras/` QA, tools, archival, audio & shader refs (0 pinned tokens)."""
+    ldir = ROOT_DIR / "vendor" / "lemo_extras"
+    if not ldir.is_dir():
+        return []
+    desc_map = {
+        "qa": "QA motion rhythm flicker camcheck rescheck holdcheck mixcheck audiocheck lowcheck sub-bass onset",
+        "tools": "geometry vision SDF marching squares Zhang-Suen skeleton handwriting SVG font foley grain shadow bake solar sun homography thermal heatloss",
+        "archival": "Wikimedia Commons archival documentary PDF video excerpt license credit fetcher",
+        "music_tools": "optional librosa beat-jump music loop editor analyze self-similarity",
+        "core_audio": "sampled real instruments orchestra folk plucked strings physical modeling Karplus-Strong procedural foley 48kHz",
+        "shader_refs": "shader WebGL Three.js dual-energy X-ray thermal camera infrared ironbow Bayer 1-bit dither woodcut hatching engraving burin whiteboard stroke wind flow-field agent simulation",
+    }
+    docs: list[dict[str, Any]] = []
+    for sub in ("qa", "tools", "archival", "music_tools", "core_audio", "shader_refs"):
+        sdir = ldir / sub
+        if not sdir.is_dir():
+            continue
+        for p in sorted(sdir.iterdir()):
+            if not p.is_file() or p.suffix.lower() not in (".py", ".js", ".mjs"):
+                continue
+            head = p.read_text(encoding="utf-8", errors="replace")[:500]
+            clean_head = re.sub(r"\s+", " ", head).strip()
+            slug = f"lemo-{sub}-{p.stem}"
+            docs.append({
+                "source": "lemo_mit",
+                "title": f"{sub}/{p.name}",
+                "category": f"lemo_extras/{sub}",
+                "snippet": clean_head[:200],
+                "ref": str(p.relative_to(ROOT_DIR)),
+                "text": f"{slug.replace('-', ' ').replace('_', ' ')} {p.stem.replace('_', ' ')} {desc_map[sub]} {clean_head[:400]}",
+            })
+    return docs
+
+
 def search_hub(query: str, source: str = "all", top_k: int = 8) -> dict[str, Any]:
     docs: list[dict[str, Any]] = []
     if source in ("all", "skills"):
         docs.extend(load_skill_docs())
     if source in ("all", "hf_blocks"):
         docs.extend(load_hf_block_docs())
+    if source in ("all", "lemo_mit"):
+        docs.extend(load_lemo_extras_docs())
     if source in ("all", "byox"):
         docs.extend(load_byox_docs())
     if source in ("all", "topics"):
@@ -280,7 +317,7 @@ def search_hub(query: str, source: str = "all", top_k: int = 8) -> dict[str, Any
 def main() -> int:
     ap = argparse.ArgumentParser(description="Local BM25 RAG across skills, build-your-own-x, topics, and fact ledgers")
     ap.add_argument("--query", "-q", required=True, help="Search query")
-    ap.add_argument("--source", choices=["all", "skills", "hf_blocks", "byox", "topics", "facts"], default="all")
+    ap.add_argument("--source", choices=["all", "skills", "hf_blocks", "lemo_mit", "byox", "topics", "facts"], default="all")
     ap.add_argument("--top", type=int, default=8)
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()

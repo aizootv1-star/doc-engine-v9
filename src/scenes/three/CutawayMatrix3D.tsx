@@ -92,7 +92,9 @@ export const CutawayMatrix3D: React.FC<SceneModuleProps> = ({ beat }) => {
         lensCombo={beat.visualData?.lensCombo}
         showFloor={false}
         splatPath={beat.visualData?.splatPath}
-        enablePostFx={Boolean(beat.visualData?.enablePostFx)}
+        realismProfile={beat.visualData?.realismProfile}
+        toneMapping={beat.visualData?.toneMapping}
+        enablePostFx={beat.visualData?.enablePostFx}
         enableN8ao={beat.visualData?.enableN8ao}
         enableDof={beat.visualData?.enableDof}
       >

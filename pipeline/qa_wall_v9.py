@@ -65,6 +65,7 @@ SCREENMOTION_PY = _first_existing(
     HOME / ".cache" / "skills_hub" / "custom" / "3d-animator" / "recipes" / "departure-board" / "tools" / "screenmotion.py",
 )
 SEAM_GATE_MJS = VENDOR / "hyperframes_motion" / "skills" / "motion-doctrine" / "scripts" / "seam-gate.mjs"
+LEMO_QA_BRIDGE_PY = PROJECT_ROOT / "pipeline" / "lemo_qa_bridge.py"
 
 
 def _load_py(name: str, path: Path) -> Any:
@@ -228,6 +229,26 @@ def gate_seam_gate(seam_ledger: Path | None, seam_project: Path | None = None) -
     }
 
 
+def gate_lemo_rhythm_flicker(mp4_path: Path | None, episode_path: Path | None = None) -> dict[str, Any]:
+    if not LEMO_QA_BRIDGE_PY.is_file():
+        return {"gate": "WALL-09-LEMO-RHYTHM-FLICKER", "status": "SKIP_HOST_DEP", "detail": "lemo_qa_bridge.py not present"}
+    if not mp4_path or not mp4_path.is_file():
+        chk = subprocess.run([sys.executable, "-m", "py_compile", str(LEMO_QA_BRIDGE_PY)], capture_output=True, text=True)
+        if chk.returncode != 0:
+            return {"gate": "WALL-09-LEMO-RHYTHM-FLICKER", "status": "FAIL", "detail": (chk.stderr or chk.stdout).strip()[:240]}
+        return {"gate": "WALL-09-LEMO-RHYTHM-FLICKER", "status": "SKIP", "detail": "lemo_qa_bridge.py syntax OK (pass --mp4 for motion/flicker/onset/sub-bass audit)"}
+    cmd = [sys.executable, str(LEMO_QA_BRIDGE_PY), "analyze-mp4", str(mp4_path), "--json"]
+    if episode_path and episode_path.is_file():
+        cmd.extend(["--events", str(episode_path)])
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    detail = (res.stdout or res.stderr).strip()[:400]
+    return {
+        "gate": "WALL-09-LEMO-RHYTHM-FLICKER",
+        "status": "PASS" if res.returncode == 0 else "FAIL",
+        "detail": detail,
+    }
+
+
 def run_qa_wall(
     episode_path: Path,
     mp4_path: Path | None = None,
@@ -246,6 +267,7 @@ def run_qa_wall(
         gate_verify_film(mp4_path),
         gate_screenmotion(mp4_path),
         gate_seam_gate(seam_ledger, seam_project),
+        gate_lemo_rhythm_flicker(mp4_path, episode_path),
     ]
     passed = all(g["status"] != "FAIL" for g in gates)
     return {"schemaVersion": "qa_wall.v1", "passed": passed, "gates": gates}

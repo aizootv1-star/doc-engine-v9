@@ -58,48 +58,117 @@ export async function probeHeadlessThree() {
 }
 
 function buildWebglStageHtml(width, height, styleTitle) {
+  const safeTitle = String(styleTitle || "V9 8-LAW PBR").replace(/'/g, "");
   return `<!doctype html>
-<html><body style="margin:0;overflow:hidden;background:#090D12">
-<canvas id="c" width="${width}" height="${height}"></canvas>
-<script>
-const c = document.getElementById('c');
-const gl = c.getContext('webgl2') || c.getContext('webgl');
-const ctx = gl ? null : c.getContext('2d');
-let prog, uTime, uRes;
-if (gl) {
-  const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
-  const fs = \`precision highp float;uniform float t;uniform vec2 r;
-  void main(){
-    vec2 uv=(gl_FragCoord.xy-0.5*r)/r.y;
-    float d=length(uv)-0.28+0.04*sin(atan(uv.y,uv.x)*5.+t*2.4);
-    float ring=smoothstep(0.025,0.0,abs(d));
-    float grid=smoothstep(0.02,0.0,abs(fract(uv.x*6.+t*0.2)-0.5))*0.15 + smoothstep(0.02,0.0,abs(fract(uv.y*6.)-0.5))*0.15;
-    vec3 col=vec3(0.04,0.06,0.10)+vec3(0.18,0.65,0.95)*ring+vec3(0.95,0.32,0.15)*grid;
-    gl_FragColor=vec4(col,1.);
-  }\`;
-  const mk=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s;};
-  prog=gl.createProgram();
-  gl.attachShader(prog,mk(gl.VERTEX_SHADER,vs));
-  gl.attachShader(prog,mk(gl.FRAGMENT_SHADER,fs));
-  gl.linkProgram(prog);
-  gl.useProgram(prog);
-  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-  const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-  uTime=gl.getUniformLocation(prog,'t');uRes=gl.getUniformLocation(prog,'r');
-}
+<html>
+<head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;background:#090d14;}canvas{display:block;}</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/node_modules/three/build/three.module.js",
+  "three/addons/": "/node_modules/three/examples/jsm/",
+  "postprocessing": "/node_modules/postprocessing/build/index.js",
+  "n8ao": "/node_modules/n8ao/dist/N8AO.js"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { RectAreaLightUniformsLib } from "three/addons/lights/RectAreaLightUniformsLib.js";
+import {
+  EffectComposer,
+  RenderPass,
+  EffectPass,
+  BloomEffect,
+  ChromaticAberrationEffect,
+  SMAAEffect,
+  SMAAPreset,
+  ToneMappingEffect,
+  ToneMappingMode,
+  VignetteEffect,
+} from "postprocessing";
+import { N8AOPostPass } from "n8ao";
+
+const W = ${width}, H = ${height};
+RectAreaLightUniformsLib.init();
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+// Law 1: Base renderer NoToneMapping while composer owns AgX output
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1019);
+scene.fog = new THREE.FogExp2(0x0b1019, 0.022);
+const cam = new THREE.PerspectiveCamera(35, W / H, 0.1, 80);
+
+// Law 2: Procedural studio PMREM IBL (zero external HDR needed)
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+const s1 = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff1dc).multiplyScalar(4.2) }));
+s1.position.set(6, 6, 5); s1.lookAt(0, 0, 0); envScene.add(s1);
+const s2 = new THREE.Mesh(new THREE.PlaneGeometry(8, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x93c5fd).multiplyScalar(2.8) }));
+s2.position.set(-7, 4, -5); s2.lookAt(0, 0, 0); envScene.add(s2);
+scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+pmrem.dispose();
+
+// Kelvin 3-point + RectAreaLight LTC softbox
+const hemi = new THREE.HemisphereLight(0xdcebff, 0x111827, 0.65);
+const key = new THREE.DirectionalLight(0xfff6e8, 2.5);
+key.position.set(5, 8, 5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+key.shadow.bias = -0.0005; key.shadow.normalBias = 0.025;
+const softbox = new THREE.RectAreaLight(0xffe7c8, 2.0, 5.5, 3.0);
+softbox.position.set(-4.2, 3.8, 4.5); softbox.lookAt(0, 0.6, 0);
+const rim = new THREE.DirectionalLight(0x93c5fd, 1.3); rim.position.set(-5, 4, -5);
+scene.add(hemi, key, softbox, rim);
+
+// Law 4 & 5: Chamfered beveled physical materials (zero Lambert/Phong/SwANGLE transmission)
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshPhysicalMaterial({ color: 0x1a2230, roughness: 0.72, metalness: 0.0, clearcoat: 0.14 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const hero = new THREE.Group();
+const plinth = new THREE.Mesh(new RoundedBoxGeometry(2.1, 0.28, 2.1, 4, 0.05), new THREE.MeshPhysicalMaterial({ color: 0x2a3444, roughness: 0.36, metalness: 1.0, anisotropy: 0.6 }));
+plinth.position.y = 0.14; plinth.castShadow = true; plinth.receiveShadow = true; hero.add(plinth);
+const core = new THREE.Mesh(new RoundedBoxGeometry(1.15, 1.15, 1.15, 5, 0.12), new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, roughness: 0.22, metalness: 0.0, clearcoat: 0.85, clearcoatRoughness: 0.1, ior: 1.52 }));
+core.position.y = 1.02; core.castShadow = true; hero.add(core);
+const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.065, 24, 72), new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, roughness: 0.18, metalness: 1.0 }));
+ring.position.y = 1.02; ring.castShadow = true; hero.add(ring);
+scene.add(hero);
+
+// Law 7: Strict 2-pass composer (Linear HDR -> AgX -> Vignette/SMAA)
+const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
+composer.addPass(new RenderPass(scene, cam));
+const n8 = new N8AOPostPass(scene, cam, W, H);
+n8.configuration.gammaCorrection = false; n8.configuration.halfRes = true; n8.configuration.aoSamples = 8; n8.configuration.denoiseSamples = 4;
+composer.addPass(n8);
+composer.addPass(new EffectPass(
+  cam,
+  new BloomEffect({ luminanceThreshold: 1.08, luminanceSmoothing: 0.14, intensity: 0.25, mipmapBlur: true }),
+  new ChromaticAberrationEffect({ offset: new THREE.Vector2(0.00055, 0.00033), radialModulation: true, modulationOffset: 0.25 }),
+  new ToneMappingEffect({ mode: ToneMappingMode.AGX })
+));
+composer.addPass(new EffectPass(
+  cam,
+  new VignetteEffect({ eskil: false, offset: 0.26, darkness: 0.2 }),
+  new SMAAEffect({ preset: SMAAPreset.ULTRA })
+));
+
+window.__TITLE = '${safeTitle}';
+window.__READY = true;
 window.renderAtTime = (t) => {
-  if (gl) {
-    gl.viewport(0,0,${width},${height});
-    gl.uniform1f(uTime,t);
-    gl.uniform2f(uRes,${width},${height});
-    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-  } else if (ctx) {
-    ctx.fillStyle='#090D12';ctx.fillRect(0,0,${width},${height});
-    ctx.strokeStyle='#38BDF8';ctx.lineWidth=4;
-    ctx.beginPath();ctx.arc(${width}/2,${height}/2,120+24*Math.sin(t*3),0,Math.PI*2);ctx.stroke();
-    ctx.fillStyle='#F8FAFC';ctx.font='28px monospace';ctx.fillText('${styleTitle.replace(/'/g, "")}',48,64);
-  }
+  const ang = -0.35 + t * 0.42;
+  cam.position.set(Math.sin(ang) * 4.8, 1.8 + Math.sin(t * 0.7) * 0.15, Math.cos(ang) * 4.8);
+  cam.lookAt(0, 0.9, 0);
+  core.rotation.y = t * 0.7;
+  core.rotation.x = Math.sin(t * 0.5) * 0.18;
+  ring.rotation.x = t * 0.9;
+  ring.rotation.z = t * 0.4;
+  composer.render();
 };
 window.renderAtTime(0);
 </script></body></html>`;

@@ -51,10 +51,32 @@ function resolveActiveWordIndex(
   return Math.min(n - 1, Math.floor(progress * n));
 }
 
+const CLAUSE_BREAK_RE = /[।,;:!?—–]$/;
+
+function buildClauseChunks(words: string[], maxWords: number): string[][] {
+  const chunks: string[][] = [];
+  let cur: string[] = [];
+  for (let i = 0; i < words.length; i += 1) {
+    const w = words[i];
+    cur.push(w);
+    const hitPunct = CLAUSE_BREAK_RE.test(w) && cur.length >= Math.max(2, Math.floor(maxWords * 0.45));
+    const remaining = words.length - (i + 1);
+    if (hitPunct || cur.length >= maxWords) {
+      // Avoid stranding a single orphan word at the end of a beat
+      if (remaining === 1 && cur.length < maxWords + 1 && !hitPunct) continue;
+      chunks.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length > 0) chunks.push(cur);
+  return chunks;
+}
+
 /**
  * Museum Plaque Subtitle Caption Bar:
  * - Strips `[CLAIM:id]` metadata tags automatically.
  * - Uses exact Whisper `wordTimings` lookup for millsecond-tight active-word highlight.
+ * - Clause/punctuation-aware Hindi & Hinglish chunking (never chops mid-phrase blindly!).
  * - Emphasizes numbers/currency & preserves >= 260px bottom clear zone on 9:16 vertical Shorts.
  */
 export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
@@ -84,9 +106,21 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
   if (cleanWords.length > 0) {
     const activeIdx = resolveActiveWordIndex(cleanWords, validTimings, currentSec, durationInFrames / fps);
 
-    const chunkSize = isHormozi || isHighContrastPill ? (isVertical ? 4 : 6) : isVertical ? 6 : 9;
-    const chunkIdx = Math.floor(Math.max(0, activeIdx) / chunkSize);
-    const chunk = cleanWords.slice(chunkIdx * chunkSize, (chunkIdx + 1) * chunkSize);
+    const maxChunkWords = isHormozi || isHighContrastPill ? (isVertical ? 5 : 7) : isVertical ? 6 : 9;
+    const chunks = buildClauseChunks(cleanWords, maxChunkWords);
+    let offset = 0;
+    let chunkStart = 0;
+    let chunk = chunks[0] || cleanWords;
+    for (const c of chunks) {
+      if (activeIdx < offset + c.length) {
+        chunk = c;
+        chunkStart = offset;
+        break;
+      }
+      offset += c.length;
+      chunk = c;
+      chunkStart = offset - c.length;
+    }
     const hasDeva = chunk.some((w) => DEVANAGARI_TEST_RE.test(w));
 
     content = (
@@ -107,7 +141,7 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
         }}
       >
         {chunk.map((wordStr, idx) => {
-          const globalIdx = chunkIdx * chunkSize + idx;
+          const globalIdx = chunkStart + idx;
           const isActive = globalIdx === activeIdx;
           const isDevaWord = DEVANAGARI_TEST_RE.test(wordStr);
           const isNumeric = !isDevaWord && NUMERIC_EMPHASIS_RE.test(wordStr.replace(/[,.;:!?]/g, ""));

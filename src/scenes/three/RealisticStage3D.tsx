@@ -34,6 +34,8 @@ export interface RealisticStage3DProps {
   hdriPath?: string;
   accentHex?: string;
   dangerHex?: string;
+  realismProfile?: string;
+  toneMapping?: "agx" | "aces_filmic";
   enablePostFx?: boolean;
   enableDof?: boolean;
   cutawayClip?: boolean;
@@ -332,8 +334,7 @@ const RealisticHeroCore: React.FC<{
 /**
  * Unified photoreal Three.js r187 stage (`realistic-3d-explainers` + `3d-animator` 12 looks +
  * `master-animated-shorts` violet fill + `motionmaxxing` bevels + real HDRI & PBR maps).
- * Default `enablePostFx={false}` uses native WebGL2 AgX + 2048 PCF shadows + HDRI PMREM for fast
- * reliable SwiftShader Cloud renders; pass `enablePostFx={true}` on GPU EGL hosts for N8AO/DoF.
+ * Default-ON 8-Law Realism profile (`swangle_cpu_cinema` on Cloud CPU, `colab_t4_imax` on Colab T4 EGL).
  */
 export const RealisticStage3D: React.FC<RealisticStage3DProps> = ({
   title = "V10 REAL 3D PROOF",
@@ -344,8 +345,10 @@ export const RealisticStage3D: React.FC<RealisticStage3DProps> = ({
   hdriPath = DEFAULT_STUDIO_HDRI,
   accentHex = "#38BDF8",
   dangerHex = "#C8321A",
-  enablePostFx = false,
-  enableDof = false,
+  realismProfile,
+  toneMapping,
+  enablePostFx,
+  enableDof,
   cutawayClip = true,
   exploded = true,
 }) => {
@@ -376,6 +379,8 @@ export const RealisticStage3D: React.FC<RealisticStage3DProps> = ({
         fov={isVertical ? 40 : 35}
         showFloor={false}
         hdriPath={hdriPath}
+        realismProfile={realismProfile}
+        toneMapping={toneMapping}
         enablePostFx={enablePostFx}
         enableN8ao
         enableDof={enableDof}

@@ -18,7 +18,7 @@
         "colab_gpu"
       ],
       "runner": "src/index.ts",
-      "notes": "24 canonical modules + RealisticStage3D + ContinuousProof3D, Remotion 4.0.548, @remotion/{captions,motion-blur,noise,paths,gsap,three}."
+      "notes": "24 canonical modules + RealisticStage3D + ContinuousProof3D, Remotion 4.0.551, @remotion/{captions,motion-blur,noise,paths,gsap,three}."
     },
     "realistic-stage-3d": {
       "status": "github_cpu_ok",
@@ -364,7 +364,7 @@
         "colab_gpu"
       ],
       "runner": "src/scenes/LottieRiveStage.tsx",
-      "notes": "Real AE/Bodymovin .json Lottie playback via @remotion/lottie@4.0.548 + lottie-web@5.13.0 (falls back cleanly to SVG puppet when lottieSrc omitted)."
+      "notes": "Real AE/Bodymovin .json Lottie playback via @remotion/lottie@4.0.551 + lottie-web@5.13.0 (falls back cleanly to SVG puppet when lottieSrc omitted)."
     },
     "theatre-core": {
       "status": "local_ok",
@@ -640,9 +640,9 @@
       ],
       "runner": "cloud/hyperframes_runner.mjs",
       "requiresCustomSource": true,
-      "npmPackage": "hyperframes@0.10.71",
+      "npmPackage": "hyperframes@0.10.74",
       "blocksDir": "vendor/hyperframes_motion/blocks",
-      "notes": "First-class Apache-2.0 HyperFrames HTML/GSAP video engine (hyperframes@0.10.71 CLI on Cloud x64 or deterministic Playwright window.__timelines capture + 29 curated scaffoldable blocks). Zero npm bloat on phone; GATE-03C requires custom .html source_file."
+      "notes": "First-class Apache-2.0 HyperFrames HTML/GSAP video engine (hyperframes@0.10.74 CLI on Cloud x64 or deterministic Playwright window.__timelines capture + 29 curated scaffoldable blocks). Zero npm bloat on phone; GATE-03C requires custom .html source_file."
     }
   }
 }

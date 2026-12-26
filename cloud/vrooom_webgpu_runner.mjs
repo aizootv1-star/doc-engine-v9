@@ -235,8 +235,13 @@ async function main() {
   if (!ffmpeg) throw new Error("ffmpeg binary not found in PATH.");
   if (!icd) throw new Error("VROOOM ICD manifest not found (pass --icd <vrooom_icd_release.json> or set VROOOM_ICD).");
 
+  const realismWgslPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "headers", "v9_realism.wgsl");
+  const useRealismLib = Boolean(opt("with-realism-lib", false)) && fs.existsSync(realismWgslPath);
+  const rawWgsl = wgslPath
+    ? (useRealismLib ? `${fs.readFileSync(realismWgslPath, "utf8")}\n\n` : "") + fs.readFileSync(wgslPath, "utf8")
+    : "";
   const htmlContent = wgslPath
-    ? buildWgslHarnessHtml(fs.readFileSync(wgslPath, "utf8"), width, height, fps, totalFrames)
+    ? buildWgslHarnessHtml(rawWgsl, width, height, fps, totalFrames)
     : fs.readFileSync(htmlPath, "utf8");
   const baseDir = htmlPath ? path.dirname(htmlPath) : path.dirname(wgslPath);
 

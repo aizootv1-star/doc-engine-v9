@@ -238,6 +238,9 @@ export const AnatomyXRay3D: React.FC<SceneModuleProps> = ({ beat, palette }) => 
         cameraPos={[0, 0.45, 5.1]}
         fov={35}
         lensCombo={beat.visualData?.lensCombo}
+        realismProfile={beat.visualData?.realismProfile}
+        toneMapping={beat.visualData?.toneMapping}
+        enablePostFx={beat.visualData?.enablePostFx}
         showFloor={false}
       >
         <ProceduralAnatomyInner

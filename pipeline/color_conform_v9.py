@@ -82,7 +82,9 @@ def build_conform_command(
     halation_opacity: float = 0.0,
     crt_scanlines: bool = False,
     use_libplacebo: bool = False,
+    bit_depth: int = 8,
 ) -> list[str]:
+    pix_fmt = "yuv420p10le" if int(bit_depth) == 10 else "yuv420p"
     vf_steps: list[str] = []
     padded_w = ((target_width + 15) // 16) * 16
     crop_step = f"crop={target_width}:{target_height}:0:0" if padded_w != target_width else None
@@ -120,7 +122,7 @@ def build_conform_command(
         vf_steps.append("drawgrid=w=iw:h=4:t=1:c=black@0.12")
 
     vf_steps.append(f"noise=c0s={grain_strength}:c0f=t+u:c1s=0:c2s=0:all_seed=42")
-    vf_steps.append("format=yuv420p")
+    vf_steps.append(f"format={pix_fmt}")
     vf_steps.append("setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv")
     if crop_step:
         vf_steps.append(crop_step)
@@ -134,9 +136,9 @@ def build_conform_command(
         tail_idx = -3 if crop_step else -2
         pre_chain = ",".join(vf_steps[:tail_idx])
         tail_chain = (
-            f"format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv,{crop_step}"
+            f"format={pix_fmt},setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv,{crop_step}"
             if crop_step
-            else "format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv"
+            else f"format={pix_fmt},setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv"
         )
         fc = (
             f"[0:v:0]{pre_chain},split=2[base][hi];"
@@ -288,6 +290,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--grade", default=None, help="Optional FFmpeg 16-look film grade from ffmpeg_grade_presets.py")
     parser.add_argument("--halation", type=float, default=0.0)
     parser.add_argument("--crt-scanlines", action="store_true")
+    parser.add_argument("--bit-depth", type=int, choices=[8, 10], default=8, help="8=universal yuv420p (with TPDF/luma dither), 10=archival yuv420p10le")
     parser.add_argument("--dub-only", action="store_true", help="Zero-reencode -c:v copy audio swap")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
@@ -337,6 +340,7 @@ def main(argv: list[str] | None = None) -> int:
             grade_look=args.grade,
             halation_opacity=args.halation,
             crt_scanlines=args.crt_scanlines,
+            bit_depth=args.bit_depth,
         )
     if args.dry_run:
         print(" ".join(cmd))

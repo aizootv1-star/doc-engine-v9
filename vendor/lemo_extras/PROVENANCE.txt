@@ -1,0 +1,21 @@
+Source: https://github.com/lemomo-ai/lemo-opuscar (main @ 439b98a, v2.0.0+)
+Copyright (c) 2026 SecondFirst Pty Ltd, trading as LemoLab
+License: MIT ONLY (see LICENSE-MIT.txt)
+Extracted: 2026-12-26 for doc-engine-v9 (Termux + GitHub Cloud CI)
+
+Contents:
+- qa/ (12 files): rhythm_report, flicker, holdcheck, camcheck, rescheck, camspeed, mixcheck, audiocheck, lowcheck, motioncheck, impactcheck, cuecheck
+- tools/ (9 files): sdf, glyphs_build, skeleton, svgfont2json, foley_lib, bake, sun, homography, heatloss
+- archival/ (4 files): cq, cinfo, pdfpage, seg (Wikimedia Commons archival prep, stdlib + ffmpeg)
+- music_tools/ (5 files): optional Cloud librosa beat-jump loop editors (paper_popup_*, watercolor_*)
+- core_audio/ (3 files): sampler.py (97 instruments), pluck.py (11 plucked strings), sfx.py (48kHz foley)
+- shader_refs/ (9 files): security_xray_xr, thermal_camera_{thermal,glsl}, one_bit_dither_pipe, woodcut_hatch, engraving_burin, whiteboard_wb, flow_field_wind, pip_sim_filmsim
+
+Explicitly Excluded (per REUSE.toml audit):
+- Zero CC-BY-NC-4.0 Markdown docs/prompts/style_suffix.txt/sheets.json
+- Zero LicenseRef-Clawd / LicenseRef-ThirdPartyMarks (living-screencast, opuscar98_styles.json)
+- Zero LicenseRef-IBTrACS (flow-field yagi_cma_track.csv / track.js)
+- Zero ODbL-1.0 OSM IN array (map-explainer index.html)
+- Zero China-view border policies (DIRECTOR.md §13) or Natural Earth/vectors.json
+- Zero CC-BY sample packs / 6 excluded TTS tracks / copyrighted telestrator footage
+- Zero rd.py (NL EPSG:28992 only) or dark-documentary/tvart.js (moonwalker drawing only)

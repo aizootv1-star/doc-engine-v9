@@ -814,8 +814,8 @@ class V9UltimateSuiteTests(unittest.TestCase):
 
     def test_26_gsap_deterministic_stage_and_plugins(self) -> None:
         pkg = load_json(ROOT_DIR / "package.json")
-        self.assertEqual(pkg["dependencies"]["remotion"], "^4.0.548")
-        self.assertEqual(pkg["dependencies"]["@remotion/gsap"], "4.0.548")
+        self.assertEqual(pkg["dependencies"]["remotion"], "^4.0.551")
+        self.assertEqual(pkg["dependencies"]["@remotion/gsap"], "4.0.551")
         self.assertIn("gsap", pkg["dependencies"])
         self.assertNotIn("sculta-3d", pkg.get("devDependencies", {}))
 
@@ -1933,11 +1933,12 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertFalse(any("skills-mcp" in s["path"] for s in skills), "skills-mcp polluted vault_index.json!")
         self.assertFalse(any("skill-router" in s["path"] for s in skills), "skill-router polluted vault_index.json!")
 
-        # 10. 8-gate QA wall (incl. HyperFrames WALL-08-SEAM-GATE) runs cleanly on sample episode without crashing
+        # 10. 9-gate QA wall (incl. HyperFrames WALL-08-SEAM-GATE + Lemo WALL-09-LEMO-RHYTHM-FLICKER) runs cleanly on sample episode without crashing
         wall = run_qa_wall(self.sample_dir / "episode.v9.json")
-        self.assertEqual(len(wall["gates"]), 8)
+        self.assertEqual(len(wall["gates"]), 9)
         self.assertEqual(wall["gates"][0]["gate"], "WALL-01-OPENMONTAGE")
         self.assertEqual(wall["gates"][7]["gate"], "WALL-08-SEAM-GATE")
+        self.assertEqual(wall["gates"][8]["gate"], "WALL-09-LEMO-RHYTHM-FLICKER")
 
     def test_52_director_4pass_production_integration(self) -> None:
         from director_4pass_v9 import evaluate_director_4pass  # type: ignore
@@ -2306,7 +2307,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
         pkg = load_json(ROOT_DIR / "package.json")
         deps = pkg["dependencies"]
         self.assertEqual(deps["three"], "0.187.0", "three must stay pinned exact < 0.188 for postprocessing 6.39.6")
-        self.assertEqual(deps["@remotion/lottie"], "4.0.548")
+        self.assertEqual(deps["@remotion/lottie"], "4.0.551")
         self.assertIn("lottie-web", deps)
         self.assertEqual(deps["@theatre/core"], "0.7.2")
         self.assertNotIn("@theatre/r3f", deps, "@theatre/r3f conflicts with R3F 9.8.2 + React 19")
@@ -3262,6 +3263,82 @@ class V9UltimateSuiteTests(unittest.TestCase):
         doc = run_doctor()
         self.assertTrue(doc["engines"]["hyperframes_local_gsap"])
         self.assertTrue(doc["engines"]["engine_departments_ready"])
+
+    def test_71_realism_constitution_8law_and_fast_defaults(self) -> None:
+        """Universal 8-Law Realism Constitution: Termux GATE-08, Colab T4 EGL, Cloud 2-pass PostFX, zero double-TM."""
+        import pipeline.factory_gate as fg
+        from pipeline.tts_v9 import align_episode_beats_to_audio, fast_duration_align
+        from pipeline.visual_script_v10 import generate_visual_script_pass1
+
+        const = load_json(ROOT_DIR / "config" / "REALISM_CONSTITUTION.json")
+        self.assertTrue(const["mandatory"])
+        self.assertIn("swangle_cpu_cinema", const["profiles"])
+        self.assertIn("colab_t4_imax", const["profiles"])
+        self.assertTrue(const["profiles"]["swangle_cpu_cinema"]["n8aoHalfRes"])
+        self.assertFalse(const["profiles"]["swangle_cpu_cinema"]["useRealTransmission"])
+        self.assertTrue(const["profiles"]["colab_t4_imax"]["useRealTransmission"])
+        self.assertEqual(const["laws"]["law2_light_transport_gi"]["shadowBias"], -0.0005)
+        self.assertEqual(const["laws"]["law7_uber_post_stack"]["chromaticAberrationMax"], 0.0012)
+
+        # GATE-08 passes strictly across repo src/ + cloud/ + Colab/Kaggle EGL scripts
+        rc_chk = fg._check_realism_constitution()
+        self.assertTrue(rc_chk["ok"], rc_chk["issues"])
+
+        # Visual script auto-injects Law 1-8 realism keys (bloom > 1.0, CA < 0.0012, captions outside post-FX)
+        v1 = generate_visual_script_pass1(
+            "A silicon wafer catches soft studio light inside a cleanroom.\n"
+            "Laser optics slice 3nm transistors beneath an optical glass lens.\n"
+            "That tiny switch powers every phone in your hand.",
+            slug="realism-8law-smoke",
+            channel="main",
+            platforms=["youtube_shorts"],
+            write_files=False,
+        )
+        for sc in v1["scenes"]:
+            cg = sc["colorGradeAndPostFx"]
+            self.assertEqual(cg["realismConstitution"], "config/REALISM_CONSTITUTION.json")
+            self.assertGreater(cg["bloomThreshold"], 1.0)
+            self.assertLess(cg["chromaticFringe"], 0.0012)
+            self.assertTrue(cg["captionsOutsidePostFx"])
+
+        # TTS word-count-weighted aligner must NOT chop a 19-word beat at 5.40s
+        import wave
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            wav_p = tdp / "vo.wav"
+            with wave.open(str(wav_p), "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(16000)
+                wf.writeframes(b"\x00\x00" * (16000 * 14))
+            ep = {
+                "beats": [
+                    {"id": "b1", "durationSec": 4.0, "hostMode": "NONE", "visualModule": "StudioHero3D",
+                     "narration": " ".join([f"word{i}" for i in range(19)])},
+                    {"id": "b2", "durationSec": 4.0, "hostMode": "NONE", "visualModule": "GsapMotionStage",
+                     "narration": " ".join([f"short{i}" for i in range(5)])},
+                ]
+            }
+            ep_p = tdp / "episode.v9.json"
+            ts_p = tdp / "ts.json"
+            ep_p.write_text(json.dumps(ep), encoding="utf-8")
+            fast_duration_align(wav_p, ep, ts_p)
+            ep_aligned = align_episode_beats_to_audio(ep_p, ts_p)
+            self.assertGreater(ep_aligned["beats"][0]["durationSec"], 7.5)
+            self.assertLess(ep_aligned["beats"][1]["durationSec"], 5.0)
+
+        # C++20 & WGSL realism headers exist & define AgX + TPDF dither
+        self.assertIn("toneMapAgx", (ROOT_DIR / "cloud/headers/v9_realism_laws.hpp").read_text(encoding="utf-8"))
+        self.assertIn("v9Agx", (ROOT_DIR / "cloud/headers/v9_realism.wgsl").read_text(encoding="utf-8"))
+
+        # Check pinned token ceiling stays strictly <= 2000
+        import sys as _sys
+        _pip_dir = str(ROOT_DIR / "pipeline")
+        if _pip_dir not in _sys.path:
+            _sys.path.insert(0, _pip_dir)
+        from doctor_v9 import run_doctor as _run_doctor
+        doc = _run_doctor()
+        self.assertLessEqual(doc["skill_vault"]["estimatedTokensPerTurn"], 2000)
 
 
 if __name__ == "__main__":

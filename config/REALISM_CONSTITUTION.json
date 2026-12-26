@@ -1,0 +1,265 @@
+{
+  "schemaVersion": "realism_constitution.v1",
+  "updated": "2026-12-26",
+  "title": "Universal 8-Law PBR, Raytracing, Optics & Cinema Realism Constitution",
+  "mandatory": true,
+  "appliesTo": [
+    "3D",
+    "2.5D",
+    "2D",
+    "three-webgl2",
+    "three-webgpu",
+    "three-pathtracer",
+    "mitsuba-3",
+    "cpp-3d",
+    "webgpu-vrooom",
+    "hyperframes",
+    "manim-ce",
+    "remotion-v9",
+    "explainer-video"
+  ],
+  "hosts": {
+    "antigem_termux": {
+      "role": "authoring_and_hard_gate",
+      "allowHeavyRender": false,
+      "enforceGate": "GATE-08-REALISM-CONSTITUTION"
+    },
+    "antigravity": {
+      "role": "planning_and_code_generation",
+      "pointerDocs": ["FACTORY_BIBLE.md", "AGENTS.md", "GEMINI.md"],
+      "pinnedTokenBudgetMax": 2000
+    },
+    "google_colab_t4": {
+      "role": "imax_gpu_master_and_pathtrace_broll",
+      "eglVendorJson": "/usr/share/glvnd/egl_vendor.d/10_nvidia.json",
+      "eglDriverLib": "/usr/lib64-nvidia/libEGL_nvidia.so.0",
+      "chromeFlags": [
+        "--use-gl=angle",
+        "--use-angle=gl-egl",
+        "--enable-webgl",
+        "--ignore-gpu-blocklist"
+      ],
+      "defaultProfile": "colab_t4_imax"
+    },
+    "github_cloud_cpu": {
+      "role": "fast_parallel_episode_shards",
+      "chromeFlags": ["--gl=swangle"],
+      "defaultProfile": "swangle_cpu_cinema",
+      "routeHeavyGpuToColab": true
+    }
+  },
+  "defaultSettings": {
+    "toneMapping": "agx",
+    "supportedToneMappings": ["agx", "aces_filmic"],
+    "rendererToneMappingWhenComposerActive": "NoToneMapping",
+    "defaultFpsDoc": 30,
+    "heroFps": 60,
+    "deliveryBitDepth": 8,
+    "deliveryPixFmt": "yuv420p",
+    "archiveBitDepth": 10,
+    "archivePixFmt": "yuv420p10le",
+    "colorSpace": "bt709",
+    "colorRange": "tv"
+  },
+  "laws": {
+    "law1_color_science": {
+      "linearWorkingSpace": true,
+      "frameBufferType": "HalfFloatType",
+      "outputColorSpace": "SRGBColorSpace",
+      "noToneMappingOnBaseRendererWithComposer": true,
+      "dithering": "tpdf_or_blue_noise",
+      "exposureRange": [0.9, 1.2]
+    },
+    "law2_light_transport_gi": {
+      "offlinePathTraceOnGpu": ["three-pathtracer", "mitsuba-3"],
+      "proceduralPmremFallbackRequired": true,
+      "n8aoGammaCorrection": false,
+      "rectAreaLightSupported": true,
+      "shadowBias": -0.0005,
+      "shadowNormalBias": 0.025,
+      "kelvinPresets": {
+        "candle_1800k": "#FF8912",
+        "tungsten_2800k": "#FFB46B",
+        "halogen_3200k": "#FFC68A",
+        "studio_warm_4000k": "#FFE0B8",
+        "daylight_5600k": "#FFF6E8",
+        "overcast_6500k": "#DCEBFF",
+        "sky_rim_7800k": "#93C5FD"
+      }
+    },
+    "law3_volumetrics_atmosphere": {
+      "fogMode": "3d_depth_only",
+      "banFullscreenMilky2dOverlay": true,
+      "skyScattering": "preetham_hosek_wilkie_procedural",
+      "particles": "curl_noise_instanced_dust"
+    },
+    "law4_microfacet_brdf": {
+      "bannedMaterials": ["MeshLambertMaterial", "MeshPhongMaterial", "meshLambertMaterial", "meshPhongMaterial"],
+      "dielectricAlbedoRange": [0.04, 0.85],
+      "binaryMetalness": [0.0, 1.0],
+      "swangleTransmissionForbidden": true,
+      "proceduralNoiseFamilies": ["perlin3d", "simplex3d", "worley", "gabor", "fbm"],
+      "specularAa": "toksvig_kaplanyan_dfdx_dfdy",
+      "physicalLobes": ["glass_beer_lambert_cauchy", "sss_bssrdf", "anisotropy_ggx", "sheen_microfiber", "clearcoat_dual_lobe"]
+    },
+    "law5_high_detail_geometry": {
+      "banRazor90DegHeroEdges": true,
+      "preferBevelHelper": "RoundedBevelBox",
+      "preferInstancedScatter": true
+    },
+    "law6_cinema_optics_shutter": {
+      "focalLengthsMm": [24, 35, 50, 85, 135],
+      "shutterAngleDeg": 180,
+      "cameraTrajectory": "catmull_rom_spring_damper",
+      "handheldSway": "perlin_6dof_subtle",
+      "banLinearRoboticKeyframes": true
+    },
+    "law7_uber_post_stack": {
+      "passA_linearHdr": [
+        "n8ao_or_gtao_gamma_false",
+        "ssr_gpu_only",
+        "physical_bokeh_dof",
+        "bloom_mipmap_threshold_gt_1",
+        "lens_distortion_subtle",
+        "chromatic_aberration_lt_0_0012",
+        "tone_mapping_agx_or_aces"
+      ],
+      "passB_displayReferred": [
+        "film_grain_luma_weighted_35mm",
+        "vignette_cos4_subtle",
+        "tpdf_blue_noise_dither",
+        "smaa_ultra_or_taa"
+      ],
+      "bloomThresholdMin": 1.02,
+      "chromaticAberrationMax": 0.0012,
+      "filmGrainMax": 0.02,
+      "vignetteDarknessMax": 0.28,
+      "captionsStrictlyOutsidePostFx": true
+    },
+    "law8_deterministic_multi_engine": {
+      "clockFormula": "frameIndex / fps",
+      "bannedClocks": ["Date.now()", "Math.random()", "performance.now()"],
+      "proceduralFallbackRequired": true,
+      "cppHeader": "cloud/headers/v9_realism_laws.hpp",
+      "wgslHeader": "cloud/headers/v9_realism.wgsl"
+    }
+  },
+  "profiles": {
+    "termux_authoring_gate": {
+      "backend": "none",
+      "fps": 30,
+      "shadowMapSize": 0,
+      "enablePostFx": false,
+      "enableN8ao": false,
+      "enableSsr": false,
+      "enableDof": false,
+      "useRealTransmission": false,
+      "shutterSubSteps": 1,
+      "maxParticles": 0,
+      "multisampling": 0
+    },
+    "swangle_cpu_cinema": {
+      "backend": "swangle",
+      "fps": 30,
+      "shadowMapSize": 2048,
+      "shadowMapType": "PCFShadowMap",
+      "enablePostFx": true,
+      "enableN8ao": true,
+      "n8aoHalfRes": true,
+      "n8aoSamples": 8,
+      "n8aoDenoiseSamples": 4,
+      "enableSsr": false,
+      "enableDof": false,
+      "useRealTransmission": false,
+      "shutterSubSteps": 1,
+      "maxParticles": 160,
+      "multisampling": 0,
+      "enableSmaa": true,
+      "bloomThreshold": 1.08,
+      "bloomIntensity": 0.24,
+      "chromaticAberration": 0.00055,
+      "filmGrain": 0.014,
+      "vignetteDarkness": 0.20,
+      "fogDensity": 0.018
+    },
+    "swangle_cpu_hero": {
+      "backend": "swangle",
+      "fps": 30,
+      "shadowMapSize": 2048,
+      "shadowMapType": "PCFShadowMap",
+      "enablePostFx": true,
+      "enableN8ao": true,
+      "n8aoHalfRes": false,
+      "n8aoSamples": 12,
+      "n8aoDenoiseSamples": 5,
+      "enableSsr": false,
+      "enableDof": true,
+      "useRealTransmission": false,
+      "shutterSubSteps": 2,
+      "maxParticles": 260,
+      "multisampling": 0,
+      "enableSmaa": true,
+      "bloomThreshold": 1.06,
+      "bloomIntensity": 0.28,
+      "chromaticAberration": 0.0007,
+      "filmGrain": 0.016,
+      "vignetteDarkness": 0.22,
+      "fogDensity": 0.022
+    },
+    "colab_t4_imax": {
+      "backend": "egl_gpu",
+      "fps": 60,
+      "shadowMapSize": 4096,
+      "shadowMapType": "PCFShadowMap",
+      "enablePostFx": true,
+      "enableN8ao": true,
+      "n8aoHalfRes": false,
+      "n8aoSamples": 16,
+      "n8aoDenoiseSamples": 6,
+      "enableSsr": true,
+      "enableDof": true,
+      "useRealTransmission": true,
+      "shutterSubSteps": 4,
+      "maxParticles": 640,
+      "multisampling": 4,
+      "enableSmaa": true,
+      "bloomThreshold": 1.05,
+      "bloomIntensity": 0.30,
+      "chromaticAberration": 0.0008,
+      "filmGrain": 0.018,
+      "vignetteDarkness": 0.22,
+      "fogDensity": 0.026
+    },
+    "webgpu_pathtracer": {
+      "backend": "webgpu",
+      "fps": 60,
+      "shadowMapSize": 4096,
+      "shadowMapType": "PCFShadowMap",
+      "enablePostFx": true,
+      "enableN8ao": true,
+      "n8aoHalfRes": false,
+      "n8aoSamples": 16,
+      "n8aoDenoiseSamples": 6,
+      "enableSsr": true,
+      "enableDof": true,
+      "useRealTransmission": true,
+      "shutterSubSteps": 6,
+      "maxParticles": 800,
+      "multisampling": 4,
+      "enableSmaa": true,
+      "bloomThreshold": 1.05,
+      "bloomIntensity": 0.28,
+      "chromaticAberration": 0.0007,
+      "filmGrain": 0.016,
+      "vignetteDarkness": 0.20,
+      "fogDensity": 0.026,
+      "samplesPerFrame": 32,
+      "bounces": 4
+    }
+  },
+  "tierContracts": {
+    "3D": "Full Laws 1-8 via PhysicalWorld3D / RealisticStage3D / gpu_pathtrace_runner / webgpu_three_runner / cpp3d / vrooom. Zero extra props required; profile auto-selected.",
+    "2.5D": "Sharp HTML <Img> perspective parallax (L044) or raymarched depth displacement, directional key+rim contact shadow, background-only aperture blur, subtle behind-plate grain <= 0.015, zero milky veil over subjects.",
+    "2D": "High-contrast studio hierarchy (zero milky overlay), 3-layer directional shadow + rim highlight, chamfered/beveled cards (rounded borders + inner hairline specular edge), <= 2.5% paper/noise surface behind text, spring/cubic-bezier inertia (zero linear slides), Devanagari/captions 100% outside post-FX."
+  }
+}
