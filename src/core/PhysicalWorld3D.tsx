@@ -321,7 +321,7 @@ export interface PhysicalWorld3DProps {
   hdriPath?: string;
   splatPath?: string;
   realismProfile?: RealismProfileId | string;
-  toneMapping?: "agx" | "aces_filmic";
+  toneMapping?: "agx" | "agx_punchy" | "aces_filmic" | "neutral";
   enablePostFx?: boolean;
   enableN8ao?: boolean;
   enableDof?: boolean;
@@ -418,7 +418,7 @@ const BlenderPostFxBridge: React.FC<{
   width: number;
   height: number;
   realismProfile?: RealismProfileId | string;
-  toneMapping?: "agx" | "aces_filmic";
+  toneMapping?: "agx" | "agx_punchy" | "aces_filmic" | "neutral";
   enableN8ao?: boolean;
   enableDof?: boolean;
   frameSeed: number;

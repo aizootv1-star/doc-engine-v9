@@ -278,7 +278,7 @@ export interface VisualDataSpec {
   enableDof?: boolean;
   enableN8ao?: boolean;
   realismProfile?: "termux_authoring_gate" | "swangle_cpu_cinema" | "swangle_cpu_hero" | "colab_t4_imax" | "webgpu_pathtracer";
-  toneMapping?: "agx" | "aces_filmic";
+  toneMapping?: "agx" | "agx_punchy" | "aces_filmic" | "neutral";
   shutterAngleDeg?: number;
   archive10Bit?: boolean;
   fullBleedPlate?: boolean;

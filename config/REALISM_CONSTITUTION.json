@@ -11,6 +11,7 @@
     "three-webgpu",
     "three-pathtracer",
     "mitsuba-3",
+    "prisma-cpu",
     "cpp-3d",
     "webgpu-vrooom",
     "hyperframes",
@@ -50,7 +51,7 @@
   },
   "defaultSettings": {
     "toneMapping": "agx",
-    "supportedToneMappings": ["agx", "aces_filmic"],
+    "supportedToneMappings": ["agx", "agx_punchy", "aces_filmic", "neutral"],
     "rendererToneMappingWhenComposerActive": "NoToneMapping",
     "defaultFpsDoc": 30,
     "heroFps": 60,
@@ -72,6 +73,7 @@
     },
     "law2_light_transport_gi": {
       "offlinePathTraceOnGpu": ["three-pathtracer", "mitsuba-3"],
+      "offlinePathTraceOnCpu": ["prisma-cpu"],
       "proceduralPmremFallbackRequired": true,
       "n8aoGammaCorrection": false,
       "rectAreaLightSupported": true,

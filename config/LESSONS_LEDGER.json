@@ -577,6 +577,17 @@
       "checkType": "code_note",
       "target": "cloud/gpu_pathtrace_runner.mjs",
       "requiredPattern": "trackTimestamp: true"
+    },
+    {
+      "id": "L055",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "title": "Vendor slim Apache-2.0 prisma-render (rectangular w x h) + AgX Punchy / Khronos Neutral / Turquin GGX energy comp",
+      "rootCause": "CPU-only Cloud runners lacked an ultra-light photoreal path tracer (~47 MB worker RAM vs Cycles 520 MB) for glass/liquid/metal hero inserts, and upstream prisma-render was hardcoded square w x w (incl. oidn.hpp size_t(w), size_t(w)). Three.js r187 postFX also lacked agx_punchy, Khronos Neutral, and Turquin GGX multi-scatter energy comp.",
+      "fix": "Vendor slim Apache-2.0 prisma-render (0120ca4106, ~1.4 MB, LICENSE+NOTICE+THIRD_PARTY.md) with backward-compatible rectangular w x h patches across optics/photo/develop/oidn/look/film/main/export/cli; add cloud/prisma_runner.py + factory.py prisma + doctor probes + GATE-03C prisma-cpu + ci-verify C++20 check; add cgAgxPunchy/cgKhronosNeutral/cgTurquinGgxEnergy in cleanGlslLib.ts and agx_punchy/neutral in blenderPostFx.ts.",
+      "checkType": "code_note",
+      "target": "vendor/prisma_render/studio/oidn.hpp",
+      "requiredPattern": "size_t(w), size_t(h)"
     }
   ]
 }

@@ -1,0 +1,25 @@
+Repository: https://github.com/Mdx2025/prisma-render
+Pinned Branch/Commit: dev @ 0120ca410642b7a448cd37db126dc7c11bc44dc4
+License: Apache-2.0 (see LICENSE, NOTICE, THIRD_PARTY.md — includes Benjamin Wrensch Minimal AgX MIT notice)
+Copied Core (~1.4 MB, slim CPU/Photoreal Studio subset only):
+- LICENSE, NOTICE, THIRD_PARTY.md
+- include/prisma/*.hpp
+- studio/*.hpp, studio/*.py, studio/main.cpp, studio/presets.json, studio/vendor/stb_image.h
+- examples/compute/stream.hpp (required by studio/main.cpp include)
+- guide/create-a-product.md, guide/SKILL.md (lazy reference only; NOT pinned into context)
+
+Omitted:
+- .git, tests/, benchmarks/, docs/images/, examples/* (except compute/stream.hpp), WebGPU Dawn binaries
+
+Local Modifications (2026-12-27, doc-engine-v9 L055):
+- Added backward-compatible rectangular (width x height) rendering support (`16:9` 1920x1080, `9:16` 1080x1920) while keeping square (w == h) outputs bit-identical:
+  1. include/prisma/optics.hpp: Lens(..., aspectRatio = 1.f) scales horizontal film span by aspectRatio
+  2. studio/develop.hpp: Develop(width, height = 0)
+  3. studio/oidn.hpp: Oidn::filter(..., w, h, workers) fixing hardcoded size_t(w), size_t(w)
+  4. studio/look.hpp: Look::scatter(image, w, h) & Look::develop(image, w, h = 0)
+  5. studio/film.hpp: height support in Film::add / expose / adapt / adopt / resolve
+  6. studio/photo.hpp: PhotoSet::camera(eye, target, fov, aspect = 1.f)
+  7. studio/main.cpp: rect variants (pixels-rect, linear-rect, photo-pixels-rect, photo-linear-rect, photo-slice-rect, photo-develop-rect) keeping square commands untouched
+  8. studio/export.py: exr(width, rgb, height=None)
+  9. studio/cli.py: --height flag on preview, render, animate, benchmark (uses *-rect only when h != w), PRISMA_STUDIO_BIN env override, and Android O_CREAT|O_EXCL fallback when os.link() is unavailable
+- Added Makefile.prisma for portable standalone builds (GCC/Clang C++20, zero external deps).

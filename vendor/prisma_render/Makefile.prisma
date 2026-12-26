@@ -1,0 +1,21 @@
+# Standalone Makefile for vendored Apache-2.0 prisma-render Studio CPU/Photoreal core
+CXX ?= c++
+OPT ?= -O3
+ARCH ?= $(shell $(CXX) -march=native -x c++ -E /dev/null >/dev/null 2>&1 && echo -march=native)
+CXXFLAGS ?= -std=c++20 $(OPT) -ffp-contract=off -fno-math-errno $(ARCH) -Wall -Wextra -Wpedantic
+HEADERS := $(wildcard include/prisma/*.hpp) $(wildcard studio/*.hpp) studio/vendor/stb_image.h examples/compute/stream.hpp
+
+.PHONY: all clean syntax
+all: build/studio
+
+build:
+	mkdir -p build
+
+build/studio: studio/main.cpp $(HEADERS) | build
+	$(CXX) $(CXXFLAGS) -Iinclude -pthread $< -o $@ -ldl
+
+syntax:
+	$(CXX) -std=c++20 -fsyntax-only -Iinclude studio/main.cpp
+
+clean:
+	rm -rf build

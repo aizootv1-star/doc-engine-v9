@@ -256,6 +256,11 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
             "creator_gen_mit_ready": (PROJECT_ROOT / "vendor" / "creator_generalist_mit" / "compare_look.py").is_file() and (PROJECT_ROOT / "vendor" / "creator_generalist_mit" / "ground-share.py").is_file(),
             "crucible_linter_mit_ready": (PROJECT_ROOT / "vendor" / "crucible_linter_mit" / "rules.js").is_file() and (PROJECT_ROOT / "vendor" / "crucible_linter_mit" / "floating.js").is_file(),
             "visual_fidelity_bridge_ready": (PROJECT_ROOT / "pipeline" / "visual_fidelity_bridge.py").is_file(),
+            "prisma_render_ready": (PROJECT_ROOT / "vendor" / "prisma_render" / "studio" / "cli.py").is_file() and (PROJECT_ROOT / "cloud" / "prisma_runner.py").is_file(),
+            "prisma_rect_patch": (
+                (PROJECT_ROOT / "vendor" / "prisma_render" / "studio" / "oidn.hpp").is_file()
+                and "size_t(w), size_t(h)" in (PROJECT_ROOT / "vendor" / "prisma_render" / "studio" / "oidn.hpp").read_text(encoding="utf-8")
+            ),
         },
         "cloud_auth": {"kaggle_configured": kaggle_auth, "gh_cli": bins["gh"]},
         "episode": ep_status,

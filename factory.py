@@ -18,6 +18,7 @@ Commands:
   python3 factory.py codepawl --list | --search <dataset> <query> | --fetch <dataset> <repo_path>
   python3 factory.py glb-check <path/to/model.glb> [--require-normals] [--require-uvs]
   python3 factory.py fidelity probe | ground-share <img> | compare-look --style <ref> <inputs...> | fidelity --ref <mp4> --cand <mp4> | safe-probe <media> | validate-url <url>
+  python3 factory.py prisma probe | build | preflight-glb <glb> | render ... | animate ...
   python3 factory.py enrich --episode <json> [--max-beats 8] [--dry-run] [--force]
   python3 factory.py hf-scaffold --episode <json> --beat b003 [--block <id>] [--vars-json <json>]
 """
@@ -139,6 +140,9 @@ def main(argv: list[str] | None = None) -> int:
 
     p_fid = sub.add_parser("fidelity", help="Run zero-Blender MIT visual fidelity / flat-share / safe-media tools")
     p_fid.add_argument("args", nargs=argparse.REMAINDER)
+
+    p_pr = sub.add_parser("prisma", help="Apache-2.0 Prisma Render Studio CPU/Photoreal hero insert runner")
+    p_pr.add_argument("args", nargs=argparse.REMAINDER)
 
     ns = ap.parse_args(argv)
     if ns.cmd == "status":
@@ -326,6 +330,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if ns.cmd == "fidelity":
         return _py("visual_fidelity_bridge.py", list(ns.args or ["probe"]))
+
+    if ns.cmd == "prisma":
+        return subprocess.run([sys.executable, str(ROOT / "cloud" / "prisma_runner.py"), *list(ns.args or ["probe"])], cwd=str(ROOT)).returncode
 
     return 1
 

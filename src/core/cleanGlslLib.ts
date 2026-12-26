@@ -194,6 +194,54 @@ vec3 cgLinearToSrgb(vec3 c) {
   return mix(lo, hi, step(vec3(0.0031308), c));
 }
 
+/** AgX Punchy look (Benjamin Wrensch Minimal AgX, MIT; ported via Apache-2.0 Mdx2025/prisma-render). */
+vec3 cgAgxPunchy(vec3 col) {
+  const mat3 agxIn = mat3(
+    0.842479062253094, 0.0423282422610123, 0.0423756549057051,
+    0.0784335999999992, 0.878468636469772, 0.0784336,
+    0.0792237451477643, 0.0791661274605434, 0.879142973793104
+  );
+  const mat3 agxOut = mat3(
+    1.19687900512017, -0.0528968517574562, -0.0529716355144438,
+    -0.0980208811401368, 1.15190312990417, -0.0980434501171241,
+    -0.0990297440797205, -0.0989611768448433, 1.15107367264116
+  );
+  vec3 v = max(agxIn * max(col, vec3(0.0)), vec3(1e-6));
+  v = clamp((log2(v) + 12.47393) / 16.5, 0.0, 1.0);
+  vec3 v2 = v * v;
+  vec3 v4 = v2 * v2;
+  v = 15.5 * v4 * v2 - 40.14 * v4 * v + 31.96 * v4 - 6.868 * v2 * v + 0.4298 * v2 + 0.1191 * v - 0.00232;
+  v = pow(max(v, vec3(0.0)), vec3(1.35));
+  float grey = dot(v, vec3(0.2126, 0.7152, 0.0722));
+  v = vec3(grey) + (v - vec3(grey)) * 1.4;
+  return clamp(agxOut * max(v, vec3(0.0)), 0.0, 1.0);
+}
+
+/** Khronos PBR Neutral tone mapper (Apache-2.0) — preserves exact product hues below highlight shoulder. */
+vec3 cgKhronosNeutral(vec3 col) {
+  const float startCompression = 0.8 - 0.04;
+  const float desaturation = 0.15;
+  vec3 c = max(col, vec3(0.0));
+  float x = min(c.r, min(c.g, c.b));
+  float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;
+  c -= vec3(offset);
+  float peak = max(c.r, max(c.g, c.b));
+  if (peak >= startCompression) {
+    float d = 1.0 - startCompression;
+    float newPeak = 1.0 - d * d / (peak + d - startCompression);
+    c *= newPeak / max(peak, 1e-6);
+    float g = 1.0 - 1.0 / (desaturation * (peak - newPeak) + 1.0);
+    c = mix(c, vec3(newPeak), g);
+  }
+  return clamp(c, 0.0, 1.0);
+}
+
+/** Turquin (2019) practical GGX multiple-scattering rough-metal energy compensation. */
+vec3 cgTurquinGgxEnergy(vec3 f0, float singleScatterE) {
+  float e = clamp(singleScatterE, 0.05, 1.0);
+  return 1.0 + f0 * ((1.0 - e) / e);
+}
+
 float cgF0FromIor(float ior) {
   float k = (ior - 1.0) / max(0.001, ior + 1.0);
   return k * k;

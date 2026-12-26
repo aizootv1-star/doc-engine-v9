@@ -22,6 +22,7 @@ const FILM_FINISH_FRAGMENT = /* glsl */ `
 uniform float uGrainStrength;
 uniform float uVignetteDarkness;
 uniform float uFrameSeed;
+uniform float uPunchyLook;
 
 float ffHash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -37,6 +38,13 @@ float ffTpdf(vec2 px, float seed) {
 
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
   vec3 col = max(inputColor.rgb, vec3(0.0));
+
+  // Optional AgX-Punchy filmic grade look (calibrated gentle power + saturation lift after AGX)
+  if (uPunchyLook > 0.5) {
+    col = pow(col, vec3(1.18));
+    float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    col = clamp(vec3(l) + (col - vec3(l)) * 1.22, 0.0, 1.0);
+  }
 
   // Subtle natural cos^4 optical lens vignetting (never muddy black walls)
   vec2 q = (uv - 0.5) * 1.45;
@@ -58,7 +66,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 `;
 
 export class FilmFinishEffect extends Effect {
-  constructor(opts: { grainStrength?: number; vignetteDarkness?: number; frameSeed?: number } = {}) {
+  constructor(opts: { grainStrength?: number; vignetteDarkness?: number; frameSeed?: number; punchyLook?: boolean } = {}) {
     super("FilmFinishEffect", FILM_FINISH_FRAGMENT, {
       blendFunction: BlendFunction.SRC,
       attributes: EffectAttribute.NONE,
@@ -66,6 +74,7 @@ export class FilmFinishEffect extends Effect {
         ["uGrainStrength", new THREE.Uniform(Math.max(0, Math.min(0.02, opts.grainStrength ?? 0.014)))],
         ["uVignetteDarkness", new THREE.Uniform(Math.max(0, Math.min(0.28, opts.vignetteDarkness ?? 0.2)))],
         ["uFrameSeed", new THREE.Uniform(opts.frameSeed ?? 0)],
+        ["uPunchyLook", new THREE.Uniform(opts.punchyLook ? 1 : 0)],
       ]),
     });
   }
@@ -80,7 +89,7 @@ export interface BlenderPostFxOptions {
   width: number;
   height: number;
   realismProfile?: RealismProfileId | string;
-  toneMapping?: "agx" | "aces_filmic";
+  toneMapping?: "agx" | "agx_punchy" | "aces_filmic" | "neutral";
   enableN8ao?: boolean;
   enableDof?: boolean;
   focusDistance?: number;
@@ -198,7 +207,12 @@ export function createBlenderEeveeComposerHandle(
     );
   }
 
-  const tmMode = opts.toneMapping === "aces_filmic" ? ToneMappingMode.ACES_FILMIC : ToneMappingMode.AGX;
+  const tmMode =
+    opts.toneMapping === "aces_filmic"
+      ? ToneMappingMode.ACES_FILMIC
+      : opts.toneMapping === "neutral"
+        ? ToneMappingMode.NEUTRAL
+        : ToneMappingMode.AGX;
   linearEffects.push(new ToneMappingEffect({ mode: tmMode }));
   composer.addPass(new EffectPass(camera, ...linearEffects));
 
@@ -207,6 +221,7 @@ export function createBlenderEeveeComposerHandle(
     grainStrength: Math.min(0.02, opts.filmGrain ?? prof.filmGrain),
     vignetteDarkness: Math.min(0.28, opts.vignetteDarkness ?? prof.vignetteDarkness),
     frameSeed: opts.frameSeed ?? 0,
+    punchyLook: opts.toneMapping === "agx_punchy",
   });
   const displayEffects: Effect[] = [filmFinish];
   if (opts.enableSmaa ?? prof.enableSmaa) {

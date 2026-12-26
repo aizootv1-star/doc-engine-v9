@@ -3615,6 +3615,69 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn("2.1-shape", hy_j["variants"])
         self.assertIn("European Union", hy_j["licenseNotice"])
 
+    def test_77_prisma_render_rect_patch_and_shader_math(self) -> None:
+        """Verify slim Apache-2.0 prisma-render rectangular patch, GLB preflight, GATE-03C & Option B shader math."""
+        import struct
+
+        pr_dir = ROOT_DIR / "vendor/prisma_render"
+        for req in ("LICENSE", "NOTICE", "THIRD_PARTY.md", "PROVENANCE.txt", "Makefile.prisma", "studio/main.cpp", "studio/cli.py", "examples/compute/stream.hpp"):
+            self.assertTrue((pr_dir / req).is_file(), f"Missing {req}")
+        self.assertIn("aspectRatio", (pr_dir / "include/prisma/optics.hpp").read_text(encoding="utf-8"))
+        self.assertIn("size_t(w), size_t(h)", (pr_dir / "studio/oidn.hpp").read_text(encoding="utf-8"))
+        self.assertIn("int w, h;", (pr_dir / "studio/look.hpp").read_text(encoding="utf-8"))
+        self.assertIn("addRect(", (pr_dir / "studio/film.hpp").read_text(encoding="utf-8"))
+        self.assertIn("def exr(width, rgb, height=None):", (pr_dir / "studio/export.py").read_text(encoding="utf-8"))
+        self.assertIn('"--height"', (pr_dir / "studio/cli.py").read_text(encoding="utf-8"))
+
+        # Probe runner & verify GLB preflight blocks meshopt/Draco/KTX2/WebP
+        sys.path.insert(0, str(ROOT_DIR / "cloud"))
+        import prisma_runner  # type: ignore
+
+        pr = prisma_runner.probe()
+        self.assertTrue(pr["ok"], f"prisma_runner.probe failed: {pr}")
+        self.assertTrue(pr["rect_patch_ok"])
+        self.assertTrue(pr["licensed_files_ok"])
+
+        def _make_glb(doc: dict) -> bytes:
+            jb = json.dumps(doc).encode("utf-8")
+            jb += b" " * ((4 - (len(jb) % 4)) % 4)
+            return struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(jb)) + struct.pack("<II", len(jb), 0x4E4F534A) + jb
+
+        with tempfile.TemporaryDirectory() as td:
+            bad_glb = Path(td) / "bad.glb"
+            bad_glb.write_bytes(_make_glb({
+                "asset": {"version": "2.0"},
+                "extensionsUsed": ["EXT_meshopt_compression", "KHR_draco_mesh_compression", "KHR_texture_basisu"],
+                "extensionsRequired": ["EXT_meshopt_compression", "KHR_draco_mesh_compression", "KHR_texture_basisu"],
+                "images": [{"mimeType": "image/webp"}],
+                "accessors": [{"count": 3}],
+                "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "mode": 4}]}],
+            }))
+            pf_bad = prisma_runner.preflight_glb_for_prisma(bad_glb)
+            self.assertFalse(pf_bad["ok"])
+            self.assertGreaterEqual(len(pf_bad["blockers"]), 3)
+
+            good_glb = Path(td) / "good.glb"
+            good_glb.write_bytes(_make_glb({
+                "asset": {"version": "2.0"},
+                "accessors": [{"count": 3}],
+                "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "mode": 4}]}],
+            }))
+            pf_good = prisma_runner.preflight_glb_for_prisma(good_glb)
+            self.assertTrue(pf_good["ok"], f"Unexpected blockers: {pf_good}")
+
+        # Option B shader math, tone mappers, registry & GATE-03C
+        glsl = (ROOT_DIR / "src/core/cleanGlslLib.ts").read_text(encoding="utf-8")
+        for fn in ("cgAgxPunchy", "cgKhronosNeutral", "cgTurquinGgxEnergy"):
+            self.assertIn(fn, glsl)
+        pfx = (ROOT_DIR / "src/core/blenderPostFx.ts").read_text(encoding="utf-8")
+        self.assertIn("ToneMappingMode.NEUTRAL", pfx)
+        self.assertIn("uPunchyLook", pfx)
+        self.assertIn('"prisma-cpu"', (ROOT_DIR / "config/engines_registry.json").read_text(encoding="utf-8"))
+        self.assertIn('"prisma-cpu"', (ROOT_DIR / "pipeline/factory_gate.py").read_text(encoding="utf-8"))
+        rcfg = load_json(ROOT_DIR / "config/REALISM_CONSTITUTION.json")
+        self.assertTrue(rcfg.get("offlinePathTraceOnCpu") or "prisma-cpu" in json.dumps(rcfg))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

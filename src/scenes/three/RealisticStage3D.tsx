@@ -35,7 +35,7 @@ export interface RealisticStage3DProps {
   accentHex?: string;
   dangerHex?: string;
   realismProfile?: string;
-  toneMapping?: "agx" | "aces_filmic";
+  toneMapping?: "agx" | "agx_punchy" | "aces_filmic" | "neutral";
   enablePostFx?: boolean;
   enableDof?: boolean;
   cutawayClip?: boolean;

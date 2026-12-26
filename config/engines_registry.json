@@ -643,6 +643,18 @@
       "npmPackage": "hyperframes@0.10.74",
       "blocksDir": "vendor/hyperframes_motion/blocks",
       "notes": "First-class Apache-2.0 HyperFrames HTML/GSAP video engine (hyperframes@0.10.74 CLI on Cloud x64 or deterministic Playwright window.__timelines capture + 29 curated scaffoldable blocks). Zero npm bloat on phone; GATE-03C requires custom .html source_file."
+    },
+    "prisma-cpu": {
+      "status": "github_cpu_ok",
+      "computeTargets": [
+        "github_cpu",
+        "colab_gpu"
+      ],
+      "runner": "cloud/prisma_runner.py",
+      "requiresCustomSource": true,
+      "sourcePin": "Mdx2025/prisma-render@0120ca4106",
+      "license": "Apache-2.0",
+      "notes": "Slim vendored C++20 CPU path tracer (vendor/prisma_render/) patched with native rectangular WxH support (1920x1080 / 1080x1920). Opt-in ONLY for 2-5s hero product/glass/metal macro inserts (zero Blender, zero GPU). Preflight blocks meshopt/Draco/KTX2/WebP GLBs."
     }
   }
 }
