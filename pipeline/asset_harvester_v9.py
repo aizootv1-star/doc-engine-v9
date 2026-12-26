@@ -178,6 +178,28 @@ def sync_core(force: bool = False) -> dict[str, Any]:
     return cat
 
 
+def fetch_3dtexel_assets(query: str, limit: int = 6, cc0_only: bool = True) -> dict[str, Any]:
+    """3rd PBR/HDRI/3D model source via live-verified 3DTexel OpenAPI (filters non-CC0 licenses when cc0_only=True)."""
+    import urllib.parse
+
+    qs = urllib.parse.urlencode({"q": query, "limit": max(1, min(limit, 25))})
+    raw = _http_get_json(f"https://3dtexel.com/wp-json/3dtexel-api/v1/assets/search?{qs}")
+    items = list(raw.get("items") or [])
+    if cc0_only:
+        filtered = [it for it in items if "cc0" in str(it.get("license") or "").lower()]
+    else:
+        filtered = items
+    return {
+        "provider": "3dtexel",
+        "query": query,
+        "cc0Only": cc0_only,
+        "totalMatches": int(raw.get("total") or len(items)),
+        "returnedCount": len(filtered[:limit]),
+        "skippedNonCc0": len(items) - len(filtered),
+        "items": filtered[:limit],
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="CC0/MIT 3D Asset Harvester for doc-engine-v9.")
     p.add_argument("--probe", action="store_true")
@@ -185,6 +207,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--polyhaven-hdri", default="")
     p.add_argument("--polyhaven-pbr", default="")
     p.add_argument("--ambientcg", default="")
+    p.add_argument("--3dtexel", dest="texel_query", default="", help="Search 3DTexel CC0 PBR/HDRI/3D assets")
+    p.add_argument("--include-3dtexel-license", action="store_true", help="Include items under custom 3DTexel License (review before commercial use)")
     p.add_argument("--force", action="store_true")
     args = p.parse_args(argv)
 
@@ -208,7 +232,11 @@ def main(argv: list[str] | None = None) -> int:
         maps = fetch_ambientcg_material(args.ambientcg, force=args.force)
         print(json.dumps({"ambientcg": maps}))
 
-    if not (args.sync_core or args.polyhaven_hdri or args.polyhaven_pbr or args.ambientcg):
+    if args.texel_query:
+        res = fetch_3dtexel_assets(args.texel_query, cc0_only=not args.include_3dtexel_license)
+        print(json.dumps(res, indent=2))
+
+    if not (args.sync_core or args.polyhaven_hdri or args.polyhaven_pbr or args.ambientcg or args.texel_query):
         cat = build_catalog()
         print(json.dumps(cat, indent=2))
     return 0

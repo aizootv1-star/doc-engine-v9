@@ -15,6 +15,7 @@ Commands:
   python3 factory.py approve-stills --episode <json> --note "9/9 stills inspected clean"
   python3 factory.py package --title <t> --tags <a,b,c> [--seed 42]
   python3 factory.py data --list | --provider <name> --query <q> [--out <json>] [--svg-out <svg>] [--emit-claim <id>]
+  python3 factory.py enrich --episode <json> [--max-beats 8] [--dry-run] [--force]
   python3 factory.py hf-scaffold --episode <json> --beat b003 [--block <id>] [--vars-json <json>]
 """
 
@@ -51,6 +52,7 @@ def main(argv: list[str] | None = None) -> int:
     p_plan.add_argument("--lang", default="hinglish")
     p_plan.add_argument("--platforms", default="youtube_shorts")
     p_plan.add_argument("--target-sec", type=float, default=None)
+    p_plan.add_argument("--fetch-data", action="store_true", help="Auto-enrich beats via verified zero-key public APIs (cached, offline-safe)")
 
     p_vp = sub.add_parser("visual-plan")
     p_vp.add_argument("--script", type=Path, required=True)
@@ -104,6 +106,13 @@ def main(argv: list[str] | None = None) -> int:
     p_data.add_argument("--svg-out", type=Path, default=None)
     p_data.add_argument("--emit-claim", default=None)
 
+    p_enr = sub.add_parser("enrich", help="Auto-route & fetch cached live public API data/SVGs/claims for an episode")
+    p_enr.add_argument("--episode", type=Path, required=True)
+    p_enr.add_argument("--max-beats", type=int, default=8)
+    p_enr.add_argument("--include-non-commercial", action="store_true")
+    p_enr.add_argument("--dry-run", action="store_true")
+    p_enr.add_argument("--force", action="store_true")
+
     p_hf = sub.add_parser("hf-scaffold", help="Scaffold a ready HyperFrames block into an episode beat using shared theme tokens")
     p_hf.add_argument("--episode", type=Path, required=True)
     p_hf.add_argument("--beat", required=True)
@@ -143,6 +152,8 @@ def main(argv: list[str] | None = None) -> int:
             return rc2
         ep_json = ROOT / "episodes" / ns.slug / "episode.v9.json"
         if ep_json.is_file():
+            if getattr(ns, "fetch_data", False):
+                _py("auto_data_enricher.py", ["--episode", str(ep_json)])
             return _py("hybrid_director_v9.py", ["--episode", str(ep_json)])
         return 0
 
@@ -220,6 +231,16 @@ def main(argv: list[str] | None = None) -> int:
         if ns.emit_claim:
             d_args.extend(["--emit-claim", ns.emit_claim])
         return _py("fact_data_fetcher.py", d_args)
+
+    if ns.cmd == "enrich":
+        e_args = ["--episode", str(ns.episode), "--max-beats", str(ns.max_beats)]
+        if ns.include_non_commercial:
+            e_args.append("--include-non-commercial")
+        if ns.dry_run:
+            e_args.append("--dry-run")
+        if ns.force:
+            e_args.append("--force")
+        return _py("auto_data_enricher.py", e_args)
 
     if ns.cmd == "hf-scaffold":
         ep_p = ns.episode.resolve()

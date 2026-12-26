@@ -534,6 +534,17 @@
       "fix": "Store 30 live-probed HTTP 200 OK zero-key APIs (3DTexel CC0, Iconify, Logoapi, World Bank, OpenAlex, arXiv, Crossref, PubMed, RCSB PDB, Macrostrat, USGS, NASA POWER, NOAA, TLE, Hormuz AIS, etc.) in config/VERIFIED_PUBLIC_APIS.json + stdlib pipeline/fact_data_fetcher.py (`python3 factory.py data`).",
       "checkType": "file_exists",
       "target": "config/VERIFIED_PUBLIC_APIS.json"
+    },
+    {
+      "id": "L051",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "title": "Auto-wire verified public APIs into visual planning, episode enrichment, claim ledger & 3DTexel CC0 filter",
+      "rootCause": "A standalone fetcher alone gets forgotten during normal episodes unless planning auto-tags `recommendedPublicApis` and enrichment caches/merges real sources cleanly without failing offline CI.",
+      "fix": "Add pipeline/auto_data_enricher.py (zero-network suggest_public_apis + TTL-cached offline-safe enrich_episode_data), auto-tag & compile recommendedPublicApis in visual_script_v10.py/critic.py, add `factory.py enrich` + `--fetch-data` on `plan` & `run_episode_v9.py`, and wire 3DTexel CC0-filtered search into asset_harvester_v9.py.",
+      "checkType": "code_note",
+      "target": "pipeline/visual_script_v10.py",
+      "requiredPattern": "recommendedPublicApis"
     }
   ]
 }
