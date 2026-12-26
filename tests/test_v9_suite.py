@@ -3340,6 +3340,40 @@ class V9UltimateSuiteTests(unittest.TestCase):
         doc = _run_doctor()
         self.assertLessEqual(doc["skill_vault"]["estimatedTokensPerTurn"], 2000)
 
+    def test_72_verified_public_apis_and_fact_fetcher(self) -> None:
+        """Cherry-picked live-verified public APIs registry + zero-dep fact_data_fetcher (offline mocked)."""
+        import sys as _sys
+        from unittest.mock import patch
+
+        _pip_dir = str(ROOT_DIR / "pipeline")
+        if _pip_dir not in _sys.path:
+            _sys.path.insert(0, _pip_dir)
+        import fact_data_fetcher as fdf
+
+        reg = fdf.load_registry()
+        apis = reg.get("apis") or {}
+        self.assertGreaterEqual(len(apis), 28)
+        for k in ("3dtexel", "iconify", "logoapi", "world_bank", "openalex", "arxiv", "rcsb_pdb", "usgs_quakes", "nasa_power", "hormuz_ais"):
+            self.assertIn(k, apis)
+            self.assertEqual(apis[k]["httpStatus"], 200)
+            self.assertEqual(apis[k]["auth"], "No")
+        # Ensure dead links documented as rejected (never silently re-added)
+        rejected = {r["name"] for r in (reg.get("rejectedAfterLiveProbe") or [])}
+        self.assertTrue({"met_museum", "artic", "solar_system"}.issubset(rejected))
+        # Non-commercial providers blocked cleanly when commercial_only=True
+        with self.assertRaises(ValueError):
+            fdf.fetch_provider("open_meteo", commercial_only=True, registry=reg)
+        # Mocked World Bank fetch emits ChartDataRaceStage-compatible items + claim ledger entry
+        mock_wb = [{"page": 1}, [{"date": "2024", "value": 3.89e12}, {"date": "2023", "value": 3.55e12}]]
+        with patch.object(fdf, "_http_get_json", return_value=mock_wb):
+            res = fdf.fetch_provider("world_bank", query="IND:NY.GDP.MKTP.CD", limit=2, commercial_only=True, registry=reg)
+        self.assertEqual(len(res["items"]), 2)
+        self.assertEqual(res["items"][0]["label"], "2024")
+        claim = fdf.to_claim_ledger_entry(res, "C-GDP-1", "India 2024 GDP")
+        self.assertEqual(claim["id"], "C-GDP-1")
+        self.assertTrue(claim["commercial_safe"])
+        self.assertIn("api.worldbank.org", claim["source_url"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

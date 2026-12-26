@@ -14,6 +14,7 @@ Commands:
   python3 factory.py audit [--episode <json>] [--mp4 <mp4>] [--require-stills-receipt]
   python3 factory.py approve-stills --episode <json> --note "9/9 stills inspected clean"
   python3 factory.py package --title <t> --tags <a,b,c> [--seed 42]
+  python3 factory.py data --list | --provider <name> --query <q> [--out <json>] [--svg-out <svg>] [--emit-claim <id>]
   python3 factory.py hf-scaffold --episode <json> --beat b003 [--block <id>] [--vars-json <json>]
 """
 
@@ -92,6 +93,16 @@ def main(argv: list[str] | None = None) -> int:
     p_pkg.add_argument("--title", required=True)
     p_pkg.add_argument("--tags", default="")
     p_pkg.add_argument("--seed", type=int, default=42)
+
+    p_data = sub.add_parser("data", help="Fetch live verified data, CC0 3D search, or SVG icons/logos")
+    p_data.add_argument("--list", action="store_true")
+    p_data.add_argument("--provider", default=None)
+    p_data.add_argument("--query", default="")
+    p_data.add_argument("--limit", type=int, default=5)
+    p_data.add_argument("--commercial-only", action="store_true")
+    p_data.add_argument("--out", type=Path, default=None)
+    p_data.add_argument("--svg-out", type=Path, default=None)
+    p_data.add_argument("--emit-claim", default=None)
 
     p_hf = sub.add_parser("hf-scaffold", help="Scaffold a ready HyperFrames block into an episode beat using shared theme tokens")
     p_hf.add_argument("--episode", type=Path, required=True)
@@ -190,6 +201,25 @@ def main(argv: list[str] | None = None) -> int:
         rc1 = _py("youtube_seo_bridge.py", ["audit-seo", "--title", ns.title, "--tags", ns.tags])
         rc2 = _py("youtube_seo_bridge.py", ["blueprint", "--seed", str(ns.seed)])
         return 0 if (rc1 == 0 and rc2 == 0) else 2
+
+    if ns.cmd == "data":
+        d_args: list[str] = []
+        if ns.list:
+            d_args.append("--list")
+        if ns.provider:
+            d_args.extend(["--provider", ns.provider])
+        if ns.query:
+            d_args.extend(["--query", ns.query])
+        d_args.extend(["--limit", str(ns.limit)])
+        if ns.commercial_only:
+            d_args.append("--commercial-only")
+        if ns.out:
+            d_args.extend(["--out", str(ns.out)])
+        if ns.svg_out:
+            d_args.extend(["--svg-out", str(ns.svg_out)])
+        if ns.emit_claim:
+            d_args.extend(["--emit-claim", ns.emit_claim])
+        return _py("fact_data_fetcher.py", d_args)
 
     if ns.cmd == "hf-scaffold":
         ep_p = ns.episode.resolve()
