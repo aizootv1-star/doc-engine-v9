@@ -277,7 +277,9 @@ export const DepthParallaxMesh3D: React.FC<SceneModuleProps> = ({ beat, palette 
         lensCombo={beat.visualData?.lensCombo}
         hdriPath={beat.visualData?.hdriPath}
         showFloor={false}
-        enablePostFx={Boolean(beat.visualData?.enablePostFx)}
+        realismProfile={beat.visualData?.realismProfile}
+        toneMapping={beat.visualData?.toneMapping}
+        enablePostFx={beat.visualData?.enablePostFx}
       >
         <DisplacedParallaxMeshInner
           seed={beat.id}

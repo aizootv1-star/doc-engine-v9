@@ -98,7 +98,20 @@ function buildGpuStageHtml({ width, height, hdriRel, glbRel, samples, bounces })
 import * as THREE from "three";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { EffectComposer, RenderPass, EffectPass, BloomEffect, DepthOfFieldEffect, ToneMappingEffect, ToneMappingMode } from "postprocessing";
+import { RectAreaLightUniformsLib } from "three/addons/lights/RectAreaLightUniformsLib.js";
+import {
+  EffectComposer,
+  RenderPass,
+  EffectPass,
+  BloomEffect,
+  ChromaticAberrationEffect,
+  DepthOfFieldEffect,
+  SMAAEffect,
+  SMAAPreset,
+  ToneMappingEffect,
+  ToneMappingMode,
+  VignetteEffect,
+} from "postprocessing";
 import { N8AOPostPass } from "n8ao";
 
 const W = ${width}, H = ${height}, SAMPLES = ${samples}, BOUNCES = ${bounces};
@@ -144,7 +157,8 @@ async function initWebGpuPathTracer() {
     cam.position.set(Math.sin(ang) * 4.6, 1.45, Math.cos(ang) * 4.6);
     cam.lookAt(0, 1.0, 0);
     pt.updateCamera();
-    for (let s = 0; s < Math.max(1, Math.min(SAMPLES, 16)); s++) {
+    const spp = Math.max(4, Math.min(SAMPLES, 64));
+    for (let s = 0; s < spp; s++) {
       pt.renderSample();
     }
   };
@@ -155,9 +169,11 @@ let okWgpu = false;
 try { okWgpu = Boolean(await initWebGpuPathTracer()); } catch (e) { console.warn("WebGPU PT unavailable:", e); }
 
 if (!okWgpu) {
+  RectAreaLightUniformsLib.init();
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
   renderer.setSize(W, H);
-  renderer.toneMapping = THREE.AgXToneMapping;
+  // Law 1: Base renderer MUST use NoToneMapping when EffectComposer owns AgX/ACES output (zero double tone-mapping!)
+  renderer.toneMapping = THREE.NoToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
@@ -167,27 +183,48 @@ if (!okWgpu) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b1220);
+  scene.fog = new THREE.FogExp2(0x0b1220, 0.022);
   const cam = new THREE.PerspectiveCamera(34, W / H, 0.05, 100);
   cam.position.set(0.6, 1.5, 4.8);
   cam.lookAt(0, 1.0, 0);
 
-  const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e1b4b, 0.85);
-  const key = new THREE.DirectionalLight(0xfff6e8, 2.4);
-  key.position.set(6, 10, 6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
-  const rim = new THREE.DirectionalLight(0x93c5fd, 1.25); rim.position.set(-6, 5, -6);
-  scene.add(hemi, key, rim);
+  const hemi = new THREE.HemisphereLight(0xdcebff, 0x1e1b4b, 0.75);
+  const key = new THREE.DirectionalLight(0xfff6e8, 2.6);
+  key.position.set(6, 10, 6);
+  key.castShadow = true;
+  key.shadow.mapSize.set(4096, 4096);
+  key.shadow.bias = -0.0005;
+  key.shadow.normalBias = 0.025;
+  const softbox = new THREE.RectAreaLight(0xffe7c8, 2.2, 6.0, 3.5);
+  softbox.position.set(-4.5, 4.2, 5.2);
+  softbox.lookAt(0, 1.0, 0);
+  const rim = new THREE.DirectionalLight(0x93c5fd, 1.35); rim.position.set(-6, 5, -6);
+  scene.add(hemi, key, softbox, rim);
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78, metalness: 0.06 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshPhysicalMaterial({ color: 0x1e293b, roughness: 0.74, metalness: 0.0, clearcoat: 0.12, clearcoatRoughness: 0.25 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
+  let envLoaded = false;
   if (hdriRel) {
     await new Promise((resolve) => {
       new HDRLoader().load("/" + hdriRel, (tex) => {
         const pmrem = new THREE.PMREMGenerator(renderer);
         scene.environment = pmrem.fromEquirectangular(tex).texture;
+        envLoaded = true;
         tex.dispose(); pmrem.dispose(); resolve();
       }, undefined, () => resolve());
     });
+  }
+  // Law 2 & Law 8: Procedural studio PMREM fallback (zero black reflections!)
+  if (!envLoaded) {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene();
+    const p1 = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff1dc).multiplyScalar(4.5) }));
+    p1.position.set(7, 6, 6); p1.lookAt(0, 0, 0); envScene.add(p1);
+    const p2 = new THREE.Mesh(new THREE.PlaneGeometry(8, 3.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x93c5fd).multiplyScalar(3.0) }));
+    p2.position.set(-8, 4, -5); p2.lookAt(0, 0, 0); envScene.add(p2);
+    scene.environment = pmrem.fromScene(envScene, 0.035).texture;
+    pmrem.dispose();
   }
 
   let heroObj = null;
@@ -209,24 +246,32 @@ if (!okWgpu) {
   if (!heroObj) {
     const lens = new THREE.Mesh(
       new THREE.CylinderGeometry(0.62, 0.62, 0.16, 64),
-      new THREE.MeshPhysicalMaterial({ color: 0xcfefff, roughness: 0.03, transmission: 0.94, ior: 1.52, thickness: 1.1, clearcoat: 1.0 })
+      new THREE.MeshPhysicalMaterial({ color: 0xcfefff, roughness: 0.03, metalness: 0.0, transmission: 0.94, ior: 1.52, thickness: 1.1, attenuationColor: 0x89d6f5, attenuationDistance: 2.2, clearcoat: 1.0 })
     );
     lens.rotation.x = Math.PI / 2; lens.position.set(0, 1.05, 0); lens.castShadow = true;
     scene.add(lens);
   }
 
+  // Strict 2-pass Law 7 composer: Linear HDR -> AgX -> Display Grain/Vignette/SMAA Ultra
   const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
   composer.addPass(new RenderPass(scene, cam));
   const n8 = new N8AOPostPass(scene, cam, W, H);
-  n8.configuration.aoRadius = 1.4; n8.configuration.intensity = 2.4;
+  n8.configuration.gammaCorrection = false;
+  n8.configuration.aoRadius = 1.4; n8.configuration.intensity = 2.35;
   composer.addPass(n8);
   composer.addPass(new EffectPass(
     cam,
     new DepthOfFieldEffect(cam, { focusDistance: 0.02, focalLength: 0.045, bokehScale: 2.0 }),
-    new BloomEffect({ luminanceThreshold: 0.9, intensity: 0.32, mipmapBlur: true }),
+    new BloomEffect({ luminanceThreshold: 1.05, luminanceSmoothing: 0.14, intensity: 0.28, mipmapBlur: true }),
+    new ChromaticAberrationEffect({ offset: new THREE.Vector2(0.0007, 0.0004), radialModulation: true, modulationOffset: 0.25 }),
     new ToneMappingEffect({ mode: ToneMappingMode.AGX })
   ));
-  window.__MODE = "webgl2-eevee-agx";
+  composer.addPass(new EffectPass(
+    cam,
+    new VignetteEffect({ eskil: false, offset: 0.26, darkness: 0.22 }),
+    new SMAAEffect({ preset: SMAAPreset.ULTRA })
+  ));
+  window.__MODE = "webgl2-eevee-agx-8law";
   window.renderFrame = (tNorm) => {
     const ang = -0.35 + tNorm * 0.7;
     cam.position.set(Math.sin(ang) * 4.6, 1.45, Math.cos(ang) * 4.6);

@@ -145,10 +145,12 @@ export const StudioHero3D: React.FC<SceneModuleProps> = ({ beat, palette }) => {
         lookStyle={beat.visualData?.lookStyle3d || "lit"}
         worldPreset={beat.visualData?.worldPreset || "noir-maquette"}
         hdriPath={beat.visualData?.hdriPath}
+        realismProfile={beat.visualData?.realismProfile}
+        toneMapping={beat.visualData?.toneMapping}
         accentHex={palette.accent}
         dangerHex={palette.danger}
-        enablePostFx={beat.visualData?.enablePostFx ?? true}
-        enableDof={Boolean(beat.visualData?.enableDof)}
+        enablePostFx={beat.visualData?.enablePostFx}
+        enableDof={beat.visualData?.enableDof}
         cutawayClip={Boolean(beat.visualData?.xraySlice)}
         exploded={beat.visualData?.moveWeight === "apart"}
       />
@@ -173,7 +175,9 @@ export const StudioHero3D: React.FC<SceneModuleProps> = ({ beat, palette }) => {
         cyclorama={isGlbBallistics}
         hdriPath={beat.visualData?.hdriPath || (isGlbBallistics ? "assets/textures/hdri/studio_small_09_1k.hdr" : undefined)}
         splatPath={beat.visualData?.splatPath}
-        enablePostFx={Boolean(beat.visualData?.enablePostFx)}
+        realismProfile={beat.visualData?.realismProfile}
+        toneMapping={beat.visualData?.toneMapping}
+        enablePostFx={beat.visualData?.enablePostFx}
         enableN8ao={beat.visualData?.enableN8ao}
         enableDof={beat.visualData?.enableDof}
       >

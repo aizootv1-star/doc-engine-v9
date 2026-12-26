@@ -214,31 +214,57 @@ def _execute_task(task: dict[str, Any], repo_root: Path, cache_dir: Path | None 
         if eng == "ltx-video":
             raise RuntimeError("ltx-video is hard-disabled by config/models.toml [video_policy]; remove it from GPU request (no silent stub redirect).")
         elif eng == "mitsuba-3":
+            scene_xmls = list(task.get("sceneXmls") or [])
             scene_xml = str(task.get("sceneXml") or "")
-            if scene_xml and Path(scene_xml).is_file():
+            if scene_xmls or (scene_xml and Path(scene_xml).is_file()):
                 try:
                     import mitsuba as mi  # type: ignore
 
                     mi.set_variant("cuda_ad_rgb")
-                    scene = mi.load_file(scene_xml)
-                    img_buf = mi.render(scene, spp=32)
-                    png_tmp = out_path.with_suffix(".mi.png")
-                    mi.util.write_bitmap(str(png_tmp), img_buf)
-                    subprocess.run(
-                        [
-                            "ffmpeg", "-y", "-v", "error", "-loop", "1", "-i", str(png_tmp),
-                            "-t", f"{dur:.3f}", "-vf", f"scale={w}:{h},zoompan=z='min(zoom+0.0012,1.10)':d={max(1, int(dur * fps))}:s={w}x{h}:fps={fps},format=yuv420p",
-                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", str(out_path),
-                        ],
-                        check=True,
-                    )
-                    png_tmp.unlink(missing_ok=True)
+                    spp = int(task.get("samples") or 32)
+                    if scene_xmls:
+                        # True multi-frame path-traced sequence (zero static zoompan cheat!)
+                        frames_dir = out_path.parent / f".mi_frames_{bid}"
+                        frames_dir.mkdir(parents=True, exist_ok=True)
+                        for fi, xp in enumerate(scene_xmls):
+                            scene = mi.load_file(str(xp))
+                            img_buf = mi.render(scene, spp=spp)
+                            mi.util.write_bitmap(str(frames_dir / f"f_{fi:05d}.png"), img_buf)
+                        subprocess.run(
+                            [
+                                "ffmpeg", "-y", "-v", "error", "-framerate", str(fps),
+                                "-i", str(frames_dir / "f_%05d.png"),
+                                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "15",
+                                "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+                                str(out_path),
+                            ],
+                            check=True,
+                        )
+                        import shutil as _sh
+                        _sh.rmtree(frames_dir, ignore_errors=True)
+                    else:
+                        scene = mi.load_file(scene_xml)
+                        img_buf = mi.render(scene, spp=spp)
+                        png_tmp = out_path.with_suffix(".mi.png")
+                        mi.util.write_bitmap(str(png_tmp), img_buf)
+                        subprocess.run(
+                            [
+                                "ffmpeg", "-y", "-v", "error", "-loop", "1", "-i", str(png_tmp),
+                                "-t", f"{dur:.3f}", "-vf", f"scale={w}:{h},zoompan=z='min(zoom+0.0012,1.10)':d={max(1, int(dur * fps))}:s={w}x{h}:fps={fps},format=yuv420p",
+                                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", str(out_path),
+                            ],
+                            check=True,
+                        )
+                        png_tmp.unlink(missing_ok=True)
                     renderer_ok = out_path.is_file()
                 except Exception as exc:
                     print(f"[COLAB] Mitsuba-3 render skipped ({exc}); using WebGL2 fallback", flush=True)
 
         if not renderer_ok:
             # Tier-1 GPU Path-Tracer / Blender EEVEE-Next runner (with deterministic fallback)
+            import os as _os
+            runner_env = dict(_os.environ)
+            runner_env.setdefault("V9_REALISM_PROFILE", str(task.get("realismProfile") or "colab_t4_imax"))
             runner_script = (
                 "gpu_pathtrace_runner.mjs"
                 if eng in {"three-pathtracer", "mitsuba-3"}
@@ -271,7 +297,7 @@ def _execute_task(task: dict[str, Any], repo_root: Path, cache_dir: Path | None 
                     cmd.extend(["--bounces", str(int(task["bounces"]))])
             if task.get("allowPreviewFallback"):
                 cmd.append("--allow-preview-fallback")
-            subprocess.run(cmd, check=True)
+            subprocess.run(cmd, check=True, env=runner_env)
 
     ok, detail = verify_single_artifact(out_path, media_type=media_type)
     if not ok:

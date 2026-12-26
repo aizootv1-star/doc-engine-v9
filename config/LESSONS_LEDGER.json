@@ -471,6 +471,59 @@
       "checkType": "code_ban",
       "target": "src/scenes/PolarityFlipXRay.tsx",
       "bannedPattern": ".toUpperCase()"
+    },
+    {
+      "id": "L045",
+      "date": "2026-12-26",
+      "severity": "HIGH",
+      "title": "Lemo-Opuscar MIT Extras vendored cleanly (zero CC-BY-NC/Clawd/IBTrACS/ODbL) + WALL-09 zero-install QA + lemoFxShaders.ts",
+      "rootCause": "Termux lacked cv2 for WALL-05-FILM-GATE and Cloud lacked cached ~/.cache/skills_hub/custom/lemo-opuscar-mit QA/audio tools; X-ray, thermal, Bayer dither, woodcut/burin EDT, whiteboard stroke physics, NOAA solar, SDF marching squares, and Zhang-Suen skeletonizer needed MIT-only Cloud+Termux availability.",
+      "fix": "Vendor 43 hygiene-checked MIT files (278 KB) under vendor/lemo_extras/, expose zero-install pipeline/lemo_qa_bridge.py wired as WALL-09-LEMO-RHYTHM-FLICKER, port core deterministic math/shaders in src/core/lemoFxShaders.ts, and index lazily in pipeline/local_skill_rag.py (0 pinned tokens).",
+      "checkType": "file_exists",
+      "target": "vendor/lemo_extras/PROVENANCE.txt"
+    },
+    {
+      "id": "L046",
+      "date": "2026-12-26",
+      "severity": "BLOCKER",
+      "title": "Enforce Universal 8-Law Realism Constitution across Termux, Antigravity, Colab T4 & GitHub Cloud PC",
+      "rootCause": "Without a single default-ON realism spec, enablePostFx defaulted to false, RectAreaLight/PMREM fallback/SMAA/CA/TPDF dither were missing, and non-Three runners drifted from 8-law PBR/optics physics.",
+      "fix": "Add config/REALISM_CONSTITUTION.json, cached proceduralPbrKit.ts + cameraPhysics.ts + cleanGlslLib.ts (Perlin3D/Simplex3D/Worley/Gabor/Toksvig/Cauchy/Beer-Lambert/TPDF), default-ON PhysicalWorld3D + 2-pass blenderPostFx.ts (N8AO halfRes on CPU for 4x speed), cloud/headers/{v9_realism_laws.hpp,v9_realism.wgsl}, and GATE-08-REALISM-CONSTITUTION.",
+      "checkType": "file_exists",
+      "target": "config/REALISM_CONSTITUTION.json"
+    },
+    {
+      "id": "L047",
+      "date": "2026-12-26",
+      "severity": "BLOCKER",
+      "title": "Eliminate double tone-mapping in gpu_pathtrace_runner.mjs & SwANGLE transmission={0.94} in Showcase30sV10.tsx",
+      "rootCause": "gpu_pathtrace_runner.mjs set THREE.AgXToneMapping on the base renderer while EffectComposer also ran ToneMappingEffect(AGX), crushing contrast; Showcase30sV10.tsx:394 still passed raw transmission={0.94} which renders opaque grey fog under SwANGLE.",
+      "fix": "Set renderer.toneMapping = THREE.NoToneMapping when EffectComposer owns output in gpu_pathtrace_runner.mjs & webgpu_three_runner.mjs, lock n8ao.gammaCorrection=false and Bloom luminanceThreshold >= 1.02, and replace Showcase30sV10 glass with backend-aware createOpticalGlassMaterial().",
+      "checkType": "code_ban",
+      "target": "src/scenes/three/Showcase30sV10.tsx",
+      "bannedPattern": "transmission={0.94}"
+    },
+    {
+      "id": "L048",
+      "date": "2026-12-26",
+      "severity": "HIGH",
+      "title": "Unlock NVIDIA Tesla T4 WebGL2 EGL (42x speedup) in Colab/Kaggle runners & purge banned LTX-Video notebook notes",
+      "rootCause": "colab_v9_gpu.ipynb and kaggle_v9_gpu.py lacked /usr/share/glvnd/egl_vendor.d/10_nvidia.json ICD registration, silently falling back to CPU SwiftShader (~4.5-16.5s/frame vs 117-273ms/frame on T4 EGL); notebook also retained stale LTX-Video mentions.",
+      "fix": "Write 10_nvidia.json pointing to /usr/lib64-nvidia/libEGL_nvidia.so.0, export V9_REALISM_PROFILE=colab_t4_imax, remove LTX-Video references, and add multi-frame mitsuba-3 sequence rendering in cloud/colab_worker.py.",
+      "checkType": "code_note",
+      "target": "cloud/kaggle_v9_gpu.py",
+      "requiredPattern": "10_nvidia.json"
+    },
+    {
+      "id": "L049",
+      "date": "2026-12-26",
+      "severity": "HIGH",
+      "title": "Kill milky full-screen tungsten_cone wash, premature 5.4s TTS truncation & blind 6-word Hindi caption chops",
+      "rootCause": "MasterCameraWorld tungsten_cone put a 0.34-0.64 opacity brown-orange overlay across zIndex:24; tts_v9.py fast_duration_align ignored word counts and hard-clamped non-anchor beats at 5.40s; MuseumSubtitleBar sliced every 6 words mid-clause.",
+      "fix": "Soften tungsten_cone to directional corner rim (0.14 max), weight fast_duration_align by actual spoken word counts (soft cap 9.5s), and switch MuseumSubtitleBar to punctuation/clause-aware Devanagari chunking.",
+      "checkType": "code_ban",
+      "target": "src/world/MasterCameraWorld.tsx",
+      "bannedPattern": "rgba(255,179,107,0.34)"
     }
   ]
 }

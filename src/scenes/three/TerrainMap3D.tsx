@@ -3,6 +3,7 @@ import { AbsoluteFill, interpolate, random, useCurrentFrame, useVideoConfig } fr
 import * as THREE from "three";
 import { HinglishText } from "../../core/HinglishTypography";
 import { PhysicalWorld3D } from "../../core/PhysicalWorld3D";
+import { getProceduralPbrMaps } from "../../core/proceduralPbrKit";
 import { getCurveProgress } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
 
@@ -47,10 +48,21 @@ const TerrainReliefInner: React.FC<{
 
   const beaconHeight = 0.9 * lift;
 
+  const terrainMaps = useMemo(() => getProceduralPbrMaps("stone_pores", 53, 256, 3), []);
+
   return (
     <group position={[0, -0.55, dollyZ]} rotation={[0.16, yaw, 0]} scale={[1, Math.max(0.15, lift), 1]}>
       <mesh geometry={terrainGeo}>
-        <meshStandardMaterial color="#182232" roughness={0.78} metalness={0.18} />
+        <meshPhysicalMaterial
+          color="#182232"
+          map={terrainMaps.albedoMap}
+          roughnessMap={terrainMaps.roughnessMap}
+          normalMap={terrainMaps.normalMap}
+          bumpMap={terrainMaps.bumpMap}
+          bumpScale={0.02}
+          roughness={0.78}
+          metalness={0.0}
+        />
       </mesh>
       <mesh geometry={terrainGeo} position={[0, 0.018, 0]}>
         <meshBasicMaterial color={accentHex} wireframe transparent opacity={0.42} />
@@ -92,6 +104,9 @@ export const TerrainMap3D: React.FC<SceneModuleProps> = ({ beat, palette }) => {
         cameraPos={[0, 2.5, 6.2]}
         fov={35}
         lensCombo={beat.visualData?.lensCombo}
+        realismProfile={beat.visualData?.realismProfile}
+        toneMapping={beat.visualData?.toneMapping}
+        enablePostFx={beat.visualData?.enablePostFx}
         showFloor={false}
       >
         <TerrainReliefInner

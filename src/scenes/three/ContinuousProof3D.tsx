@@ -612,7 +612,7 @@ const ContinuousCameraAndPostFx: React.FC<{
       enableN8ao: true,
       enableDof: false,
       bloomIntensity: 0.28,
-      bloomThreshold: 0.92,
+      bloomThreshold: 1.05,
     });
   }, [enablePostFx, gl, scene, camera, width, height]);
 
@@ -657,11 +657,11 @@ export const ContinuousProof3D: React.FC<ContinuousProof3DProps> = ({
 
   const handleCreated = useCallback(
     (state: { gl: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera }) => {
-      state.gl.toneMapping = THREE.AgXToneMapping;
+      state.gl.toneMapping = enablePostFx ? THREE.NoToneMapping : THREE.AgXToneMapping;
       state.gl.toneMappingExposure = 1.04;
       state.gl.outputColorSpace = THREE.SRGBColorSpace;
       state.gl.shadowMap.enabled = true;
-      state.gl.shadowMap.type = THREE.PCFSoftShadowMap;
+      state.gl.shadowMap.type = THREE.PCFShadowMap;
       setStageCtx({ gl: state.gl, scene: state.scene, camera: state.camera });
     },
     [],

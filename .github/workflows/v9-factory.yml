@@ -34,6 +34,19 @@ on:
         required: false
         type: boolean
         default: false
+      realism_profile:
+        description: "Universal 8-Law PBR Realism profile (swangle_cpu_cinema | swangle_cpu_hero | colab_t4_imax)"
+        required: false
+        default: "swangle_cpu_cinema"
+      fast_1080p:
+        description: "Single-pass 1080p conform instead of 1440p upscale (faster Cloud render)"
+        required: false
+        type: boolean
+        default: false
+      bit_depth:
+        description: "Delivery bit depth: 8 (universal yuv420p + dither) or 10 (archival yuv420p10le)"
+        required: false
+        default: "8"
 
 permissions:
   contents: write
@@ -283,7 +296,7 @@ jobs:
             python3 -m pip install -q opencv-python-headless || true
           fi
           if grep -q '"hyperframes"' "$EP_DIR/render_plan.json"; then
-            which hyperframes >/dev/null 2>&1 || npm install -g --no-audit --no-fund hyperframes@0.10.71
+            which hyperframes >/dev/null 2>&1 || npm install -g --no-audit --no-fund hyperframes@0.10.74
           fi
           python3 -m pip install -q yt-dlp || true
           SYNC_SHOTCRAFT=0
@@ -644,7 +657,7 @@ jobs:
           rig = json.load(open(rig_p)) if rig_p.exists() else None
           pathlib.Path("tmp_props.json").write_text(json.dumps({"episode": ep, "voRig": rig}))
           PY
-          npx remotion render src/index.ts "${{ inputs.composition_id }}" \
+          V9_REALISM_PROFILE="${{ inputs.realism_profile }}" npx remotion render src/index.ts "${{ inputs.composition_id }}" \
             "shard_${{ matrix.shard.idx }}.mp4" \
             --props=tmp_props.json \
             --frames="${{ matrix.shard.start }}-${{ matrix.shard.end }}" \
@@ -702,6 +715,10 @@ jobs:
           mkdir -p out_master
           CONF_W=2560
           CONF_H=1440
+          if [ "${{ inputs.fast_1080p }}" = "true" ]; then
+            CONF_W=1920
+            CONF_H=1080
+          fi
           if [ "${{ inputs.composition_id }}" = "ShortsV9-9x16" ]; then
             CONF_W=1080
             CONF_H=1920
@@ -729,6 +746,7 @@ jobs:
             --audio "$MASTER_WAV" \
             --width "$CONF_W" \
             --height "$CONF_H" \
+            --bit-depth "${{ inputs.bit_depth }}" \
             $LUT_ARGS \
             --out "out_master/${{ inputs.episode_slug }}_master.mp4" \
             --duration "${{ needs.precheck-and-audio.outputs.duration_sec }}"

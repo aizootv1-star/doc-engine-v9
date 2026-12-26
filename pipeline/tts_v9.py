@@ -255,34 +255,39 @@ def extract_word_timestamps(wav_path: Path, out_json: Path, model_size: str = "s
 
 
 def fast_duration_align(wav_path: Path, episode: dict[str, Any], out_json: Path) -> dict[str, Any]:
-    """Instant 0%-CPU fallback alignment on Android phone (Cloud GPU upgrades with Whisper CUDA later)."""
+    """Word-count-weighted zero-CPU alignment fallback on Android phone (never cuts long spoken beats!)."""
     import re
 
     with wave.open(str(wav_path), "rb") as wf:
         audio_dur = wf.getnframes() / float(wf.getframerate())
     beats = episode.get("beats", [])
-    old_total = max(0.1, sum(float(b.get("durationSec", 3.5)) for b in beats))
-    scale = audio_dur / old_total
+    clean_toks = [
+        [t for t in re.sub(r"\[CLAIM:[A-Za-z0-9_-]+\]", "", str(b.get("displayText") or b.get("narration") or "")).strip().split() if t]
+        for b in beats
+    ]
+    # Weight primarily by actual spoken word count (+ small visual pause floor) so long beats match narration naturally
+    weights = [max(2.0, float(len(toks)) * 0.42 + 0.65) for toks in clean_toks]
+    total_w = max(0.1, sum(weights))
     cursor = 0.0
     words: list[dict[str, Any]] = []
     segs: list[dict[str, Any]] = []
     for idx, b in enumerate(beats):
-        dur = max(1.5, audio_dur - cursor) if idx == len(beats) - 1 else max(1.2, float(b.get("durationSec", 3.5)) * scale)
-        txt = re.sub(r"\[CLAIM:[A-Za-z0-9_-]+\]", "", str(b.get("displayText") or b.get("narration") or "")).strip()
-        toks = [t for t in txt.split() if t]
+        dur = max(1.5, audio_dur - cursor) if idx == len(beats) - 1 else max(1.2, audio_dur * (weights[idx] / total_w))
+        toks = clean_toks[idx]
+        txt = " ".join(toks)
         segs.append({"start": round(cursor, 3), "end": round(cursor + dur, 3), "text": txt})
         if toks:
             step = dur / len(toks)
             for wi, tok in enumerate(toks):
                 words.append({"word": tok, "start": round(cursor + wi * step, 3), "end": round(cursor + (wi + 1) * step, 3)})
         cursor += dur
-    payload = {"language": "hi", "durationSec": round(audio_dur, 3), "segments": segs, "words": words, "mode": "fast_phone_align"}
+    payload = {"language": "hi", "durationSec": round(audio_dur, 3), "segments": segs, "words": words, "mode": "fast_phone_align_weighted"}
     atomic_write_json(out_json, payload)
     return payload
 
 
 def align_episode_beats_to_audio(episode_json: Path, timestamps_json: Path, min_total_sec: float | None = None) -> dict[str, Any]:
-    """Adjust beat durationSec proportionally to match exact real audio duration (`1`-frame lock)."""
+    """Adjust beat durationSec tightly to exact real spoken audio (`1`-frame lock, zero premature 5.4s chop!)."""
     ep = load_json(episode_json)
     ts = load_json(timestamps_json)
     audio_dur = float(ts.get("durationSec", 0.0))
@@ -292,44 +297,33 @@ def align_episode_beats_to_audio(episode_json: Path, timestamps_json: Path, min_
         return ep
 
     beats = ep.get("beats", [])
-    old_total = sum(float(b.get("durationSec", 1.0)) for b in beats)
-    if old_total <= 0:
-        return ep
-    scale = audio_dur / old_total
-    raw_durs: list[float] = [
-        round(max(1.2, float(b.get("durationSec", 3.5)) * scale), 3) for b in beats
-    ]
-    # Enforce V9 <= 5.50s cap on non-anchor beats while preserving exact total audio duration (`1`-frame lock)
+    segs = ts.get("segments", [])
+    raw_durs: list[float] = []
+    if len(segs) == len(beats) and len(beats) > 0:
+        # Prefer exact measured segment lengths from Whisper or word-count-weighted aligner!
+        raw_durs = [round(max(1.2, float(s.get("end", 0.0)) - float(s.get("start", 0.0))), 3) for s in segs]
+    else:
+        old_total = max(0.1, sum(float(b.get("durationSec", 1.0)) for b in beats))
+        scale = audio_dur / old_total
+        raw_durs = [round(max(1.2, float(b.get("durationSec", 3.5)) * scale), 3) for b in beats]
+
+    # Soft pacing cap protects spoken narration: only clamp extreme dead pauses (> 9.5s on non-anchor beats)
     is_anchor = [
         (b.get("hostMode") in {"DESK_HERO", "SPLIT_EVIDENCE"} or b.get("visualModule") in {"DetectiveDeskHost", "SubSecondMontage"})
         for b in beats
     ]
     excess = 0.0
     for idx, anchor in enumerate(is_anchor):
-        if not anchor and raw_durs[idx] > 5.40:
-            excess += raw_durs[idx] - 5.40
-            raw_durs[idx] = 5.40
+        spoken_words = len(str(beats[idx].get("narration") or "").split())
+        soft_cap = 12.0 if anchor else max(5.45, min(9.5, spoken_words * 0.48 + 0.8))
+        if raw_durs[idx] > soft_cap:
+            excess += raw_durs[idx] - soft_cap
+            raw_durs[idx] = round(soft_cap, 3)
     if excess > 0.0:
-        # Spread overflow onto anchor beats first, then remaining headroom beats below 5.2s
-        absorbers = [i for i, a in enumerate(is_anchor) if a]
-        if not absorbers:
-            absorbers = [i for i, d in enumerate(raw_durs) if d < 5.20]
-        if absorbers:
-            share = excess / len(absorbers)
-            for i in absorbers:
-                cap = 12.0 if is_anchor[i] else 5.45
-                take = min(share, max(0.0, cap - raw_durs[i]))
-                raw_durs[i] = round(raw_durs[i] + take, 3)
-                excess -= take
-        if excess > 0.01:
-            for i in range(len(raw_durs)):
-                if raw_durs[i] < 5.45 or is_anchor[i]:
-                    cap = 12.0 if is_anchor[i] else 5.45
-                    take = min(excess, max(0.0, cap - raw_durs[i]))
-                    raw_durs[i] = round(raw_durs[i] + take, 3)
-                    excess -= take
-                    if excess <= 0.001:
-                        break
+        absorbers = [i for i, a in enumerate(is_anchor) if a] or list(range(len(raw_durs)))
+        share = excess / max(1, len(absorbers))
+        for i in absorbers:
+            raw_durs[i] = round(raw_durs[i] + share, 3)
     if len(raw_durs) > 0:
         diff = round(audio_dur - sum(raw_durs), 3)
         raw_durs[-1] = round(max(1.5, raw_durs[-1] + diff), 3)

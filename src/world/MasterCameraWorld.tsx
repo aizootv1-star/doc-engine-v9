@@ -225,13 +225,13 @@ export const MasterCameraWorld: React.FC<MasterCameraWorldProps> = ({
         {children}
       </AbsoluteFill>
 
-      {/* Video 11 & 12: Warm Tungsten Spotlight Cone (`#FFB36B`) */}
+      {/* Law 3: Subtle directional tungsten corner rim ONLY (zero milky full-screen haze over subjects/UI!) */}
       {lightingMode === "tungsten_cone" && (
         <AbsoluteFill
           style={{
             pointerEvents: "none",
             background:
-              "radial-gradient(ellipse at 18% 12%, rgba(255,179,107,0.34) 0%, rgba(255,179,107,0.08) 42%, rgba(12,10,8,0.64) 88%)",
+              "radial-gradient(ellipse at 14% 8%, rgba(255,180,107,0.14) 0%, transparent 44%, rgba(8,10,14,0.18) 100%)",
             zIndex: 24,
           }}
         />

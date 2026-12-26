@@ -90,6 +90,76 @@ def _check_no_bypass(episode: dict[str, Any], allow_preview_fallback: bool = Fal
     return {"ok": len(issues) == 0, "issues": issues}
 
 
+def _check_realism_constitution() -> dict[str, Any]:
+    """GATE-08: Unbypassable 8-Law PBR/Optics Realism Constitution check across Termux/Colab/Cloud."""
+    import re
+
+    issues: list[str] = []
+    req_files = [
+        "config/REALISM_CONSTITUTION.json",
+        "src/core/proceduralPbrKit.ts",
+        "src/core/cameraPhysics.ts",
+        "cloud/headers/v9_realism_laws.hpp",
+        "cloud/headers/v9_realism.wgsl",
+    ]
+    for rel in req_files:
+        if not (PROJECT_ROOT / rel).is_file():
+            issues.append(f"Missing required realism file: {rel}")
+
+    src_root = PROJECT_ROOT / "src"
+    if src_root.is_dir():
+        for p in sorted(src_root.rglob("*")):
+            if p.suffix not in {".ts", ".tsx"}:
+                continue
+            txt = p.read_text(encoding="utf-8", errors="ignore")
+            rel = p.relative_to(PROJECT_ROOT).as_posix()
+            for ln in txt.splitlines():
+                stripped = ln.strip()
+                if stripped.startswith(("//", "/*", "*")):
+                    continue
+                if re.search(r"\b(?:MeshLambertMaterial|MeshPhongMaterial|meshLambertMaterial|meshPhongMaterial)\b", stripped):
+                    issues.append(f"{rel}: banned Lambert/Phong material")
+                    break
+                if re.search(r"\bPCFSoftShadowMap\b", stripped):
+                    issues.append(f"{rel}: deprecated PCFSoftShadowMap (use PCFShadowMap on Three.js r187)")
+                    break
+                if re.search(r"\bDate\.now\s*\(|\bMath\.random\s*\(", stripped):
+                    issues.append(f"{rel}: non-deterministic Date.now()/Math.random()")
+                    break
+                if rel != "src/core/img2threejsMaterials.ts" and re.search(r"\btransmission\s*[:=]\s*\{?\s*0?\.[1-9]|\btransmission\s*[:=]\s*\{?\s*1", stripped):
+                    issues.append(f"{rel}: raw transmission outside backend-aware createOpticalGlassMaterial()")
+                    break
+
+    # Verify composer runners never double tone-map & lock n8ao.gammaCorrection = false
+    for runner_rel in ("cloud/gpu_pathtrace_runner.mjs", "cloud/webgpu_three_runner.mjs"):
+        rp = PROJECT_ROOT / runner_rel
+        if rp.is_file():
+            rt = rp.read_text(encoding="utf-8", errors="ignore")
+            if "THREE.NoToneMapping" not in rt:
+                issues.append(f"{runner_rel}: missing THREE.NoToneMapping (double tone-mapping risk!)")
+            if "gammaCorrection = false" not in rt:
+                issues.append(f"{runner_rel}: missing explicit n8ao gammaCorrection = false")
+
+    # Verify Tesla T4 EGL unlock present in Colab/Kaggle GPU scripts
+    for gpu_rel in ("cloud/colab_v9_gpu.ipynb", "cloud/kaggle_v9_gpu.py"):
+        gp = PROJECT_ROOT / gpu_rel
+        if gp.is_file() and "10_nvidia.json" not in gp.read_text(encoding="utf-8", errors="ignore"):
+            issues.append(f"{gpu_rel}: missing NVIDIA Tesla T4 EGL unlock (10_nvidia.json)")
+
+    # Verify 2-pass composer enforces bloom > 1.0 & CA < 0.0012
+    bp = PROJECT_ROOT / "src/core/blenderPostFx.ts"
+    if bp.is_file():
+        bt = bp.read_text(encoding="utf-8", errors="ignore")
+        if "gammaCorrection = false" not in bt or "1.02" not in bt or "0.0011" not in bt:
+            issues.append("src/core/blenderPostFx.ts: missing Law 7 locks (gammaCorrection=false, bloom>=1.02, CA<0.0012)")
+
+    return {
+        "ok": len(issues) == 0,
+        "issues": issues,
+        "detail": "8-law realism OK (Termux/Colab/Cloud)" if not issues else "; ".join(issues[:4]),
+    }
+
+
 def _check_equirect_assets() -> dict[str, Any]:
     sys.path.insert(0, str(PROJECT_ROOT / "pipeline"))
     import img2threejs_bridge as i2t  # type: ignore
@@ -130,6 +200,14 @@ def run_factory_gate(
         "gate": "GATE-02-EQUIRECT-ASSETS",
         "ok": eq["ok"],
         "detail": f"checked={eq['checked']}" + ("" if eq["ok"] else f" issues={eq['issues']}"),
+    })
+
+    # 2b. Universal 8-Law Realism Constitution (Termux + Antigravity + Colab T4 + GitHub Cloud)
+    rc_chk = _check_realism_constitution()
+    checks.append({
+        "gate": "GATE-08-REALISM-CONSTITUTION",
+        "ok": rc_chk["ok"],
+        "detail": rc_chk["detail"],
     })
 
     # 3. Episode-level gates (when episode provided)

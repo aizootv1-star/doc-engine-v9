@@ -309,6 +309,13 @@ def _evaluate_checks(vdoc: dict[str, Any]) -> dict[str, Any]:
                 add("INVALID_FOLEY_CUE", "AUTO_FIX", sid, f"Invalid sfxCue '{sf.get('cue')}'")
         if lm.get("lightingMode") not in LIGHTING_MODES:
             add("INVALID_LIGHTING_MODE", "AUTO_FIX", sid, f"Invalid lightingMode '{lm.get('lightingMode')}'")
+        if (
+            float(cg.get("bloomThreshold", 1.08)) <= 1.0
+            or float(cg.get("chromaticFringe", 0.0)) >= 0.0012
+            or cg.get("realismConstitution") != "config/REALISM_CONSTITUTION.json"
+            or not cg.get("captionsOutsidePostFx", True)
+        ):
+            add("REALISM_POSTFX_CAP", "AUTO_FIX", sid, "Enforce Law 7 bloomThreshold>1.0, CA<0.0012, captions outside post-FX & REALISM_CONSTITUTION")
         if ed.get("transitionType") not in TRANSITION_TYPES:
             add("INVALID_TRANSITION", "AUTO_FIX", sid, f"Invalid transitionType '{ed.get('transitionType')}'")
         elif ed.get("transitionType") != primary_trans and not ed.get("isSignatureShot"):
@@ -596,6 +603,19 @@ def _apply_auto_fixes(vdoc: dict[str, Any], report: dict[str, Any]) -> list[dict
             old = sc["lightingAndMaterials"]["lightingMode"]
             sc["lightingAndMaterials"]["lightingMode"] = "clean_daylight"
             _record_fix(sc, diff_rows, rule, "lightingMode", old, "clean_daylight", "Snap to canonical LIGHTING_MODES")
+
+        elif rule == "REALISM_POSTFX_CAP":
+            cg = sc["colorGradeAndPostFx"]
+            if float(cg.get("bloomThreshold", 1.08)) <= 1.0:
+                old = cg.get("bloomThreshold")
+                cg["bloomThreshold"] = 1.08
+                _record_fix(sc, diff_rows, rule, "bloomThreshold", old, 1.08, "Enforce Law 7 bloom threshold > 1.0")
+            if float(cg.get("chromaticFringe", 0.0)) >= 0.0012:
+                old = cg.get("chromaticFringe")
+                cg["chromaticFringe"] = 0.00055
+                _record_fix(sc, diff_rows, rule, "chromaticFringe", old, 0.00055, "Enforce Law 7 CA < 0.0012")
+            cg["realismConstitution"] = "config/REALISM_CONSTITUTION.json"
+            cg["captionsOutsidePostFx"] = True
 
         elif rule == "INVALID_MOTION_CURVE" or rule == "LINEAR_MOTION":
             old = sc["motionAndActing"]["motionCurve"]

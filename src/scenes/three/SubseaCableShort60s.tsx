@@ -1042,7 +1042,6 @@ export const SubseaCableShort60s: React.FC<SubseaCableShort60sProps> = ({
         fov={beat.fov}
         showFloor={false}
         hdriPath={hdriPath}
-        enablePostFx={false}
         syncCamera
       >
         {beat.id === "b1" && <GlobeScene tSec={tSec} mode="hook" bgHex={beat.bgHex} />}

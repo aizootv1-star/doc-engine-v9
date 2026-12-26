@@ -68,7 +68,7 @@ const GlobeStageInner: React.FC<{ beatFrames: number }> = ({ beatFrames }) => {
       {/* Deep navy geodesic Earth sphere */}
       <mesh>
         <sphereGeometry args={[1.52, 48, 36]} />
-        <meshStandardMaterial map={globeTex || undefined} color="#0D3558" roughness={0.62} metalness={0.22} />
+        <meshPhysicalMaterial map={globeTex || undefined} color="#0D3558" roughness={0.48} metalness={0.0} clearcoat={0.28} clearcoatRoughness={0.22} ior={1.333} />
       </mesh>
       {/* Crisp cyan atmospheric Fresnel rim */}
       <mesh>
@@ -118,7 +118,7 @@ export const GlobeChokepoint3D: React.FC<SceneModuleProps> = ({ beat, palette })
 
   return (
     <AbsoluteFill style={{ overflow: "hidden", backgroundColor: "#040812" }}>
-      <PhysicalWorld3D preset={preset} cameraPos={[0, 0.55, isVertical ? 9.6 : 7.8]} fov={38} lensCombo={beat.visualData?.lensCombo} showFloor={false}>
+      <PhysicalWorld3D preset={preset} cameraPos={[0, 0.55, isVertical ? 9.6 : 7.8]} fov={38} lensCombo={beat.visualData?.lensCombo} realismProfile={beat.visualData?.realismProfile} toneMapping={beat.visualData?.toneMapping} enablePostFx={beat.visualData?.enablePostFx} showFloor={false}>
         <GlobeStageInner beatFrames={beatFrames} />
       </PhysicalWorld3D>
 

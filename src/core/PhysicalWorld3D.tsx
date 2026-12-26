@@ -1,11 +1,20 @@
 import { ThreeCanvas } from "@remotion/three";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { continueRender, delayRender, staticFile, useVideoConfig } from "remotion";
+import { continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { SplatBackdrop3D } from "../scenes/three/SplatBackdrop3D";
-import { createBlenderEeveeComposer } from "./blenderPostFx";
+import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
+import { createBlenderEeveeComposerHandle } from "./blenderPostFx";
+import {
+  buildDeterministicDustSeeds,
+  getOrBuildProceduralPmrem,
+  getProceduralPbrMaps,
+  resolveActiveRealismProfile,
+  type ProceduralEnvMood,
+  type RealismProfileId,
+} from "./proceduralPbrKit";
 import { verticalFovFromLensCombo, type CineLensComboId } from "./cineLensPresets";
 
 export const DEFAULT_STUDIO_HDRI = "assets/textures/hdri/studio_small_09_1k.hdr";
@@ -311,9 +320,13 @@ export interface PhysicalWorld3DProps {
   cyclorama?: boolean;
   hdriPath?: string;
   splatPath?: string;
+  realismProfile?: RealismProfileId | string;
+  toneMapping?: "agx" | "aces_filmic";
   enablePostFx?: boolean;
   enableN8ao?: boolean;
   enableDof?: boolean;
+  enableDustParticles?: boolean;
+  enableFog?: boolean;
   syncCamera?: boolean;
   children: React.ReactNode;
 }
@@ -404,33 +417,55 @@ const BlenderPostFxBridge: React.FC<{
   internal?: R3fSubscribeLike;
   width: number;
   height: number;
+  realismProfile?: RealismProfileId | string;
+  toneMapping?: "agx" | "aces_filmic";
   enableN8ao?: boolean;
   enableDof?: boolean;
-}> = ({ gl, scene, camera, rawState, internal, width, height, enableN8ao = true, enableDof = false }) => {
-  const composer = useMemo(() => {
+  frameSeed: number;
+}> = ({
+  gl,
+  scene,
+  camera,
+  rawState,
+  internal,
+  width,
+  height,
+  realismProfile,
+  toneMapping,
+  enableN8ao,
+  enableDof,
+  frameSeed,
+}) => {
+  const handle = useMemo(() => {
     if (!gl || !scene || !camera) return null;
-    gl.toneMapping = THREE.NoToneMapping;
-    return createBlenderEeveeComposer(gl, scene, camera, {
+    return createBlenderEeveeComposerHandle(gl, scene, camera, {
       width: Math.max(1, width),
       height: Math.max(1, height),
+      realismProfile,
+      toneMapping,
       enableN8ao,
       enableDof,
+      frameSeed,
     });
-  }, [gl, scene, camera, width, height, enableN8ao, enableDof]);
+  }, [gl, scene, camera, width, height, realismProfile, toneMapping, enableN8ao, enableDof]);
+
+  useEffect(() => {
+    handle?.setFrameSeed(frameSeed);
+  }, [handle, frameSeed]);
 
   useEffect(() => {
     return () => {
-      if (composer) composer.dispose();
+      handle?.dispose();
       if (gl) gl.toneMapping = THREE.AgXToneMapping;
     };
-  }, [composer, gl]);
+  }, [handle, gl]);
 
   useEffect(() => {
-    if (!composer) return;
+    if (!handle) return;
     if (typeof internal?.subscribe === "function") {
       // Match exact R3F v9 contract: subscribe(refObj, priority=1, storeLike)
       // Priority 1 tells R3F to skip its default gl.render() -> exactly 1 composer.render() per frame
-      const refObj = { current: () => composer.render() };
+      const refObj = { current: () => handle.composer.render() };
       const storeLike = Object.assign(() => rawState, { getState: () => rawState });
       const subFn = internal.subscribe as (
         ref: { current: () => void },
@@ -439,14 +474,57 @@ const BlenderPostFxBridge: React.FC<{
       ) => () => void;
       return subFn(refObj, 1, storeLike);
     }
-    composer.render();
+    handle.composer.render();
     return undefined;
-  }, [composer, internal, rawState]);
+  }, [handle, internal, rawState, frameSeed]);
 
   return null;
 };
 
+let _rectAreaInitDone = false;
+
 const _hdriCache = new Map<string, THREE.Texture>();
+
+/** Deterministic curl-drift instanced atmospheric micro-dust particles (Law 3 + Law 5). */
+const AtmosphericDustField: React.FC<{ count: number; color?: string }> = ({ count, color = "#DCEBFF" }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const tSec = frame / Math.max(1, fps);
+  const meshRef = useRef<THREE.InstancedMesh | null>(null);
+  const seeds = useMemo(() => buildDeterministicDustSeeds(count, [10, 5.5, 8], 409), [count]);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+
+  useEffect(() => {
+    const inst = meshRef.current;
+    if (!inst) return;
+    for (let i = 0; i < seeds.length; i += 1) {
+      const s = seeds[i];
+      const dx = Math.sin(tSec * s.speed + s.phase) * 0.24;
+      const dy = ((tSec * s.speed * 0.14 + s.phase) % 1.0) * 0.35 - 0.175;
+      const dz = Math.cos(tSec * s.speed * 0.8 + s.phase * 1.7) * 0.18;
+      dummy.position.set(s.pos[0] + dx, s.pos[1] + dy, s.pos[2] + dz);
+      dummy.scale.setScalar(s.scale);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+  }, [seeds, tSec, dummy]);
+
+  if (count <= 0) return null;
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, count]} frustumCulled={false}>
+      <icosahedronGeometry args={[1, 0]} />
+      <meshBasicMaterial color={color} transparent opacity={0.28} depthWrite={false} />
+    </instancedMesh>
+  );
+};
+
+function presetToEnvMood(preset: WorldPresetId): ProceduralEnvMood {
+  if (preset === "noir-maquette") return "studio_dark";
+  if (preset === "sunset-ocean" || preset === "desert-monument") return "sky_golden";
+  if (preset === "stratosphere-noon") return "overcast_cool";
+  return "studio_daylight";
+}
 
 /**
  * Curved 3D Infinity Studio Cyclorama Backdrop (`floor -> cove curve -> vertical back wall`)
@@ -507,17 +585,27 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   cyclorama = false,
   hdriPath,
   splatPath,
-  enablePostFx = false,
-  enableN8ao = true,
-  enableDof = false,
+  realismProfile,
+  toneMapping = "agx",
+  enablePostFx,
+  enableN8ao,
+  enableDof,
+  enableDustParticles = true,
+  enableFog = true,
   syncCamera = false,
   children,
 }) => {
+  const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
+  const prof = resolveActiveRealismProfile(realismProfile);
+  const usePostFx = enablePostFx ?? prof.enablePostFx;
+  const useN8ao = enableN8ao ?? prof.enableN8ao;
+  const useDof = enableDof ?? prof.enableDof;
   const cfg = WORLD_3D_PRESETS[preset] || WORLD_3D_PRESETS["gallery-daylight"];
   const w = widthPx ?? width;
   const h = heightPx ?? height;
   const resolvedFov = lensCombo ? verticalFovFromLensCombo(lensCombo, fov) : fov;
+  const shadowSize = prof.shadowMapSize >= 4096 ? 4096 : 2048;
   const handleRef = useRef<number | null>(null);
   const [stageCtx, setStageCtx] = useState<{
     gl: THREE.WebGLRenderer;
@@ -541,16 +629,34 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
 
   const handleCreated = useCallback(
     (state: { gl: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera; internal?: R3fSubscribeLike }) => {
+      if (!_rectAreaInitDone) {
+        try {
+          RectAreaLightUniformsLib.init();
+          _rectAreaInitDone = true;
+        } catch {
+          // ignore on unsupported mock contexts
+        }
+      }
       setStageCtx({ gl: state.gl, scene: state.scene, camera: state.camera, rawState: state, internal: state.internal });
-      // Blender 4.x AgX Filmic Tone Mapping for natural highlight roll-off (no ACES neon crush)
-      state.gl.toneMapping = THREE.AgXToneMapping;
+      // Law 1: Base renderer uses NoToneMapping when EffectComposer owns output; AgX/ACES otherwise
+      state.gl.toneMapping = usePostFx
+        ? THREE.NoToneMapping
+        : toneMapping === "aces_filmic"
+          ? THREE.ACESFilmicToneMapping
+          : THREE.AgXToneMapping;
       state.gl.toneMappingExposure = 1.05;
       state.gl.outputColorSpace = THREE.SRGBColorSpace;
       state.gl.shadowMap.enabled = true;
+      // Three.js r187 native soft PCF kernel (zero deprecated shadow-map warnings!)
       state.gl.shadowMap.type = THREE.PCFShadowMap;
       state.gl.localClippingEnabled = true;
 
-      if (!hdriPath) return;
+      // Always guarantee Law 2 IBL via cached procedural studio/sky PMREM when no external HDRI is given!
+      if (!hdriPath) {
+        const procEnv = getOrBuildProceduralPmrem(state.gl, presetToEnvMood(preset));
+        if (procEnv) state.scene.environment = procEnv;
+        return;
+      }
       const cached = _hdriCache.get(hdriPath);
       if (cached) {
         state.scene.environment = cached;
@@ -569,7 +675,8 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
             hdrTex.dispose();
             pmrem.dispose();
           } catch {
-            // Fallback gracefully to studio lights if PMREM unsupported
+            const procEnv = getOrBuildProceduralPmrem(state.gl, presetToEnvMood(preset));
+            if (procEnv) state.scene.environment = procEnv;
           } finally {
             if (handleRef.current !== null) {
               continueRender(handleRef.current);
@@ -579,6 +686,8 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
         },
         undefined,
         () => {
+          const procEnv = getOrBuildProceduralPmrem(state.gl, presetToEnvMood(preset));
+          if (procEnv) state.scene.environment = procEnv;
           if (handleRef.current !== null) {
             continueRender(handleRef.current);
             handleRef.current = null;
@@ -586,10 +695,11 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
         },
       );
     },
-    [hdriPath],
+    [hdriPath, preset, toneMapping, usePostFx],
   );
 
-  const floorTex = useMemo(() => getProceduralCanvasTexture("concrete", 42), []);
+  const floorMaps = useMemo(() => getProceduralPbrMaps("concrete", 42, 256, 4), []);
+  const floorTex = floorMaps.albedoMap;
 
   if (syncCamera && stageCtx?.camera) {
     const cam = stageCtx.camera;
@@ -619,42 +729,52 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
         gl={{ antialias: true, alpha: true, powerPreference: "default" }}
         onCreated={handleCreated}
       >
+        {enableFog && prof.fogDensity > 0 ? (
+          <fogExp2 attach="fog" args={[cfg.bgBottom, prof.fogDensity]} />
+        ) : null}
         <hemisphereLight args={[cfg.hemiSky, cfg.hemiGround, cfg.hemiIntensity]} />
         <directionalLight
           position={cfg.sunPos}
           intensity={cfg.sunIntensity}
           color={cfg.sunColor}
           castShadow
-          shadow-mapSize-width={2048}
-          shadow-mapSize-height={2048}
+          shadow-mapSize-width={shadowSize}
+          shadow-mapSize-height={shadowSize}
           shadow-camera-left={-10}
           shadow-camera-right={10}
           shadow-camera-top={10}
           shadow-camera-bottom={-10}
           shadow-camera-near={0.5}
           shadow-camera-far={40}
-          shadow-bias={-0.0003}
+          shadow-bias={-0.0005}
           shadow-normalBias={0.025}
         />
-        {/* Warm studio fill light + crisp cool rim light */}
-        <directionalLight position={[-cfg.sunPos[0] * 0.7, 5, 6]} intensity={cfg.sunIntensity * 0.32} color="#FFF3E0" />
+        {/* Studio RectAreaLight softbox LTC specular + warm fill + crisp cool rim light */}
+        <rectAreaLight position={[-cfg.sunPos[0] * 0.65, 4.6, 5.8]} width={6.5} height={3.5} intensity={1.9} color="#FFE7C8" />
         <directionalLight position={cfg.rimPos} intensity={cfg.rimIntensity} color={cfg.rimColor} />
         {cyclorama ? (
           <StudioCyclorama floorColor={cfg.floorColor} floorTex={floorTex} />
         ) : showFloor ? (
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
             <planeGeometry args={[48, 48]} />
-            <meshStandardMaterial
+            <meshPhysicalMaterial
               color={cfg.floorColor}
-              map={floorTex || undefined}
+              map={floorMaps.albedoMap}
+              roughnessMap={floorMaps.roughnessMap}
+              normalMap={floorMaps.normalMap}
+              bumpMap={floorMaps.bumpMap}
+              bumpScale={0.015}
               roughness={0.86}
-              metalness={0.04}
+              metalness={0.0}
             />
           </mesh>
         ) : null}
+        {enableDustParticles && prof.maxParticles > 0 ? (
+          <AtmosphericDustField count={prof.maxParticles} color={cfg.rimColor} />
+        ) : null}
         {splatPath && stageCtx ? <SplatBackdrop3D scene={stageCtx.scene} splatPath={splatPath} /> : null}
         {children}
-        {enablePostFx && stageCtx ? (
+        {usePostFx && stageCtx ? (
           <BlenderPostFxBridge
             gl={stageCtx.gl}
             scene={stageCtx.scene}
@@ -663,8 +783,11 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
             internal={stageCtx.internal}
             width={w}
             height={h}
-            enableN8ao={enableN8ao}
-            enableDof={enableDof}
+            realismProfile={realismProfile}
+            toneMapping={toneMapping}
+            enableN8ao={useN8ao}
+            enableDof={useDof}
+            frameSeed={frame}
           />
         ) : null}
       </ThreeCanvas>
