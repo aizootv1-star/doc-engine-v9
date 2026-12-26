@@ -643,6 +643,17 @@
       "checkType": "code_note",
       "target": "pipeline/run_episode_v9.py",
       "requiredPattern": "factory_gate.py"
+    },
+    {
+      "id": "L061",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "title": "Universal Prisma-Render Realism Layer across Three.js, GLBs, glass, PMREM, C++20, WGSL & HyperFrames",
+      "rootCause": "cleanGlslLib.ts (Turquin GGX, Cauchy IOR, Beer-Lambert, Specular AA, AgX Punchy, Khronos Neutral) had zero live src/ imports; rough metals lost multiscatter energy; SwANGLE glass lacked Beer-Lambert/Cauchy; RealisticStage3D/GlbBallisticsStage/GlobeChokepoint3D/StudioCyclorama had flat/wireframe fallbacks; C++20 & WGSL lacked Prisma tone-mapper/BRDF parity.",
+      "fix": "Add src/core/prismaRealismLayer.ts (Turquin GGX + Toksvig normal-map Specular AA via WeakSet-deduped r187 onBeforeCompile + Law-4 clamp + 2D/2.5D rim tokens), auto-wire into PhysicalWorld3D/makeMeasuredMaterial/GlbBallisticsStage, upgrade glass shader (Beer-Lambert + Cauchy), PMREM sky (Rayleigh/Mie + strip softboxes), FilmFinishEffect (calibrated AgX-Punchy + wide BloomEffect scatter), StudioCyclorama PBR maps, GlobeChokepoint3D Fresnel halo, RealisticStage3D procedural fallback, C++20/WGSL headers & hf_theme_vars.json.",
+      "checkType": "code_note",
+      "target": "src/core/prismaRealismLayer.ts",
+      "requiredPattern": "applyPrismaBrdfPatch"
     }
   ]
 }

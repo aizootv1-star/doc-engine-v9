@@ -13,6 +13,7 @@
 
 import * as THREE from "three";
 import { createGlassRefractionMaterial } from "./byoxShaderKit";
+import { applyPrismaBrdfPatch } from "./prismaRealismLayer";
 
 export interface Img2ThreeJsPbrPreset {
   id: string;
@@ -206,6 +207,7 @@ export function makeMeasuredMaterial(
     ...rest,
   });
   mat.userData.img2threejsMaterialId = p.id;
+  applyPrismaBrdfPatch(mat);
   return mat;
 }
 
@@ -245,9 +247,14 @@ export function createOpticalGlassMaterial(
     });
   }
   const cHex = `#${new THREE.Color(opts.color ?? "#8FE2FF").getHexString()}`;
+  const attnHex = `#${new THREE.Color(opts.attenuationColor ?? opts.color ?? "#89D6F5").getHexString()}`;
   return createGlassRefractionMaterial({
     tint: cHex,
     opacity: opts.opacity ?? 0.2,
     rimIntensity: opts.rimIntensity ?? 0.88,
+    ior: opts.ior ?? 1.52,
+    thickness: opts.thickness ?? 0.75,
+    attenuationColor: attnHex,
+    attenuationDistance: opts.attenuationDistance ?? 2.2,
   });
 }

@@ -3826,6 +3826,64 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn("ground_share.txt", wf_txt)
         self.assertTrue(len(wf["jobs"]) >= 6)
 
+    def test_80_prisma_universal_realism_layer(self) -> None:
+        """Verify L061: Prisma BRDF/optics layer live across Three.js, GLBs, glass, PMREM, C++20, WGSL & HyperFrames."""
+        pl = (ROOT_DIR / "src/core/prismaRealismLayer.ts").read_text(encoding="utf-8")
+        self.assertIn('from "./cleanGlslLib"', pl)
+        for token in ("cgTurquinGgxEnergy", "cgSpecularRoughnessAA", "material.specularColorBlended", "lights_physical_fragment", "lights_fragment_end", "PRISMA_SURFACE_TOKENS"):
+            self.assertIn(token, pl)
+
+        pw = (ROOT_DIR / "src/core/PhysicalWorld3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("PrismaAutoPbrBridge", pw)
+        self.assertIn("upgradeSceneToPrismaPbr", pw)
+        self.assertIn('toneMapping = "agx_punchy"', pw)
+        self.assertIn("floorMaps.roughnessMap", pw)
+        self.assertNotIn("metalness={0.04}", pw)
+
+        glass = (ROOT_DIR / "src/core/byoxShaderKit.ts").read_text(encoding="utf-8")
+        self.assertIn("cgCauchyIorRgb", glass)
+        self.assertIn("cgBeerLambert", glass)
+        self.assertIn("optStart = GLSL_COLOR_OPTICS.indexOf('float cgF0FromIor')", glass)
+
+        im = (ROOT_DIR / "src/core/img2threejsMaterials.ts").read_text(encoding="utf-8")
+        self.assertIn("applyPrismaBrdfPatch(mat)", im)
+        self.assertIn("attenuationColor: attnHex", im)
+
+        glb_s = (ROOT_DIR / "src/scenes/three/GlbBallisticsStage.tsx").read_text(encoding="utf-8")
+        self.assertIn("upgradeSceneToPrismaPbr(cloned", glb_s)
+        self.assertNotIn("metalness: 0.02", glb_s)
+        self.assertNotIn("metalness={0.95}", glb_s)
+
+        rs = (ROOT_DIR / "src/scenes/three/RealisticStage3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("getProceduralPbrMaps", rs)
+        self.assertNotIn("metalness={0.08}", rs)
+        self.assertNotIn("metalness={0.78}", rs)
+
+        gc = (ROOT_DIR / "src/scenes/three/GlobeChokepoint3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("atmosMat.dispose()", gc)
+        self.assertNotIn("opacity={0.16} wireframe", gc)
+
+        pk = (ROOT_DIR / "src/core/proceduralPbrKit.ts").read_text(encoding="utf-8")
+        self.assertNotIn("moodBand(", pk)
+        self.assertIn("horizonBand", pk)
+        self.assertIn("uMieStrength", pk)
+
+        bp = (ROOT_DIR / "src/core/blenderPostFx.ts").read_text(encoding="utf-8")
+        self.assertIn("radius: 0.78", bp)
+        self.assertIn("toeSafe", bp)
+
+        hpp = (ROOT_DIR / "cloud/headers/v9_realism_laws.hpp").read_text(encoding="utf-8")
+        for sym in ("toneMapAgxPunchy", "toneMapKhronosNeutral", "turquinGgxEnergy", "cauchyIorRgb"):
+            self.assertIn(sym, hpp)
+
+        wgsl = (ROOT_DIR / "cloud/headers/v9_realism.wgsl").read_text(encoding="utf-8")
+        for sym in ("v9AgxPunchy", "v9KhronosNeutral", "v9TurquinGgxEnergy", "v9CauchyIorRgb"):
+            self.assertIn(sym, wgsl)
+
+        vc = (ROOT_DIR / "pipeline/visual_script_critic.py").read_text(encoding="utf-8")
+        self.assertIn('"prismaToneCurve": "agx_punchy"', vc)
+        self.assertIn('"prismaRimShadow":', vc)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

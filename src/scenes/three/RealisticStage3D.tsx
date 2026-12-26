@@ -18,6 +18,8 @@ import {
   type LookStyle3dId,
   type WorldPresetId,
 } from "../../core/PhysicalWorld3D";
+import { getProceduralPbrMaps, resolveActiveRealismProfile } from "../../core/proceduralPbrKit";
+import { createOpticalGlassMaterial } from "../../core/img2threejsMaterials";
 import {
   apartExplodeK,
   getCurveProgress,
@@ -155,7 +157,34 @@ const RealisticHeroCore: React.FC<{
   const tSec = frame / Math.max(1, fps);
   const p = Math.min(1, Math.max(0, frame / Math.max(1, durationInFrames - 1)));
   const pbr = usePbrTextureSet(pbrSet);
+  const fallbackFloorMaps = useMemo(
+    () =>
+      getProceduralPbrMaps(
+        pbrSet === "metal_plate" ? "brushed_metal" : pbrSet === "wood_cabinet_worn_long" ? "wood_grain" : "concrete",
+        55,
+        256,
+        4,
+      ),
+    [pbrSet],
+  );
   const look = LOOK_OVERRIDES[lookStyle] || LOOK_OVERRIDES.lit;
+  const lensGlassMat = useMemo(
+    () =>
+      createOpticalGlassMaterial(
+        {
+          color: "#E0F2FE",
+          attenuationColor: "#7DD3FC",
+          attenuationDistance: 1.8,
+          ior: 1.52,
+          thickness: 0.45,
+          opacity: 0.24,
+          rimIntensity: 0.92,
+        },
+        resolveActiveRealismProfile().backend,
+      ),
+    [],
+  );
+  useEffect(() => () => lensGlassMat.dispose(), [lensGlassMat]);
 
   // Beat 1: Anticipation dip -> expo-out settle (0.0 -> 1.1s)
   const enterBase = getCurveProgress(frame, fps, "POP_OVER", 24, 0);
@@ -231,22 +260,24 @@ const RealisticHeroCore: React.FC<{
       {/* Dynamic core pool light spilling onto worn concrete pedestal */}
       <pointLight position={[0, 1.25, 0.45]} color={dangerHex} intensity={corePulse * 2.2} distance={5.5} decay={2} />
 
-      {/* Grounded PBR concrete/metal/wood studio plinth floor */}
+      {/* Grounded PBR concrete/metal/wood studio plinth floor (with cached procedural fallback — zero flat plastic!) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
         <planeGeometry args={[40, 40]} />
-        <meshStandardMaterial
-          map={pbr.diff || undefined}
-          roughnessMap={pbr.rough || undefined}
-          normalMap={pbr.nor || undefined}
-          color={lookStyle === "clay" || lookStyle === "paper" ? "#E5DED2" : "#B8C0CC"}
+        <meshPhysicalMaterial
+          map={pbr.diff || fallbackFloorMaps.albedoMap}
+          roughnessMap={pbr.rough || fallbackFloorMaps.roughnessMap}
+          normalMap={pbr.nor || fallbackFloorMaps.normalMap}
+          bumpMap={fallbackFloorMaps.bumpMap}
+          bumpScale={0.015}
+          color={lookStyle === "clay" || lookStyle === "paper" ? "#D8D0C4" : "#B8C0CC"}
           roughness={0.86}
-          metalness={0.08}
+          metalness={0.0}
         />
       </mesh>
 
       {/* Beveled architectural studio pedestal */}
       <RoundedBevelBox args={[3.4, 0.26, 3.4]} radius={0.04} position={[0, 0.11, 0]}>
-        <meshStandardMaterial color="#181B24" roughness={0.32} metalness={0.78} />
+        <meshPhysicalMaterial color="#181B24" roughness={0.32} metalness={1.0} roughnessMap={fallbackFloorMaps.roughnessMap} />
       </RoundedBevelBox>
       <mesh position={[0, 0.245, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[1.22, 1.29, 72]} />
@@ -281,7 +312,7 @@ const RealisticHeroCore: React.FC<{
           <cylinderGeometry args={[0.36, 0.36, 0.6, 48]} />
           <meshStandardMaterial
             color={dangerHex}
-            metalness={0.78}
+            metalness={1.0}
             roughness={0.2}
             emissive={dangerHex}
             emissiveIntensity={corePulse}
@@ -291,40 +322,27 @@ const RealisticHeroCore: React.FC<{
         {/* Counter-rotating inner copper baffle collar (adds real mechanical depth inside cutaway) */}
         <mesh position={[0, 0, 0.16 * explodeK]} rotation={[0, 0, tSec * 1.4]}>
           <torusGeometry args={[0.48, 0.055, 16, 48]} />
-          <meshStandardMaterial color="#D97736" metalness={0.96} roughness={0.18} />
+          <meshStandardMaterial color="#D97736" metalness={1.0} roughness={0.18} />
         </mesh>
         <mesh position={[0, 0, -0.18 * explodeK]} rotation={[0, 0, -tSec * 1.1]}>
           <torusGeometry args={[0.44, 0.04, 14, 48]} />
-          <meshStandardMaterial color="#F59E0B" metalness={0.94} roughness={0.22} />
+          <meshStandardMaterial color="#F59E0B" metalness={1.0} roughness={0.22} />
         </mesh>
 
-        {/* Transmissive optical glass aperture lens (follows explode with slight lag) */}
-        <mesh position={[0, 0, 0.4 + 0.62 * explodeK]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        {/* Optical glass aperture lens (SwANGLE Beer-Lambert + Cauchy shader; GPU real transmission!) */}
+        <mesh position={[0, 0, 0.4 + 0.62 * explodeK]} rotation={[Math.PI / 2, 0, 0]} material={lensGlassMat} castShadow>
           <cylinderGeometry args={[0.6, 0.6, 0.14, 64]} />
-          <meshPhysicalMaterial
-            color="#E0F2FE"
-            roughness={0.04}
-            metalness={0.08}
-            ior={1.52}
-            specularIntensity={1.0}
-            clearcoat={1.0}
-            clearcoatRoughness={0.03}
-            envMapIntensity={2.2}
-            transparent
-            opacity={0.34}
-            depthWrite={false}
-          />
         </mesh>
 
         {/* Precision anodized outer rim ring */}
         <mesh position={[0, 0, 0.49 + 0.86 * explodeK]} rotation={[0, 0, tSec * 0.45]}>
           <torusGeometry args={[0.62, 0.048, 18, 64]} />
-          <meshStandardMaterial color={accentHex} metalness={0.95} roughness={0.16} />
+          <meshStandardMaterial color={accentHex} metalness={1.0} roughness={0.16} />
         </mesh>
 
         {/* Counterweight backplate */}
         <RoundedBevelBox args={[1.38, 1.38, 0.16]} radius={0.045} position={[0, 0, -0.44 - 0.56 * explodeK]}>
-          <meshStandardMaterial color="#334155" metalness={0.92} roughness={0.26} />
+          <meshStandardMaterial color="#334155" metalness={1.0} roughness={0.26} />
         </RoundedBevelBox>
       </group>
     </group>

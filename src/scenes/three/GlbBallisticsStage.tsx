@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { continueRender, delayRender, interpolate, random, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { createGltfLoader } from "../../core/gltfLoaderFactory";
+import { upgradeSceneToPrismaPbr } from "../../core/prismaRealismLayer";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { DestructibleMesh, FractureOptions } from "@dgreenheck/three-pinata";
 import RAPIER from "@dimforge/rapier3d-compat";
@@ -117,7 +118,7 @@ const LoadedGlbModel: React.FC<{
               map: mat.map || null,
               normalMap: mat.normalMap || null,
               roughness: 0.48,
-              metalness: 0.02,
+              metalness: 0.0,
               sheen: 0.35,
               sheenRoughness: 0.55,
               sheenColor: new THREE.Color("#ff7b6b"),
@@ -126,6 +127,13 @@ const LoadedGlbModel: React.FC<{
           }
         }
       }
+    });
+    // L061 Prisma BRDF + Specular AA + Law-4 albedo/metalness upgrade on every loaded GLB!
+    upgradeSceneToPrismaPbr(cloned, {
+      clampLaw4Albedo: true,
+      enforceBinaryMetalness: true,
+      enableSpecularAa: true,
+      enableTurquinGgx: true,
     });
 
     let mx: THREE.AnimationMixer | null = null;
@@ -197,7 +205,7 @@ const CopperProjectile: React.FC<{
       <mesh geometry={geo} castShadow>
         <meshPhysicalMaterial
           color="#D97736"
-          metalness={0.95}
+          metalness={1.0}
           roughness={0.18}
           clearcoat={0.7}
           emissive="#7C2D12"

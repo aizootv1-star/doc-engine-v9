@@ -1,8 +1,9 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { HinglishText } from "../../core/HinglishTypography";
 import { PhysicalWorld3D, WORLD_3D_PRESETS } from "../../core/PhysicalWorld3D";
+import { getProceduralPbrMaps } from "../../core/proceduralPbrKit";
 import type { SceneModuleProps } from "../sceneTypes";
 
 const ORBIT_INCLINATIONS: Array<[number, number, number, string]> = [
@@ -62,18 +63,46 @@ const GlobeStageInner: React.FC<{ beatFrames: number }> = ({ beatFrames }) => {
     easing: Easing.inOut(Easing.cubic),
   });
   const beaconScale = 1 + Math.sin(frame * 0.22) * 0.22;
+  const globePbr = useMemo(() => getProceduralPbrMaps("stone_pores", 88, 256, 3), []);
+  // Rayleigh-like atmospheric Fresnel glow shell (replaces flat wireframe!)
+  const atmosMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        uniforms: { uGlowColor: { value: new THREE.Color("#48BDF8") } },
+        vertexShader:
+          "varying vec3 vN; varying vec3 vV; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vN = normalize(mat3(modelMatrix)*normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }",
+        fragmentShader:
+          "uniform vec3 uGlowColor; varying vec3 vN; varying vec3 vV; void main(){ float rim = pow(clamp(0.72 - dot(vN, vV), 0.0, 1.0), 3.2); gl_FragColor = vec4(uGlowColor * rim * 1.35, rim * 0.72); }",
+      }),
+    [],
+  );
+  useEffect(() => () => atmosMat.dispose(), [atmosMat]);
 
   return (
     <group position={[0.45, -0.08, 0]} rotation={[0.16, orbitY, 0]}>
       {/* Deep navy geodesic Earth sphere */}
       <mesh>
-        <sphereGeometry args={[1.52, 48, 36]} />
-        <meshPhysicalMaterial map={globeTex || undefined} color="#0D3558" roughness={0.48} metalness={0.0} clearcoat={0.28} clearcoatRoughness={0.22} ior={1.333} />
+        <sphereGeometry args={[1.52, 64, 48]} />
+        <meshPhysicalMaterial
+          map={globeTex || undefined}
+          roughnessMap={globePbr.roughnessMap}
+          bumpMap={globePbr.bumpMap}
+          bumpScale={0.02}
+          color="#0D3558"
+          roughness={0.48}
+          metalness={0.0}
+          clearcoat={0.32}
+          clearcoatRoughness={0.2}
+          ior={1.333}
+        />
       </mesh>
-      {/* Crisp cyan atmospheric Fresnel rim */}
-      <mesh>
-        <sphereGeometry args={[1.60, 32, 24]} />
-        <meshBasicMaterial color="#38BDF8" transparent opacity={0.16} wireframe />
+      {/* Rayleigh atmospheric Fresnel halo */}
+      <mesh material={atmosMat}>
+        <sphereGeometry args={[1.66, 48, 36]} />
       </mesh>
       {/* 6 Orbital Planes + Moving Satellites */}
       {ORBIT_INCLINATIONS.map(([rx, ry, rz, col], idx) => {

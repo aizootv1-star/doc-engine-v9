@@ -39,11 +39,12 @@ float ffTpdf(vec2 px, float seed) {
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
   vec3 col = max(inputColor.rgb, vec3(0.0));
 
-  // Optional AgX-Punchy filmic grade look (calibrated gentle power + saturation lift after AGX)
+  // Optional Prisma AgX-Punchy filmic grade look (calibrated power + sat lift with soft toe guard)
   if (uPunchyLook > 0.5) {
-    col = pow(col, vec3(1.18));
+    vec3 toeSafe = max(col, vec3(0.0));
+    col = mix(toeSafe, pow(toeSafe, vec3(1.26)), smoothstep(0.0, 0.14, max(toeSafe.r, max(toeSafe.g, toeSafe.b))));
     float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    col = clamp(vec3(l) + (col - vec3(l)) * 1.22, 0.0, 1.0);
+    col = clamp(vec3(l) + (col - vec3(l)) * 1.32, 0.0, 1.0);
   }
 
   // Subtle natural cos^4 optical lens vignetting (never muddy black walls)
@@ -176,12 +177,14 @@ export function createBlenderEeveeComposerHandle(
   }
 
   const safeBloomThreshold = Math.max(1.02, opts.bloomThreshold ?? prof.bloomThreshold);
+  // Wide energy-preserving mipmap blur emulates Prisma Look::scatter() lens glare in linear HDR (zero extra FBO!)
   linearEffects.push(
     new BloomEffect({
       luminanceThreshold: safeBloomThreshold,
-      luminanceSmoothing: 0.14,
+      luminanceSmoothing: 0.2,
       intensity: Math.min(0.42, opts.bloomIntensity ?? prof.bloomIntensity),
       mipmapBlur: true,
+      radius: 0.78,
     }),
   );
 

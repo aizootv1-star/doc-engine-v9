@@ -7,12 +7,14 @@ import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { SplatBackdrop3D } from "../scenes/three/SplatBackdrop3D";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import { createBlenderEeveeComposerHandle } from "./blenderPostFx";
+import { upgradeSceneToPrismaPbr } from "./prismaRealismLayer";
 import {
   buildDeterministicDustSeeds,
   getOrBuildProceduralPmrem,
   getProceduralPbrMaps,
   resolveActiveRealismProfile,
   type ProceduralEnvMood,
+  type ProceduralPbrMapSet,
   type RealismProfileId,
 } from "./proceduralPbrKit";
 import { verticalFovFromLensCombo, type CineLensComboId } from "./cineLensPresets";
@@ -530,9 +532,9 @@ function presetToEnvMood(preset: WorldPresetId): ProceduralEnvMood {
  * Curved 3D Infinity Studio Cyclorama Backdrop (`floor -> cove curve -> vertical back wall`)
  * with concrete roughness map and shadow catching so subjects never float in empty void.
  */
-const StudioCyclorama: React.FC<{ floorColor: string; floorTex: THREE.Texture | null }> = ({
+const StudioCyclorama: React.FC<{ floorColor: string; floorMaps: ProceduralPbrMapSet }> = ({
   floorColor,
-  floorTex,
+  floorMaps,
 }) => {
   const cycGeo = useMemo(() => {
     const shape = new THREE.Shape();
@@ -547,7 +549,7 @@ const StudioCyclorama: React.FC<{ floorColor: string; floorTex: THREE.Texture | 
     shape.lineTo(-14, -0.3);
     shape.closePath();
 
-    const g = new THREE.ExtrudeGeometry(shape, { depth: 32, bevelEnabled: false, curveSegments: 24 });
+    const g = new THREE.ExtrudeGeometry(shape, { depth: 32, bevelEnabled: false, curveSegments: 28 });
     g.rotateY(Math.PI / 2);
     g.translate(-16, -0.02, 0);
     g.computeVertexNormals();
@@ -558,14 +560,31 @@ const StudioCyclorama: React.FC<{ floorColor: string; floorTex: THREE.Texture | 
 
   return (
     <mesh geometry={cycGeo} receiveShadow>
-      <meshStandardMaterial
+      <meshPhysicalMaterial
         color={floorColor}
-        map={floorTex || undefined}
-        roughness={0.82}
-        metalness={0.04}
+        map={floorMaps.albedoMap}
+        roughnessMap={floorMaps.roughnessMap}
+        normalMap={floorMaps.normalMap}
+        bumpMap={floorMaps.bumpMap}
+        bumpScale={0.012}
+        roughness={0.84}
+        metalness={0.0}
       />
     </mesh>
   );
+};
+
+/** One-shot WeakSet-deduped bridge applying Prisma Turquin GGX + Specular AA + Law-4 clamping to every mesh inside PhysicalWorld3D. */
+const PrismaAutoPbrBridge: React.FC<{ scene: THREE.Scene }> = ({ scene }) => {
+  useEffect(() => {
+    upgradeSceneToPrismaPbr(scene, {
+      clampLaw4Albedo: true,
+      enforceBinaryMetalness: true,
+      enableSpecularAa: true,
+      enableTurquinGgx: true,
+    });
+  }, [scene]);
+  return null;
 };
 
 /**
@@ -586,7 +605,7 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   hdriPath,
   splatPath,
   realismProfile,
-  toneMapping = "agx",
+  toneMapping = "agx_punchy",
   enablePostFx,
   enableN8ao,
   enableDof,
@@ -701,7 +720,6 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   );
 
   const floorMaps = useMemo(() => getProceduralPbrMaps("concrete", 42, 256, 4), []);
-  const floorTex = floorMaps.albedoMap;
 
   if (syncCamera && stageCtx?.camera) {
     const cam = stageCtx.camera;
@@ -755,7 +773,7 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
         <rectAreaLight position={[-cfg.sunPos[0] * 0.65, 4.6, 5.8]} width={6.5} height={3.5} intensity={1.9} color="#FFE7C8" />
         <directionalLight position={cfg.rimPos} intensity={cfg.rimIntensity} color={cfg.rimColor} />
         {cyclorama ? (
-          <StudioCyclorama floorColor={cfg.floorColor} floorTex={floorTex} />
+          <StudioCyclorama floorColor={cfg.floorColor} floorMaps={floorMaps} />
         ) : showFloor ? (
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
             <planeGeometry args={[48, 48]} />
@@ -776,6 +794,7 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
         ) : null}
         {splatPath && stageCtx ? <SplatBackdrop3D scene={stageCtx.scene} splatPath={splatPath} /> : null}
         {children}
+        {stageCtx ? <PrismaAutoPbrBridge scene={stageCtx.scene} /> : null}
         {usePostFx && stageCtx ? (
           <BlenderPostFxBridge
             gl={stageCtx.gl}

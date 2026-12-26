@@ -9,6 +9,7 @@
  */
 
 import * as THREE from 'three';
+import { GLSL_COLOR_OPTICS } from './cleanGlslLib';
 
 export interface OceanWaterOptions {
   deepColor?: string;
@@ -185,13 +186,25 @@ export interface SilicaGlassOptions {
   tint?: string;
   opacity?: number;
   rimIntensity?: number;
+  ior?: number;
+  thickness?: number;
+  attenuationColor?: string;
+  attenuationDistance?: number;
+  dispersionB?: number;
 }
 
 /**
- * SwANGLE-safe optical silica glass shader (avoids MeshPhysicalMaterial `transmission`
- * opaque-grey fog bug in headless SwiftShader/SwANGLE renders).
+ * SwANGLE-safe Prisma-grade optical glass shader (`L013` + `L035` + `L061`):
+ * Uses `cgSchlickFresnel`, `cgBeerLambert` thickness absorption, and `cgCauchyIorRgb`
+ * 3-band chromatic dispersion from `cleanGlslLib.ts` (zero opaque-grey fog bug on CPU WebGL2!).
  */
 export function createGlassRefractionMaterial(opts: SilicaGlassOptions = {}): THREE.ShaderMaterial {
+  const ior = opts.ior ?? 1.515;
+  // Slice pure dielectric optics helpers only (zero dFdx/dFdy inside raw ShaderMaterial for SwANGLE safety!)
+  const optStart = GLSL_COLOR_OPTICS.indexOf('float cgF0FromIor');
+  const optEnd = GLSL_COLOR_OPTICS.indexOf('/** Kaplanyan/Toksvig');
+  const glassOpticsChunk =
+    optStart >= 0 && optEnd > optStart ? GLSL_COLOR_OPTICS.slice(optStart, optEnd) : GLSL_COLOR_OPTICS;
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -200,6 +213,11 @@ export function createGlassRefractionMaterial(opts: SilicaGlassOptions = {}): TH
       uTint: { value: new THREE.Color(opts.tint ?? '#8fe2ff') },
       uBaseOpacity: { value: opts.opacity ?? 0.18 },
       uRim: { value: opts.rimIntensity ?? 0.85 },
+      uIor: { value: ior },
+      uThickness: { value: opts.thickness ?? 0.75 },
+      uAttnColor: { value: new THREE.Color(opts.attenuationColor ?? opts.tint ?? '#89d6f5') },
+      uAttnDist: { value: opts.attenuationDistance ?? 2.0 },
+      uDispersionB: { value: opts.dispersionB ?? 0.018 },
     },
     vertexShader: /* glsl */ `
       varying vec3 vNormalW;
@@ -215,20 +233,39 @@ export function createGlassRefractionMaterial(opts: SilicaGlassOptions = {}): TH
       uniform vec3 uTint;
       uniform float uBaseOpacity;
       uniform float uRim;
+      uniform float uIor;
+      uniform float uThickness;
+      uniform vec3 uAttnColor;
+      uniform float uAttnDist;
+      uniform float uDispersionB;
       varying vec3 vNormalW;
       varying vec3 vWorldPos;
+      ${glassOpticsChunk}
       void main() {
         vec3 N = normalize(vNormalW);
         vec3 V = normalize(cameraPosition - vWorldPos);
-        float fresnel = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 3.0);
-        // Subtle chromatic Snell rim split
-        vec3 rimCol = vec3(
-          uTint.r * (0.85 + fresnel * 0.4),
-          uTint.g * (0.95 + fresnel * 0.25),
-          uTint.b * (1.05 + fresnel * 0.35)
+        float ndotv = clamp(abs(dot(N, V)), 0.0, 1.0);
+        // 3-band Cauchy RGB Fresnel split (Prisma channelIor concept)
+        vec3 iorRgb = cgCauchyIorRgb(uIor, uDispersionB);
+        vec3 f0Rgb = vec3(cgF0FromIor(iorRgb.r), cgF0FromIor(iorRgb.g), cgF0FromIor(iorRgb.b));
+        vec3 fresRgb = vec3(
+          cgSchlickFresnel(ndotv, f0Rgb.r),
+          cgSchlickFresnel(ndotv, f0Rgb.g),
+          cgSchlickFresnel(ndotv, f0Rgb.b)
         );
-        float alpha = clamp(uBaseOpacity + fresnel * uRim, 0.04, 0.92);
-        gl_FragColor = vec4(rimCol, alpha);
+        // Beer-Lambert optical thickness absorption (edges denser & richer!)
+        float pathLen = uThickness / max(0.22, ndotv);
+        vec3 transmitCol = cgBeerLambert(uAttnColor, uAttnDist, pathLen);
+        // Dual studio strip softbox specular glints
+        vec3 L1 = normalize(vec3(0.65, 0.72, 0.55));
+        vec3 L2 = normalize(vec3(-0.78, 0.42, -0.35));
+        float spec1 = pow(max(dot(N, normalize(L1 + V)), 0.0), 160.0) * 1.4;
+        float spec2 = pow(max(dot(N, normalize(L2 + V)), 0.0), 64.0) * 0.55;
+        vec3 col = mix(uTint * transmitCol, vec3(0.95, 0.98, 1.0), clamp(dot(fresRgb, vec3(0.333)) * 1.8, 0.0, 0.85));
+        col += fresRgb * uRim * 0.55 + vec3(spec1 + spec2);
+        float fresAvg = dot(fresRgb, vec3(0.333));
+        float alpha = clamp(uBaseOpacity + fresAvg * (uRim * 1.15) + (1.0 - dot(transmitCol, vec3(0.333))) * 0.35, 0.06, 0.94);
+        gl_FragColor = vec4(col, alpha);
       }
     `,
   });

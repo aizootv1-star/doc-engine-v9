@@ -515,33 +515,56 @@ export function getOrBuildProceduralPmrem(
     };
     const p = palettes[mood];
 
-    // Sky/ground hemisphere enclosure
-    const domeGeo = new THREE.SphereGeometry(20, 24, 16);
+    // Nishita-inspired Rayleigh/Mie physical sky + warm horizon glow + ozone dusk band (L061)
+    const domeGeo = new THREE.SphereGeometry(20, 32, 20);
+    const sunDir = new THREE.Vector3(7, mood === "sky_golden" ? 3.2 : 7.5, 6).normalize();
     const domeMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       uniforms: {
         uSky: { value: new THREE.Color(p.sky) },
         uGround: { value: new THREE.Color(p.ground) },
+        uHorizon: { value: new THREE.Color(mood === "sky_golden" ? 0xffc68a : mood === "studio_dark" ? 0x263449 : 0xeef5fc) },
+        uSunColor: { value: new THREE.Color(p.key) },
+        uSunDir: { value: sunDir },
+        uMieStrength: { value: mood === "studio_dark" ? 0.25 : mood === "sky_golden" ? 1.85 : 0.72 },
       },
       vertexShader: "varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-      fragmentShader: "uniform vec3 uSky, uGround; varying vec3 vD; void main(){ float h = smoothstep(-0.25, 0.75, vD.y); gl_FragColor = vec4(mix(uGround, uSky, h), 1.0); }",
+      fragmentShader: `
+        uniform vec3 uSky, uGround, uHorizon, uSunColor, uSunDir;
+        uniform float uMieStrength;
+        varying vec3 vD;
+        void main() {
+          vec3 d = normalize(vD);
+          float h = smoothstep(-0.22, 0.78, d.y);
+          float horizonBand = exp(-abs(d.y) * 5.2);
+          float moodWeight = d.y >= 0.0 ? 0.65 : 0.35;
+          vec3 skyCol = mix(uGround, uSky, h);
+          skyCol = mix(skyCol, uHorizon, horizonBand * moodWeight);
+          float sunCos = max(dot(d, normalize(uSunDir)), 0.0);
+          float mie = pow(sunCos, 10.0) * 0.45 + pow(sunCos, 96.0) * 2.2;
+          skyCol += uSunColor * mie * uMieStrength * smoothstep(-0.08, 0.25, d.y);
+          gl_FragColor = vec4(skyCol, 1.0);
+        }
+      `,
     });
     envScene.add(new THREE.Mesh(domeGeo, domeMat));
 
-    // Softbox panel geometry (HDR emissives > 1.0 for crisp GGX specular reflections)
-    const addPanel = (pos: [number, number, number], rot: [number, number, number], sx: number, sy: number, color: number, intensity: number) => {
+    // Studio softbox & narrow strip-reflector panels (HDR emissives > 1.0 for crisp Prisma-style GGX streaks!)
+    const addPanel = (pos: [number, number, number], sx: number, sy: number, color: number, intensity: number) => {
       const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity) });
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(sx, sy), m);
       mesh.position.set(...pos);
-      mesh.rotation.set(...rot);
       mesh.lookAt(0, 0, 0);
       envScene.add(mesh);
     };
 
-    addPanel([7, 7, 6], [0, 0, 0], 6, 4, p.key, p.keyI);
-    addPanel([-8, 4.5, -5], [0, 0, 0], 7, 3.2, p.rim, p.keyI * 0.65);
-    addPanel([-6, 3, 7], [0, 0, 0], 5, 3, p.fill, p.keyI * 0.42);
-    addPanel([0, 12, 0], [0, 0, 0], 10, 10, p.sky, 1.8);
+    addPanel([7, 7, 6], 6, 4, p.key, p.keyI);
+    addPanel([-8, 4.5, -5], 7, 3.2, p.rim, p.keyI * 0.68);
+    addPanel([-6, 3, 7], 5, 3, p.fill, p.keyI * 0.42);
+    addPanel([0, 12, 0], 10, 10, p.sky, 1.85);
+    // Vertical rim strip lights (signature curved reflections on glass bottles, rings & brushed cylinders!)
+    addPanel([10, 2.5, -2.5], 1.35, 9.0, p.rim, p.keyI * 0.92);
+    addPanel([-10, 2.2, 2.0], 1.15, 8.0, p.key, p.keyI * 0.72);
 
     const rt = pmrem.fromScene(envScene, 0.035);
     // Clean temporary scene meshes

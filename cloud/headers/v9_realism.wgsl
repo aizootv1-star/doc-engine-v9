@@ -62,3 +62,56 @@ fn v9VignetteCos4(col: vec3f, uv: vec2f, strength: f32) -> vec3f {
   let vig = 1.0 / ((1.0 + r2 * strength) * (1.0 + r2 * strength));
   return col * clamp(vig, 0.42, 1.0);
 }
+
+// L061 Prisma Parity: AgX Punchy, Khronos Neutral, Turquin GGX & Cauchy RGB IOR
+fn v9AgxPunchy(col: vec3f) -> vec3f {
+  let mIn = mat3x3f(
+    vec3f(0.842479, 0.042328, 0.042376),
+    vec3f(0.078434, 0.878469, 0.078434),
+    vec3f(0.079224, 0.079166, 0.879143)
+  );
+  let mOut = mat3x3f(
+    vec3f(1.196879, -0.052897, -0.052972),
+    vec3f(-0.098021, 1.151903, -0.098043),
+    vec3f(-0.099030, -0.098961, 1.151074)
+  );
+  var v = max(mIn * max(col, vec3f(0.0)), vec3f(1e-6));
+  v = clamp((log2(v) + 12.47393) / 16.5, vec3f(0.0), vec3f(1.0));
+  let v2 = v * v;
+  let v4 = v2 * v2;
+  v = 15.5 * v4 * v2 - 40.14 * v4 * v + 31.96 * v4 - 6.868 * v2 * v + 0.4298 * v2 + 0.1191 * v - 0.00232;
+  v = pow(max(v, vec3f(0.0)), vec3f(1.35));
+  let grey = dot(v, vec3f(0.2126, 0.7152, 0.0722));
+  v = vec3f(grey) + (v - vec3f(grey)) * 1.4;
+  return clamp(mOut * max(v, vec3f(0.0)), vec3f(0.0), vec3f(1.0));
+}
+
+fn v9KhronosNeutral(col: vec3f) -> vec3f {
+  let start = 0.76;
+  let d = 0.24;
+  var c = max(col, vec3f(0.0));
+  let x = min(c.r, min(c.g, c.b));
+  let offset = select(0.04, x - 6.25 * x * x, x < 0.08);
+  c -= vec3f(offset);
+  let peak = max(c.r, max(c.g, c.b));
+  if (peak >= start) {
+    let next = 1.0 - d * d / (peak + d - start);
+    c *= next / max(peak, 1e-6);
+    let g = 1.0 - 1.0 / (0.15 * (peak - next) + 1.0);
+    c = mix(c, vec3f(next), g);
+  }
+  return clamp(c, vec3f(0.0), vec3f(1.0));
+}
+
+fn v9TurquinGgxEnergy(f0: vec3f, singleScatterE: f32) -> vec3f {
+  let e = clamp(singleScatterE, 0.05, 1.0);
+  return vec3f(1.0) + f0 * ((1.0 - e) / e);
+}
+
+fn v9CauchyIorRgb(baseIor: f32, dispersionB: f32) -> vec3f {
+  return vec3f(
+    baseIor + dispersionB / (0.65 * 0.65),
+    baseIor + dispersionB / (0.55 * 0.55),
+    baseIor + dispersionB / (0.45 * 0.45)
+  );
+}

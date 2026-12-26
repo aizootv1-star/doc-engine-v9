@@ -89,6 +89,64 @@ inline Vec3 toneMapAgx(const Vec3& col) {
     };
 }
 
+// L061 Prisma Parity: AgX Punchy (Benjamin Wrensch polynomial), Khronos Neutral, Turquin GGX & Cauchy RGB IOR
+inline Vec3 toneMapAgxPunchy(const Vec3& col) {
+    float r = std::max(0.0f, col.x), g = std::max(0.0f, col.y), b = std::max(0.0f, col.z);
+    float vx = 0.842479f * r + 0.078434f * g + 0.079224f * b;
+    float vy = 0.042328f * r + 0.878469f * g + 0.079166f * b;
+    float vz = 0.042376f * r + 0.078434f * g + 0.879143f * b;
+    auto poly = [](float x) {
+        float v = clampf((std::log2(std::max(1e-6f, x)) + 12.47393f) / 16.5f, 0.0f, 1.0f);
+        float v2 = v * v, v4 = v2 * v2;
+        return 15.5f * v4 * v2 - 40.14f * v4 * v + 31.96f * v4 - 6.868f * v2 * v + 0.4298f * v2 + 0.1191f * v - 0.00232f;
+    };
+    vx = std::pow(std::max(0.0f, poly(vx)), 1.35f);
+    vy = std::pow(std::max(0.0f, poly(vy)), 1.35f);
+    vz = std::pow(std::max(0.0f, poly(vz)), 1.35f);
+    float l = 0.2126f * vx + 0.7152f * vy + 0.0722f * vz;
+    vx = l + (vx - l) * 1.4f;
+    vy = l + (vy - l) * 1.4f;
+    vz = l + (vz - l) * 1.4f;
+    return {
+        clampf(1.196879f * vx - 0.098021f * vy - 0.099030f * vz, 0.0f, 1.0f),
+        clampf(-0.052897f * vx + 1.151903f * vy - 0.098961f * vz, 0.0f, 1.0f),
+        clampf(-0.052972f * vx - 0.098043f * vy + 1.151074f * vz, 0.0f, 1.0f),
+    };
+}
+
+inline Vec3 toneMapKhronosNeutral(const Vec3& col) {
+    constexpr float start = 0.8f - 0.04f;
+    constexpr float d = 1.0f - start;
+    float cx = std::max(0.0f, col.x), cy = std::max(0.0f, col.y), cz = std::max(0.0f, col.z);
+    float mn = std::min(cx, std::min(cy, cz));
+    float off = mn < 0.08f ? mn - 6.25f * mn * mn : 0.04f;
+    cx -= off; cy -= off; cz -= off;
+    float peak = std::max(cx, std::max(cy, cz));
+    if (peak >= start) {
+        float next = 1.0f - d * d / (peak + d - start);
+        float k = next / std::max(1e-6f, peak);
+        float g = 1.0f - 1.0f / (0.15f * (peak - next) + 1.0f);
+        cx = cx * k * (1.0f - g) + next * g;
+        cy = cy * k * (1.0f - g) + next * g;
+        cz = cz * k * (1.0f - g) + next * g;
+    }
+    return {clampf(cx, 0.0f, 1.0f), clampf(cy, 0.0f, 1.0f), clampf(cz, 0.0f, 1.0f)};
+}
+
+inline Vec3 turquinGgxEnergy(const Vec3& f0, float singleScatterE) {
+    float e = clampf(singleScatterE, 0.05f, 1.0f);
+    float k = (1.0f - e) / e;
+    return {1.0f + f0.x * k, 1.0f + f0.y * k, 1.0f + f0.z * k};
+}
+
+inline Vec3 cauchyIorRgb(float baseIor, float dispersionB) {
+    return {
+        baseIor + dispersionB / (0.65f * 0.65f),
+        baseIor + dispersionB / (0.55f * 0.55f),
+        baseIor + dispersionB / (0.45f * 0.45f),
+    };
+}
+
 // Law 1: Linear -> sRGB OETF + TPDF dither
 inline float hash12(float px, float py) {
     float h = std::sin(px * 127.1f + py * 311.7f) * 43758.5453f;

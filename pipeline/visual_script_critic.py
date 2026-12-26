@@ -893,6 +893,11 @@ def run_pass2_and_reverify(vdoc: dict[str, Any], out_dir: Path | None = None, co
             "primaryTransition": cb.get("primaryTransition", "cut_the_curve"),
             "fontDisplay": "Anton, 'Noto Sans Devanagari', sans-serif",
             "fontBody": "'Noto Sans Devanagari', Inter, system-ui, sans-serif",
+            "prismaToneCurve": "agx_punchy",
+            "prismaGlareStrength": 0.06,
+            "prismaRimBorderDark": "1px solid rgba(255,255,255,0.14)",
+            "prismaRimShadow": "0 1px 2px rgba(0,0,0,0.28), 0 8px 20px rgba(0,0,0,0.26), 0 22px 48px rgba(0,0,0,0.30)",
+            "prismaBevelRadiusPx": 14,
         })
         if compiled_ep is not None:
             atomic_write_json(out_dir / "episode.v9.json", compiled_ep)
