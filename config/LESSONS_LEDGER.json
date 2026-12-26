@@ -524,6 +524,16 @@
       "checkType": "code_ban",
       "target": "src/world/MasterCameraWorld.tsx",
       "bannedPattern": "rgba(255,179,107,0.34)"
+    },
+    {
+      "id": "L050",
+      "date": "2026-12-27",
+      "severity": "MEDIUM",
+      "title": "Cherry-pick ONLY live HTTP-200 zero-key APIs from public-apis (never vendor dead README bloat)",
+      "rootCause": "public-apis README listed 2,939 entries including APILayer promos, x402 spam, HTTP 410 met_museum, 403 artic, 401 solar_system, and timeout endpoints.",
+      "fix": "Store 30 live-probed HTTP 200 OK zero-key APIs (3DTexel CC0, Iconify, Logoapi, World Bank, OpenAlex, arXiv, Crossref, PubMed, RCSB PDB, Macrostrat, USGS, NASA POWER, NOAA, TLE, Hormuz AIS, etc.) in config/VERIFIED_PUBLIC_APIS.json + stdlib pipeline/fact_data_fetcher.py (`python3 factory.py data`).",
+      "checkType": "file_exists",
+      "target": "config/VERIFIED_PUBLIC_APIS.json"
     }
   ]
 }

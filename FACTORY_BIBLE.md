@@ -15,6 +15,7 @@ Every episode runs through **`python3 factory.py`**:
 - `python3 factory.py hf-scaffold --episode episodes/<slug>/episode.v9.json --beat b003 [--block <id>]` — scaffold any ready HyperFrames block (**`29/29` ready**, deduplicated `vendor/hyperframes_motion/lib/`, `3` WebGPU-tagged) with `plan/hf_theme_vars.json`, rebased asset paths & rebuild `render_plan.json`
 - `python3 factory.py audit --episode episodes/<slug>/episode.v9.json [--mp4 <file>] [--require-stills-receipt]` — unbypassable `factory_gate.py` (schema, claims, ad-safety, `GATE-03C-NO-TEMPLATE-DEMO`, lessons ledger, equirect check, strict 4-pass, **`8`-gate empirical QA wall incl. `WALL-08-SEAM-GATE`**)
 - `python3 factory.py package --episode episodes/<slug>/episode.v9.json` — YouTube SEO + MeiGen thumbnail blueprints + bilingual SRTs + mid-rolls
+- `python3 factory.py data --list | --provider <name> --query <q> [--svg-out <file>] [--emit-claim <id>]` — **30 live-verified HTTP 200 zero-key APIs** (`config/VERIFIED_PUBLIC_APIS.json`, cherry-picked from `public-apis@3a41692`: `3DTexel` CC0, `Iconify`, `Logoapi`, `World Bank`, `OpenAlex`, `arXiv`, `PubMed`, `RCSB PDB`, `USGS`, `NASA POWER`, `TLE`, `Hormuz AIS`, etc. — dead `410`/`403`/`401` links rejected!)
 
 ## 2. Hard Architecture Laws (Non-Negotiable)
 1. **Single Home (`doc-engine-v9`):** All video production lives inside `/data/user/0/ai.antigem/files/home/doc-engine-v9`. Originals in `~/.antigem/uploads/`, `~/extensions/*`, and unrelated projects remain untouched.

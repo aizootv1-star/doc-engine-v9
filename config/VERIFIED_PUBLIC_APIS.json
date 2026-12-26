@@ -1,0 +1,317 @@
+{
+  "schemaVersion": "verified_public_apis.v1",
+  "sourceRepo": "https://github.com/public-apis/public-apis",
+  "sourceCommit": "3a41692",
+  "verifiedDate": "2026-12-26",
+  "verifiedNote": "Cherry-picked ONLY after full repo scan (2,939 entries, 52 categories) and live HTTP 200 probe. Zero README bloat, zero APILayer promo links, zero x402/RapidAPI spam.",
+  "apis": {
+    "3dtexel": {
+      "category": "3d_pbr_hdri",
+      "url": "https://3dtexel.com/wp-json/3dtexel-api/v1/assets/search",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "CC0 (filter public CC0 items; verify per-item license)",
+      "commercialSafe": true,
+      "docEngineUse": "asset_harvester_v9 companion (3rd CC0 PBR/HDRI/3D model source alongside Poly Haven & ambientCG)"
+    },
+    "iconify": {
+      "category": "vector_icons_logos",
+      "url": "https://api.iconify.design/search",
+      "svgTemplate": "https://api.iconify.design/{prefix}/{name}.svg",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "image/svg+xml",
+      "license": "Open-source icon sets (MIT/Apache/CC — check collection license)",
+      "commercialSafe": true,
+      "docEngineUse": "Crisp SVG icons for GsapMotionStage, ChartDataRaceStage, HyperFrames"
+    },
+    "logoapi": {
+      "category": "vector_icons_logos",
+      "url": "https://logoapi.sh/{domain}",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "image/svg+xml",
+      "license": "Trademarked brand logos (editorial/nominative documentary reference only)",
+      "commercialSafe": true,
+      "docEngineUse": "SVG company/ticker logos for tech & finance documentaries"
+    },
+    "thecolorapi": {
+      "category": "color_design",
+      "url": "https://www.thecolorapi.com/id",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "Free public API",
+      "commercialSafe": true,
+      "docEngineUse": "Harmonious palette generation for visual_script_v10 / HyperFrames themes"
+    },
+    "pickshade": {
+      "category": "color_design",
+      "url": "https://pickshade.com/api/v1/parse-color",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "Free public API",
+      "commercialSafe": true,
+      "docEngineUse": "OKLCH/WCAG/APCA caption contrast checks"
+    },
+    "openalex": {
+      "category": "science_citations",
+      "url": "https://api.openalex.org/works",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "CC0 metadata",
+      "commercialSafe": true,
+      "docEngineUse": "Verified scholarly citations & DOIs for claim_ledger.json"
+    },
+    "arxiv": {
+      "category": "science_citations",
+      "url": "https://export.arxiv.org/api/query",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/atom+xml",
+      "license": "Open metadata (arXiv terms)",
+      "commercialSafe": true,
+      "docEngineUse": "Physics, AI, CS, math preprints for claim_ledger.json"
+    },
+    "crossref": {
+      "category": "science_citations",
+      "url": "https://api.crossref.org/works",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "Public domain / CC0 bibliographic metadata",
+      "commercialSafe": true,
+      "docEngineUse": "DOI verification for documentary claims"
+    },
+    "pubmed": {
+      "category": "science_citations",
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "US Gov Public Domain (NCBI)",
+      "commercialSafe": true,
+      "docEngineUse": "Medical/biology paper citations for AnatomyXRay3D & health docs"
+    },
+    "rcsb_pdb": {
+      "category": "science_3d_geo",
+      "url": "https://data.rcsb.org/rest/v1/core/entry/{pdb_id}",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "CC0 1.0 Public Domain",
+      "commercialSafe": true,
+      "docEngineUse": "Real 3D protein & molecular metadata/structures for science explainers"
+    },
+    "macrostrat": {
+      "category": "science_3d_geo",
+      "url": "https://macrostrat.org/api/v2/units",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "CC BY 4.0",
+      "commercialSafe": true,
+      "docEngineUse": "Geological stratigraphy & rock layers for TerrainMap3D"
+    },
+    "usgs_quakes": {
+      "category": "earth_space",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "US Gov Public Domain",
+      "commercialSafe": true,
+      "docEngineUse": "Real global earthquake GeoJSON for TerrainMap3D & GlobeChokepoint3D"
+    },
+    "nasa_power": {
+      "category": "earth_space",
+      "url": "https://power.larc.nasa.gov/api/temporal/daily/point",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "US Gov Public Domain (NASA)",
+      "commercialSafe": true,
+      "docEngineUse": "Commercial-safe global solar & climate time series"
+    },
+    "open_meteo": {
+      "category": "earth_space",
+      "url": "https://api.open-meteo.com/v1/forecast",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "CC BY 4.0 (FREE tier is non-commercial — use NASA POWER for monetized commercial feeds!)",
+      "commercialSafe": false,
+      "docEngineUse": "R&D / preview weather checks only (prefer nasa_power for monetized YouTube)"
+    },
+    "noaa_coops": {
+      "category": "earth_space",
+      "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "US Gov Public Domain (NOAA)",
+      "commercialSafe": true,
+      "docEngineUse": "Ocean tides, water levels & currents data"
+    },
+    "launch_library2": {
+      "category": "earth_space",
+      "url": "https://ll.thespacedevs.com/2.2.0/launch/upcoming/",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "Open API (rate-limited; credit The Space Devs)",
+      "commercialSafe": true,
+      "docEngineUse": "Spaceflight launch facts & schedules"
+    },
+    "spaceflight_news": {
+      "category": "earth_space",
+      "url": "https://api.spaceflightnewsapi.net/v4/articles/",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "Public metadata (cite original article)",
+      "commercialSafe": true,
+      "docEngineUse": "Latest spaceflight news leads for script research"
+    },
+    "tle_satellites": {
+      "category": "earth_space",
+      "url": "https://tle.ivanstanojevic.me/api/tle/",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "Public orbital TLE elements",
+      "commercialSafe": true,
+      "docEngineUse": "Real satellite orbital elements for GlobeChokepoint3D (GPS, ISS, Starlink)"
+    },
+    "world_bank": {
+      "category": "economy_finance",
+      "url": "https://api.worldbank.org/v2/country/{country}/indicator/{indicator}",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "CC BY 4.0 (credit World Bank)",
+      "commercialSafe": true,
+      "docEngineUse": "Real GDP, inflation, trade & population series for ChartDataRaceStage"
+    },
+    "us_treasury": {
+      "category": "economy_finance",
+      "url": "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "US Gov Public Domain",
+      "commercialSafe": true,
+      "docEngineUse": "Verified US national debt daily ledger"
+    },
+    "bls": {
+      "category": "economy_finance",
+      "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/{series_id}",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "US Gov Public Domain (BLS)",
+      "commercialSafe": true,
+      "docEngineUse": "US CPI inflation, wages & unemployment time series"
+    },
+    "frankfurter_fx": {
+      "category": "economy_finance",
+      "url": "https://api.frankfurter.dev/v1/latest",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "ECB reference rates (open/free)",
+      "commercialSafe": true,
+      "docEngineUse": "USD/INR/EUR currency conversions & historical FX"
+    },
+    "defillama": {
+      "category": "economy_finance",
+      "url": "https://api.llama.fi/protocols",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "Open API (credit DefiLlama)",
+      "commercialSafe": true,
+      "docEngineUse": "Crypto TVL & protocol metrics for fintech explainers"
+    },
+    "restcountries": {
+      "category": "geo_transport",
+      "url": "https://restcountries.com/v3.1/alpha/{code}",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "MPL 2.0 / Open Data",
+      "commercialSafe": true,
+      "docEngineUse": "Country population, area & capitals for GeoLayers3DFlight"
+    },
+    "hormuz_ais": {
+      "category": "geo_transport",
+      "url": "https://hormuz.data-tracking.net/api/summary",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "Live public AIS summary (credit source)",
+      "commercialSafe": true,
+      "docEngineUse": "Live Strait of Hormuz tanker/oil/gas flow stats for geopolitics"
+    },
+    "opensky": {
+      "category": "geo_transport",
+      "url": "https://opensky-network.org/api/states/all",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "Non-commercial research terms (credit OpenSky Network)",
+      "commercialSafe": false,
+      "docEngineUse": "R&D aviation telemetry reference (check license before monetized redistribution)"
+    },
+    "wikidata": {
+      "category": "knowledge_history",
+      "url": "https://www.wikidata.org/w/api.php",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "CC0 1.0 Public Domain",
+      "commercialSafe": true,
+      "docEngineUse": "Structured verified entity IDs & facts"
+    },
+    "wikipedia_rest": {
+      "category": "knowledge_history",
+      "url": "https://en.wikipedia.org/api/rest_v1/page/summary/{title}",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "CC BY-SA 4.0 (attribution for text quotes; verify primary sources for claims)",
+      "commercialSafe": true,
+      "docEngineUse": "Fast topic background summaries during script drafting"
+    },
+    "open_library": {
+      "category": "knowledge_history",
+      "url": "https://openlibrary.org/search.json",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "Open bibliographic metadata (Internet Archive)",
+      "commercialSafe": true,
+      "docEngineUse": "Book & author citations for documentary sources"
+    },
+    "nobel": {
+      "category": "knowledge_history",
+      "url": "https://api.nobelprize.org/2.1/nobelPrizes",
+      "auth": "No",
+      "httpStatus": 200,
+      "contentType": "application/json",
+      "license": "CC0 / Open Data (Nobel Prize API)",
+      "commercialSafe": true,
+      "docEngineUse": "Verified Nobel laureate & physics/science history facts"
+    }
+  },
+  "rejectedAfterLiveProbe": [
+    {"name": "met_museum", "status": 410, "reason": "HTTP 410 Gone on collectionapi.metmuseum.org search endpoint"},
+    {"name": "artic", "status": 403, "reason": "HTTP 403 Forbidden (blocks headless script User-Agent)"},
+    {"name": "solar_system", "status": 401, "reason": "HTTP 401 Unauthorized — now requires key despite Auth=No in README"},
+    {"name": "datacite", "status": 0, "reason": "TimeoutError (>8s)"},
+    {"name": "gutendex", "status": 0, "reason": "TimeoutError (>8s)"}
+  ]
+}
