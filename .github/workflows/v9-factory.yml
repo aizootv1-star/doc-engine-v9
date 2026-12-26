@@ -91,9 +91,13 @@ jobs:
 
       - uses: actions/cache@v4
         with:
-          path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.lock') }}
+          path: |
+            ~/.cache/pip
+            ~/.cache/ms-playwright
+            node_modules/.remotion
+          key: ${{ runner.os }}-pip-remotion-pw-${{ hashFiles('requirements.lock', 'pnpm-lock.yaml') }}
           restore-keys: |
+            ${{ runner.os }}-pip-remotion-pw-
             ${{ runner.os }}-pip-
 
       - name: Install dependencies (frozen)
@@ -256,13 +260,16 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: |
+            ~/.cache/pip
             ~/.cache/petergpt
             ~/.cache/doorlessai
             ~/.cache/anatomy_glb
             ~/.cache/skills_hub/Vincentwei1021
             ~/.cache/skills_hub/img2threejs
             ~/.cache/skills_hub/MengTo
-          key: v9-cpu-engines-${{ runner.os }}-v2
+          key: v9-cpu-engines-${{ runner.os }}-v3
+          restore-keys: |
+            v9-cpu-engines-${{ runner.os }}-
 
       - name: Check whether episode uses opt-in webgpu-vrooom
         id: vrooom_check
@@ -780,6 +787,15 @@ jobs:
             assets/3d/xbot_rigged.glb
           key: v9-cc0-3d-v1
 
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            node_modules/.remotion
+          key: ${{ runner.os }}-remotion-pw-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-remotion-pw
+
       - name: Install Playwright/Chromium system libs
         run: |
           sudo apt-get update -qq
@@ -880,11 +896,18 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install FFmpeg & deps
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-stitch-${{ hashFiles('requirements.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install FFmpeg & deps (incl. cv2 for WALL-05/WALL-10)
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
-          python3 -m pip install -q numpy pillow scipy
+          python3 -m pip install -q numpy pillow scipy opencv-python-headless
 
       - uses: actions/download-artifact@v4
         with:
@@ -945,8 +968,10 @@ jobs:
             --out "out_master/${{ inputs.episode_slug }}_master.mp4" \
             --duration "${{ needs.precheck-and-audio.outputs.duration_sec }}"
           mkdir -p qa_frames look_qa
-          ffmpeg -y -v error -i "out_master/${{ inputs.episode_slug }}_master.mp4" -vf "fps=0.2,scale=320:-1" -frames:v 4 "qa_frames/f_%02d.png"
+          ffmpeg -y -v error -i "out_master/${{ inputs.episode_slug }}_master.mp4" -vf "fps=0.2,scale=640:-1" -frames:v 4 "qa_frames/f_%02d.png"
           python3 pipeline/look_qa_v9.py "out_master/${{ inputs.episode_slug }}_master.mp4" --artifacts-dir look_qa --strict --compact
+          python3 pipeline/visual_fidelity_bridge.py ground-share qa_frames/f_01.png --ignore "#080a0e" > look_qa/ground_share.txt || true
+          python3 pipeline/visual_fidelity_bridge.py compare-look --style qa_frames/f_01.png "out_master/${{ inputs.episode_slug }}_master.mp4" > look_qa/compare_look.txt || true
           python3 pipeline/qa_wall_v9.py --episode "$EP_DIR/episode.v9.json" --mp4 "out_master/${{ inputs.episode_slug }}_master.mp4"
           python3 pipeline/qa_suite_v9.py \
             --episode "$EP_DIR/episode.v9.json" \

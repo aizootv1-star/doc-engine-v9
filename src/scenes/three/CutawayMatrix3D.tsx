@@ -3,6 +3,7 @@ import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } fr
 import * as THREE from "three";
 import { HinglishText } from "../../core/HinglishTypography";
 import { PhysicalWorld3D, RoundedBevelBox, WaveRibbon3D } from "../../core/PhysicalWorld3D";
+import { getProceduralPbrMaps } from "../../core/proceduralPbrKit";
 import { analyticalSpring } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
 
@@ -10,6 +11,8 @@ const CutawayMatrixInner: React.FC<{ beatFrames: number; fps: number }> = ({ bea
   const frame = useCurrentFrame();
   const sec = frame / Math.max(1, fps);
   const t = Math.min(1, frame / Math.max(1, beatFrames));
+  const siliconMaps = useMemo(() => getProceduralPbrMaps("anodized_carbon", 23, 256, 2), []);
+  const metalMaps = useMemo(() => getProceduralPbrMaps("brushed_metal", 41, 256, 2), []);
 
   const explode = analyticalSpring(Math.max(0, sec - 0.15), { stiffness: 120, damping: 16 });
   const rotY = interpolate(t, [0, 1], [-0.45, 0.38], {
@@ -39,18 +42,45 @@ const CutawayMatrixInner: React.FC<{ beatFrames: number; fps: number }> = ({ bea
 
   return (
     <group position={[0, -0.35, 0]} rotation={[0.28, rotY, 0]}>
-      {/* Base Silicon / Substrate Wafer */}
+      {/* Base Silicon / Substrate Wafer (PBR micro-noise + clearcoat gloss) */}
       <RoundedBevelBox args={[4.2, 0.22, 2.0]} radius={0.03} position={[0, -0.55 - explode * 0.35, 0]}>
-        <meshStandardMaterial color="#1E293B" roughness={0.5} metalness={0.45} />
+        <meshPhysicalMaterial
+          color="#1E293B"
+          map={siliconMaps.albedoMap}
+          roughnessMap={siliconMaps.roughnessMap}
+          normalMap={siliconMaps.normalMap}
+          bumpMap={siliconMaps.bumpMap}
+          bumpScale={0.015}
+          roughness={0.38}
+          metalness={0.0}
+          clearcoat={0.78}
+          clearcoatRoughness={0.12}
+        />
       </RoundedBevelBox>
-      {/* Mid Routing Layer */}
+      {/* Mid Routing Layer (true brushed metal PBR) */}
       <RoundedBevelBox args={[3.9, 0.16, 1.8]} radius={0.025} position={[0, -0.15, 0]}>
-        <meshStandardMaterial color="#334155" roughness={0.42} metalness={0.6} />
+        <meshPhysicalMaterial
+          color="#475569"
+          roughnessMap={metalMaps.roughnessMap}
+          normalMap={metalMaps.normalMap}
+          bumpMap={metalMaps.bumpMap}
+          bumpScale={0.012}
+          roughness={0.32}
+          metalness={1.0}
+        />
       </RoundedBevelBox>
       {/* 4 Active Logic / Token Cubes */}
       {tokens.map((tok, i) => (
         <RoundedBevelBox key={i} args={[0.62, 0.46, 0.62]} radius={0.04} position={[tok.x, 0.22 + explode * 0.25, 0]}>
-          <meshStandardMaterial color={tok.color} roughness={0.35} metalness={0.35} />
+          <meshPhysicalMaterial
+            color={tok.color}
+            roughnessMap={siliconMaps.roughnessMap}
+            normalMap={siliconMaps.normalMap}
+            roughness={0.28}
+            metalness={0.0}
+            clearcoat={0.82}
+            clearcoatRoughness={0.1}
+          />
         </RoundedBevelBox>
       ))}
       {/* Glowing Attention / Electron Arc (depthWrite safe under DoF) */}

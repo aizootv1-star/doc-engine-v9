@@ -16,7 +16,8 @@ export type RealismProfileId =
   | "swangle_cpu_cinema"
   | "swangle_cpu_hero"
   | "colab_t4_imax"
-  | "webgpu_pathtracer";
+  | "webgpu_pathtracer"
+  | "prisma_cpu_photoreal";
 
 export interface RealismProfileConfig {
   id: RealismProfileId;
@@ -157,6 +158,29 @@ export const REALISM_PROFILES: Record<RealismProfileId, RealismProfileConfig> = 
     filmGrain: 0.016,
     vignetteDarkness: 0.2,
     fogDensity: 0.024,
+  },
+  prisma_cpu_photoreal: {
+    id: "prisma_cpu_photoreal",
+    backend: "swangle",
+    shadowMapSize: 2048,
+    enablePostFx: true,
+    enableN8ao: true,
+    n8aoHalfRes: true,
+    n8aoSamples: 8,
+    n8aoDenoiseSamples: 4,
+    enableSsr: false,
+    enableDof: false,
+    useRealTransmission: false,
+    shutterSubSteps: 1,
+    maxParticles: 96,
+    multisampling: 0,
+    enableSmaa: true,
+    bloomThreshold: 1.08,
+    bloomIntensity: 0.2,
+    chromaticAberration: 0.00045,
+    filmGrain: 0.01,
+    vignetteDarkness: 0.16,
+    fogDensity: 0.01,
   },
 };
 

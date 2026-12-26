@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { createGltfLoader } from "../../core/gltfLoaderFactory";
 import { HinglishText } from "../../core/HinglishTypography";
 import { PhysicalWorld3D } from "../../core/PhysicalWorld3D";
+import { getProceduralPbrMaps } from "../../core/proceduralPbrKit";
 import { getCurveProgress } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
 
@@ -115,6 +116,7 @@ const ProceduralAnatomyInner: React.FC<{
   const sliceP = xraySlice ? interpolate(t, [0.15, 0.72], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
 
   // Organ physiological beat (heartbeat for heart, breathing cycle for lungs)
+  const tissueMaps = useMemo(() => getProceduralPbrMaps("stone_pores", 88, 256, 2), []);
   const heartPulse = 1 + 0.08 * Math.pow(Math.max(0, Math.sin(sec * 5.2)), 2);
   const lungBreath = 1 + 0.07 * Math.sin(sec * 2.4);
   const ringScale = 0.4 + ((frame % 28) / 28) * 1.9;
@@ -145,28 +147,28 @@ const ProceduralAnatomyInner: React.FC<{
           {/* Trachea */}
           <mesh position={[0, 0.95, 0]}>
             <cylinderGeometry args={[0.13, 0.13, 0.9, 16]} />
-            <meshPhysicalMaterial color="#CBD5E1" roughness={0.35} />
+            <meshPhysicalMaterial color="#CBD5E1" roughnessMap={tissueMaps.roughnessMap} bumpMap={tissueMaps.bumpMap} bumpScale={0.012} roughness={0.38} clearcoat={0.35} sheen={0.35} />
           </mesh>
           {/* Left Lung Lobe */}
-          <mesh position={[-0.58, 0.05, 0]} scale={[0.68, 1.35, 0.72]} rotation={[0, 0, 0.18]}>
-            <sphereGeometry args={[0.72, 24, 18]} />
-            <meshPhysicalMaterial color="#FB7185" roughness={0.32} metalness={0.05} />
+          <mesh position={[-0.58, 0.05, 0]} scale={[0.68, 1.35, 0.72]} rotation={[0, 0, 0.18]} castShadow>
+            <sphereGeometry args={[0.72, 32, 24]} />
+            <meshPhysicalMaterial color="#FB7185" roughnessMap={tissueMaps.roughnessMap} normalMap={tissueMaps.normalMap} bumpMap={tissueMaps.bumpMap} bumpScale={0.02} roughness={0.36} metalness={0.0} clearcoat={0.55} clearcoatRoughness={0.22} sheen={0.48} sheenColor="#FECDD3" />
           </mesh>
           {/* Right Lung Lobe */}
-          <mesh position={[0.58, 0.05, 0]} scale={[0.74, 1.4, 0.76]} rotation={[0, 0, -0.18]}>
-            <sphereGeometry args={[0.74, 24, 18]} />
-            <meshPhysicalMaterial color="#F43F5E" roughness={0.32} metalness={0.05} />
+          <mesh position={[0.58, 0.05, 0]} scale={[0.74, 1.4, 0.76]} rotation={[0, 0, -0.18]} castShadow>
+            <sphereGeometry args={[0.74, 32, 24]} />
+            <meshPhysicalMaterial color="#F43F5E" roughnessMap={tissueMaps.roughnessMap} normalMap={tissueMaps.normalMap} bumpMap={tissueMaps.bumpMap} bumpScale={0.02} roughness={0.36} metalness={0.0} clearcoat={0.55} clearcoatRoughness={0.22} sheen={0.48} sheenColor="#FECDD3" />
           </mesh>
         </group>
       ) : organ === "brain" ? (
         <group position={[0, 0.1, 0]}>
-          <mesh position={[-0.36, 0, 0]} scale={[0.85, 1.0, 1.18]}>
-            <sphereGeometry args={[0.64, 24, 20]} />
-            <meshPhysicalMaterial color="#FDBA74" roughness={0.42} />
+          <mesh position={[-0.36, 0, 0]} scale={[0.85, 1.0, 1.18]} castShadow>
+            <sphereGeometry args={[0.64, 32, 24]} />
+            <meshPhysicalMaterial color="#FDBA74" roughnessMap={tissueMaps.roughnessMap} normalMap={tissueMaps.normalMap} bumpMap={tissueMaps.bumpMap} bumpScale={0.032} roughness={0.45} metalness={0.0} clearcoat={0.42} sheen={0.35} />
           </mesh>
-          <mesh position={[0.36, 0, 0]} scale={[0.85, 1.0, 1.18]}>
-            <sphereGeometry args={[0.64, 24, 20]} />
-            <meshPhysicalMaterial color="#FB923C" roughness={0.42} />
+          <mesh position={[0.36, 0, 0]} scale={[0.85, 1.0, 1.18]} castShadow>
+            <sphereGeometry args={[0.64, 32, 24]} />
+            <meshPhysicalMaterial color="#FB923C" roughnessMap={tissueMaps.roughnessMap} normalMap={tissueMaps.normalMap} bumpMap={tissueMaps.bumpMap} bumpScale={0.032} roughness={0.45} metalness={0.0} clearcoat={0.42} sheen={0.35} />
           </mesh>
           <mesh position={[0, 0.15, 0]}>
             <sphereGeometry args={[0.92, 18, 14]} />
@@ -175,30 +177,30 @@ const ProceduralAnatomyInner: React.FC<{
         </group>
       ) : organ === "kidney" ? (
         <group>
-          <mesh position={[-0.56, 0.05, 0]} rotation={[0, 0, -0.25]} scale={[0.65, 1.15, 0.55]}>
-            <sphereGeometry args={[0.58, 22, 16]} />
-            <meshPhysicalMaterial color="#B91C1C" roughness={0.3} />
+          <mesh position={[-0.56, 0.05, 0]} rotation={[0, 0, -0.25]} scale={[0.65, 1.15, 0.55]} castShadow>
+            <sphereGeometry args={[0.58, 28, 22]} />
+            <meshPhysicalMaterial color="#B91C1C" roughnessMap={tissueMaps.roughnessMap} normalMap={tissueMaps.normalMap} bumpMap={tissueMaps.bumpMap} bumpScale={0.018} roughness={0.3} metalness={0.0} clearcoat={0.62} clearcoatRoughness={0.18} sheen={0.38} />
           </mesh>
-          <mesh position={[0.56, 0.05, 0]} rotation={[0, 0, 0.25]} scale={[0.65, 1.15, 0.55]}>
-            <sphereGeometry args={[0.58, 22, 16]} />
-            <meshPhysicalMaterial color="#DC2626" roughness={0.3} />
+          <mesh position={[0.56, 0.05, 0]} rotation={[0, 0, 0.25]} scale={[0.65, 1.15, 0.55]} castShadow>
+            <sphereGeometry args={[0.58, 28, 22]} />
+            <meshPhysicalMaterial color="#DC2626" roughnessMap={tissueMaps.roughnessMap} normalMap={tissueMaps.normalMap} bumpMap={tissueMaps.bumpMap} bumpScale={0.018} roughness={0.3} metalness={0.0} clearcoat={0.62} clearcoatRoughness={0.18} sheen={0.38} />
           </mesh>
         </group>
       ) : (
-        /* Default Flagship Organ: Beating Heart + Major Vessels */
+        /* Default Flagship Organ: Beating Heart + Major Vessels (moist organic PBR micro-tissue) */
         <group scale={[heartPulse, heartPulse, heartPulse]} rotation={[0, 0, -0.14]}>
-          <mesh scale={[0.88, 1.18, 0.78]}>
-            <sphereGeometry args={[0.74, 28, 22]} />
-            <meshPhysicalMaterial color="#E11D48" roughness={0.26} metalness={0.08} />
+          <mesh scale={[0.88, 1.18, 0.78]} castShadow>
+            <sphereGeometry args={[0.74, 36, 28]} />
+            <meshPhysicalMaterial color="#D62448" roughnessMap={tissueMaps.roughnessMap} normalMap={tissueMaps.normalMap} bumpMap={tissueMaps.bumpMap} bumpScale={0.022} roughness={0.28} metalness={0.0} clearcoat={0.72} clearcoatRoughness={0.16} sheen={0.45} sheenColor="#FDA4AF" />
           </mesh>
           {/* Aorta Arch & Pulmonary Vessels */}
-          <mesh position={[0.12, 0.72, 0]} rotation={[0, 0, -0.2]}>
-            <torusGeometry args={[0.38, 0.11, 14, 28, Math.PI]} />
-            <meshPhysicalMaterial color="#EF4444" roughness={0.28} />
+          <mesh position={[0.12, 0.72, 0]} rotation={[0, 0, -0.2]} castShadow>
+            <torusGeometry args={[0.38, 0.11, 16, 32, Math.PI]} />
+            <meshPhysicalMaterial color="#E04444" roughnessMap={tissueMaps.roughnessMap} normalMap={tissueMaps.normalMap} roughness={0.3} metalness={0.0} clearcoat={0.6} />
           </mesh>
-          <mesh position={[-0.36, 0.65, 0.18]} rotation={[0.2, 0, 0.35]}>
-            <cylinderGeometry args={[0.11, 0.13, 0.72, 14]} />
-            <meshPhysicalMaterial color="#2563EB" roughness={0.32} />
+          <mesh position={[-0.36, 0.65, 0.18]} rotation={[0.2, 0, 0.35]} castShadow>
+            <cylinderGeometry args={[0.11, 0.13, 0.72, 16]} />
+            <meshPhysicalMaterial color="#2563EB" roughnessMap={tissueMaps.roughnessMap} normalMap={tissueMaps.normalMap} roughness={0.34} metalness={0.0} clearcoat={0.55} />
           </mesh>
         </group>
       )}

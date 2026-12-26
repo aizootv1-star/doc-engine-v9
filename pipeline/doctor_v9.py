@@ -261,6 +261,10 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
                 (PROJECT_ROOT / "vendor" / "prisma_render" / "studio" / "oidn.hpp").is_file()
                 and "size_t(w), size_t(h)" in (PROJECT_ROOT / "vendor" / "prisma_render" / "studio" / "oidn.hpp").read_text(encoding="utf-8")
             ),
+            "prisma_cpu_in_all_channels": (
+                len(list((CONFIG_DIR / "channels").glob("*.json"))) == 12
+                and all("prisma-cpu" in (load_json(p).get("allowedEngines") or []) for p in (CONFIG_DIR / "channels").glob("*.json"))
+            ),
         },
         "cloud_auth": {"kaggle_configured": kaggle_auth, "gh_cli": bins["gh"]},
         "episode": ep_status,

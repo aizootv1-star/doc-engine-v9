@@ -325,19 +325,36 @@ const DEDICATED_NATIVE_STAGES = new Set([
   "PaperDoodleStage",
 ]);
 
+const EXPLICIT_FULL_STAGE_ENGINES = new Set([
+  "hyperframes",
+  "prisma-cpu",
+  "cpp-3d",
+  "explainer-video",
+  "webgpu-vrooom",
+  "banana3-25d",
+  "mitsuba-3",
+  "three-pathtracer",
+  "vork",
+  "manim-ce",
+  "codefilm-webgl",
+]);
+
 export const SceneRouter: React.FC<SceneModuleProps> = (props) => {
   const videoBroll = props.beat.visualData?.videoBrollPath;
   const isFullStageBroll = props.beat.visualData?.brollPresentation === "full_stage";
   const badgeText = resolveEngineBadge(props.beat);
   const hideHud = Boolean((props.beat.visualData as { hideFullStageHud?: boolean } | undefined)?.hideFullStageHud);
+  const eng = String(props.beat.visualData?.renderEngine || "");
+  const explicitExternalFullStage = isFullStageBroll && EXPLICIT_FULL_STAGE_ENGINES.has(eng);
   const handledInsideModule =
+    !explicitExternalFullStage &&
     !hideHud &&
     (props.beat.visualModule === "SplitTalkingHead" ||
       (props.beat.visualModule === "ZOcclusionCounterHero" &&
         props.beat.visualData?.actionPreset !== "phone_to_petrol" &&
         props.beat.visualData?.actionPreset !== "petrol_to_port" &&
         props.beat.visualData?.actionPreset !== "tv_news_lock"));
-  const protectDedicatedStage = DEDICATED_NATIVE_STAGES.has(props.beat.visualModule);
+  const protectDedicatedStage = !explicitExternalFullStage && DEDICATED_NATIVE_STAGES.has(props.beat.visualModule);
 
   if (videoBroll && isFullStageBroll && !handledInsideModule && !protectDedicatedStage) {
     return <EngineFullStage videoPath={videoBroll} beat={props.beat} palette={props.palette} badgeText={badgeText} />;

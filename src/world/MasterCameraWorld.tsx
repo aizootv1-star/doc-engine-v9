@@ -274,28 +274,18 @@ export const MasterCameraWorld: React.FC<MasterCameraWorldProps> = ({
         />
       )}
 
-      {/* CSS ghost-trail directional smears during fast whip pans (ZERO GaussianBlur) */}
+      {/* Zero-clone directional velocity streak during fast whip pans (1x WebGL/video mount, zero 3x SwANGLE stall!) */}
       {showWhipGhost && (
-        <>
-          <AbsoluteFill
-            style={{
-              opacity: Math.max(0, 0.24 * (1 - frame / 10)),
-              transform: `translate3d(${Math.round((1 - frame / 10) * 64)}px, 0, 0)`,
-              pointerEvents: "none",
-            }}
-          >
-            {children}
-          </AbsoluteFill>
-          <AbsoluteFill
-            style={{
-              opacity: Math.max(0, 0.12 * (1 - frame / 10)),
-              transform: `translate3d(${Math.round((1 - frame / 10) * 124)}px, 0, 0)`,
-              pointerEvents: "none",
-            }}
-          >
-            {children}
-          </AbsoluteFill>
-        </>
+        <AbsoluteFill
+          style={{
+            pointerEvents: "none",
+            opacity: Math.max(0, 0.34 * (1 - frame / 10)),
+            background:
+              "repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.0) 18px, rgba(255,255,255,0.05) 34px, rgba(255,255,255,0.0) 76px)",
+            transform: `translate3d(${Math.round((1 - frame / 10) * 96)}px, 0, 0) scaleX(${(1.06 + (1 - frame / 10) * 0.14).toFixed(3)})`,
+            zIndex: 25,
+          }}
+        />
       )}
 
       {/* Ultra-clean zero-haze mode: skip smoky CSS radial-dot grain on clean daylight frames */}

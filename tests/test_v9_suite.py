@@ -3773,6 +3773,58 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertTrue(any((b.get("visualData") or {}).get("recommendedPrismaInsert") for b in ep_d["beats"]))
         self.assertTrue(all((b.get("visualData") or {}).get("renderEngine") == "remotion-v9" for b in ep_d["beats"]))
 
+    def test_79_deep_hunt_realism_speed_and_wiring(self) -> None:
+        """Verify L058-L060: 1x whip-pan mount, explicit full_stage override, PBR maps in 5 3D scenes, prisma_cpu_photoreal, factory_gate in run_episode & Cloud cv2/cache."""
+        import yaml  # type: ignore
+
+        # 1. MasterCameraWorld never clones {children} for whip ghosts
+        mcw = (ROOT_DIR / "src/world/MasterCameraWorld.tsx").read_text(encoding="utf-8")
+        self.assertEqual(mcw.count("{children}"), 1, "MasterCameraWorld must mount {children} EXACTLY ONCE (no 3x WebGL/video clones!)")
+
+        # 2. SceneRouter unblocks explicit full_stage external engines
+        sr = (ROOT_DIR / "src/scenes/SceneRouter.tsx").read_text(encoding="utf-8")
+        self.assertIn("EXPLICIT_FULL_STAGE_ENGINES", sr)
+        self.assertIn('"hyperframes"', sr)
+        self.assertIn('"prisma-cpu"', sr)
+
+        # 3. PhysicalWorld3D drops frameSeed from subscribe deps & supports NeutralToneMapping
+        pw = (ROOT_DIR / "src/core/PhysicalWorld3D.tsx").read_text(encoding="utf-8")
+        self.assertNotIn("[handle, internal, rawState, frameSeed]", pw)
+        self.assertIn("THREE.NeutralToneMapping", pw)
+        self.assertIn("prisma_cpu_photoreal", (ROOT_DIR / "src/core/proceduralPbrKit.ts").read_text(encoding="utf-8"))
+
+        # 4. All 5 flagship 3D scenes use cached procedural PBR maps + cameraPhysics breathing wired
+        for rel in (
+            "src/scenes/three/StudioHero3D.tsx",
+            "src/scenes/three/CityScaleCubes3D.tsx",
+            "src/scenes/three/CutawayMatrix3D.tsx",
+            "src/scenes/three/IsometricDiorama3D.tsx",
+            "src/scenes/three/AnatomyXRay3D.tsx",
+        ):
+            self.assertIn("getProceduralPbrMaps", (ROOT_DIR / rel).read_text(encoding="utf-8"), f"{rel} still lacks procedural PBR maps!")
+        self.assertIn("smoothNoise1D", (ROOT_DIR / "src/scenes/three/StudioHero3D.tsx").read_text(encoding="utf-8"))
+
+        # 5. Director + Critic propagate toneMapping, enablePostFx & ffmpegGrade
+        from factory_director import build_unified_plan  # type: ignore
+        res = build_unified_plan("Test chip wafer refraction physics. [CLAIM:C01]\nSecond beat check. [CLAIM:C01]", slug="dh-test", channel="main", platforms=["youtube_long"])
+        pp = res["episode"]["postProcessing"]
+        self.assertIn("ffmpegGrade", pp)
+        self.assertIn("toneMapping", pp)
+        self.assertTrue(all("enablePostFx" in (b.get("visualData") or {}) for b in res["episode"]["beats"]))
+        vc = (ROOT_DIR / "pipeline/visual_script_critic.py").read_text(encoding="utf-8")
+        self.assertIn('"enablePostFx": True', vc)
+        self.assertIn('"toneMapping":', vc)
+
+        # 6. run_episode_v9 invokes factory_gate.py & v9-factory.yml caches Chromium + installs cv2
+        re9 = (ROOT_DIR / "pipeline/run_episode_v9.py").read_text(encoding="utf-8")
+        self.assertIn("pipeline/factory_gate.py", re9)
+        wf_txt = (ROOT_DIR / ".github/workflows/v9-factory.yml").read_text(encoding="utf-8")
+        wf = yaml.safe_load(wf_txt)
+        self.assertIn("opencv-python-headless", wf_txt)
+        self.assertIn("node_modules/.remotion", wf_txt)
+        self.assertIn("ground_share.txt", wf_txt)
+        self.assertTrue(len(wf["jobs"]) >= 6)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

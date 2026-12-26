@@ -1,7 +1,9 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { HinglishText } from "../../core/HinglishTypography";
+import { smoothNoise1D } from "../../core/cameraPhysics";
 import { getThreeLookMaterialProps, PhysicalWorld3D, RoundedBevelBox, StylizedNatureBackdrop, type LookStyle3dId } from "../../core/PhysicalWorld3D";
+import { getProceduralPbrMaps } from "../../core/proceduralPbrKit";
 import { apartExplodeK, getCurveProgress, gravityJumpCurve, lockImpactShake, squishWeightK, stretchWeightK } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
 import { GlbBallisticsStage } from "./GlbBallisticsStage";
@@ -54,10 +56,14 @@ const StudioProductInner: React.FC<{
 
   const ringRot = tSec * 0.7;
   const matProps = getThreeLookMaterialProps(lookStyle, "#E2E8F0", accentHex);
+  const metalMaps = useMemo(() => getProceduralPbrMaps("brushed_metal", 73, 256, 2), []);
+  const carbonMaps = useMemo(() => getProceduralPbrMaps("anodized_carbon", 91, 256, 2), []);
+  const swayX = smoothNoise1D(tSec * 0.55 + 1.3) * 0.035;
+  const swayY = smoothNoise1D(tSec * 0.42 + 4.9) * 0.025;
 
   return (
     <group
-      position={[0, posY, 0]}
+      position={[swayX, posY + swayY, 0]}
       scale={[
         Math.max(0.2, Math.min(1.45, enter * scaleX)),
         Math.max(0.2, Math.min(1.85, enter * scaleY)),
@@ -69,39 +75,72 @@ const StudioProductInner: React.FC<{
         <ringGeometry args={[1.35, 1.55, 48]} />
         <meshBasicMaterial color={accentHex} transparent opacity={0.6} />
       </mesh>
-      <mesh position={[0, -1.22, 0]}>
+      <mesh position={[0, -1.22, 0]} receiveShadow>
         <cylinderGeometry args={[1.6, 1.85, 0.12, 48]} />
-        <meshStandardMaterial color="#1E293B" roughness={0.35} metalness={0.8} />
+        <meshPhysicalMaterial
+          color="#1E293B"
+          map={metalMaps.albedoMap}
+          roughnessMap={metalMaps.roughnessMap}
+          normalMap={metalMaps.normalMap}
+          bumpMap={metalMaps.bumpMap}
+          bumpScale={0.014}
+          roughness={0.34}
+          metalness={1.0}
+          clearcoat={0.25}
+        />
       </mesh>
 
       {/* Main Sculptural Hero Object */}
       <group rotation={[tiltX, spinY, 0.08]}>
         {shapePreset === "wafer" ? (
           <>
-            <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
               <cylinderGeometry args={[1.25, 1.25, 0.1, 48]} />
-              <meshStandardMaterial {...getThreeLookMaterialProps(lookStyle, "#38BDF8", accentHex)} />
+              <meshPhysicalMaterial
+                {...getThreeLookMaterialProps(lookStyle, "#38BDF8", accentHex)}
+                roughnessMap={metalMaps.roughnessMap}
+                normalMap={metalMaps.normalMap}
+                bumpMap={metalMaps.bumpMap}
+                bumpScale={0.012}
+                clearcoat={0.9}
+                clearcoatRoughness={0.08}
+              />
             </mesh>
-            <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.38 * explodeOffset, 0.06]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.38 * explodeOffset, 0.06]} castShadow>
               <boxGeometry args={[1.3, 1.3, 0.03]} />
-              <meshStandardMaterial color={accentHex} roughness={0.22} metalness={0.88} />
+              <meshPhysicalMaterial color={accentHex} roughnessMap={metalMaps.roughnessMap} normalMap={metalMaps.normalMap} roughness={0.22} metalness={1.0} clearcoat={0.6} />
             </mesh>
           </>
         ) : shapePreset === "orb" ? (
           <>
-            <mesh>
-              <sphereGeometry args={[0.92, 36, 28]} />
-              <meshStandardMaterial {...getThreeLookMaterialProps(lookStyle, "#F8FAFC", accentHex)} />
+            <mesh castShadow receiveShadow>
+              <sphereGeometry args={[0.92, 48, 36]} />
+              <meshPhysicalMaterial
+                {...getThreeLookMaterialProps(lookStyle, "#DCE3EC", accentHex)}
+                roughnessMap={carbonMaps.roughnessMap}
+                normalMap={carbonMaps.normalMap}
+                bumpMap={carbonMaps.bumpMap}
+                bumpScale={0.01}
+                clearcoat={0.65}
+                clearcoatRoughness={0.14}
+              />
             </mesh>
-            <mesh rotation={[0.5, ringRot, 0.2]} position={[0, 0.42 * explodeOffset, 0]}>
-              <torusGeometry args={[1.38, 0.045, 14, 64]} />
-              <meshStandardMaterial color={dangerHex} roughness={0.2} metalness={0.9} />
+            <mesh rotation={[0.5, ringRot, 0.2]} position={[0, 0.42 * explodeOffset, 0]} castShadow>
+              <torusGeometry args={[1.38, 0.045, 16, 72]} />
+              <meshPhysicalMaterial color={dangerHex} roughnessMap={metalMaps.roughnessMap} normalMap={metalMaps.normalMap} roughness={0.22} metalness={1.0} />
             </mesh>
           </>
         ) : shapePreset === "monolith" ? (
           <>
             <RoundedBevelBox args={[1.1, 2.0, 0.28]} radius={0.04}>
-              <meshStandardMaterial {...getThreeLookMaterialProps(lookStyle, "#0F172A", accentHex)} />
+              <meshPhysicalMaterial
+                {...getThreeLookMaterialProps(lookStyle, "#0F172A", accentHex)}
+                map={carbonMaps.albedoMap}
+                roughnessMap={carbonMaps.roughnessMap}
+                normalMap={carbonMaps.normalMap}
+                clearcoat={0.78}
+                clearcoatRoughness={0.12}
+              />
             </RoundedBevelBox>
             <mesh position={[0, 0.15 + 0.35 * explodeOffset, 0.155 + 0.25 * explodeOffset]}>
               <planeGeometry args={[0.88, 1.48]} />
@@ -111,22 +150,38 @@ const StudioProductInner: React.FC<{
         ) : shapePreset === "chassis" ? (
           <>
             <RoundedBevelBox args={[2.1, 0.95, 1.2]} radius={0.07}>
-              <meshStandardMaterial {...getThreeLookMaterialProps(lookStyle, "#334155", accentHex)} />
+              <meshPhysicalMaterial
+                {...getThreeLookMaterialProps(lookStyle, "#334155", accentHex)}
+                map={metalMaps.albedoMap}
+                roughnessMap={metalMaps.roughnessMap}
+                normalMap={metalMaps.normalMap}
+                bumpMap={metalMaps.bumpMap}
+                bumpScale={0.015}
+                metalness={1.0}
+              />
             </RoundedBevelBox>
             <RoundedBevelBox args={[1.45, 0.12, 0.85]} radius={0.025} position={[0, 0.52 + 0.55 * explodeOffset, 0]}>
-              <meshStandardMaterial color={dangerHex} roughness={0.2} metalness={0.85} />
+              <meshPhysicalMaterial color={dangerHex} roughnessMap={metalMaps.roughnessMap} normalMap={metalMaps.normalMap} roughness={0.22} metalness={1.0} clearcoat={0.5} />
             </RoundedBevelBox>
           </>
         ) : (
           /* Default: Faceted Studio Prism */
           <>
-            <mesh>
+            <mesh castShadow receiveShadow>
               <octahedronGeometry args={[1.05, 0]} />
-              <meshStandardMaterial {...matProps} />
+              <meshPhysicalMaterial
+                {...matProps}
+                roughnessMap={metalMaps.roughnessMap}
+                normalMap={metalMaps.normalMap}
+                bumpMap={metalMaps.bumpMap}
+                bumpScale={0.014}
+                clearcoat={0.7}
+                clearcoatRoughness={0.1}
+              />
             </mesh>
-            <mesh rotation={[0.7, ringRot, 0.35]} position={[0, 0.45 * explodeOffset, 0]}>
-              <torusGeometry args={[1.5, 0.035, 12, 60]} />
-              <meshStandardMaterial color={accentHex} roughness={0.2} metalness={0.85} />
+            <mesh rotation={[0.7, ringRot, 0.35]} position={[0, 0.45 * explodeOffset, 0]} castShadow>
+              <torusGeometry args={[1.5, 0.035, 16, 72]} />
+              <meshPhysicalMaterial color={accentHex} roughnessMap={metalMaps.roughnessMap} normalMap={metalMaps.normalMap} roughness={0.2} metalness={1.0} />
             </mesh>
           </>
         )}

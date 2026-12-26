@@ -476,7 +476,7 @@ const BlenderPostFxBridge: React.FC<{
     }
     handle.composer.render();
     return undefined;
-  }, [handle, internal, rawState, frameSeed]);
+  }, [handle, internal, rawState]);
 
   return null;
 };
@@ -638,12 +638,14 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
         }
       }
       setStageCtx({ gl: state.gl, scene: state.scene, camera: state.camera, rawState: state, internal: state.internal });
-      // Law 1: Base renderer uses NoToneMapping when EffectComposer owns output; AgX/ACES otherwise
+      // Law 1: Base renderer uses NoToneMapping when EffectComposer owns output; AgX/ACES/Neutral otherwise
       state.gl.toneMapping = usePostFx
         ? THREE.NoToneMapping
         : toneMapping === "aces_filmic"
           ? THREE.ACESFilmicToneMapping
-          : THREE.AgXToneMapping;
+          : toneMapping === "neutral"
+            ? THREE.NeutralToneMapping
+            : THREE.AgXToneMapping;
       state.gl.toneMappingExposure = 1.05;
       state.gl.outputColorSpace = THREE.SRGBColorSpace;
       state.gl.shadowMap.enabled = true;

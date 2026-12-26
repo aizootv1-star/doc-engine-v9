@@ -181,6 +181,8 @@ def compile_visual_script_to_episode(vdoc: dict[str, Any]) -> dict[str, Any]:
             "recommendedPublicApis": list((sc.get("assetAndLicense") or {}).get("recommendedPublicApis") or []),
             "recommendedCodepawlDatasets": list((sc.get("assetAndLicense") or {}).get("recommendedCodepawlDatasets") or []),
             "realismProfile": (sc.get("colorGradeAndPostFx") or {}).get("realismProfile") or "swangle_cpu_cinema",
+            "toneMapping": (sc.get("colorGradeAndPostFx") or {}).get("toneMapping") or "agx",
+            "enablePostFx": True,
             "useRaymarchShader": bool(sc["mathPhysicsAndShaders"].get("useRaymarchShader")),
             "visualMode": sc["visualMode"],
             "cameraKeyframeSheet": cm.get("keyframeSheet"),
@@ -237,6 +239,8 @@ def compile_visual_script_to_episode(vdoc: dict[str, Any]) -> dict[str, Any]:
         "postProcessing": {
             "lutPreset": vdoc["macroSheets"]["continuityBible"]["baseLutLabel"],
             "ffmpegGrade": vdoc["macroSheets"]["continuityBible"]["baseFfmpegGrade"],
+            "realismProfile": "swangle_cpu_cinema",
+            "toneMapping": "agx_punchy",
             "n8ao": True,
             "bloom": True,
             "agx": True,

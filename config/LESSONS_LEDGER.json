@@ -425,7 +425,7 @@
       "severity": "HIGH",
       "title": "First-class HyperFrames HTML/GSAP engine runner (cloud/hyperframes_runner.mjs) gated by GATE-03C",
       "rootCause": "HyperFrames blocks & skills were vendored without a real render runner linking them to Cloud MP4 output.",
-      "fix": "Add cloud/hyperframes_runner.mjs (--probe, --list-blocks, --scaffold, --html --out via hyperframes@0.10.71 CLI or Playwright window.__timelines), register 'hyperframes' across registry/channels/TS/Python/v9-factory.yml, and gate custom .html source_file in GATE-03C-NO-TEMPLATE-DEMO.",
+      "fix": "Add cloud/hyperframes_runner.mjs (--probe, --list-blocks, --scaffold, --html --out via hyperframes@0.10.74 CLI or Playwright window.__timelines), register 'hyperframes' across registry/channels/TS/Python/v9-factory.yml, and gate custom .html source_file in GATE-03C-NO-TEMPLATE-DEMO.",
       "checkType": "file_exists",
       "target": "cloud/hyperframes_runner.mjs"
     },
@@ -610,6 +610,39 @@
       "checkType": "code_note",
       "target": ".github/workflows/v9-factory.yml",
       "requiredPattern": "pre-render-prisma"
+    },
+    {
+      "id": "L058",
+      "date": "2026-12-27",
+      "severity": "BLOCKER",
+      "title": "Kill 3x WebGL/video clone in WHIP_PAN, unblock explicit full_stage external engines & stop per-frame R3F re-subscribe",
+      "rootCause": "MasterCameraWorld.showWhipGhost mounted 3 copies of {children} (3x ThreeCanvas/N8AO/OffthreadVideo); SceneRouter.protectDedicatedStage silently demoted scaffolded full_stage hyperframes/prisma-cpu shots on Chart/GSAP/Anatomy beats to corner PiPs; PhysicalWorld3D re-subscribed R3F priority-1 composer hook every frame because frameSeed sat in deps.",
+      "fix": "Replace cloned {children} whip ghosts with zero-clone CSS directional streak overlay; add EXPLICIT_FULL_STAGE_ENGINES override in SceneRouter.tsx; drop frameSeed from internal.subscribe deps and add THREE.NeutralToneMapping fallback in PhysicalWorld3D.tsx.",
+      "checkType": "code_note",
+      "target": "src/scenes/SceneRouter.tsx",
+      "requiredPattern": "EXPLICIT_FULL_STAGE_ENGINES"
+    },
+    {
+      "id": "L059",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "title": "Upgrade 5 flat-plastic 3D scenes to cached procedural PBR maps + prisma_cpu_photoreal profile + cameraPhysics breathing",
+      "rootCause": "StudioHero3D, CityScaleCubes3D, CutawayMatrix3D, IsometricDiorama3D, and AnatomyXRay3D used untextured smooth plastic materials (pbrMaps=0); prisma_cpu_photoreal was missing from REALISM_PROFILES; cameraPhysics.ts had zero scene callers; factory_director/critic dropped toneMapping & enablePostFx.",
+      "fix": "Wire cached getProceduralPbrMaps() (brushed_metal/anodized_carbon/concrete/wood_grain/stone_pores + clearcoat/sheen) across all 5 scenes, wire cameraPhysics.smoothNoise1D into StudioHero3D, register prisma_cpu_photoreal in proceduralPbrKit.ts, and emit/propagate ffmpegGrade + toneMapping + enablePostFx + realismProfile.",
+      "checkType": "code_note",
+      "target": "src/core/proceduralPbrKit.ts",
+      "requiredPattern": "prisma_cpu_photoreal"
+    },
+    {
+      "id": "L060",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "title": "Close run_episode_v9 factory_gate bypass, cache Chromium on all 20 Cloud shards & unlock cv2 WALL-05/WALL-10 diagnostics",
+      "rootCause": "run_episode_v9.py Step 7 skipped factory_gate.py; v9-factory.yml downloaded Remotion Chromium 21x without caching on precheck-and-audio & render-shard; stitch-and-conform lacked opencv-python-headless so WALL-05-FILM-GATE returned SKIP_HOST_DEP on Cloud.",
+      "fix": "Call factory_gate.py inside run_episode_v9.py Step 7; cache ~/.cache/ms-playwright + node_modules/.remotion on precheck-and-audio & render-shard plus ~/.cache/pip on CPU/stitch jobs; install opencv-python-headless & record ground-share/compare-look diagnostics in look_qa/.",
+      "checkType": "code_note",
+      "target": "pipeline/run_episode_v9.py",
+      "requiredPattern": "factory_gate.py"
     }
   ]
 }

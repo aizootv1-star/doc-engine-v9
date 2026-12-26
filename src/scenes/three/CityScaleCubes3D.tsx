@@ -1,7 +1,8 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { HinglishText } from "../../core/HinglishTypography";
-import { PhysicalWorld3D, RoundedBevelBox, getProceduralCanvasTexture } from "../../core/PhysicalWorld3D";
+import { PhysicalWorld3D, RoundedBevelBox } from "../../core/PhysicalWorld3D";
+import { getProceduralPbrMaps } from "../../core/proceduralPbrKit";
 import { analyticalSpring } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
 
@@ -9,7 +10,8 @@ const CityScaleInner: React.FC<{ beatFrames: number; fps: number }> = ({ beatFra
   const frame = useCurrentFrame();
   const sec = frame / Math.max(1, fps);
   const t = Math.min(1, frame / Math.max(1, beatFrames));
-  const concreteTex = useMemo(() => getProceduralCanvasTexture("concrete", 19), []);
+  const concreteMaps = useMemo(() => getProceduralPbrMaps("concrete", 19, 256, 2), []);
+  const goldMaps = useMemo(() => getProceduralPbrMaps("brushed_metal", 37, 256, 2), []);
 
   // Rising golden monolith column vs surrounding city skyline
   const riseA = analyticalSpring(Math.max(0, sec - 0.12), { stiffness: 110, damping: 16 });
@@ -46,18 +48,46 @@ const CityScaleInner: React.FC<{ beatFrames: number; fps: number }> = ({ beatFra
     <group position={[0, craneElev, 0]} rotation={[0.16, craneYaw, 0]}>
       {/* Urban city reference blocks */}
       {cityBlocks.map(([bx, bh, bz], idx) => (
-        <mesh key={idx} position={[bx, bh * 0.5, bz]}>
+        <mesh key={idx} position={[bx, bh * 0.5, bz]} castShadow receiveShadow>
           <boxGeometry args={[0.52, bh, 0.52]} />
-          <meshStandardMaterial color="#94A3B8" map={concreteTex || undefined} roughness={0.78} />
+          <meshPhysicalMaterial
+            color="#94A3B8"
+            map={concreteMaps.albedoMap}
+            roughnessMap={concreteMaps.roughnessMap}
+            normalMap={concreteMaps.normalMap}
+            bumpMap={concreteMaps.bumpMap}
+            bumpScale={0.015}
+            roughness={0.82}
+            metalness={0.0}
+          />
         </mesh>
       ))}
-      {/* Small $1M baseline stack */}
+      {/* Small baseline stack (true metal PBR) */}
       <RoundedBevelBox args={[0.45, sideH, 0.45]} radius={0.03} position={[-0.75, sideH * 0.5, 0.2]}>
-        <meshStandardMaterial color="#D97706" roughness={0.4} metalness={0.35} />
+        <meshPhysicalMaterial
+          color="#D97706"
+          roughnessMap={goldMaps.roughnessMap}
+          normalMap={goldMaps.normalMap}
+          bumpMap={goldMaps.bumpMap}
+          bumpScale={0.012}
+          roughness={0.32}
+          metalness={1.0}
+        />
       </RoundedBevelBox>
-      {/* Towering $1B golden skyscraper monolith */}
+      {/* Towering golden skyscraper monolith (true brushed metal PBR) */}
       <RoundedBevelBox args={[0.92, heroH, 0.92]} radius={0.04} position={[0.35, heroH * 0.5, 0.1]}>
-        <meshStandardMaterial color="#F59E0B" emissive="#B45309" emissiveIntensity={0.22} roughness={0.32} metalness={0.55} />
+        <meshPhysicalMaterial
+          color="#E6A832"
+          emissive="#B45309"
+          emissiveIntensity={0.16}
+          roughnessMap={goldMaps.roughnessMap}
+          normalMap={goldMaps.normalMap}
+          bumpMap={goldMaps.bumpMap}
+          bumpScale={0.014}
+          roughness={0.26}
+          metalness={1.0}
+          clearcoat={0.35}
+        />
       </RoundedBevelBox>
     </group>
   );

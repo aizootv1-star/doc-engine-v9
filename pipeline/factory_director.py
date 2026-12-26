@@ -514,6 +514,9 @@ def build_unified_plan(
             vd["suggestedStyleId"] = decision["engineStyleId"]
         vd["renderEngine"] = "remotion-v9"
         vd["engineStyleId"] = chosen_mod
+        vd.setdefault("enablePostFx", True)
+        vd.setdefault("toneMapping", "agx_punchy" if is_twist else "agx")
+        vd.setdefault("realismProfile", "swangle_cpu_cinema")
         prev_engines.append(str(vd["renderEngine"]))
         prev_styles.append(str(vd["engineStyleId"]))
 
@@ -568,6 +571,9 @@ def build_unified_plan(
         "channelPalette": ch_cfg.get("palette"),
         "postProcessing": {
             "lutPreset": ch_cfg.get("lutPreset", "clean_daylight"),
+            "ffmpegGrade": ch_cfg.get("ffmpegGrade", "kodachrome"),
+            "realismProfile": "swangle_cpu_cinema",
+            "toneMapping": "agx_punchy",
             "n8ao": True,
             "bloom": True,
             "agx": True,
