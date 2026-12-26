@@ -676,6 +676,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
                     auto_direct=True,
                     render_mode="hybrid",
                     script_file=script_txt,
+                    allow_template_demo=True,
                 )
                 self.assertTrue((ep_dir / "episode.v9.json").is_file())
                 self.assertTrue((ep_dir / "claim_ledger.json").is_file())

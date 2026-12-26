@@ -59,6 +59,7 @@ def run_serial_pipeline(
     force: bool = False,
     compact: bool = False,
     fetch_data: bool = False,
+    allow_template_demo: bool = False,
 ) -> None:
     ep_dir = EPISODES_DIR / slug
     i_start = STEPS.index(from_step)
@@ -252,7 +253,10 @@ def run_serial_pipeline(
             print(f"  (cached tsc {tsc_fp[:12]})")
         _run(["python3", "pipeline/preflight_v9.py", "--episode", str(ep_json), "--strict"], compact=True)
         _run(["python3", "pipeline/ad_safety_gate.py", "--episode", str(ep_json), "--packaging", str(ep_dir / "packaging.json")], compact=compact)
-        _run(["python3", "pipeline/factory_gate.py", "--episode", str(ep_json)], compact=compact)
+        fg_cmd = ["python3", "pipeline/factory_gate.py", "--episode", str(ep_json)]
+        if allow_template_demo:
+            fg_cmd.append("--allow-template-demo")
+        _run(fg_cmd, compact=compact)
         qa_cmd = ["python3", "pipeline/qa_suite_v9.py", "--episode", str(ep_json)]
         if compact:
             qa_cmd.append("--compact")
@@ -289,6 +293,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--strict-claims", action="store_true", help="Enforce crossVerified=true & real URLs.")
     parser.add_argument("--force", action="store_true", help="Bypass DAG stage caches and re-run active steps.")
     parser.add_argument("--fetch-data", action="store_true", help="Auto-enrich beats using 30 verified zero-key public APIs (cached, offline-safe).")
+    parser.add_argument("--allow-template-demo", action="store_true", help="R&D only: allow raw explainer-video/cpp-3d demo scenes without custom source_file.")
     parser.add_argument("-q", "--compact", action="store_true", help="Low-token compact summary output for AI agents.")
     args = parser.parse_args(argv)
 
@@ -311,6 +316,7 @@ def main(argv: list[str] | None = None) -> int:
         force=args.force,
         compact=args.compact,
         fetch_data=args.fetch_data,
+        allow_template_demo=args.allow_template_demo,
     )
     if args.compact:
         print(f"PIPELINE_OK: slug={args.slug} steps={args.from_step}..{args.to_step}")
