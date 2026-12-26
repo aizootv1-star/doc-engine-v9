@@ -1933,12 +1933,13 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertFalse(any("skills-mcp" in s["path"] for s in skills), "skills-mcp polluted vault_index.json!")
         self.assertFalse(any("skill-router" in s["path"] for s in skills), "skill-router polluted vault_index.json!")
 
-        # 10. 9-gate QA wall (incl. HyperFrames WALL-08-SEAM-GATE + Lemo WALL-09-LEMO-RHYTHM-FLICKER) runs cleanly on sample episode without crashing
+        # 10. 10-gate QA wall (incl. HyperFrames WALL-08 + Lemo WALL-09 + MIT Look-Drift/Flat WALL-10) runs cleanly on sample episode without crashing
         wall = run_qa_wall(self.sample_dir / "episode.v9.json")
-        self.assertEqual(len(wall["gates"]), 9)
+        self.assertEqual(len(wall["gates"]), 10)
         self.assertEqual(wall["gates"][0]["gate"], "WALL-01-OPENMONTAGE")
         self.assertEqual(wall["gates"][7]["gate"], "WALL-08-SEAM-GATE")
         self.assertEqual(wall["gates"][8]["gate"], "WALL-09-LEMO-RHYTHM-FLICKER")
+        self.assertEqual(wall["gates"][9]["gate"], "WALL-10-LOOK-DRIFT-FLAT")
 
     def test_52_director_4pass_production_integration(self) -> None:
         from director_4pass_v9 import evaluate_director_4pass  # type: ignore
@@ -3451,6 +3452,168 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertEqual(t_res["returnedCount"], 1)
         self.assertEqual(t_res["skippedNonCc0"], 1)
         self.assertEqual(t_res["items"][0]["id"], 2)
+
+    def test_74_codepawl_catalog_meshopt_and_glb_extensions(self) -> None:
+        """Codepawl 30-dataset license gate, auto-routing, MeshoptDecoder wiring & validate_glb extension flags."""
+        import struct
+        import sys as _sys
+        from unittest.mock import patch
+
+        _pip_dir = str(ROOT_DIR / "pipeline")
+        if _pip_dir not in _sys.path:
+            _sys.path.insert(0, _pip_dir)
+        import asset_harvester_v9 as ah
+        from validate_glb import validate_glb
+        from visual_script_critic import run_pass2_and_reverify
+        from visual_script_v10 import generate_visual_script_pass1
+
+        reg = ah.load_codepawl_registry()
+        ds = reg.get("datasets") or {}
+        self.assertEqual(len(ds), 30)
+        # Share-alike, empty, and fileless Megascans index must be blocked by default
+        for blocked in ("kicad-3d-glb", "0ad-art-glb", "generated-glb", "asset-index"):
+            with self.assertRaises(ValueError):
+                ah._assert_codepawl_allowed(blocked, allow_trademark_caution=True)
+        # Trademark-caution retail scans blocked unless opted in
+        with self.assertRaises(ValueError):
+            ah._assert_codepawl_allowed("abo-glb", allow_trademark_caution=False)
+        self.assertEqual(ah._assert_codepawl_allowed("ct-anatomy-glb")["license"], "CC-BY-4.0")
+
+        # Search skips KTX2 tier cleanly & ranks engine/ before objects/
+        fake_meta = {
+            "siblings": [
+                {"rfilename": "objects_ktx2/heart/heart.glb"},
+                {"rfilename": "objects/heart/heart.glb"},
+                {"rfilename": "engine/heart/heart.glb"},
+            ]
+        }
+        with patch.dict("sys.modules", {"huggingface_hub": None}), patch.object(ah, "_http_get_json", return_value=fake_meta):
+            sr = ah.search_codepawl_glbs("ct-anatomy-glb", "heart")
+        self.assertEqual([it["repoPath"] for it in sr["items"]], ["engine/heart/heart.glb", "objects/heart/heart.glb"])
+        with self.assertRaises(ValueError):
+            ah.fetch_codepawl_glb("ct-anatomy-glb", "objects_ktx2/heart/heart.glb")
+
+        # Auto-routing tags recommendedCodepawlDatasets & compiles into episode.v9.json
+        v1 = generate_visual_script_pass1(
+            "Inside the human heart organ on medical X-ray.\nNASA satellite orbit around Mars crater terrain.",
+            slug="codepawl-route-test",
+            channel="science",
+            platforms=["youtube_shorts"],
+            write_files=False,
+        )
+        tagged_cp = {d for sc in v1["scenes"] for d in (sc["assetAndLicense"].get("recommendedCodepawlDatasets") or [])}
+        self.assertIn("ct-anatomy-glb", tagged_cp)
+        self.assertIn("nasa-3d-glb", tagged_cp)
+        with tempfile.TemporaryDirectory() as td:
+            out_d = Path(td)
+            run_pass2_and_reverify(v1, out_dir=out_d, compile_episode=True)
+            ep = json.loads((out_d / "episode.v9.json").read_text(encoding="utf-8"))
+            self.assertTrue(any(b["visualData"].get("recommendedCodepawlDatasets") for b in ep["beats"]))
+
+        # validate_glb flags EXT_meshopt_compression + unsupported KHR_draco_mesh_compression/KTX2
+        doc = {
+            "asset": {"version": "2.0"},
+            "extensionsUsed": ["EXT_meshopt_compression", "KHR_texture_basisu"],
+            "extensionsRequired": ["EXT_meshopt_compression", "KHR_texture_basisu"],
+            "accessors": [{"count": 3}],
+            "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "mode": 4}]}],
+        }
+        jbytes = json.dumps(doc).encode("utf-8")
+        pad = (4 - (len(jbytes) % 4)) % 4
+        jbytes += b" " * pad
+        total_len = 12 + 8 + len(jbytes)
+        with tempfile.TemporaryDirectory() as td:
+            glb_p = Path(td) / "ext.glb"
+            glb_p.write_bytes(struct.pack("<4sII", b"glTF", 2, total_len) + struct.pack("<II", len(jbytes), 0x4E4F534A) + jbytes)
+            val = validate_glb(glb_p)
+        self.assertTrue(val["requiresMeshopt"])
+        self.assertTrue(val["requiresKtx2"])
+        self.assertTrue(any("KTX2Loader" in u for u in val["unsupportedLoaders"]))
+
+        # All 4 GLTFLoader sites wired with MeshoptDecoder
+        self.assertTrue((ROOT_DIR / "src/core/gltfLoaderFactory.ts").is_file())
+        self.assertIn("MeshoptDecoder", (ROOT_DIR / "src/core/gltfLoaderFactory.ts").read_text(encoding="utf-8"))
+        for rel in ("src/core/ScultaProp3D.tsx", "src/scenes/three/AnatomyXRay3D.tsx", "src/scenes/three/GlbBallisticsStage.tsx"):
+            self.assertIn("createGltfLoader()", (ROOT_DIR / rel).read_text(encoding="utf-8"))
+        self.assertIn("setMeshoptDecoder(MeshoptDecoder)", (ROOT_DIR / "cloud/gpu_pathtrace_runner.mjs").read_text(encoding="utf-8"))
+
+    def test_75_mit_fidelity_bridge_and_wall10(self) -> None:
+        """Zero-Blender MIT vendor folders, safe-media SSRF/ffprobe guard, ground-share, compare-look & WALL-10."""
+        import sys as _sys
+        from PIL import Image, ImageDraw
+
+        _pip_dir = str(ROOT_DIR / "pipeline")
+        if _pip_dir not in _sys.path:
+            _sys.path.insert(0, _pip_dir)
+        import visual_fidelity_bridge as vfb
+
+        pr = vfb.probe_fidelity_backends()
+        self.assertTrue(pr["blendclone_mit_ready"])
+        self.assertTrue(pr["creator_gen_mit_ready"])
+        self.assertTrue(pr["crucible_linter_mit_ready"])
+
+        # SSRF guard rejects non-HTTPS & disallowed hosts cleanly (no network needed)
+        for bad_url in ("http://youtube.com/watch?v=1", "https://127.0.0.1/test.mp4", "https://evil.example/v.mp4"):
+            with self.assertRaises(ValueError):
+                vfb.validate_public_video_url(bad_url)
+
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            flat_png = tdp / "flat.png"
+            Image.new("RGB", (200, 200), "#101820").save(flat_png)
+            gs_fail = vfb.run_ground_share(flat_png)
+            self.assertEqual(gs_fail["status"], "FAIL")
+
+            rich_png = tdp / "rich.png"
+            im = Image.new("RGB", (240, 240), "#000000")
+            dr = ImageDraw.Draw(im)
+            for idx in range(24):
+                col = ((idx * 37) % 256, (idx * 73) % 256, (idx * 131) % 256)
+                x0 = (idx % 6) * 40
+                y0 = (idx // 6) * 60
+                dr.rectangle([x0, y0, x0 + 39, y0 + 59], fill=col)
+            im.save(rich_png)
+            self.assertEqual(vfb.run_ground_share(rich_png)["status"], "PASS")
+            self.assertEqual(vfb.run_compare_look(rich_png, [rich_png])["status"], "PASS")
+            self.assertEqual(vfb.run_compare_look(rich_png, [flat_png])["status"], "FAIL")
+
+            # Verify safe_ffprobe whitelist helper works on generated clip
+            clip = tdp / "sample.mp4"
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=160x120:r=24:d=0.5", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(clip)],
+                check=True,
+            )
+            sp = vfb.safe_ffprobe(clip)
+            self.assertTrue(sp["ok"])
+            self.assertEqual(sp["width"], 160)
+
+    def test_76_mitsuba_pathtrace_raymarch_and_hunyuan21_fixes(self) -> None:
+        """Verify Part C fixes across colab_worker, gpu_pathtrace_runner, DepthParallaxMesh3D, ScultaProp3D & hunyuan3d."""
+        cw = (ROOT_DIR / "cloud/colab_worker.py").read_text(encoding="utf-8")
+        self.assertIn("OptixDenoiser", cw)
+        self.assertIn("allow_still_pan", cw)
+        self.assertIn("allow_webgl_fallback", cw)
+        self.assertIn("colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off", cw)
+        self.assertNotIn("Mitsuba-3 render skipped", cw)
+
+        pt = (ROOT_DIR / "cloud/gpu_pathtrace_runner.mjs").read_text(encoding="utf-8")
+        self.assertIn("trackTimestamp: true", pt)
+        self.assertIn("stableNoise = true", pt)
+        self.assertIn("10_nvidia.json", pt)
+        self.assertIn("--use-angle=gl-egl", pt)
+        self.assertIn("fallbackReason", pt)
+
+        dp = (ROOT_DIR / "src/scenes/three/DepthParallaxMesh3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("!(beat.visualData?.useRaymarchShader && depthMapPath)", dp)
+
+        sp = (ROOT_DIR / "src/core/ScultaProp3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("getOrBuildProceduralPmrem", sp)
+        self.assertIn("THREE.AgXToneMapping", sp)
+
+        hy_out = subprocess.check_output([sys.executable, str(ROOT_DIR / "cloud/hunyuan3d_prop_gen.py"), "--probe"], text=True)
+        hy_j = json.loads(hy_out)
+        self.assertIn("2.1-shape", hy_j["variants"])
+        self.assertIn("European Union", hy_j["licenseNotice"])
 
 
 if __name__ == "__main__":

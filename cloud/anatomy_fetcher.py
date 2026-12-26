@@ -89,6 +89,18 @@ def fetch_anatomy_source(source: str, out_dir: Path = DEFAULT_CACHE) -> Path:
         print("ATTRIBUTION (CC BY 4.0): BodyParts3D (DBCLS) & HuBMAP Human Reference Atlas.")
         return dest
 
+    if source == "codepawl-ct":
+        dest = out_dir / "codepawl-ct"
+        dest.mkdir(parents=True, exist_ok=True)
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+        from asset_harvester_v9 import fetch_codepawl_glb, search_codepawl_glbs  # type: ignore
+
+        found = search_codepawl_glbs("ct-anatomy-glb", query="", limit=30)
+        for item in found.get("items") or []:
+            fetch_codepawl_glb("ct-anatomy-glb", item["repoPath"], out_dir=out_dir)
+        print("ATTRIBUTION (CC BY 4.0): TotalSegmentator v2.0.1 (Wasserthal et al.) via codepawl/ct-anatomy-glb. Not for clinical diagnosis.")
+        return dest
+
     if source == "human-organ3d":
         dest = out_dir / "Human-Organ3D"
         if not (dest / ".git").is_dir():
@@ -108,7 +120,7 @@ def fetch_anatomy_source(source: str, out_dir: Path = DEFAULT_CACHE) -> Path:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Cloud/Cache Anatomical 3D GLB Fetcher.")
     p.add_argument("--probe", action="store_true")
-    p.add_argument("--source", choices=("hubmap-mit", "human-organ3d"), default="hubmap-mit")
+    p.add_argument("--source", choices=("hubmap-mit", "codepawl-ct", "human-organ3d"), default="hubmap-mit")
     p.add_argument("--out-dir", type=Path, default=DEFAULT_CACHE)
     args = p.parse_args(argv)
 

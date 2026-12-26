@@ -250,6 +250,8 @@ export interface VisualDataSpec {
   captionPreset?: CaptionPreset;
   depthMapPath?: string;
   inpaintedPath?: string;
+  recommendedPublicApis?: string[];
+  recommendedCodepawlDatasets?: string[];
   useRaymarchShader?: boolean;
   lottieJsonPath?: string;
   useRealisticStage?: boolean;

@@ -1,0 +1,5 @@
+source: https://github.com/codepawl/crucible
+commit: a0ee88508b (2026-12-26)
+license: MIT (see LICENSE)
+files: packages/linter/src/{rules.js,floating.js,stability.js}
+note: Standalone pure-CPU geometry contact/floating/COM-stability helpers only (zero Glaze/internal missing imports). coplanar-overlap.js & scene-linter.js intentionally omitted because they depend on 15+ internal Crucible modules.

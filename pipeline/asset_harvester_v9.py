@@ -200,8 +200,166 @@ def fetch_3dtexel_assets(query: str, limit: int = 6, cc0_only: bool = True) -> d
     }
 
 
+CODEPAWL_CATALOG_PATH = PROJECT_ROOT / "config" / "CODEPAWL_GLB_CATALOG.json"
+
+
+def load_codepawl_registry() -> dict[str, Any]:
+    if not CODEPAWL_CATALOG_PATH.is_file():
+        return {"datasets": {}}
+    return json.loads(CODEPAWL_CATALOG_PATH.read_text(encoding="utf-8"))
+
+
+def suggest_codepawl_datasets(
+    text: str,
+    visual_module: str = "",
+    domain: str = "",
+    max_items: int = 3,
+    allow_trademark_caution: bool = False,
+) -> list[str]:
+    """Zero-network deterministic recommender mapping beat narration/module -> legal codepawl HF GLB datasets."""
+    import re as _re
+
+    reg = load_codepawl_registry()
+    datasets = reg.get("datasets") or {}
+    toks = {t for t in _re.findall(r"[a-z0-9]{3,}", f"{text} {domain.replace('_', ' ')}".lower())}
+    scored: list[tuple[int, str]] = []
+    for ds_id, meta in datasets.items():
+        if not meta.get("defaultAllowed") and not (allow_trademark_caution and meta.get("commercialSafe")):
+            continue
+        if int(meta.get("glbCount") or 0) <= 0:
+            continue
+        score = 0
+        for tag in meta.get("domainTags") or []:
+            if tag.lower() in toks:
+                score += 2
+        if visual_module and visual_module in (meta.get("moduleMatches") or []):
+            score += 1
+        if score >= 2:
+            scored.append((score, ds_id))
+    scored.sort(key=lambda pair: (-pair[0], pair[1]))
+    return [ds for _sc, ds in scored[:max_items]]
+
+
+def _assert_codepawl_allowed(dataset: str, allow_trademark_caution: bool = False) -> dict[str, Any]:
+    reg = load_codepawl_registry()
+    meta = (reg.get("datasets") or {}).get(dataset)
+    if not meta:
+        raise ValueError(f"Unknown codepawl dataset '{dataset}' (not in config/CODEPAWL_GLB_CATALOG.json)")
+    if not meta.get("commercialSafe"):
+        raise ValueError(f"Dataset '{dataset}' blocked ({meta.get('license')}): {meta.get('blockedReason') or 'non-commercial/share-alike'}")
+    if not meta.get("defaultAllowed") and not allow_trademark_caution:
+        raise ValueError(f"Dataset '{dataset}' requires --include-trademark-caution: {meta.get('blockedReason') or 'review required'}")
+    if int(meta.get("glbCount") or 0) <= 0:
+        raise ValueError(f"Dataset '{dataset}' contains zero GLB files")
+    return meta
+
+
+def search_codepawl_glbs(
+    dataset: str,
+    query: str = "",
+    limit: int = 12,
+    allow_trademark_caution: bool = False,
+) -> dict[str, Any]:
+    """List/search GLB paths inside a single `codepawl/<dataset>` HF repo (zero `pyarrow` needed!)."""
+    meta = _assert_codepawl_allowed(dataset, allow_trademark_caution=allow_trademark_caution)
+    q_low = query.strip().lower()
+    terms = [t for t in q_low.split() if t]
+    repo_id = f"codepawl/{dataset}"
+
+    siblings: list[str] = []
+    try:
+        from huggingface_hub import HfApi  # type: ignore
+
+        info = HfApi().dataset_info(repo_id, files_metadata=False)
+        siblings = [s.rfilename for s in (info.siblings or [])]
+    except Exception:
+        data = _http_get_json(f"https://huggingface.co/api/datasets/{repo_id}?blobs=false")
+        siblings = [str(s.get("rfilename") or "") for s in (data.get("siblings") or [])]
+
+    preferred_order = ("engine/", "objects/", "mobile/", "lods/")
+    matches: list[tuple[int, str]] = []
+    for rf in siblings:
+        low = rf.lower()
+        if not low.endswith(".glb"):
+            continue
+        if "ktx2" in low:
+            # doc-engine-v9 has no KTX2Loader wired; skip objects_ktx2/ tier cleanly.
+            continue
+        if terms and not all(t in low for t in terms):
+            continue
+        prio = next((i for i, pref in enumerate(preferred_order) if low.startswith(pref)), len(preferred_order))
+        matches.append((prio, rf))
+    matches.sort(key=lambda pair: (pair[0], pair[1]))
+    picked = [rf for _p, rf in matches[: max(1, min(limit, 50))]]
+    return {
+        "provider": "huggingface_codepawl",
+        "dataset": dataset,
+        "repoId": repo_id,
+        "license": meta.get("license"),
+        "creditLine": meta.get("creditLine"),
+        "trademarkCaution": bool(meta.get("trademarkCaution")),
+        "query": query,
+        "matchedCount": len(matches),
+        "items": [
+            {
+                "repoPath": rf,
+                "url": f"https://huggingface.co/datasets/{repo_id}/resolve/main/{rf}",
+                "tier": rf.split("/", 1)[0] if "/" in rf else "root",
+            }
+            for rf in picked
+        ],
+    }
+
+
+def fetch_codepawl_glb(
+    dataset: str,
+    repo_path: str,
+    out_dir: Path = MODELS_DIR / "codepawl",
+    allow_trademark_caution: bool = False,
+    force: bool = False,
+) -> dict[str, Any]:
+    """Download one GLB from `codepawl/<dataset>` + write `.attribution.json` sidecar + validate GLB."""
+    import urllib.parse
+
+    meta = _assert_codepawl_allowed(dataset, allow_trademark_caution=allow_trademark_caution)
+    norm_path = repo_path.strip().lstrip("/")
+    if ".." in Path(norm_path).parts or not norm_path.lower().endswith(".glb"):
+        raise ValueError(f"Refusing invalid GLB repo_path: {repo_path!r}")
+    if "ktx2" in norm_path.lower():
+        raise ValueError("Refusing KTX2 GLB tier (KTX2Loader not wired in doc-engine-v9); pick engine/ or objects/ tier.")
+
+    repo_id = f"codepawl/{dataset}"
+    url = f"https://huggingface.co/datasets/{repo_id}/resolve/main/{urllib.parse.quote(norm_path, safe='/')}"
+    dest = out_dir / dataset / Path(norm_path).name
+    download_file(url, dest, force=force)
+
+    sys.path.insert(0, str(PROJECT_ROOT / "pipeline"))
+    from validate_glb import validate_glb  # type: ignore
+
+    val = validate_glb(dest)
+    if not val.get("ok"):
+        dest.unlink(missing_ok=True)
+        raise RuntimeError(f"Downloaded GLB failed validation: {val.get('issues')}")
+
+    attr_path = dest.with_suffix(".attribution.json")
+    attr_payload = {
+        "source": f"https://huggingface.co/datasets/{repo_id}",
+        "repoId": repo_id,
+        "repoPath": norm_path,
+        "license": meta.get("license"),
+        "creditRequired": bool(meta.get("creditRequired")),
+        "creditLine": meta.get("creditLine"),
+        "trademarkCaution": bool(meta.get("trademarkCaution")),
+        "licenseNote": meta.get("licenseNote", ""),
+        "requiresMeshopt": bool(val.get("requiresMeshopt")),
+        "triangles": val.get("triangles"),
+    }
+    attr_path.write_text(json.dumps(attr_payload, indent=2) + "\n", encoding="utf-8")
+    return {"ok": True, "path": str(dest), "attribution": str(attr_path), "validation": val, **attr_payload}
+
+
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="CC0/MIT 3D Asset Harvester for doc-engine-v9.")
+    p = argparse.ArgumentParser(description="CC0/MIT/CC-BY 3D Asset Harvester for doc-engine-v9.")
     p.add_argument("--probe", action="store_true")
     p.add_argument("--sync-core", action="store_true")
     p.add_argument("--polyhaven-hdri", default="")
@@ -209,6 +367,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--ambientcg", default="")
     p.add_argument("--3dtexel", dest="texel_query", default="", help="Search 3DTexel CC0 PBR/HDRI/3D assets")
     p.add_argument("--include-3dtexel-license", action="store_true", help="Include items under custom 3DTexel License (review before commercial use)")
+    p.add_argument("--codepawl-list", action="store_true", help="List curated huggingface.co/codepawl GLB datasets & license policy")
+    p.add_argument("--codepawl-search", nargs=2, metavar=("DATASET", "QUERY"), default=None, help="Search GLBs in codepawl/<DATASET> via HF Hub API")
+    p.add_argument("--codepawl-fetch", nargs=2, metavar=("DATASET", "REPO_PATH"), default=None, help="Download & validate 1 GLB + write attribution sidecar")
+    p.add_argument("--codepawl-out", type=Path, default=MODELS_DIR / "codepawl")
+    p.add_argument("--include-trademark-caution", action="store_true", help="Opt-in for trademark-caution retail/mixed HF datasets")
+    p.add_argument("--limit", type=int, default=12)
     p.add_argument("--force", action="store_true")
     args = p.parse_args(argv)
 
@@ -236,7 +400,39 @@ def main(argv: list[str] | None = None) -> int:
         res = fetch_3dtexel_assets(args.texel_query, cc0_only=not args.include_3dtexel_license)
         print(json.dumps(res, indent=2))
 
-    if not (args.sync_core or args.polyhaven_hdri or args.polyhaven_pbr or args.ambientcg or args.texel_query):
+    if args.codepawl_list:
+        reg = load_codepawl_registry()
+        summary = {
+            ds: {
+                "license": m.get("license"),
+                "glbCount": m.get("glbCount"),
+                "defaultAllowed": bool(m.get("defaultAllowed")),
+                "creditRequired": bool(m.get("creditRequired")),
+                "trademarkCaution": bool(m.get("trademarkCaution")),
+                "blockedReason": m.get("blockedReason", ""),
+            }
+            for ds, m in (reg.get("datasets") or {}).items()
+        }
+        print(json.dumps({"totalDatasets": len(summary), "datasets": summary}, indent=2))
+
+    if args.codepawl_search:
+        ds, q = args.codepawl_search
+        print(json.dumps(search_codepawl_glbs(ds, q, limit=args.limit, allow_trademark_caution=args.include_trademark_caution), indent=2))
+
+    if args.codepawl_fetch:
+        ds, rp = args.codepawl_fetch
+        print(json.dumps(fetch_codepawl_glb(ds, rp, out_dir=args.codepawl_out, allow_trademark_caution=args.include_trademark_caution, force=args.force), indent=2))
+
+    if not (
+        args.sync_core
+        or args.polyhaven_hdri
+        or args.polyhaven_pbr
+        or args.ambientcg
+        or args.texel_query
+        or args.codepawl_list
+        or args.codepawl_search
+        or args.codepawl_fetch
+    ):
         cat = build_catalog()
         print(json.dumps(cat, indent=2))
     return 0

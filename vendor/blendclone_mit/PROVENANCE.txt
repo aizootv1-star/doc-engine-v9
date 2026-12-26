@@ -1,0 +1,5 @@
+source: https://github.com/blixvip/BlendClone
+commit: 99a543aeb9 (2026-12-25)
+license: MIT (see LICENSE)
+files: process.py, geometry.py, media.py, fidelity.py, fidelity_gates.json
+note: Zero Blender imported. fidelity.py & video helpers in media.py require cv2 (GitHub Cloud x64); pipeline/visual_fidelity_bridge.py wraps them cleanly with honest SKIP_HOST_DEP on Termux.

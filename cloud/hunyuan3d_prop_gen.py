@@ -22,6 +22,27 @@ from pathlib import Path
 from typing import Any
 
 
+TENCENT_TERRITORY_NOTICE = (
+    "LICENSE NOTICE: Tencent Hunyuan 3D 2.0/2.1 Community Licenses EXCLUDE the European Union, "
+    "United Kingdom, and South Korea (applies to Works and Outputs). Review before global distribution."
+)
+
+VARIANTS = {
+    "2mini-turbo": {
+        "model_path": "tencent/Hunyuan3D-2mini",
+        "subfolder": "hunyuan3d-dit-v2-mini-turbo",
+        "allow_texture": True,
+        "vram_hint_gb": 4.0,
+    },
+    "2.1-shape": {
+        "model_path": "tencent/Hunyuan3D-2.1",
+        "subfolder": "hunyuan3d-dit-v2-1",
+        "allow_texture": False,  # PaintPBR v2.1 requires 21 GB VRAM + bpy==4.0.0; shape-only fits T4 fp16
+        "vram_hint_gb": 10.0,
+    },
+}
+
+
 def probe_hunyuan3d() -> dict[str, Any]:
     torch_ok = importlib.util.find_spec("torch") is not None
     hy_ok = importlib.util.find_spec("hy3dgen") is not None
@@ -44,6 +65,8 @@ def probe_hunyuan3d() -> dict[str, Any]:
         "gpu_count": gpu_count,
         "gpu0_vram_gb": vram_gb,
         "t4_safe_default": "tencent/Hunyuan3D-2mini (hunyuan3d-dit-v2-mini-turbo)",
+        "variants": list(VARIANTS.keys()),
+        "licenseNotice": TENCENT_TERRITORY_NOTICE,
     }
 
 
@@ -121,12 +144,13 @@ def generate_glb_from_image(
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Hunyuan3D-2mini-Turbo Image-to-GLB runner (T4 safe).")
+    p = argparse.ArgumentParser(description="Hunyuan3D-2mini-Turbo / optional 2.1-shape Image-to-GLB runner (T4 safe).")
     p.add_argument("--probe", action="store_true")
     p.add_argument("--image", type=Path, default=None)
     p.add_argument("--out", type=Path, default=None)
-    p.add_argument("--model-path", default="tencent/Hunyuan3D-2mini")
-    p.add_argument("--subfolder", default="hunyuan3d-dit-v2-mini-turbo")
+    p.add_argument("--variant", choices=tuple(VARIANTS.keys()), default="2mini-turbo")
+    p.add_argument("--model-path", default=None)
+    p.add_argument("--subfolder", default=None)
     p.add_argument("--no-texture", action="store_true")
     p.add_argument("--steps", type=int, default=20)
     p.add_argument("--cache-dir", type=Path, default=None)
@@ -137,15 +161,19 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not args.image or not args.out:
         p.error("--image and --out required unless --probe is used")
+    v_cfg = VARIANTS[args.variant]
+    print(f"[HUNYUAN3D] {TENCENT_TERRITORY_NOTICE}", flush=True)
     res = generate_glb_from_image(
         image_path=args.image,
         out_glb=args.out,
-        model_path=args.model_path,
-        subfolder=args.subfolder,
-        with_texture=not args.no_texture,
+        model_path=args.model_path or str(v_cfg["model_path"]),
+        subfolder=args.subfolder or str(v_cfg["subfolder"]),
+        with_texture=(not args.no_texture) and bool(v_cfg["allow_texture"]),
         steps=args.steps,
         cache_dir=args.cache_dir,
     )
+    res["variant"] = args.variant
+    res["licenseNotice"] = TENCENT_TERRITORY_NOTICE
     print(json.dumps(res))
     return 0
 

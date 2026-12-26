@@ -31,6 +31,7 @@ from storyboard_planner_v9 import module_to_family, render_storyboard_sheet
 from style_decision_engine import get_channel_lut_and_grade, get_channel_primary_transition
 from local_skill_rag import load_hf_block_docs, load_skill_docs, bm25_search
 from auto_data_enricher import suggest_public_apis
+from asset_harvester_v9 import suggest_codepawl_datasets
 from v9_common import (
     BGM_STEMS,
     CAMERA_MODES,
@@ -843,6 +844,11 @@ def generate_visual_script_pass1(
                     domain=domain,
                     visual_mode=vis_mode,
                     commercial_only=True,
+                ),
+                "recommendedCodepawlDatasets": suggest_codepawl_datasets(
+                    raw_narr_clean,
+                    visual_module=vmod,
+                    domain=domain,
                 ),
             },
             "mathPhysicsAndShaders": {

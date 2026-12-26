@@ -1,13 +1,14 @@
 import { ThreeCanvas } from "@remotion/three";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { createGltfLoader } from "./gltfLoaderFactory";
+import { getOrBuildProceduralPmrem } from "./proceduralPbrKit";
 
 /**
- * Deterministic `@remotion/three` PBR Prop Viewer for `.glb` assets (e.g. Hunyuan3D / MapAnything)
- * (e.g. `assets/3d/cargo_lock_prop.glb`). Auto-centers & normalizes bounding box scale via `THREE.Box3`
- * and rotates strictly via frame math (`delayRender()` guarded).
+ * Deterministic `@remotion/three` PBR Prop Viewer for `.glb` assets (e.g. Hunyuan3D / codepawl / MapAnything).
+ * Wired with built-in Three.js `MeshoptDecoder` (supports `codepawl` `objects/*.glb`!) and procedural
+ * `PMREMGenerator` environment lighting while keeping transparent canvas background for overlay hosts.
  */
 const GlbMeshStage: React.FC<{ glbPath: string }> = ({ glbPath }) => {
   const frame = useCurrentFrame();
@@ -16,7 +17,7 @@ const GlbMeshStage: React.FC<{ glbPath: string }> = ({ glbPath }) => {
 
   useEffect(() => {
     const handle = delayRender(`Loading 3D GLB prop ${glbPath}`);
-    const loader = new GLTFLoader();
+    const loader = createGltfLoader();
     loader.load(
       staticFile(glbPath),
       (gltf) => {
@@ -60,12 +61,23 @@ export const ScultaProp3D: React.FC<{ glbPath: string; widthPx?: number; heightP
   widthPx = 560,
   heightPx = 420,
 }) => {
+  const handleCreated = useCallback((state: { gl: THREE.WebGLRenderer; scene: THREE.Scene }) => {
+    const procEnv = getOrBuildProceduralPmrem(state.gl, "studio_dark");
+    if (procEnv) state.scene.environment = procEnv;
+  }, []);
+
   return (
     <div style={{ width: widthPx, height: heightPx, pointerEvents: "none" }}>
-      <ThreeCanvas width={widthPx} height={heightPx} camera={{ position: [0, 1.2, 5.4], fov: 36 }}>
-        <ambientLight intensity={1.1} />
-        <directionalLight position={[4, 6, 5]} intensity={1.8} />
-        <directionalLight position={[-4, 2, -3]} intensity={0.85} color="#FFB36B" />
+      <ThreeCanvas
+        width={widthPx}
+        height={heightPx}
+        camera={{ position: [0, 1.2, 5.4], fov: 36 }}
+        gl={{ antialias: true, alpha: true, toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.05 }}
+        onCreated={handleCreated}
+      >
+        <hemisphereLight args={["#dcebff", "#1e293b", 0.55]} />
+        <directionalLight position={[4, 6, 5]} intensity={2.4} color="#fff6e8" />
+        <directionalLight position={[-4, 2, -3]} intensity={1.15} color="#93c5fd" />
         <GlbMeshStage glbPath={glbPath} />
       </ThreeCanvas>
     </div>

@@ -216,49 +216,84 @@ def _execute_task(task: dict[str, Any], repo_root: Path, cache_dir: Path | None 
         elif eng == "mitsuba-3":
             scene_xmls = list(task.get("sceneXmls") or [])
             scene_xml = str(task.get("sceneXml") or "")
+            allow_webgl_fallback = bool(task.get("allowWebglFallback", False))
+            allow_still_pan = bool(task.get("allowStillPan", False))
+            write_exr = bool(task.get("writeExr", True))
             if scene_xmls or (scene_xml and Path(scene_xml).is_file()):
                 try:
+                    import shutil as _sh
                     import mitsuba as mi  # type: ignore
 
-                    mi.set_variant("cuda_ad_rgb")
+                    pref_variant = "cuda_ad_rgb" if task.get("autodiff") else "cuda_rgb"
+                    try:
+                        mi.set_variant(pref_variant)
+                    except Exception:
+                        # Fallback to cuda_ad_rgb when wheel only bundles autodiff CUDA variant
+                        mi.set_variant("cuda_ad_rgb")
+
                     spp = int(task.get("samples") or 32)
+                    denoiser = None
+                    if task.get("optixDenoise", True) and hasattr(mi, "OptixDenoiser"):
+                        try:
+                            denoiser = mi.OptixDenoiser(input_size=[w, h], albedo=False, normals=False, temporal=bool(scene_xmls))
+                        except Exception as d_exc:
+                            print(f"[COLAB] OptixDenoiser unavailable ({d_exc}); keeping raw MC render", flush=True)
+
+                    def _render_one(xml_p: str, out_png: Path, exr_out: Path | None) -> None:
+                        scene = mi.load_file(xml_p)
+                        img_buf = mi.render(scene, spp=spp)
+                        if denoiser is not None:
+                            try:
+                                img_buf = denoiser(img_buf)
+                            except Exception:
+                                pass
+                        if exr_out is not None:
+                            mi.Bitmap(img_buf).write(str(exr_out))
+                        mi.util.write_bitmap(str(out_png), img_buf)
+
+                    bt709_args = [
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "15",
+                        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+                        "-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off",
+                    ]
                     if scene_xmls:
                         # True multi-frame path-traced sequence (zero static zoompan cheat!)
                         frames_dir = out_path.parent / f".mi_frames_{bid}"
                         frames_dir.mkdir(parents=True, exist_ok=True)
                         for fi, xp in enumerate(scene_xmls):
-                            scene = mi.load_file(str(xp))
-                            img_buf = mi.render(scene, spp=spp)
-                            mi.util.write_bitmap(str(frames_dir / f"f_{fi:05d}.png"), img_buf)
+                            exr_p = (frames_dir / f"f_{fi:05d}.exr") if write_exr else None
+                            _render_one(str(xp), frames_dir / f"f_{fi:05d}.png", exr_p)
                         subprocess.run(
-                            [
-                                "ffmpeg", "-y", "-v", "error", "-framerate", str(fps),
-                                "-i", str(frames_dir / "f_%05d.png"),
-                                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "15",
-                                "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
-                                str(out_path),
-                            ],
+                            ["ffmpeg", "-y", "-v", "error", "-framerate", str(fps), "-i", str(frames_dir / "f_%05d.png"), *bt709_args, str(out_path)],
                             check=True,
                         )
-                        import shutil as _sh
                         _sh.rmtree(frames_dir, ignore_errors=True)
                     else:
-                        scene = mi.load_file(scene_xml)
-                        img_buf = mi.render(scene, spp=spp)
+                        if not allow_still_pan:
+                            raise RuntimeError(
+                                "Single sceneXml Mitsuba task rejected (no fake 2D zoompan by default). "
+                                "Supply `sceneXmls` array for true multi-frame path tracing, or set allowStillPan=true explicitly."
+                            )
                         png_tmp = out_path.with_suffix(".mi.png")
-                        mi.util.write_bitmap(str(png_tmp), img_buf)
+                        exr_tmp = out_path.with_suffix(".mi.exr") if write_exr else None
+                        _render_one(scene_xml, png_tmp, exr_tmp)
                         subprocess.run(
                             [
                                 "ffmpeg", "-y", "-v", "error", "-loop", "1", "-i", str(png_tmp),
-                                "-t", f"{dur:.3f}", "-vf", f"scale={w}:{h},zoompan=z='min(zoom+0.0012,1.10)':d={max(1, int(dur * fps))}:s={w}x{h}:fps={fps},format=yuv420p",
-                                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", str(out_path),
+                                "-t", f"{dur:.3f}",
+                                "-vf", f"scale={w}:{h},zoompan=z='min(zoom+0.0012,1.10)':d={max(1, int(dur * fps))}:s={w}x{h}:fps={fps},format=yuv420p",
+                                *bt709_args, str(out_path),
                             ],
                             check=True,
                         )
                         png_tmp.unlink(missing_ok=True)
                     renderer_ok = out_path.is_file()
                 except Exception as exc:
-                    print(f"[COLAB] Mitsuba-3 render skipped ({exc}); using WebGL2 fallback", flush=True)
+                    if not allow_webgl_fallback:
+                        raise RuntimeError(f"Mitsuba-3 render failed (pass allowWebglFallback=true to fall back to WebGL2): {exc}") from exc
+                    print(f"[COLAB] Mitsuba-3 render failed ({exc}); explicit allowWebglFallback=true -> WebGL2", flush=True)
+            elif not allow_webgl_fallback:
+                raise RuntimeError("Mitsuba-3 task missing `sceneXmls` (pass allowWebglFallback=true to fall back to WebGL2).")
 
         if not renderer_ok:
             # Tier-1 GPU Path-Tracer / Blender EEVEE-Next runner (with deterministic fallback)

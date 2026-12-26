@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { createGltfLoader } from "../../core/gltfLoaderFactory";
 import { HinglishText } from "../../core/HinglishTypography";
 import { PhysicalWorld3D } from "../../core/PhysicalWorld3D";
 import { getCurveProgress } from "../../core/motionCurves.v9";
@@ -20,7 +20,7 @@ const GlbAnatomyOverlay: React.FC<{ glbPath: string; xraySlice: boolean; sliceP:
   useEffect(() => {
     let cancelled = false;
     const handle = delayRender(`Anatomy GLB load: ${glbPath}`);
-    const loader = new GLTFLoader();
+    const loader = createGltfLoader();
     loader.load(
       staticFile(glbPath),
       (gltf) => {

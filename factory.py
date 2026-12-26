@@ -15,6 +15,9 @@ Commands:
   python3 factory.py approve-stills --episode <json> --note "9/9 stills inspected clean"
   python3 factory.py package --title <t> --tags <a,b,c> [--seed 42]
   python3 factory.py data --list | --provider <name> --query <q> [--out <json>] [--svg-out <svg>] [--emit-claim <id>]
+  python3 factory.py codepawl --list | --search <dataset> <query> | --fetch <dataset> <repo_path>
+  python3 factory.py glb-check <path/to/model.glb> [--require-normals] [--require-uvs]
+  python3 factory.py fidelity probe | ground-share <img> | compare-look --style <ref> <inputs...> | fidelity --ref <mp4> --cand <mp4> | safe-probe <media> | validate-url <url>
   python3 factory.py enrich --episode <json> [--max-beats 8] [--dry-run] [--force]
   python3 factory.py hf-scaffold --episode <json> --beat b003 [--block <id>] [--vars-json <json>]
 """
@@ -118,6 +121,24 @@ def main(argv: list[str] | None = None) -> int:
     p_hf.add_argument("--beat", required=True)
     p_hf.add_argument("--block", default=None, help="Override recommendedHyperFramesBlock")
     p_hf.add_argument("--vars-json", default=None, help="Optional JSON string or path for data-composition-variables")
+
+    p_cp = sub.add_parser("codepawl", help="Browse/search/fetch legal huggingface.co/codepawl GLBs + attribution sidecar")
+    p_cp.add_argument("--list", action="store_true")
+    p_cp.add_argument("--search", nargs=2, metavar=("DATASET", "QUERY"), default=None)
+    p_cp.add_argument("--fetch", nargs=2, metavar=("DATASET", "REPO_PATH"), default=None)
+    p_cp.add_argument("--out", type=Path, default=None)
+    p_cp.add_argument("--limit", type=int, default=12)
+    p_cp.add_argument("--include-trademark-caution", action="store_true")
+    p_cp.add_argument("--force", action="store_true")
+
+    p_glb = sub.add_parser("glb-check", help="Deep glTF 2.0 validation incl. EXT_meshopt/Draco/KTX2 checks")
+    p_glb.add_argument("glb", type=Path)
+    p_glb.add_argument("--min-triangles", type=int, default=1)
+    p_glb.add_argument("--require-normals", action="store_true")
+    p_glb.add_argument("--require-uvs", action="store_true")
+
+    p_fid = sub.add_parser("fidelity", help="Run zero-Blender MIT visual fidelity / flat-share / safe-media tools")
+    p_fid.add_argument("args", nargs=argparse.REMAINDER)
 
     ns = ap.parse_args(argv)
     if ns.cmd == "status":
@@ -278,6 +299,33 @@ def main(argv: list[str] | None = None) -> int:
         vd["brollPresentation"] = "full_stage"
         ep_p.write_text(json.dumps(ep, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return _py("hybrid_director_v9.py", ["--episode", str(ep_p)])
+
+    if ns.cmd == "codepawl":
+        c_args: list[str] = []
+        if ns.list or (not ns.search and not ns.fetch):
+            c_args.append("--codepawl-list")
+        if ns.search:
+            c_args.extend(["--codepawl-search", ns.search[0], ns.search[1], "--limit", str(ns.limit)])
+        if ns.fetch:
+            c_args.extend(["--codepawl-fetch", ns.fetch[0], ns.fetch[1]])
+        if ns.out:
+            c_args.extend(["--codepawl-out", str(ns.out)])
+        if ns.include_trademark_caution:
+            c_args.append("--include-trademark-caution")
+        if ns.force:
+            c_args.append("--force")
+        return _py("asset_harvester_v9.py", c_args)
+
+    if ns.cmd == "glb-check":
+        g_args = [str(ns.glb), "--min-triangles", str(ns.min_triangles)]
+        if ns.require_normals:
+            g_args.append("--require-normals")
+        if ns.require_uvs:
+            g_args.append("--require-uvs")
+        return _py("validate_glb.py", g_args)
+
+    if ns.cmd == "fidelity":
+        return _py("visual_fidelity_bridge.py", list(ns.args or ["probe"]))
 
     return 1
 
