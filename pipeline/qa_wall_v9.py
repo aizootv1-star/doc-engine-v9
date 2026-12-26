@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""7-Gate Empirical Anti-Slop QA Wall (`pipeline/qa_wall_v9.py`).
+"""10-Gate Empirical Anti-Slop QA Wall (`pipeline/qa_wall_v9.py`).
 
 Unifies the best empirical gates from our audited repos without crashing when optional
 host dependencies (e.g. `cv2` on Termux ARM64) are absent — truthfully reporting
@@ -11,6 +11,9 @@ host dependencies (e.g. `cv2` on Termux ARM64) are absent — truthfully reporti
   5. `film_gate` (`huashu-art-motion/scripts/film_gate.py`) — anti-PPT / empty-frame / AI-slop blue-purple
   6. `verify_film` (`codefilm-studio/scripts/verify_film.py`) — faststart / sync / freeze / loudness
   7. `screenmotion` (`3d-animator/.../screenmotion.py`) — phase-correlation visible motion speed
+  8. `seam-gate` (`vendor/hyperframes_motion/.../seam-gate.mjs`) — velocity-matched cut continuity
+  9. `lemo-rhythm-flicker` (`pipeline/lemo_qa_bridge.py`) — motion/flicker/onset/sub-bass audit
+ 10. `look-drift-flat` (`pipeline/visual_fidelity_bridge.py` + MIT `creator_generalist_mit`/`blendclone_mit`)
 """
 
 from __future__ import annotations
@@ -249,6 +252,48 @@ def gate_lemo_rhythm_flicker(mp4_path: Path | None, episode_path: Path | None = 
     }
 
 
+def gate_look_drift_and_flat(
+    mp4_path: Path | None = None,
+    style_frame: Path | None = None,
+    reference_mp4: Path | None = None,
+) -> dict[str, Any]:
+    bridge_py = PROJECT_ROOT / "pipeline" / "visual_fidelity_bridge.py"
+    if not bridge_py.is_file():
+        return {"gate": "WALL-10-LOOK-DRIFT-FLAT", "status": "SKIP_HOST_DEP", "detail": "visual_fidelity_bridge.py not present"}
+    if not (style_frame and style_frame.is_file()) and not (reference_mp4 and reference_mp4.is_file()):
+        chk = subprocess.run([sys.executable, "-m", "py_compile", str(bridge_py)], capture_output=True, text=True)
+        if chk.returncode != 0:
+            return {"gate": "WALL-10-LOOK-DRIFT-FLAT", "status": "FAIL", "detail": (chk.stderr or chk.stdout).strip()[:240]}
+        return {
+            "gate": "WALL-10-LOOK-DRIFT-FLAT",
+            "status": "SKIP",
+            "detail": "visual_fidelity_bridge.py syntax OK (pass --style-frame or --ref-mp4 for flat-share/look-drift/BlendClone SSIM+dE2000 audit)",
+        }
+    sys.path.insert(0, str(PROJECT_ROOT / "pipeline"))
+    import visual_fidelity_bridge as vfb  # type: ignore
+
+    details: list[str] = []
+    worst_status = "PASS"
+    if style_frame and style_frame.is_file():
+        gs = vfb.run_ground_share(style_frame)
+        details.append(f"ground_share={gs['status']}:{gs['detail']}")
+        if gs["status"] == "FAIL":
+            worst_status = "FAIL"
+        if mp4_path and mp4_path.is_file():
+            cl = vfb.run_compare_look(style_frame, [mp4_path], fps=0.5)
+            details.append(f"compare_look={cl['status']}:{cl['detail']}")
+            if cl["status"] == "FAIL":
+                worst_status = "FAIL"
+    if reference_mp4 and reference_mp4.is_file() and mp4_path and mp4_path.is_file():
+        fd = vfb.run_blendclone_fidelity(reference_mp4, mp4_path)
+        details.append(f"blendclone_fidelity={fd['status']}")
+        if fd["status"] == "FAIL":
+            worst_status = "FAIL"
+        elif fd["status"] == "SKIP_HOST_DEP" and worst_status == "PASS":
+            worst_status = "SKIP_HOST_DEP"
+    return {"gate": "WALL-10-LOOK-DRIFT-FLAT", "status": worst_status, "detail": " | ".join(details)[:400]}
+
+
 def run_qa_wall(
     episode_path: Path,
     mp4_path: Path | None = None,
@@ -256,6 +301,8 @@ def run_qa_wall(
     html_shot: Path | None = None,
     seam_ledger: Path | None = None,
     seam_project: Path | None = None,
+    style_frame: Path | None = None,
+    reference_mp4: Path | None = None,
 ) -> dict[str, Any]:
     episode = load_json(episode_path)
     gates = [
@@ -268,19 +315,22 @@ def run_qa_wall(
         gate_screenmotion(mp4_path),
         gate_seam_gate(seam_ledger, seam_project),
         gate_lemo_rhythm_flicker(mp4_path, episode_path),
+        gate_look_drift_and_flat(mp4_path=mp4_path, style_frame=style_frame, reference_mp4=reference_mp4),
     ]
     passed = all(g["status"] != "FAIL" for g in gates)
-    return {"schemaVersion": "qa_wall.v1", "passed": passed, "gates": gates}
+    return {"schemaVersion": "qa_wall.v2", "passed": passed, "gates": gates}
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Run unified 8-gate anti-slop QA wall.")
+    p = argparse.ArgumentParser(description="Run unified 10-gate anti-slop QA wall.")
     p.add_argument("--episode", required=True, type=Path)
     p.add_argument("--mp4", type=Path, default=None)
     p.add_argument("--film-js", type=Path, default=None)
     p.add_argument("--html-shot", type=Path, default=None)
     p.add_argument("--seam-ledger", type=Path, default=None)
     p.add_argument("--seam-project", type=Path, default=None)
+    p.add_argument("--style-frame", type=Path, default=None)
+    p.add_argument("--ref-mp4", type=Path, default=None)
     p.add_argument("--json", action="store_true")
     args = p.parse_args(argv)
 
@@ -291,6 +341,8 @@ def main(argv: list[str] | None = None) -> int:
         html_shot=args.html_shot,
         seam_ledger=args.seam_ledger,
         seam_project=args.seam_project,
+        style_frame=args.style_frame,
+        reference_mp4=args.ref_mp4,
     )
     if args.json:
         print(json.dumps(rep, indent=2))

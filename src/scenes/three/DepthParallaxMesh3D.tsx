@@ -196,8 +196,9 @@ export const DepthParallaxMesh3D: React.FC<SceneModuleProps> = ({ beat, palette 
   const statLabel = beat.visualData?.statLabel || (hasRealDepth ? "NEURAL DEPTH MESH" : "Z-PLANE RECONSTRUCTION");
 
   // Guaranteed crisp zero-blank-wireframe multi-plane photo parallax (`L003` + `L020` hardened):
-  // Never rely on async THREE.TextureLoader inside SwANGLE <ThreeCanvas> when displaying hero plates!
-  if (fullBleedPlate && cutout) {
+  // Never rely on async THREE.TextureLoader inside SwANGLE <ThreeCanvas> when displaying hero plates —
+  // EXCEPT when a beat explicitly opts into `useRaymarchShader: true` AND carries a real `depthMapPath`.
+  if (fullBleedPlate && cutout && !(beat.visualData?.useRaymarchShader && depthMapPath)) {
     const p = Math.min(1, Math.max(0, frame / Math.max(1, beatFrames)));
     const scale =
       plateMotion === "zoom_out"

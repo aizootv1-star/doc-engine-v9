@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { continueRender, delayRender, interpolate, random, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { createGltfLoader } from "../../core/gltfLoaderFactory";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { DestructibleMesh, FractureOptions } from "@dgreenheck/three-pinata";
 import RAPIER from "@dimforge/rapier3d-compat";
@@ -78,7 +78,7 @@ const LoadedGlbModel: React.FC<{
       return;
     }
     const handle = delayRender(`GLB load: ${glbPath}`);
-    const loader = new GLTFLoader();
+    const loader = createGltfLoader();
     loader.load(
       staticFile(glbPath),
       (gltf) => {

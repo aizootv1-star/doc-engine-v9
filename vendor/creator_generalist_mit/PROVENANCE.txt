@@ -1,0 +1,5 @@
+source: https://github.com/codepawl/creator-generalist
+commit: f97bca7f00 (2026-12-26)
+license: MIT (see LICENSE)
+files: compare_look.py, ground-share.py, camera-smoothness.mjs, check_contact_and_slip.mjs
+note: Pure code only (zero Blender, zero CUDA/ML). compare_look.py & ground-share.py run identically on Termux ARM64 and GitHub Cloud x64.

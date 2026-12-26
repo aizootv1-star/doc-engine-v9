@@ -6,7 +6,7 @@ Every stills check, MP4 cloud render, and CI verify passes through this single g
   2. `NO_SCRATCH_BYPASS` — blocks unavailable engines (`ltx-video`, `vork`, etc.) & lone scratch plans
   3. `SCHEMA` + `CLAIMS` + `AD_SAFETY` (when `--episode` is passed)
   4. `DIRECTOR_4PASS_STRICT` (`>= 8/10` with real camera diversity & >=50% 3-layer depth)
-  5. `QA_WALL_7GATE` (`vendor/`-backed: OpenMontage, director, readcheck, layout-check, film_gate, verify_film, screenmotion)
+  5. `QA_WALL_10GATE` (`vendor/`-backed: OpenMontage, director, readcheck, layout-check, film_gate, verify_film, screenmotion, seam-gate, lemo-rhythm-flicker, look-drift-flat)
   6. `EQUIRECT_TEXTURES` — scans any sphere/globe texture under `public/subsea-v4/*earth*`
   7. `STILLS_RECEIPT` (optional `--require-stills-receipt` before final MP4 video renders!)
 """
@@ -251,7 +251,7 @@ def run_factory_gate(
 
             wall = run_qa_wall(episode_path, mp4_path=mp4_path)
             checks.append({
-                "gate": "GATE-05-QA-WALL-7GATE",
+                "gate": "GATE-05-QA-WALL-10GATE",
                 "ok": bool(wall["passed"]),
                 "detail": ", ".join(f"{g['gate']}={g['status']}" for g in wall["gates"]),
             })

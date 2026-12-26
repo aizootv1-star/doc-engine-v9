@@ -545,6 +545,38 @@
       "checkType": "code_note",
       "target": "pipeline/visual_script_v10.py",
       "requiredPattern": "recommendedPublicApis"
+    },
+    {
+      "id": "L052",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "title": "Wire MeshoptDecoder & license-gated codepawl HF GLB catalog (block CC-BY-SA, Megascans, KTX2 without loader)",
+      "rootCause": "All 4 GLTFLoader sites lacked MeshoptDecoder (Three.js r187 already bundles meshopt_decoder.module.js!), validate_glb.py ignored extensionsRequired, and anatomy_fetcher.py fell back to unlicensed Human-Organ3D.",
+      "fix": "Add config/CODEPAWL_GLB_CATALOG.json (30 datasets; BY-SA/empty/asset-index blocked by default), src/core/gltfLoaderFactory.ts wired across all 4 loaders, validate_glb extension flags, asset_harvester_v9 codepawl CLI/auto-routing (`recommendedCodepawlDatasets`), and `codepawl-ct` in cloud/anatomy_fetcher.py.",
+      "checkType": "file_exists",
+      "target": "src/core/gltfLoaderFactory.ts"
+    },
+    {
+      "id": "L053",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "title": "Upgrade QA Wall to 10 gates with zero-Blender MIT BlendClone/creator-generalist/crucible cherry-picks",
+      "rootCause": "WALL-01..09 lacked worst-tile SSIM/CIEDE2000 delta-E/best_lag regression, single-color ground-share %, and styleframe Rec.709 hue/sat drift; keeping GPL/AGPL code out of public doc-engine-v9 is mandatory.",
+      "fix": "Vendor clean self-contained MIT files only (vendor/blendclone_mit, vendor/creator_generalist_mit, vendor/crucible_linter_mit with LICENSE+PROVENANCE.txt), wrap cleanly in pipeline/visual_fidelity_bridge.py (honest SKIP_HOST_DEP when cv2 absent on Termux), and add WALL-10-LOOK-DRIFT-FLAT in qa_wall_v9.py.",
+      "checkType": "code_note",
+      "target": "pipeline/qa_wall_v9.py",
+      "requiredPattern": "WALL-10-LOOK-DRIFT-FLAT"
+    },
+    {
+      "id": "L054",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "title": "Fix Mitsuba-3 silent fallback/bt709/OptiX/EXR, gpu_pathtrace trackTimestamp+EGL, DepthParallax raymarch guard & Hunyuan EU/UK/SK notice",
+      "rootCause": "colab_worker.py used cuda_ad_rgb, skipped OptixDenoiser/EXR, ran fake zoompan without bt709 tv, and silently fell back; gpu_pathtrace_runner.mjs missed trackTimestamp + 10_nvidia.json ANGLE flags; DepthParallaxMesh3D made useRaymarchShader unreachable; hunyuan3d lacked EU/UK/SK notice.",
+      "fix": "Patch colab_worker.py (cuda_rgb fallback, OptixDenoiser, EXR, strict bt709 tv, honest fail), gpu_pathtrace_runner.mjs (MeshoptDecoder, trackTimestamp:true, stableNoise, 10_nvidia.json ANGLE flags, fallbackReason), DepthParallaxMesh3D guard, ScultaProp3D procedural PMREM+AgX, and hunyuan3d_prop_gen.py (`2.1-shape` + territory notice).",
+      "checkType": "code_note",
+      "target": "cloud/gpu_pathtrace_runner.mjs",
+      "requiredPattern": "trackTimestamp: true"
     }
   ]
 }

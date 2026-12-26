@@ -64,6 +64,16 @@ def validate_glb(path: Path, min_triangles: int = 1, require_normals: bool = Fal
     textures = doc.get("textures") or []
     images = doc.get("images") or []
     animations = doc.get("animations") or []
+    ext_used = [str(e) for e in (doc.get("extensionsUsed") or [])]
+    ext_req = [str(e) for e in (doc.get("extensionsRequired") or [])]
+    req_meshopt = "EXT_meshopt_compression" in ext_req or "EXT_meshopt_compression" in ext_used
+    req_draco = "KHR_draco_mesh_compression" in ext_req or "KHR_draco_mesh_compression" in ext_used
+    req_ktx2 = "KHR_texture_basisu" in ext_req or "KHR_texture_basisu" in ext_used
+    unsupported_loaders: list[str] = []
+    if req_draco:
+        unsupported_loaders.append("KHR_draco_mesh_compression (DRACOLoader not wired)")
+    if req_ktx2:
+        unsupported_loaders.append("KHR_texture_basisu (KTX2Loader not wired)")
 
     total_tris = 0
     has_normals = False
@@ -103,6 +113,8 @@ def validate_glb(path: Path, min_triangles: int = 1, require_normals: bool = Fal
         (issues if require_normals else warnings).append("Missing NORMAL vertex attribute")
     if not has_uvs:
         (issues if require_uvs else warnings).append("Missing TEXCOORD_0 UV attribute")
+    if unsupported_loaders:
+        warnings.append(f"Loader mismatch for doc-engine-v9: {'; '.join(unsupported_loaders)}")
 
     return {
         "ok": len(issues) == 0,
@@ -119,6 +131,12 @@ def validate_glb(path: Path, min_triangles: int = 1, require_normals: bool = Fal
         "textures": len(textures),
         "images": len(images),
         "animations": len(animations),
+        "extensionsUsed": ext_used,
+        "extensionsRequired": ext_req,
+        "requiresMeshopt": req_meshopt,
+        "requiresDraco": req_draco,
+        "requiresKtx2": req_ktx2,
+        "unsupportedLoaders": unsupported_loaders,
         "issues": issues,
         "warnings": warnings,
     }

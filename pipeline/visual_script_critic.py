@@ -176,6 +176,7 @@ def compile_visual_script_to_episode(vdoc: dict[str, Any]) -> dict[str, Any]:
             "recommendedRecipes": list(se.get("recommendedRecipes") or []),
             "hfBlockRefs": list(se.get("hfBlockRefs") or []),
             "recommendedPublicApis": list((sc.get("assetAndLicense") or {}).get("recommendedPublicApis") or []),
+            "recommendedCodepawlDatasets": list((sc.get("assetAndLicense") or {}).get("recommendedCodepawlDatasets") or []),
             "useRaymarchShader": bool(sc["mathPhysicsAndShaders"].get("useRaymarchShader")),
             "visualMode": sc["visualMode"],
             "cameraKeyframeSheet": cm.get("keyframeSheet"),
