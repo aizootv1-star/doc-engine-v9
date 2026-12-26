@@ -3266,9 +3266,13 @@ class V9UltimateSuiteTests(unittest.TestCase):
 
     def test_71_realism_constitution_8law_and_fast_defaults(self) -> None:
         """Universal 8-Law Realism Constitution: Termux GATE-08, Colab T4 EGL, Cloud 2-pass PostFX, zero double-TM."""
-        import pipeline.factory_gate as fg
-        from pipeline.tts_v9 import align_episode_beats_to_audio, fast_duration_align
-        from pipeline.visual_script_v10 import generate_visual_script_pass1
+        import sys as _sys
+        _pip_dir = str(ROOT_DIR / "pipeline")
+        if _pip_dir not in _sys.path:
+            _sys.path.insert(0, _pip_dir)
+        import factory_gate as fg
+        from tts_v9 import align_episode_beats_to_audio, fast_duration_align
+        from visual_script_v10 import generate_visual_script_pass1
 
         const = load_json(ROOT_DIR / "config" / "REALISM_CONSTITUTION.json")
         self.assertTrue(const["mandatory"])
@@ -3332,10 +3336,6 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn("v9Agx", (ROOT_DIR / "cloud/headers/v9_realism.wgsl").read_text(encoding="utf-8"))
 
         # Check pinned token ceiling stays strictly <= 2000
-        import sys as _sys
-        _pip_dir = str(ROOT_DIR / "pipeline")
-        if _pip_dir not in _sys.path:
-            _sys.path.insert(0, _pip_dir)
         from doctor_v9 import run_doctor as _run_doctor
         doc = _run_doctor()
         self.assertLessEqual(doc["skill_vault"]["estimatedTokensPerTurn"], 2000)
