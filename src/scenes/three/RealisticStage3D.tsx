@@ -329,7 +329,7 @@ const RealisticHeroCore: React.FC<{
           <meshStandardMaterial color="#F59E0B" metalness={1.0} roughness={0.22} />
         </mesh>
 
-        {/* Optical glass aperture lens (SwANGLE Beer-Lambert + Cauchy shader; GPU real transmission!) */}
+        {/* Optical glass aperture lens (SwANGLE Beer-Lambert + Cauchy shader; GPU optical refraction) */}
         <mesh position={[0, 0, 0.4 + 0.62 * explodeK]} rotation={[Math.PI / 2, 0, 0]} material={lensGlassMat} castShadow>
           <cylinderGeometry args={[0.6, 0.6, 0.14, 64]} />
         </mesh>
