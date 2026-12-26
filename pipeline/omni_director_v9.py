@@ -492,7 +492,7 @@ def omni_direct_episode(
             if vd.get("brollPresentation") == "full_stage":
                 vd["brollPresentation"] = "pip_exhibit"
 
-        vd.setdefault("shotIntent", str((beat.get("typography") or {}).get("headline") or nar[:48] or chosen_mod))
+        vd.setdefault("shotIntent", str((beat.get("typography") or {}).get("headline") or str(beat.get("narration") or "")[:48] or chosen_mod))
         vd.setdefault("informationRole", "hook" if idx == 0 else ("climax" if bool(beat.get("tensionPeak")) else "mechanism"))
         vd.setdefault("narrativeRole", "ACT1_HOOK" if idx == 0 else ("ACT4_CLIMAX" if bool(beat.get("tensionPeak")) else "ACT3_LOOP"))
         vd.setdefault("textureKeywords", ["brushed metal", "matte slate", "micro grain"] if "3D" in str(chosen_mod) else ["editorial print", "crisp ink"])
