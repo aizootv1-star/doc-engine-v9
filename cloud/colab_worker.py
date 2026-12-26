@@ -213,6 +213,39 @@ def _execute_task(task: dict[str, Any], repo_root: Path, cache_dir: Path | None 
 
         if eng == "ltx-video":
             raise RuntimeError("ltx-video is hard-disabled by config/models.toml [video_policy]; remove it from GPU request (no silent stub redirect).")
+        elif eng == "prisma-cpu":
+            src_recipe = Path(str(task.get("sourceFile") or ""))
+            if not src_recipe.is_file():
+                src_recipe = (repo_root / str(task.get("sourceFile") or "")).resolve()
+            if not src_recipe.is_file():
+                raise FileNotFoundError(f"prisma-cpu task {bid} missing sourceFile recipe '{task.get('sourceFile')}'")
+            pmode = str(task.get("prismaMode") or "still_parallax").strip().lower()
+            spp = int(task.get("samples") or (96 if pmode != "animate" else 48))
+            p_runner = str(PROJECT_ROOT / "cloud" / "prisma_runner.py")
+            if pmode == "still_parallax":
+                cmd = [
+                    sys.executable, p_runner, "still-to-clip",
+                    "--scene", str(src_recipe), "--out", str(out_path),
+                    "--width", str(w), "--height", str(h), "--spp", str(spp),
+                    "--duration", f"{dur:.2f}", "--fps", str(fps),
+                ]
+            elif pmode == "still":
+                cmd = [
+                    sys.executable, p_runner, "render",
+                    "--scene", str(src_recipe), "--out", str(out_path),
+                    "--width", str(w), "--height", str(h), "--spp", str(spp),
+                ]
+            else:
+                cmd = [
+                    sys.executable, p_runner, "animate",
+                    "--scene", str(src_recipe), "--out", str(out_path),
+                    "--start", "0", "--end", f"{dur:.2f}", "--fps", str(min(fps, 24)),
+                    "--width", str(w), "--height", str(h), "--spp", str(spp),
+                    "--slices", str(int(task.get("slices") or 4)),
+                    "--shutter", str(float(task.get("shutter") if task.get("shutter") is not None else 0.5)),
+                ]
+            subprocess.run(cmd, check=True)
+            renderer_ok = out_path.is_file()
         elif eng == "mitsuba-3":
             scene_xmls = list(task.get("sceneXmls") or [])
             scene_xml = str(task.get("sceneXml") or "")

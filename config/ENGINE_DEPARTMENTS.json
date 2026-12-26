@@ -1,7 +1,7 @@
 {
-  "schemaVersion": "engine_departments.v1",
-  "updated": "2026-12-25",
-  "architecture": "Remotion Master Spine + HyperFrames Specialist Shots (cohesive single-film hybrid for BOTH shorts_9x16 and long_16x9)",
+  "schemaVersion": "engine_departments.v2",
+  "updated": "2026-12-27",
+  "architecture": "4-Department Hybrid Factory: Remotion Master Spine + HyperFrames Kinetic HTML + Prisma CPU Path-Traced Hero Inserts + Colab T4 GPU Raytrace/3D (unified for BOTH shorts_9x16 and long_16x9)",
   "formatBudgets": {
     "shorts_9x16": {
       "width": 1080,
@@ -9,6 +9,9 @@
       "fps": 30,
       "maxHyperFramesShots": 3,
       "maxHyperFramesRatio": 0.4,
+      "maxPrismaAnimateShots": 2,
+      "maxPrismaInsertSec": 5.0,
+      "maxPrismaStillParallax": "unlimited",
       "safeTopPx": 164,
       "safeBottomPx": 260,
       "transitionOverlapTailSec": 0.5
@@ -19,6 +22,9 @@
       "fps": 30,
       "maxHyperFramesShots": 8,
       "maxHyperFramesRatio": 0.35,
+      "maxPrismaAnimateShots": 8,
+      "maxPrismaInsertSec": 5.0,
+      "maxPrismaStillParallax": "unlimited",
       "safeTopPx": 56,
       "safeBottomPx": 92,
       "transitionOverlapTailSec": 0.5
@@ -33,6 +39,12 @@
     "audioMasterLufs": -14.2,
     "devanagariScaleEm": 0.9,
     "devanagariLetterSpacing": 0
+  },
+  "routingMatrix": {
+    "timeline_captions_host_maps_fast_3d": "remotion",
+    "kinetic_ui_charts_code_dolly_titles": "hyperframes",
+    "macro_glass_liquid_metal_product_cpu": "prisma_hero_cpu",
+    "long_continuous_photoreal_3d_or_3d_gen": "colab_gpu_raytrace"
   },
   "departments": {
     "remotion": {
@@ -72,7 +84,7 @@
         "SplitEvidencePresenter"
       ],
       "pairedEcosystem": [
-        "@remotion/three (three@0.187.0 + N8AO + AgX + Rapier)",
+        "@remotion/three (three@0.187.0 + N8AO + AgX/AgX-Punchy/Neutral + Turquin GGX + Rapier)",
         "@remotion/gsap",
         "@remotion/lottie",
         "@remotion/motion-blur",
@@ -89,7 +101,8 @@
         "banana3-25d",
         "cpp-3d",
         "manim-ce",
-        "webgpu-vrooom"
+        "webgpu-vrooom",
+        "codepawl (30 GLB datasets + MeshoptDecoder)"
       ]
     },
     "hyperframes": {
@@ -134,6 +147,42 @@
       "webGpuBlocks": ["frost-sequence-camera-orbit", "heatmap", "liquid-metal"],
       "webGpuNote": "All 29/29 vendored blocks have complete offline assets. frost-sequence-camera-orbit has window.__timelines + data-requires-webgpu; heatmap and liquid-metal declare data-requires-webgpu + data-no-timeline (shader-only, opt-in via --cli-mode/WebGPU ICD or google/vrooom, excluded from default CPU routing).",
       "incompleteBlocks": {}
+    },
+    "prisma_hero_cpu": {
+      "role": "Opt-in Apache-2.0 pure-CPU photoreal path-tracer (~47 MB RAM/worker, rectangular 16:9/9:16 patched) for hero glass, liquid Beer-Lambert absorption, brushed metal, porcelain & hardware macro inserts",
+      "engineId": "prisma-cpu",
+      "runner": "cloud/prisma_runner.py",
+      "cloudJob": "pre-render-prisma + stitch-prisma-shots (parallel matrix VMs with compiled x86_64 studio cache)",
+      "preferredModeForShorts": "animate",
+      "preferredModeForLong": "still_parallax",
+      "keywords": [
+        "glass", "bottle", "jar", "honey", "amber", "liquid", "drop", "oil", "water",
+        "refraction", "crystal", "prism", "lens", "camera lens", "watch", "dial",
+        "brass", "stainless", "aluminum", "chrome", "titanium", "porcelain", "ceramic",
+        "wafer", "silicon", "chip", "fiber", "optic", "cable macro", "perfume", "jewelry",
+        "espresso", "cup", "metal", "product", "hardware", "macro", "cutaway"
+      ],
+      "recommendedSpp": {
+        "draft": 16,
+        "insert": 48,
+        "still": 96
+      },
+      "sharding": {
+        "splitThresholdFrames": 48,
+        "framesPerShard": 24,
+        "maxShardsPerShot": 6,
+        "maxTotalShards": 12
+      },
+      "softBudgetNote": "2-5s per animated shot is a CPU speed guideline, NOT a hard code lock (cli.py supports up to 3600s). In long videos use 4-8 scattered 2-4s inserts OR unlimited 1-frame still_parallax hero plates (~1 min each -> smooth 30/60fps motion in seconds).",
+      "glbPreflight": "Blocks Draco, EXT_meshopt_compression, KTX2/BasisU & WebP GLBs via validate_glb.py."
+    },
+    "colab_gpu_raytrace": {
+      "role": "NVIDIA Tesla T4 GPU path-tracing, 42x EGL WebGL2 3D sequences, OptiX denoising & 3D asset synthesis (requires strict gpu_manifest_DONE.json barrier before Remotion shards)",
+      "engines": ["mitsuba-3", "three-pathtracer", "hunyuan3d", "mapanything"],
+      "runners": ["cloud/colab_worker.py", "cloud/kaggle_v9_gpu.py", "cloud/gpu_pathtrace_runner.mjs"],
+      "requiresGpuBarrier": true,
+      "realismProfile": "colab_t4_imax",
+      "whenToPreferOverPrismaCpu": "Use when you need >10s continuous photoreal 3D animation, heavy GLBs with Meshopt/KTX2, or volumetric/autodiff optics (Mitsuba-3 CUDA + OptixDenoiser)."
     }
   }
 }

@@ -3678,6 +3678,101 @@ class V9UltimateSuiteTests(unittest.TestCase):
         rcfg = load_json(ROOT_DIR / "config/REALISM_CONSTITUTION.json")
         self.assertTrue(rcfg.get("offlinePathTraceOnCpu") or "prisma-cpu" in json.dumps(rcfg))
 
+    def test_78_end_to_end_4dept_prisma_wiring_and_barrier_fix(self) -> None:
+        """Verify 4-department ENGINE_DEPARTMENTS v2, prisma-cpu in all 12 channels & schema, requires_gpu_barrier, still-to-clip, sharding & v9-factory.yml."""
+        import yaml  # type: ignore
+        from PIL import Image
+
+        # 1. All 12 channels + v9_common + episode.v9.ts + SceneRouter + proceduralPbrKit
+        ch_files = sorted((ROOT_DIR / "config/channels").glob("*.json"))
+        self.assertEqual(len(ch_files), 12)
+        for p in ch_files:
+            self.assertIn("prisma-cpu", load_json(p).get("allowedEngines") or [], f"Missing prisma-cpu in {p.name}")
+        from v9_common import RENDER_ENGINES  # type: ignore
+        self.assertIn("prisma-cpu", RENDER_ENGINES)
+        self.assertIn('"prisma-cpu"', (ROOT_DIR / "src/types/episode.v9.ts").read_text(encoding="utf-8"))
+        self.assertIn("PRISMA PATH-TRACED", (ROOT_DIR / "src/scenes/SceneRouter.tsx").read_text(encoding="utf-8"))
+        self.assertIn("REMOTION_V9_REALISM_PROFILE", (ROOT_DIR / "src/core/proceduralPbrKit.ts").read_text(encoding="utf-8"))
+
+        # 2. 4-department config
+        dept = load_json(ROOT_DIR / "config/ENGINE_DEPARTMENTS.json")
+        for k in ("remotion", "hyperframes", "prisma_hero_cpu", "colab_gpu_raytrace"):
+            self.assertIn(k, dept["departments"])
+
+        # 3. hybrid_director_v9: requires_gpu_barrier + prisma_matrix parallel sharding
+        from hybrid_director_v9 import build_hybrid_render_plan  # type: ignore
+        from validate_schema import validate_episode_schema  # type: ignore
+        sys.path.insert(0, str(ROOT_DIR / "cloud"))
+        import prisma_runner  # type: ignore
+
+        with tempfile.TemporaryDirectory() as td:
+            ep_dir = Path(td) / "ep"
+            ep_dir.mkdir()
+            ep_base = copy.deepcopy(build_offline_scaffold("prisma-wire-test", "science", self.ledger))
+            ep_base["beats"][0]["durationSec"] = 3.5
+            ep_base["beats"][0]["visualData"]["renderEngine"] = "prisma-cpu"
+            ep_base["beats"][0]["visualData"]["prismaMode"] = "animate"
+            ep_base["beats"][0]["visualData"]["sourceFile"] = "episodes/prisma-wire-test/engine_shots/b001.prisma.json"
+            ep_base["beats"][1]["visualData"]["renderEngine"] = "mitsuba-3"
+            # validate_schema accepts prisma-cpu cleanly!
+            self.assertEqual(validate_episode_schema(ep_base)[0], [])
+
+            plan = build_hybrid_render_plan(ep_base, mode="hybrid", episode_dir=ep_dir)
+            self.assertTrue(plan["requires_gpu_barrier"], "mitsuba-3 MUST set requires_gpu_barrier=True!")
+            self.assertEqual(plan["department_counts"]["prisma_hero_cpu"], 1)
+            self.assertEqual(plan["department_counts"]["colab_gpu_raytrace"], 1)
+            p_mat = plan["workloads"]["prisma_matrix"]
+            self.assertGreaterEqual(len(p_mat), 3, f"Expected >48-frame shot to shard across >=3 Cloud VMs, got {p_mat}")
+            self.assertEqual(p_mat[0]["frame_start"], 0)
+            self.assertEqual(p_mat[-1]["frame_end"], plan["workloads"]["prisma_shots"][0]["frame_count"])
+            # Ensure github_cpu_shots still includes prisma-cpu so GATE-03C enforces custom source_file
+            self.assertTrue(any(s["render_engine"] == "prisma-cpu" for s in plan["workloads"]["github_cpu_shots"]))
+
+            # Verify combined .prisma.json recipe unpack, validate & still-to-clip (strict bt709 tv!)
+            fake_png = Path(td) / "hero.png"
+            Image.new("RGB", (160, 90), (200, 140, 60)).save(fake_png)
+            clip_mp4 = Path(td) / "push.mp4"
+            sc_meta = prisma_runner.still_to_motion_clip(fake_png, clip_mp4, width=160, height=90, duration_sec=0.5, fps=10.0, pan_dir="push_in")
+            self.assertTrue(sc_meta["ok"] and clip_mp4.is_file() and clip_mp4.stat().st_size > 800)
+            ff = json.loads(subprocess.check_output(
+                ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=color_space,color_range,pix_fmt,width,height", "-of", "json", str(clip_mp4)],
+                text=True,
+            ))["streams"][0]
+            self.assertEqual((ff["width"], ff["height"], ff["color_space"], ff["color_range"]), (160, 90, "bt709", "tv"))
+
+            # Verify validate_recipe accepts combined .prisma.json created with scaffold_prisma_beat layout
+            rec = Path(td) / "b001.prisma.json"
+            rec.write_text(json.dumps({
+                "prismaMode": "still_parallax",
+                "scene": {"version": 1, "materials": {}, "parts": {}, "camera": {"eye": [0, 100, 200], "target": [0, 0, 0], "fov": 35}},
+                "photo": {"lights": [{"pos": [100, 100, 100], "target": [0, 0, 0], "size": [50, 50], "radiance": [10, 10, 10]}]},
+                "camera": [{"time": 0, "eye": [0, 100, 200], "target": [0, 0, 0], "fov": 35}],
+            }), encoding="utf-8")
+            self.assertTrue(prisma_runner.validate_recipe(rec)["ok"])
+
+        # 4. Verify v9-factory.yml parses cleanly & wires pre-render-prisma, stitch-prisma-shots & REMOTION_V9_REALISM_PROFILE
+        wf_txt = (ROOT_DIR / ".github/workflows/v9-factory.yml").read_text(encoding="utf-8")
+        wf = yaml.safe_load(wf_txt)
+        for jname in ("pre-render-prisma", "stitch-prisma-shots", "preview-stills", "render-shard"):
+            self.assertIn(jname, wf["jobs"], f"Missing job {jname} in v9-factory.yml")
+        self.assertIn("REMOTION_V9_REALISM_PROFILE", wf_txt)
+        self.assertIn("prisma-cpu", (ROOT_DIR / "cloud/colab_worker.py").read_text(encoding="utf-8"))
+        self.assertIn("prisma-cpu", (ROOT_DIR / "cloud/kaggle_v9_gpu.py").read_text(encoding="utf-8"))
+
+        # 5. Director recommends prisma insert without clobbering renderEngine (zero GATE-03C false blocks)
+        from factory_director import build_unified_plan  # type: ignore
+        ep_dir_res = build_unified_plan(
+            script_text="Aaj dekhenge glass bottle ke andar honey drop kaise light ko bend karta hai refraction se. [CLAIM:C01]\n"
+                        "Ye brushed titanium metal bezel studio macro lens me ultra clean dikhta hai. [CLAIM:C01]\n"
+                        "Iske peeche ka science physics law bilkul simple hai. [CLAIM:C01]",
+            slug="prisma-dir-test",
+            channel="science",
+            platforms=["youtube_long"],
+        )
+        ep_d = ep_dir_res["episode"]
+        self.assertTrue(any((b.get("visualData") or {}).get("recommendedPrismaInsert") for b in ep_d["beats"]))
+        self.assertTrue(all((b.get("visualData") or {}).get("renderEngine") == "remotion-v9" for b in ep_d["beats"]))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

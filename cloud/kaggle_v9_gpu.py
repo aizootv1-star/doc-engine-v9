@@ -318,7 +318,7 @@ def main() -> int:
         cpu_shots = [
             s
             for s in rplan.get("workloads", {}).get("github_cpu_shots", [])
-            if s.get("render_engine") in {"cpp-3d", "explainer-video"} and s.get("video_broll_rel")
+            if s.get("render_engine") in {"cpp-3d", "explainer-video", "prisma-cpu"} and s.get("video_broll_rel")
         ]
         cpp_root = CACHE_DIR / "repos" / "cpp-3d-styles"
         exp_root = CACHE_DIR / "repos" / "explainer-video"
@@ -370,6 +370,28 @@ def main() -> int:
                         f"--fps {s.get('fps', 30)} --duration {s.get('renderSeconds', s.get('durationSec', 4.5))} --out {out_clip}",
                         cwd=WORK_DIR,
                     )
+                elif s["render_engine"] == "prisma-cpu":
+                    src_f = str(s.get("source_file") or "").strip()
+                    if not (src_f and (WORK_DIR / src_f).is_file()):
+                        raise RuntimeError(f"prisma-cpu beat={bid} missing custom .prisma.json source_file ({src_f!r})")
+                    pmode = str(s.get("prisma_mode") or "still_parallax")
+                    dur_s = float(s.get("renderSeconds", s.get("durationSec", 4.5)))
+                    spp = int(s.get("prisma_spp") or (96 if pmode != "animate" else 48))
+                    if pmode == "still_parallax":
+                        sh(
+                            f"python3 cloud/prisma_runner.py still-to-clip --scene {WORK_DIR / src_f} --out {out_clip} "
+                            f"--width {s.get('width', 1920)} --height {s.get('height', 1080)} --spp {spp} "
+                            f"--duration {dur_s:.2f} --fps {s.get('fps', 30)}",
+                            cwd=WORK_DIR,
+                        )
+                    else:
+                        sh(
+                            f"python3 cloud/prisma_runner.py animate --scene {WORK_DIR / src_f} --out {out_clip} "
+                            f"--start 0 --end {dur_s:.2f} --fps {s.get('prisma_fps', 24)} "
+                            f"--width {s.get('width', 1920)} --height {s.get('height', 1080)} --spp {spp} "
+                            f"--slices {int(s.get('prisma_slices') or 4)} --shutter {float(s.get('prisma_shutter') if s.get('prisma_shutter') is not None else 0.5)}",
+                            cwd=WORK_DIR,
+                        )
                 if out_clip.exists() and out_clip.stat().st_size > 4096:
                     shutil.copy2(out_clip, c_clip)
                     return s

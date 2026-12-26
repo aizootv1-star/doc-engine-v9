@@ -92,7 +92,8 @@
     "raw-edl",
     "banana3-25d",
     "gl-transitions-remotion",
-    "hyperframes"
+    "hyperframes",
+    "prisma-cpu"
   ],
   "stylePolicy": "open_1038_catalog"
 }

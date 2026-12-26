@@ -311,6 +311,7 @@ function resolveEngineBadge(beat: SceneModuleProps["beat"]): string {
   if (eng === "banana3-25d") return "2.5D LAYER PARALLAX";
   if (eng === "gl-transitions-remotion") return "GL TRANSITIONS";
   if (eng === "hyperframes") return "HYPERFRAMES HTML";
+  if (eng === "prisma-cpu") return "PRISMA PATH-TRACED";
   return "3D EXHIBIT";
 }
 

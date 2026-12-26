@@ -164,9 +164,16 @@ export function resolveActiveRealismProfile(explicit?: string | RealismProfileId
   if (explicit && explicit in REALISM_PROFILES) {
     return REALISM_PROFILES[explicit as RealismProfileId];
   }
+  const globalProf =
+    typeof globalThis !== "undefined" && (globalThis as { __V9_REALISM_PROFILE__?: string }).__V9_REALISM_PROFILE__
+      ? String((globalThis as { __V9_REALISM_PROFILE__?: string }).__V9_REALISM_PROFILE__)
+      : "";
+  if (globalProf && globalProf in REALISM_PROFILES) {
+    return REALISM_PROFILES[globalProf as RealismProfileId];
+  }
   const envProf =
-    typeof process !== "undefined" && process?.env?.V9_REALISM_PROFILE
-      ? process.env.V9_REALISM_PROFILE
+    typeof process !== "undefined" && (process?.env?.REMOTION_V9_REALISM_PROFILE || process?.env?.V9_REALISM_PROFILE)
+      ? String(process?.env?.REMOTION_V9_REALISM_PROFILE || process?.env?.V9_REALISM_PROFILE)
       : "";
   if (envProf && envProf in REALISM_PROFILES) {
     return REALISM_PROFILES[envProf as RealismProfileId];

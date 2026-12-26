@@ -18,7 +18,7 @@ Commands:
   python3 factory.py codepawl --list | --search <dataset> <query> | --fetch <dataset> <repo_path>
   python3 factory.py glb-check <path/to/model.glb> [--require-normals] [--require-uvs]
   python3 factory.py fidelity probe | ground-share <img> | compare-look --style <ref> <inputs...> | fidelity --ref <mp4> --cand <mp4> | safe-probe <media> | validate-url <url>
-  python3 factory.py prisma probe | build | preflight-glb <glb> | render ... | animate ...
+  python3 factory.py prisma probe | build | preflight-glb <glb> | validate <recipe> | scaffold --episode <json> --beat <id> | still-to-clip ... | render ... | animate ... | stitch ...
   python3 factory.py enrich --episode <json> [--max-beats 8] [--dry-run] [--force]
   python3 factory.py hf-scaffold --episode <json> --beat b003 [--block <id>] [--vars-json <json>]
 """

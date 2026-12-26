@@ -242,8 +242,15 @@ export interface VisualDataSpec {
     | "effectcraft"
     | "banana3-25d"
     | "gl-transitions-remotion"
-    | "hyperframes";
+    | "hyperframes"
+    | "prisma-cpu";
   engineStyleId?: string;
+  prismaMode?: "still_parallax" | "animate" | "still";
+  prismaSpp?: number;
+  prismaSlices?: number;
+  prismaShutter?: number;
+  recommendedPrismaInsert?: boolean;
+  recommendedPrismaMode?: "still_parallax" | "animate" | "still";
   computeTarget?: "github_cpu" | "kaggle_gpu" | "colab_gpu" | "local";
   gsapMorphPair?: "barrel_to_coin" | "chip_to_globe" | "lock_to_shield" | "vault_to_key" | "factory_to_spark";
   brollPresentation?: "full_stage" | "pip_exhibit";
@@ -277,7 +284,7 @@ export interface VisualDataSpec {
   enablePostFx?: boolean;
   enableDof?: boolean;
   enableN8ao?: boolean;
-  realismProfile?: "termux_authoring_gate" | "swangle_cpu_cinema" | "swangle_cpu_hero" | "colab_t4_imax" | "webgpu_pathtracer";
+  realismProfile?: "termux_authoring_gate" | "swangle_cpu_cinema" | "swangle_cpu_hero" | "colab_t4_imax" | "webgpu_pathtracer" | "prisma_cpu_photoreal";
   toneMapping?: "agx" | "agx_punchy" | "aces_filmic" | "neutral";
   shutterAngleDeg?: number;
   archive10Bit?: boolean;

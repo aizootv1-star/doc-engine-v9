@@ -86,13 +86,26 @@ def run_preflight(episode: dict[str, Any], render_plan: dict[str, Any] | None = 
 
     # Gate 3: Deterministic compute / API budget estimate
     tts_chunks = len(beats)
-    gpu_tasks = len((render_plan or {}).get("workloads", {}).get("colab_vork_or_overflow_shots", []))
-    cpu_shots = len((render_plan or {}).get("workloads", {}).get("github_cpu_shots", []))
+    rp_workloads = (render_plan or {}).get("workloads") or {}
+    gpu_tasks = len(rp_workloads.get("colab_vork_or_overflow_shots", []))
+    cpu_shots = len([s for s in rp_workloads.get("github_cpu_shots", []) if s.get("render_engine") != "prisma-cpu"])
+    prisma_shots = list(rp_workloads.get("prisma_shots") or [])
+    prisma_shards = len(rp_workloads.get("prisma_matrix") or [])
+    prisma_still = sum(1 for s in prisma_shots if s.get("prisma_mode") in {"still_parallax", "still"})
+    prisma_anim_frames = sum(
+        int(s.get("frame_count") or 0) for s in prisma_shots if s.get("prisma_mode") not in {"still_parallax", "still"}
+    )
+    hf_shots = sum(1 for b in beats if str((b.get("visualData") or {}).get("renderEngine") or "") == "hyperframes")
     cost_notes = [
         f"tts_beats={tts_chunks} ($0 offline WAV / ~{tts_chunks} TTS calls if --live-tts)",
-        f"github_cpu_shots={cpu_shots}, colab_gpu_shots={gpu_tasks}",
+        f"github_cpu_shots={cpu_shots}, hyperframes_shots={hf_shots}, prisma_shots={len(prisma_shots)} (still_parallax={prisma_still}, anim_frames={prisma_anim_frames}, shards={prisma_shards}), colab_gpu_shots={gpu_tasks}",
         "hero_ai_videos=0 (pure-code policy enforced)",
     ]
+    if prisma_anim_frames > 240:
+        cost_notes.append(
+            f"ADVISORY: prisma_animate_frames={prisma_anim_frames} (>8s @ 30fps on CPU). "
+            "Prefer prismaMode='still_parallax' (100x faster) or Colab T4 mitsuba-3 for long continuous sequences."
+        )
 
     # Gate 4: Rights / IP / Music hygiene scan
     rights_notes: list[str] = []

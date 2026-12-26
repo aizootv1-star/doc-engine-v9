@@ -588,6 +588,28 @@
       "checkType": "code_note",
       "target": "vendor/prisma_render/studio/oidn.hpp",
       "requiredPattern": "size_t(w), size_t(h)"
+    },
+    {
+      "id": "L056",
+      "date": "2026-12-27",
+      "severity": "BLOCKER",
+      "title": "Emit requires_gpu_barrier in hybrid_director_v9 & forward REMOTION_V9_REALISM_PROFILE into Chromium shards",
+      "rootCause": "hybrid_director_v9 never emitted requires_gpu_barrier so v9-factory.yml silently skipped Colab GPU release verification when mitsuba-3/three-pathtracer/vork were routed; v9-factory.yml also only passed unprefixed V9_REALISM_PROFILE which Chromium does not read without REMOTION_ prefix or inputProps injection.",
+      "fix": "Emit requires_gpu_barrier = len(colab_overflow_shots) > 0 in hybrid_director_v9.py; update proceduralPbrKit.ts to read globalThis.__V9_REALISM_PROFILE__ / REMOTION_V9_REALISM_PROFILE / V9_REALISM_PROFILE; inject realismProfile into tmp_props.json & preview_props.json in v9-factory.yml.",
+      "checkType": "code_note",
+      "target": "pipeline/hybrid_director_v9.py",
+      "requiredPattern": "requires_gpu_barrier"
+    },
+    {
+      "id": "L057",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "title": "Complete 4-department end-to-end wiring for prisma-cpu (12 channels, schema, scaffold, still-to-clip & parallel shards)",
+      "rootCause": "After L055 vendored prisma-render, prisma-cpu was still missing from v9_common.RENDER_ENGINES, all 12 channel allowedEngines, episode.v9.ts, SceneRouter, hybrid_director_v9, v9-factory.yml, colab_worker.py, and kaggle_v9_gpu.py — causing schema rejection or silent Cloud skip.",
+      "fix": "Add prisma-cpu across all contracts and 12 channels; upgrade ENGINE_DEPARTMENTS.json to 4 departments (remotion/hyperframes/prisma_hero_cpu/colab_gpu_raytrace); add combined .prisma.json scaffold/validate/still-to-clip/frame-range animate/stitch in cloud/prisma_runner.py; wire parallel pre-render-prisma + stitch-prisma-shots matrix jobs into v9-factory.yml (plus colab_worker.py & kaggle_v9_gpu.py).",
+      "checkType": "code_note",
+      "target": ".github/workflows/v9-factory.yml",
+      "requiredPattern": "pre-render-prisma"
     }
   ]
 }

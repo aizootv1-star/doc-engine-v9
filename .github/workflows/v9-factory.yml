@@ -63,6 +63,8 @@ jobs:
       duration_sec: ${{ steps.meta.outputs.duration_sec }}
       shard_matrix: ${{ steps.meta.outputs.shard_matrix }}
       has_cpu_engines: ${{ steps.meta.outputs.has_cpu_engines }}
+      has_prisma_shots: ${{ steps.meta.outputs.has_prisma_shots }}
+      prisma_matrix: ${{ steps.meta.outputs.prisma_matrix }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -173,10 +175,30 @@ jobs:
               f.write(f"shard_matrix={json.dumps(matrix)}\n")
               rp = pathlib.Path(f"episodes/${{ inputs.episode_slug }}/render_plan.json")
               has_cpu = False
+              has_prisma = False
+              prisma_matrix = []
               if rp.exists():
-                  shots = json.loads(rp.read_text()).get("workloads", {}).get("github_cpu_shots", [])
-                  has_cpu = any(s.get("video_broll_rel") and not pathlib.Path(s["video_broll_rel"]).exists() for s in shots)
+                  rp_data = json.loads(rp.read_text())
+                  wl = rp_data.get("workloads", {})
+                  shots = wl.get("github_cpu_shots", [])
+                  has_cpu = any(
+                      s.get("render_engine") != "prisma-cpu"
+                      and s.get("video_broll_rel")
+                      and not pathlib.Path(s["video_broll_rel"]).exists()
+                      for s in shots
+                  )
+                  p_mat = list(wl.get("prisma_matrix") or [])
+                  prisma_matrix = [
+                      m for m in p_mat
+                      if not (
+                          (m.get("video_broll_rel") and pathlib.Path(m["video_broll_rel"]).exists())
+                          or (m.get("mode") == "still" and m.get("image_broll_rel") and pathlib.Path(m["image_broll_rel"]).exists())
+                      )
+                  ]
+                  has_prisma = len(prisma_matrix) > 0
               f.write(f"has_cpu_engines={'true' if has_cpu else 'false'}\n")
+              f.write(f"has_prisma_shots={'true' if has_prisma else 'false'}\n")
+              f.write(f"prisma_matrix={json.dumps(prisma_matrix)}\n")
           PY
 
       - name: Pre-Render 5-Still Visual Critic Gate (0/25/50/75/95%)
@@ -478,9 +500,142 @@ jobs:
           name: cpu-shots-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots/
 
+  pre-render-prisma:
+    needs: precheck-and-audio
+    if: needs.precheck-and-audio.outputs.has_prisma_shots == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      max-parallel: 8
+      matrix:
+        job: ${{ fromJson(needs.precheck-and-audio.outputs.prisma_matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.stage_ref }}
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: "${{ runner.temp }}/prisma_bin_cache"
+          key: "prisma-studio-x86_64-${{ hashFiles('vendor/prisma_render/**') }}"
+      - name: Install build deps & compile/restore Prisma Studio binary
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg g++ || true
+          mkdir -p "$RUNNER_TEMP/prisma_bin_cache"
+          if [ ! -x "$RUNNER_TEMP/prisma_bin_cache/studio" ]; then
+            python3 cloud/prisma_runner.py build --out-bin "$RUNNER_TEMP/prisma_bin_cache/studio" --opt -O3
+          fi
+          chmod +x "$RUNNER_TEMP/prisma_bin_cache/studio"
+      - name: Render Prisma shard (${{ matrix.job.beat_id }} #${{ matrix.job.shard_idx }}/${{ matrix.job.shard_count }} ${{ matrix.job.mode }})
+        run: |
+          MODE="${{ matrix.job.mode }}"
+          BID="${{ matrix.job.beat_id }}"
+          SRC="${{ matrix.job.source_file }}"
+          OUT_DIR="prisma_out/$BID"
+          mkdir -p "$OUT_DIR"
+          export PRISMA_STUDIO_BIN="$RUNNER_TEMP/prisma_bin_cache/studio"
+          if [ "$MODE" = "still_parallax" ]; then
+            python3 cloud/prisma_runner.py still-to-clip \
+              --scene "$SRC" \
+              --out-png "$OUT_DIR/${BID}.png" \
+              --out "$OUT_DIR/${BID}.mp4" \
+              --width "${{ matrix.job.width }}" \
+              --height "${{ matrix.job.height }}" \
+              --spp "${{ matrix.job.spp }}" \
+              --duration "${{ matrix.job.durationSec }}" \
+              --fps "${{ matrix.job.fps }}"
+          elif [ "$MODE" = "still" ]; then
+            python3 cloud/prisma_runner.py render \
+              --scene "$SRC" \
+              --out "$OUT_DIR/${BID}.png" \
+              --width "${{ matrix.job.width }}" \
+              --height "${{ matrix.job.height }}" \
+              --spp "${{ matrix.job.spp }}"
+          else
+            mkdir -p "$OUT_DIR/frames"
+            python3 cloud/prisma_runner.py animate \
+              --scene "$SRC" \
+              --start 0 \
+              --end "${{ matrix.job.durationSec }}" \
+              --fps "${{ matrix.job.fps }}" \
+              --width "${{ matrix.job.width }}" \
+              --height "${{ matrix.job.height }}" \
+              --spp "${{ matrix.job.spp }}" \
+              --slices "${{ matrix.job.slices }}" \
+              --shutter "${{ matrix.job.shutter }}" \
+              --frame-start "${{ matrix.job.frame_start }}" \
+              --frame-end "${{ matrix.job.frame_end }}" \
+              --frames-dir "$OUT_DIR/frames"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prisma-shard-${{ inputs.dispatch_uuid }}-${{ matrix.job.beat_id }}-${{ matrix.job.shard_idx }}
+          path: prisma_out/
+
+  stitch-prisma-shots:
+    needs: [precheck-and-audio, pre-render-prisma]
+    if: always() && needs.precheck-and-audio.outputs.has_prisma_shots == 'true' && needs.pre-render-prisma.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.stage_ref }}
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg || true
+      - uses: actions/download-artifact@v4
+        with:
+          name: prep-${{ inputs.dispatch_uuid }}
+          path: episodes/${{ inputs.episode_slug }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: prisma-shard-${{ inputs.dispatch_uuid }}-*
+          merge-multiple: true
+          path: prisma_merged
+      - name: Collect stills/clips & stitch sharded Prisma animations (bt709 tv)
+        run: |
+          EP_DIR="episodes/${{ inputs.episode_slug }}"
+          OUT_DIR="$EP_DIR/assets_raw/engine_shots"
+          mkdir -p "$OUT_DIR"
+          python3 - << 'PY'
+          import json, pathlib, shutil, subprocess
+          ep_dir = pathlib.Path("episodes/${{ inputs.episode_slug }}")
+          out_dir = ep_dir / "assets_raw" / "engine_shots"
+          merged = pathlib.Path("prisma_merged")
+          rp = json.loads((ep_dir / "render_plan.json").read_text(encoding="utf-8"))
+          for s in (rp.get("workloads") or {}).get("prisma_shots") or []:
+              bid = str(s["beat_id"])
+              pmode = str(s.get("prisma_mode") or "still_parallax")
+              bdir = merged / bid
+              if pmode in {"still_parallax", "still"}:
+                  for ext in ("mp4", "png"):
+                      src = bdir / f"{bid}.{ext}"
+                      if src.is_file():
+                          shutil.copy2(src, out_dir / f"{bid}.{ext}")
+              else:
+                  fdir = bdir / "frames"
+                  if fdir.is_dir():
+                      subprocess.run([
+                          "python3", "cloud/prisma_runner.py", "stitch",
+                          "--frames-dir", str(fdir),
+                          "--out", str(out_dir / f"{bid}.mp4"),
+                          "--fps", str(s.get("prisma_fps", s.get("fps", 24))),
+                      ], check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prisma-shots-${{ inputs.dispatch_uuid }}
+          path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots/
+
   preview-stills:
-    needs: [precheck-and-audio, pre-render-cpu-engines]
-    if: always() && inputs.stills_only == true && needs.precheck-and-audio.result == 'success' && (needs.pre-render-cpu-engines.result == 'success' || needs.pre-render-cpu-engines.result == 'skipped')
+    needs: [precheck-and-audio, pre-render-cpu-engines, stitch-prisma-shots]
+    if: always() && inputs.stills_only == true && needs.precheck-and-audio.result == 'success' && (needs.pre-render-cpu-engines.result == 'success' || needs.pre-render-cpu-engines.result == 'skipped') && (needs.stitch-prisma-shots.result == 'success' || needs.stitch-prisma-shots.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -511,11 +666,19 @@ jobs:
           name: prep-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}
       - uses: actions/download-artifact@v4
-        if: needs.pre-render-cpu-engines.result == 'success'
+        if: needs.precheck-and-audio.outputs.has_cpu_engines == 'true'
         with:
           name: cpu-shots-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots/
-      - name: Inject CPU shots & render 12-beat preview stills + contact sheet
+      - uses: actions/download-artifact@v4
+        if: needs.precheck-and-audio.outputs.has_prisma_shots == 'true'
+        with:
+          name: prisma-shots-${{ inputs.dispatch_uuid }}
+          path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots/
+      - name: Inject CPU/Prisma shots & render 12-beat preview stills + contact sheet
+        env:
+          REMOTION_V9_REALISM_PROFILE: ${{ inputs.realism_profile }}
+          V9_REALISM_PROFILE: ${{ inputs.realism_profile }}
         run: |
           EP_DIR="episodes/${{ inputs.episode_slug }}"
           mkdir -p public preview_stills
@@ -526,20 +689,30 @@ jobs:
           ep_p = pathlib.Path("episodes/${{ inputs.episode_slug }}/episode.v9.json")
           rp_p = pathlib.Path("episodes/${{ inputs.episode_slug }}/render_plan.json")
           ep = json.loads(ep_p.read_text(encoding="utf-8"))
+          req_prof = os.environ.get("V9_REALISM_PROFILE", "")
+          if req_prof:
+              for b in ep.get("beats", []):
+                  vd = b.setdefault("visualData", {})
+                  if not vd.get("realismProfile") or vd.get("realismProfile") == "swangle_cpu_cinema":
+                      vd["realismProfile"] = req_prof
           if rp_p.is_file():
               rp = json.loads(rp_p.read_text(encoding="utf-8"))
               cpu_shots = list(rp.get("workloads", {}).get("github_cpu_shots", [])) + list(rp.get("beats", []))
-              by_bid = {str(s["beat_id"]): s for s in cpu_shots if s.get("video_broll_rel")}
+              by_bid = {str(s["beat_id"]): s for s in cpu_shots if s.get("video_broll_rel") or s.get("image_broll_rel")}
               for b in ep.get("beats", []):
                   s = by_bid.get(str(b.get("id")))
-                  if s and pathlib.Path(s["video_broll_rel"]).is_file():
-                      vd = b.setdefault("visualData", {})
+                  if not s:
+                      continue
+                  vd = b.setdefault("visualData", {})
+                  if s.get("video_broll_rel") and pathlib.Path(s["video_broll_rel"]).is_file():
                       vd["videoBrollPath"] = s["video_broll_rel"]
                       vd["brollPresentation"] = s.get("presentation", "full_stage")
-                      if s.get("render_engine"):
-                          vd["renderEngine"] = s["render_engine"]
-                      if s.get("engine_style_id"):
-                          vd["engineStyleId"] = s["engine_style_id"]
+                  elif s.get("image_broll_rel") and pathlib.Path(s["image_broll_rel"]).is_file():
+                      vd["imageUrl"] = s["image_broll_rel"]
+                  if s.get("render_engine"):
+                      vd["renderEngine"] = s["render_engine"]
+                  if s.get("engine_style_id"):
+                      vd["engineStyleId"] = s["engine_style_id"]
           rig_p = pathlib.Path("episodes/${{ inputs.episode_slug }}/audio/vo_rig_track.json")
           rig = json.loads(rig_p.read_text(encoding="utf-8")) if rig_p.is_file() else None
           props_p = pathlib.Path("/tmp/preview_props.json")
@@ -579,8 +752,8 @@ jobs:
           path: preview_stills/
 
   render-shard:
-    needs: [precheck-and-audio, pre-render-cpu-engines]
-    if: always() && inputs.stills_only != true && needs.precheck-and-audio.result == 'success' && (needs.pre-render-cpu-engines.result == 'success' || needs.pre-render-cpu-engines.result == 'skipped')
+    needs: [precheck-and-audio, pre-render-cpu-engines, stitch-prisma-shots]
+    if: always() && inputs.stills_only != true && needs.precheck-and-audio.result == 'success' && (needs.pre-render-cpu-engines.result == 'success' || needs.pre-render-cpu-engines.result == 'skipped') && (needs.stitch-prisma-shots.result == 'success' || needs.stitch-prisma-shots.result == 'skipped')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
@@ -631,33 +804,54 @@ jobs:
           name: cpu-shots-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots
 
+      - uses: actions/download-artifact@v4
+        if: needs.precheck-and-audio.outputs.has_prisma_shots == 'true'
+        with:
+          name: prisma-shots-${{ inputs.dispatch_uuid }}
+          path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots
+
       - name: Render Remotion Shard (CRF 14 lossless-near h264)
+        env:
+          REMOTION_V9_REALISM_PROFILE: ${{ inputs.realism_profile }}
+          V9_REALISM_PROFILE: ${{ inputs.realism_profile }}
         run: |
           EP_DIR="episodes/${{ inputs.episode_slug }}"
           python3 - << 'PY'
-          import json, pathlib
+          import json, os, pathlib
           ep_dir = pathlib.Path("episodes/${{ inputs.episode_slug }}")
           ep = json.load(open(ep_dir / "episode.v9.json"))
+          req_prof = os.environ.get("V9_REALISM_PROFILE", "")
+          if req_prof:
+              for b in ep.get("beats", []):
+                  vd = b.setdefault("visualData", {})
+                  if not vd.get("realismProfile") or vd.get("realismProfile") == "swangle_cpu_cinema":
+                      vd["realismProfile"] = req_prof
           by_id = {str(b.get("id")): b for b in ep.get("beats", [])}
           plan_p = ep_dir / "render_plan.json"
           if plan_p.exists():
               plan = json.load(open(plan_p))
               cpu_shots = list(plan.get("workloads", {}).get("github_cpu_shots", [])) + list(plan.get("beats", []))
               for s in cpu_shots:
+                  bid = str(s.get("beat_id"))
+                  if bid not in by_id:
+                      continue
                   rel = str(s.get("video_broll_rel") or "")
-                  if rel and pathlib.Path(rel).exists() and str(s.get("beat_id")) in by_id:
-                      vd = by_id[str(s["beat_id"])].setdefault("visualData", {})
+                  img_rel = str(s.get("image_broll_rel") or "")
+                  vd = by_id[bid].setdefault("visualData", {})
+                  if rel and pathlib.Path(rel).exists():
                       vd["videoBrollPath"] = rel
                       vd["brollPresentation"] = s.get("presentation", "full_stage")
-                      if s.get("render_engine"):
-                          vd["renderEngine"] = s["render_engine"]
-                      if s.get("engine_style_id"):
-                          vd["engineStyleId"] = s["engine_style_id"]
+                  elif img_rel and pathlib.Path(img_rel).exists():
+                      vd["imageUrl"] = img_rel
+                  if s.get("render_engine") and ((rel and pathlib.Path(rel).exists()) or (img_rel and pathlib.Path(img_rel).exists())):
+                      vd["renderEngine"] = s["render_engine"]
+                  if s.get("engine_style_id") and ((rel and pathlib.Path(rel).exists()) or (img_rel and pathlib.Path(img_rel).exists())):
+                      vd["engineStyleId"] = s["engine_style_id"]
           rig_p = ep_dir / "audio" / "vo_rig_track.json"
           rig = json.load(open(rig_p)) if rig_p.exists() else None
           pathlib.Path("tmp_props.json").write_text(json.dumps({"episode": ep, "voRig": rig}))
           PY
-          V9_REALISM_PROFILE="${{ inputs.realism_profile }}" npx remotion render src/index.ts "${{ inputs.composition_id }}" \
+          REMOTION_V9_REALISM_PROFILE="${{ inputs.realism_profile }}" V9_REALISM_PROFILE="${{ inputs.realism_profile }}" npx remotion render src/index.ts "${{ inputs.composition_id }}" \
             "shard_${{ matrix.shard.idx }}.mp4" \
             --props=tmp_props.json \
             --frames="${{ matrix.shard.start }}-${{ matrix.shard.end }}" \

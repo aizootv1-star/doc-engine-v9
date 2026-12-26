@@ -555,7 +555,7 @@ def render_visual_script_markdown(vdoc: dict[str, Any]) -> str:
         "## Continuity & Energy Summary",
         f"- **Effects tracked:** {len(vdoc['macroSheets']['masterEffectsInventory'])}",
         f"- **Energy peak:** {max((e['energy0to10'] for e in vdoc['macroSheets']['energyAndRetentionArc']), default=0):.1f}/10",
-        f"- **Department Split:** Remotion=`{sum(1 for s in vdoc['scenes'] if s['styleAndEngine'].get('department') != 'hyperframes')}` | HyperFrames-ready=`{sum(1 for s in vdoc['scenes'] if s['styleAndEngine'].get('department') == 'hyperframes')}`",
+        f"- **Department Split:** Remotion=`{sum(1 for s in vdoc['scenes'] if s['styleAndEngine'].get('department') != 'hyperframes')}` | HyperFrames-ready=`{sum(1 for s in vdoc['scenes'] if s['styleAndEngine'].get('department') == 'hyperframes')}` | Prisma-recommended=`{sum(1 for s in vdoc['scenes'] if s['styleAndEngine'].get('recommendedPrismaInsert'))}`",
         f"- **Lazy Vault / HF Block Recipes Attached:** {sum(len(s['styleAndEngine'].get('recommendedRecipes') or []) for s in vdoc['scenes'])}",
         "",
     ])
@@ -818,6 +818,9 @@ def generate_visual_script_pass1(
                 "department": str(vd.get("department") or "remotion"),
                 "departmentRole": str(vd.get("departmentRole") or "remotion_spine"),
                 "recommendedHyperFramesBlock": str(vd.get("recommendedHyperFramesBlock") or ""),
+                "recommendedPrismaInsert": bool(vd.get("recommendedPrismaInsert")),
+                "recommendedPrismaMode": str(vd.get("recommendedPrismaMode") or ""),
+                "prismaMode": str(vd.get("prismaMode") or ""),
                 "chartItems": list(vd.get("items") or []),
                 "recommendedRecipes": recommended_recipes,
                 "hfBlockRefs": hf_block_refs,
@@ -889,7 +892,11 @@ def generate_visual_script_pass1(
             },
             "colorGradeAndPostFx": {
                 "realismConstitution": "config/REALISM_CONSTITUTION.json",
-                "realismProfile": "colab_t4_imax" if str(vd.get("renderEngine") or "") in {"three-pathtracer", "mitsuba-3"} else "swangle_cpu_cinema",
+                "realismProfile": (
+                    "prisma_cpu_photoreal"
+                    if str(vd.get("renderEngine") or "") == "prisma-cpu"
+                    else ("colab_t4_imax" if str(vd.get("renderEngine") or "") in {"three-pathtracer", "mitsuba-3"} else "swangle_cpu_cinema")
+                ),
                 "toneMapping": "agx",
                 "shutterAngleDeg": 180,
                 "lutLabel": lut_lbl,

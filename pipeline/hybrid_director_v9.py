@@ -142,6 +142,27 @@ def _classify_beat_hybrid(
                 "recommended_skills": ["code-to-video-cpp"],
                 "reason": "Custom per-beat C++20 script",
             }
+        if (episode_dir / "engine_shots" / f"{bid}.prisma.json").is_file():
+            pmode = str(vdata.get("prismaMode") or "still_parallax").strip().lower()
+            if pmode not in {"still_parallax", "animate", "still"}:
+                pmode = "still_parallax"
+            return {
+                "beat_id": bid,
+                "durationSec": dur_sec,
+                "render_engine": "prisma-cpu",
+                "engine_style_id": str(vdata.get("engineStyleId") or f"prisma_{pmode}"),
+                "source_file": f"episodes/{slug}/engine_shots/{bid}.prisma.json",
+                "prisma_mode": pmode,
+                "prisma_spp": int(vdata.get("prismaSpp") or (96 if pmode in {"still_parallax", "still"} else 48)),
+                "prisma_slices": int(vdata.get("prismaSlices") or (1 if pmode in {"still_parallax", "still"} else 4)),
+                "prisma_shutter": float(vdata.get("prismaShutter") if vdata.get("prismaShutter") is not None else (0.0 if pmode in {"still_parallax", "still"} else 0.5)),
+                "compute_target": "github_cpu",
+                "presentation": str(vdata.get("brollPresentation") or "full_stage"),
+                "video_broll_rel": "" if pmode == "still" else f"episodes/{slug}/assets_raw/engine_shots/{bid}.mp4",
+                "image_broll_rel": f"episodes/{slug}/assets_raw/engine_shots/{bid}.png" if pmode in {"still_parallax", "still"} else "",
+                "recommended_skills": ["prisma-render", "img2threejs"],
+                "reason": f"Custom per-beat Apache-2.0 Prisma CPU recipe ({pmode})",
+            }
         if (episode_dir / "engine_shots" / f"{bid}.html").is_file() and str(vdata.get("renderEngine") or "").strip().lower() not in {"hyperframes", "webgpu-vrooom", "codefilm-webgl"}:
             return {
                 "beat_id": bid,
@@ -177,11 +198,12 @@ def _classify_beat_hybrid(
         "banana3-25d",
         "gl-transitions-remotion",
         "hyperframes",
+        "prisma-cpu",
     }:
         colab_engines = {"vork", "mitsuba-3", "three-pathtracer", "ltx-video"}
         compute = "colab_gpu" if explicit_engine in colab_engines else ("remotion_composite" if explicit_engine == "raw-edl" else "github_cpu")
-        skills = ["code-to-video-cpp"] if explicit_engine == "cpp-3d" else ([explicit_engine])
-        return {
+        skills = ["code-to-video-cpp"] if explicit_engine == "cpp-3d" else (["prisma-render"] if explicit_engine == "prisma-cpu" else [explicit_engine])
+        out_dec: dict[str, Any] = {
             "beat_id": bid,
             "durationSec": dur_sec,
             "render_engine": explicit_engine,
@@ -194,6 +216,19 @@ def _classify_beat_hybrid(
             "recommended_skills": skills,
             "reason": f"Explicit visualData.renderEngine={explicit_engine}",
         }
+        if explicit_engine == "prisma-cpu":
+            pmode = str(vdata.get("prismaMode") or "still_parallax").strip().lower()
+            if pmode not in {"still_parallax", "animate", "still"}:
+                pmode = "still_parallax"
+            out_dec["prisma_mode"] = pmode
+            out_dec["prisma_spp"] = int(vdata.get("prismaSpp") or (96 if pmode in {"still_parallax", "still"} else 48))
+            out_dec["prisma_slices"] = int(vdata.get("prismaSlices") or (1 if pmode in {"still_parallax", "still"} else 4))
+            out_dec["prisma_shutter"] = float(vdata.get("prismaShutter") if vdata.get("prismaShutter") is not None else (0.0 if pmode in {"still_parallax", "still"} else 0.5))
+            if pmode == "still":
+                out_dec["video_broll_rel"] = ""
+            if pmode in {"still_parallax", "still"}:
+                out_dec["image_broll_rel"] = f"episodes/{slug}/assets_raw/engine_shots/{bid}.png"
+        return out_dec
 
     if vdata.get("glbPropPath"):
         return {
@@ -355,24 +390,93 @@ def build_hybrid_render_plan(
     ]
 
     counts: dict[str, int] = {}
+    dept_counts: dict[str, int] = {"remotion": 0, "hyperframes": 0, "prisma_hero_cpu": 0, "colab_gpu_raytrace": 0}
     github_cpu_shots: list[dict[str, Any]] = []
+    prisma_shots: list[dict[str, Any]] = []
+    prisma_matrix: list[dict[str, Any]] = []
     colab_overflow_shots: list[dict[str, Any]] = []
+
+    dept_cfg_p = Path(__file__).resolve().parent.parent / "config" / "ENGINE_DEPARTMENTS.json"
+    dept_cfg = json.loads(dept_cfg_p.read_text(encoding="utf-8")) if dept_cfg_p.is_file() else {}
+    shard_cfg = ((dept_cfg.get("departments") or {}).get("prisma_hero_cpu") or {}).get("sharding") or {}
+    split_thresh = int(shard_cfg.get("splitThresholdFrames", 48))
+    frames_per_shard = int(shard_cfg.get("framesPerShard", 24))
+    max_shards_per_shot = int(shard_cfg.get("maxShardsPerShot", 6))
 
     for d in beat_decisions:
         eng = d["render_engine"]
         counts[eng] = counts.get(eng, 0) + 1
+        render_s = round(float(d["durationSec"]) + 0.50, 2)
         d_full = {
             **d,
-            "renderSeconds": round(float(d["durationSec"]) + 0.50, 2),
+            "renderSeconds": render_s,
             "width": out_w,
             "height": out_h,
             "fps": fps,
             "aspect": "9:16" if out_h > out_w else "16:9",
         }
-        if d["compute_target"] == "github_cpu":
+        if eng == "prisma-cpu":
+            dept_counts["prisma_hero_cpu"] += 1
+            pmode = str(d.get("prisma_mode") or "still_parallax")
+            p_fps = min(fps, 24) if pmode == "animate" else fps
+            n_frames = 1 if pmode in {"still_parallax", "still"} else max(1, int(round(render_s * p_fps)))
+            d_full["prisma_fps"] = p_fps
+            d_full["frame_count"] = n_frames
+            github_cpu_shots.append(d_full)
+            prisma_shots.append(d_full)
+            if pmode in {"still_parallax", "still"} or n_frames <= split_thresh:
+                prisma_matrix.append({
+                    "beat_id": d["beat_id"],
+                    "shard_idx": 0,
+                    "shard_count": 1,
+                    "mode": pmode,
+                    "frame_start": 0,
+                    "frame_end": n_frames,
+                    "width": out_w,
+                    "height": out_h,
+                    "fps": p_fps,
+                    "spp": int(d.get("prisma_spp") or (96 if pmode != "animate" else 48)),
+                    "slices": int(d.get("prisma_slices") or (1 if pmode != "animate" else 4)),
+                    "shutter": float(d.get("prisma_shutter") or 0.0),
+                    "durationSec": render_s,
+                    "source_file": d.get("source_file") or "",
+                    "video_broll_rel": d.get("video_broll_rel") or "",
+                    "image_broll_rel": d.get("image_broll_rel") or "",
+                })
+            else:
+                import math as _math
+                n_shards = max(1, min(max_shards_per_shot, _math.ceil(n_frames / frames_per_shard)))
+                step = _math.ceil(n_frames / n_shards)
+                for si in range(n_shards):
+                    fs = si * step
+                    fe = min(n_frames, (si + 1) * step)
+                    if fs < fe:
+                        prisma_matrix.append({
+                            "beat_id": d["beat_id"],
+                            "shard_idx": si,
+                            "shard_count": n_shards,
+                            "mode": "animate",
+                            "frame_start": fs,
+                            "frame_end": fe,
+                            "width": out_w,
+                            "height": out_h,
+                            "fps": p_fps,
+                            "spp": int(d.get("prisma_spp") or 48),
+                            "slices": int(d.get("prisma_slices") or 4),
+                            "shutter": float(d.get("prisma_shutter") if d.get("prisma_shutter") is not None else 0.5),
+                            "durationSec": render_s,
+                            "source_file": d.get("source_file") or "",
+                            "video_broll_rel": d.get("video_broll_rel") or "",
+                            "image_broll_rel": "",
+                        })
+        elif d["compute_target"] == "github_cpu":
+            dept_counts["hyperframes" if eng == "hyperframes" else "remotion"] += 1
             github_cpu_shots.append(d_full)
         elif d["compute_target"] == "colab_gpu":
+            dept_counts["colab_gpu_raytrace"] += 1
             colab_overflow_shots.append(d_full)
+        else:
+            dept_counts["remotion"] += 1
 
     return {
         "schemaVersion": "v9.0",
@@ -383,9 +487,13 @@ def build_hybrid_render_plan(
         "width": out_w,
         "height": out_h,
         "fps": fps,
+        "requires_gpu_barrier": len(colab_overflow_shots) > 0,
         "engine_counts": counts,
+        "department_counts": dept_counts,
         "workloads": {
             "github_cpu_shots": github_cpu_shots,
+            "prisma_shots": prisma_shots,
+            "prisma_matrix": prisma_matrix,
             "colab_vork_or_overflow_shots": colab_overflow_shots,
         },
         "beats": beat_decisions,

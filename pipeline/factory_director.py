@@ -85,6 +85,33 @@ def _assign_department(
         return "hyperframes", best_slot, best_block
     return "remotion", "remotion_spine", ""
 
+
+def _recommend_prisma_insert(
+    text: str,
+    chosen_mod: str,
+    act: str,
+    is_twist: bool,
+    is_vertical: bool,
+    prisma_used_count: int,
+    dept_cfg: dict[str, Any],
+) -> tuple[bool, str]:
+    """Recommend opt-in prisma-cpu hero insert (NEVER clobbers renderEngine; zero GATE-03C false blocks)."""
+    fmt_key = "shorts_9x16" if is_vertical else "long_16x9"
+    budget = (dept_cfg.get("formatBudgets") or {}).get(fmt_key) or {}
+    pr_cfg = (dept_cfg.get("departments") or {}).get("prisma_hero_cpu") or {}
+    kws = [str(k).lower() for k in (pr_cfg.get("keywords") or [])]
+    low = text.lower()
+    hits = sum(1 for k in kws if re.search(rf"(?<!\w){re.escape(k)}(?!\w)", low))
+    if chosen_mod in {"DetectiveDeskHost", "SplitTalkingHead", "CodeIdeStage", "ChartDataRaceStage", "ThermalReceiptPrinter"}:
+        return False, ""
+    if hits >= 2 or (hits >= 1 and (act in {"ACT1_HOOK", "ACT4_CLIMAX"} or is_twist or chosen_mod == "StudioHero3D")):
+        max_anim = int(budget.get("maxPrismaAnimateShots", 2 if is_vertical else 8))
+        pref_mode = str(pr_cfg.get("preferredModeForShorts" if is_vertical else "preferredModeForLong") or ("animate" if is_vertical else "still_parallax"))
+        if prisma_used_count >= max_anim:
+            return True, "still_parallax"
+        return True, pref_mode
+    return False, ""
+
 # Single twist detector — excludes Hinglish 'par' ("but") & requires ratio_pos >= 0.45 so climax hits late!
 TWIST_RE = re.compile(
     r"\b(twist|anchor|secret|fraud|asli\s+dushman|sach\s+saamne|real\s+reason|biggest\s+reason|revealed|plot\s+twist)\b",
@@ -266,6 +293,7 @@ def build_unified_plan(
     dept_cfg: dict[str, Any] = load_json(DEPARTMENTS_PATH) if DEPARTMENTS_PATH.is_file() else {}
     hf_used_count = 0
     used_hf_blocks: set[str] = set()
+    prisma_used_count = 0
     audio_items: list[dict[str, Any]] = []
     if AUDIO_CAT_PATH.is_file():
         audio_items = list(load_json(AUDIO_CAT_PATH).get("items") or [])
@@ -467,6 +495,20 @@ def build_unified_plan(
         vd["departmentRole"] = dept_role
         if hf_block:
             vd["recommendedHyperFramesBlock"] = hf_block
+        pr_rec, pr_mode = _recommend_prisma_insert(
+            text=text,
+            chosen_mod=chosen_mod,
+            act=act,
+            is_twist=is_twist,
+            is_vertical=is_vertical,
+            prisma_used_count=prisma_used_count,
+            dept_cfg=dept_cfg,
+        )
+        if pr_rec:
+            vd["recommendedPrismaInsert"] = True
+            vd["recommendedPrismaMode"] = pr_mode
+            if pr_mode == "animate":
+                prisma_used_count += 1
         if decision["renderEngine"] != "remotion-v9" and chosen_mod not in {"DetectiveDeskHost", "ThermalReceiptPrinter"}:
             vd["suggestedExternalEngine"] = decision["renderEngine"]
             vd["suggestedStyleId"] = decision["engineStyleId"]
