@@ -151,6 +151,18 @@ def main(argv: list[str] | None = None) -> int:
     p_nt = sub.add_parser("notary", help="Apache-2.0 numeric report receipt checker (check|run)")
     p_nt.add_argument("args", nargs=argparse.REMAINDER)
 
+    p_edl = sub.add_parser("nle-edl", help="Export episode.v9.json to CMX3600 EDL (+ optional rational FCPXML 1.9)")
+    p_edl.add_argument("--episode", required=True, type=Path)
+    p_edl.add_argument("--out", required=True, type=Path)
+    p_edl.add_argument("--fps", type=float, default=None)
+    p_edl.add_argument("--reel", default="AX")
+    p_edl.add_argument("--fcpxml", type=Path, default=None)
+
+    p_el = sub.add_parser("ecc-lint", help="MIT anti-laziness rationalization & disk-space report linter")
+    p_el.add_argument("file", nargs="?", type=Path)
+    p_el.add_argument("--min-gb", type=int, default=0)
+    p_el.add_argument("--json", action="store_true")
+
     ns = ap.parse_args(argv)
     if ns.cmd == "status":
         rc1 = _py("doctor_v9.py", ["--compact"])
@@ -348,6 +360,25 @@ def main(argv: list[str] | None = None) -> int:
     if ns.cmd == "notary":
         script = ROOT / "vendor" / "notary" / "scripts" / "notary.py"
         return subprocess.run([sys.executable, str(script), *list(ns.args or ["check"])], cwd=str(ROOT)).returncode
+
+    if ns.cmd == "nle-edl":
+        edl_args = ["export-edl", "--episode", str(ns.episode), "--out", str(ns.out), "--reel", str(ns.reel)]
+        if ns.fps is not None:
+            edl_args.extend(["--fps", str(ns.fps)])
+        if ns.fcpxml is not None:
+            edl_args.extend(["--fcpxml", str(ns.fcpxml)])
+        return _py("auto_nle_v9.py", edl_args)
+
+    if ns.cmd == "ecc-lint":
+        script = ROOT / "vendor" / "ecc_quality_gate" / "check_rationalize.py"
+        el_args: list[str] = []
+        if ns.file is not None:
+            el_args.append(str(ns.file))
+        if ns.min_gb:
+            el_args.extend(["--min-gb", str(ns.min_gb)])
+        if ns.json:
+            el_args.append("--json")
+        return subprocess.run([sys.executable, str(script), *el_args], cwd=str(ROOT)).returncode
 
     return 1
 

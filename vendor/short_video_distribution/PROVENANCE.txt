@@ -1,0 +1,8 @@
+Source: https://github.com/affaan-m/ECC
+Commit: 88e768f5 (v2.2.3)
+License: MIT
+Upstream Paths: skills/short-video-distribution/SKILL.md
+Role: Lazy multi-platform Shorts/Reels/TikTok copy limits, unlisted/private default, AI-generated & paid disclosure checklist, and transcript prompt-injection guard.
+Runtime: Pure Markdown lazy skill (0 added pin_tokens; auto-indexed by skill_vault_v9 & local_skill_rag).
+Security Scan: Clean (zero network/eval/exec/shell=True/paid keys)
+Note: Whole ECC plugin and Antigravity fail-closed hooks intentionally NOT installed.

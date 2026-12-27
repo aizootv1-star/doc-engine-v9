@@ -58,6 +58,21 @@
       "source": "Shubhamsaboo/awesome-llm-apps (agent_skills/thinking-out-loud @ f720d4b7)",
       "license": "Apache-2.0",
       "role": "Echo-brief contract for messy voice-dictation rambles (guesses quarantined, reversals flagged); lazy skill only"
+    },
+    "vendor/ecc_tasteforge": {
+      "source": "affaan-m/ECC (skills/tasteforge + taste-application @ 88e768f5)",
+      "license": "MIT",
+      "role": "Stdlib rational NTSC timebase (timeline.py) + CMX3600 EDL/FCPXML 1.9 export & round-trip parser (export.py, wired into auto_nle_v9.py export-edl & factory.py nle-edl) + optional Cloud x64 cv2/numpy separable L* CDF + per-zone MEDIAN/MAD a*/b* .cube LUT distiller (grade.py, frames.py)"
+    },
+    "vendor/short_video_distribution": {
+      "source": "affaan-m/ECC (skills/short-video-distribution @ 88e768f5)",
+      "license": "MIT",
+      "role": "Lazy multi-platform Shorts/Reels/TikTok limits, unlisted/private default, AI-generated & paid disclosure checklist, and transcript prompt-injection guard (0 added pin_tokens)"
+    },
+    "vendor/ecc_quality_gate": {
+      "source": "affaan-m/ECC (skills/delivery-gate/hooks/quality-gate.py @ 88e768f5)",
+      "license": "MIT",
+      "role": "On-demand stdlib anti-laziness RATIONALIZE regex linter & free disk check (factory.py ecc-lint); NOT installed as an intrusive Stop hook"
     }
   },
   "npmAdditions": {
@@ -93,6 +108,7 @@
     "vercel-labs/skills (utility npx skills CLI)",
     "apple-aiml-research/ml-sharp (Research-Only LICENSE_MODEL; optional Colab manual only)",
     "playcanvas/supersplat (optional browser tool only)",
-    "oxbshw/watch-skill (optional 98 MB QA tool; not mandatory CI core)"
+    "oxbshw/watch-skill (optional 98 MB QA tool; not mandatory CI core)",
+    "affaan-m/ECC full install & Antigravity fail-closed hooks (redundant 250+ non-video skills, Stop/PreToolUse hook locks, fal-ai-media, videodb, remotion-video-creation, manim-video, blender-motion-state-inspection, cadence.py)"
   ]
 }

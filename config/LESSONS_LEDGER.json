@@ -686,6 +686,17 @@
       "checkType": "code_note",
       "target": "pipeline/claim_gate.py",
       "requiredPattern": "verify_derived_claim"
+    },
+    {
+      "id": "L065",
+      "date": "2026-12-27",
+      "severity": "MEDIUM",
+      "title": "Cherry-pick slim MIT affaan-m/ECC tasteforge EDL/NTSC timebase, optional L* CDF LUT distiller, short-video-distribution checklist & anti-laziness report linter",
+      "rootCause": "auto_nle_v9 only emitted legacy integer-fps FCPXML without CMX3600 EDL or exact rational NTSC Fraction timebases; packaging lacked a Shorts/Reels/TikTok disclosure & transcript prompt-injection checklist; reports lacked an on-demand rationalization-phrase linter; global percentile LUT matching lacked an optional separable L* CDF + per-zone MEDIAN/MAD a*/b* distiller.",
+      "fix": "Vendor slim MIT vendor/ecc_tasteforge (stdlib timeline.py/export.py + optional Cloud x64 cv2/numpy grade.py/frames.py with fixed relative import), vendor/short_video_distribution/SKILL.md (lazy, 0 pin_tokens), and vendor/ecc_quality_gate (on-demand check_rationalize.py, zero Stop hooks); wire export_edl_cmx3600 into pipeline/auto_nle_v9.py (export-edl) and factory.py (nle-edl, ecc-lint).",
+      "checkType": "code_note",
+      "target": "pipeline/auto_nle_v9.py",
+      "requiredPattern": "export_edl_cmx3600"
     }
   ]
 }

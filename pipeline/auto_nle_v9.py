@@ -299,6 +299,52 @@ def export_fcpxml(episode: dict[str, Any], out_xml: Path) -> Path:
     return out_xml
 
 
+def export_edl_cmx3600(
+    episode: dict[str, Any],
+    out_edl: Path,
+    *,
+    fps: float | None = None,
+    reel: str = "AX",
+    out_fcpxml_rational: Path | None = None,
+) -> Path:
+    """Export V9 timeline to universal CMX3600 EDL via MIT `vendor/ecc_tasteforge`.
+
+    Uses exact integer-frame accumulation and rational NTSC timebases (e.g. 30000/1001)
+    so timelines never drift over long documentaries. Optionally also writes rational
+    FCPXML 1.9 to `out_fcpxml_rational`.
+    """
+    repo_root = Path(__file__).resolve().parent.parent
+    if str(repo_root) not in sys.path:
+        sys.path.insert(0, str(repo_root))
+    from vendor.ecc_tasteforge.export import build_edl, build_fcpxml  # type: ignore
+
+    eff_fps = float(fps if fps is not None else (episode.get("fps") or 30))
+    slug = str(episode.get("slug") or "v9-episode")
+    beats = list(episode.get("beats") or [])
+    clips: list[dict[str, Any]] = []
+    for idx, b in enumerate(beats):
+        bid = str(b.get("id") or f"b{idx + 1:03d}")
+        vd = b.get("visualData") or {}
+        src = str(vd.get("sourceClipPath") or vd.get("videoBrollPath") or f"episodes/{slug}/{bid}.mp4")
+        dur = max(0.05, float(b.get("durationSec") or 3.0))
+        clips.append({"path": src, "duration": dur, "name": bid})
+    if not clips:
+        raise ValueError(f"Episode '{slug}' has no beats to export to EDL")
+
+    edl_text = build_edl(clips, fps=eff_fps, title=slug, reel=reel)
+    out_edl.parent.mkdir(parents=True, exist_ok=True)
+    out_edl.write_text(edl_text, encoding="utf-8")
+
+    if out_fcpxml_rational is not None:
+        meta = episode.get("renderMeta") or {}
+        w = int(meta.get("width") or (1080 if "9x16" in str(episode.get("mode", "")) else 1920))
+        h = int(meta.get("height") or (1920 if "9x16" in str(episode.get("mode", "")) else 1080))
+        xml_text = build_fcpxml(clips, fps=eff_fps, title=slug, width=w, height=h)
+        out_fcpxml_rational.parent.mkdir(parents=True, exist_ok=True)
+        out_fcpxml_rational.write_text(xml_text, encoding="utf-8")
+    return out_edl
+
+
 def build_nle_episode(
     slug: str,
     clips: list[dict[str, Any]],
@@ -383,6 +429,13 @@ def main(argv: list[str] | None = None) -> int:
     p_tv.add_argument("--out", required=True, type=Path)
     p_tv.add_argument("--transcript", type=Path, default=None)
 
+    p_edl = sub.add_parser("export-edl", help="Export episode.v9.json to CMX3600 EDL (+ optional rational FCPXML 1.9)")
+    p_edl.add_argument("--episode", required=True, type=Path)
+    p_edl.add_argument("--out", required=True, type=Path)
+    p_edl.add_argument("--fps", type=float, default=None)
+    p_edl.add_argument("--reel", default="AX")
+    p_edl.add_argument("--fcpxml", type=Path, default=None)
+
     args = p.parse_args(argv)
     if args.cmd == "inspect":
         info = inspect_footage(args.input)
@@ -437,6 +490,18 @@ def main(argv: list[str] | None = None) -> int:
         if args.transcript:
             cmd.extend(["--transcript", str(args.transcript)])
         subprocess.run(cmd, check=True)
+        return 0
+
+    if args.cmd == "export-edl":
+        ep_data = json.loads(args.episode.read_text(encoding="utf-8"))
+        out = export_edl_cmx3600(
+            ep_data,
+            args.out,
+            fps=args.fps,
+            reel=args.reel,
+            out_fcpxml_rational=args.fcpxml,
+        )
+        print(f"Exported CMX3600 EDL -> {out}" + (f" (+ rational FCPXML -> {args.fcpxml})" if args.fcpxml else ""))
         return 0
 
     return 1

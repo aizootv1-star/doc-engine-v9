@@ -4084,6 +4084,97 @@ class V9UltimateSuiteTests(unittest.TestCase):
         }]}
         self.assertTrue(any("DERIVED_FORMULA_ERROR" in e for e in validate_claim_ledger(evil)))
 
+    def test_84_ecc_tasteforge_edl_dist_and_rationalize(self) -> None:
+        """Verify L065: MIT ECC tasteforge EDL/NTSC round-trip, optional grade.py syntax, short-video-distribution lazy skill & ecc-lint."""
+        import py_compile
+        import subprocess
+        import sys as _sys
+        import tempfile
+        if str(ROOT_DIR) not in _sys.path:
+            _sys.path.insert(0, str(ROOT_DIR))
+        if str(ROOT_DIR / "pipeline") not in _sys.path:
+            _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        from vendor.ecc_tasteforge.export import build_edl, parse_edl  # type: ignore
+        from vendor.ecc_tasteforge.timeline import frames_to_rational, frames_to_timecode  # type: ignore
+        from local_skill_rag import load_skill_docs  # type: ignore
+        from skill_vault_v9 import audit_pinned_tokens  # type: ignore
+
+        for rel in ("vendor/ecc_tasteforge", "vendor/short_video_distribution", "vendor/ecc_quality_gate"):
+            d = ROOT_DIR / rel
+            self.assertTrue((d / "LICENSE").is_file(), rel)
+            self.assertTrue((d / "PROVENANCE.txt").is_file(), rel)
+        self.assertTrue((ROOT_DIR / "vendor/short_video_distribution/SKILL.md").is_file())
+
+        # Optional Cloud x64 cv2/numpy grade.py & frames.py compile cleanly with fixed relative import
+        grade_src = (ROOT_DIR / "vendor/ecc_tasteforge/grade.py").read_text(encoding="utf-8")
+        self.assertNotIn('__import__("taste.frames"', grade_src)
+        py_compile.compile(str(ROOT_DIR / "vendor/ecc_tasteforge/grade.py"), doraise=True)
+        py_compile.compile(str(ROOT_DIR / "vendor/ecc_tasteforge/frames.py"), doraise=True)
+
+        # NTSC 29.97 exact rational Fraction + CMX3600 EDL round-trip
+        self.assertEqual(frames_to_rational(1, 29.97), "1001/30000s")
+        self.assertEqual(frames_to_timecode(1800, 29.97, drop=True), "00:01:00:02")
+        clips = [
+            {"path": "/media/b001.mp4", "duration": 2.5, "name": "b001"},
+            {"path": "/media/b002.mp4", "duration": 4.0, "name": "b002"},
+        ]
+        edl_txt = build_edl(clips, fps=29.97, title="ntsc-check")
+        events = parse_edl(edl_txt, fps=29.97)
+        self.assertEqual(len(events), 2)
+        self.assertEqual(events[0]["record_out"], events[1]["record_in"])
+        self.assertEqual(events[0]["duration_frames"] + events[1]["duration_frames"], events[1]["record_out"])
+
+        # CLI end-to-end: factory.py nle-edl + ecc-lint
+        with tempfile.TemporaryDirectory(prefix="l065_") as td:
+            tdp = Path(td)
+            ep_p = tdp / "ep.json"
+            edl_p = tdp / "out.edl"
+            xml_p = tdp / "out.fcpxml"
+            ep_p.write_text(json.dumps({
+                "slug": "ecc-test",
+                "fps": 30,
+                "mode": "shorts-9x16",
+                "beats": [
+                    {"id": "b001", "durationSec": 2.0, "visualData": {"sourceClipPath": "b001.mp4"}},
+                    {"id": "b002", "durationSec": 3.5, "visualData": {"sourceClipPath": "b002.mp4"}},
+                ],
+            }), encoding="utf-8")
+            r_edl = subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "nle-edl",
+                 "--episode", str(ep_p), "--out", str(edl_p), "--fcpxml", str(xml_p)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r_edl.returncode, 0, r_edl.stdout + r_edl.stderr)
+            out_edl = edl_p.read_text(encoding="utf-8")
+            self.assertIn("TITLE: ECC-TEST", out_edl)
+            self.assertIn("FCM: NON-DROP FRAME", out_edl)
+            self.assertIn("001  AX", out_edl)
+            out_xml = xml_p.read_text(encoding="utf-8")
+            self.assertIn('<fcpxml version="1.9">', out_xml)
+            self.assertIn('width="1080" height="1920"', out_xml)
+
+            bad_md = tdp / "bad.md"
+            bad_md.write_text("This is a pre-existing issue so skipping tests for now.\n", encoding="utf-8")
+            r_bad = subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "ecc-lint", str(bad_md), "--json"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r_bad.returncode, 2, r_bad.stdout + r_bad.stderr)
+            self.assertGreaterEqual(len(json.loads(r_bad.stdout)["hits"]), 2)
+
+            good_md = tdp / "good.md"
+            good_md.write_text("All 84 tests passed with zero errors.\n", encoding="utf-8")
+            r_good = subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "ecc-lint", str(good_md)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r_good.returncode, 0, r_good.stdout + r_good.stderr)
+
+        # Lazy skill indexed with zero pin_tokens growth
+        titles = {doc["title"].lower() for doc in load_skill_docs()}
+        self.assertIn("short_video_distribution", titles)
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

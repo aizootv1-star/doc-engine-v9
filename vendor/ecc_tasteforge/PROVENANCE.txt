@@ -1,0 +1,8 @@
+Source: https://github.com/affaan-m/ECC
+Commit: 88e768f5 (v2.2.3)
+License: MIT
+Upstream Paths: skills/tasteforge/scripts/tasteforge/{timeline.py,export.py}, skills/taste-application/scripts/taste/{grade.py,frames.py}
+Role: Rational NTSC timebase (Fraction), CMX3600 EDL + FCPXML 1.9 export & round-trip parser, and optional separable L* CDF + per-zone MEDIAN/MAD a*/b* .cube LUT distiller.
+Runtime: timeline.py & export.py = pure stdlib (Termux + Cloud); grade.py & frames.py = optional Cloud x64 (requires cv2 + numpy, not eagerly imported).
+Security Scan: Clean (zero network/eval/exec/shell=True/paid keys)
+Note: Whole ECC plugin and Antigravity fail-closed hooks intentionally NOT installed.

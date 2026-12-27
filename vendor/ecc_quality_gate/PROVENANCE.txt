@@ -1,0 +1,8 @@
+Source: https://github.com/affaan-m/ECC
+Commit: 88e768f5 (v2.2.3)
+License: MIT
+Upstream Paths: skills/delivery-gate/hooks/quality-gate.py
+Role: Optional stdlib anti-laziness RATIONALIZE regex linter & check_disk() helper (NOT installed as an intrusive Stop hook).
+Runtime: Pure stdlib (Termux + Cloud), invoked on demand via `python3 factory.py ecc-lint <file>`.
+Security Scan: Clean (zero network/eval/exec/shell=True/paid keys)
+Note: Whole ECC plugin and Antigravity fail-closed hooks intentionally NOT installed.
