@@ -47,6 +47,10 @@ on:
         description: "Delivery bit depth: 8 (universal yuv420p + dither) or 10 (archival yuv420p10le)"
         required: false
         default: "8"
+      release_tag:
+        description: "Optional GitHub Release tag to publish master MP4 for fast mobile download"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -985,6 +989,20 @@ jobs:
           path: |
             out_master/
             look_qa/
+
+      - name: Publish Fast Mobile GitHub Release (if release_tag set)
+        if: inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.release_tag }}"
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          tar -czf /tmp/look_qa_bundle.tar.gz look_qa qa_frames || true
+          gh release create "$TAG" \
+            "out_master/${{ inputs.episode_slug }}_master.mp4" \
+            /tmp/look_qa_bundle.tar.gz \
+            --title "$TAG (${{ inputs.episode_slug }})" \
+            --notes "Cloud render master (${{ inputs.composition_id }}, dispatch=${{ inputs.dispatch_uuid }})"
 
   cleanup-stage-branch:
     needs: [preview-stills, stitch-and-conform]

@@ -73,8 +73,9 @@ const BeatFrameWrapper: React.FC<{
   startFrame: number;
   palette: NichePalette;
   episodeCaptionPreset?: CaptionPreset;
+  silentUiShowcase?: boolean;
   voRig?: VoRigTrack | null;
-}> = ({ beat, startFrame, palette, episodeCaptionPreset, voRig }) => {
+}> = ({ beat, startFrame, palette, episodeCaptionPreset, silentUiShowcase = false, voRig }) => {
   const localFrame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const globalFrame = startFrame + localFrame;
@@ -84,11 +85,20 @@ const BeatFrameWrapper: React.FC<{
   // Narrative self-hosted scenes (`tv_news_lock`, `shock_freight_chart`, `phone_to_petrol`, `petrol_to_port`)
   // and SplitTalkingHead already render their own interactive ArticulatedCharacter/host inside the scene!
   const hideOuterHost =
+    silentUiShowcase ||
     preset === "tv_news_lock" ||
     preset === "shock_freight_chart" ||
     preset === "phone_to_petrol" ||
     preset === "petrol_to_port" ||
     beat.visualModule === "SplitTalkingHead";
+
+  if (silentUiShowcase) {
+    return (
+      <AbsoluteFill style={{ backgroundColor: palette.bg, overflow: "hidden" }}>
+        <SceneRouter beat={beat} palette={palette} globalFrame={globalFrame} voRig={voRig} />
+      </AbsoluteFill>
+    );
+  }
 
   return (
     <AbsoluteFill>
@@ -165,6 +175,7 @@ export const MainV9: React.FC<MainV9Props> = ({ episode, voRig, masterAudioPath 
                 startFrame={item.from}
                 palette={palette}
                 episodeCaptionPreset={episode.captionPreset}
+                silentUiShowcase={episode.audioMode === "silent_ui_showcase"}
                 voRig={voRig}
               />
             </TransitionSeries.Sequence>

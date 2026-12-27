@@ -378,6 +378,8 @@ export interface EpisodeV9 {
   title: string;
   niche: NicheKey | (string & {});
   mode?: "full" | "pilot" | "shorts-9x16";
+  formatMode?: string;
+  audioMode?: "vo_explainer" | "silent_ui_showcase";
   renderMode?: "off" | "auto" | "mix" | "hybrid";
   formatPack?: string;
   captionPreset?: CaptionPreset;
