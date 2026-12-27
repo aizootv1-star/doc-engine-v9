@@ -73,6 +73,36 @@
       "source": "affaan-m/ECC (skills/delivery-gate/hooks/quality-gate.py @ 88e768f5)",
       "license": "MIT",
       "role": "On-demand stdlib anti-laziness RATIONALIZE regex linter & free disk check (factory.py ecc-lint); NOT installed as an intrusive Stop hook"
+    },
+    "vendor/openmontage_lib": {
+      "source": "OpenMontageInc/OpenMontage (lib/* @ main)",
+      "license": "AGPL-3.0",
+      "role": "Pre-existing 21/21 byte-identical core helpers; AGPL-3.0 LICENSE + PROVENANCE.txt added in L066 (clean-room rewrite recommended before any non-AGPL redistribution/SaaS)"
+    },
+    "vendor/huashu_art_motion": {
+      "source": "nexu-io/openmotion (alchaincyf huashu-art-motion, MIT)",
+      "license": "MIT",
+      "role": "Lazy explainer grammars, 2D art style recipes, craft workflow & deterministic Canvas helper docs (zero overlap with vendor/huashu Python QA, 0 added pin_tokens)"
+    },
+    "vendor/openmotion_design_styles": {
+      "source": "nexu-io/openmotion (library/skills/openmotion-design-styles)",
+      "license": "Apache-2.0",
+      "role": "21 named 2D design styles (Bauhaus, Swiss, Constructivism, Risograph, Art Deco, Ink Wash, etc.) + patched plan checker (OpenMotion end credit opt-in only via --require-credit), wired to factory.py design-style"
+    },
+    "vendor/openmotion_recreate": {
+      "source": "nexu-io/openmotion (skills/openmotion-recreate)",
+      "license": "Apache-2.0",
+      "role": "Deterministic Canvas 2D texture transport + preserveEnergy particle breakup (reconstruction.js) + optional Cloud x64 cv2/numpy optical-flow/sprite/homography scripts"
+    },
+    "vendor/openmotion_growth_score": {
+      "source": "nexu-io/openmotion (library/skills/openmotion-growth-teardown/scripts/score.mjs)",
+      "license": "Apache-2.0",
+      "role": "Zero-dep procedural Node.js UI/typing/pop/whoosh/hit audio cue synthesizer"
+    },
+    "vendor/cmu_mocap": {
+      "source": "CMU Graphics Lab Motion Capture Database (via OpenMontage ink-theater/mocap)",
+      "license": "CMU Free for all uses (commercial & research)",
+      "role": "12 deduplicated 2D character mocap clips (clips/*.json + catalog.json + bvh2clip.mjs; duplicate clips.js omitted)"
     }
   },
   "npmAdditions": {
@@ -109,6 +139,9 @@
     "apple-aiml-research/ml-sharp (Research-Only LICENSE_MODEL; optional Colab manual only)",
     "playcanvas/supersplat (optional browser tool only)",
     "oxbshw/watch-skill (optional 98 MB QA tool; not mandatory CI core)",
-    "affaan-m/ECC full install & Antigravity fail-closed hooks (redundant 250+ non-video skills, Stop/PreToolUse hook locks, fal-ai-media, videodb, remotion-video-creation, manim-video, blender-motion-state-inspection, cadence.py)"
+    "affaan-m/ECC full install & Antigravity fail-closed hooks (redundant 250+ non-video skills, Stop/PreToolUse hook locks, fal-ai-media, videodb, remotion-video-creation, manim-video, blender-motion-state-inspection, cadence.py)",
+    "l0ng-ai/openidea (Rust/Tauri desktop IDE, 0 video/audio/FFmpeg/3D/Remotion hits; mobile is thin remote client)",
+    "OpenMontage .agents/.claude demo MP4 bloat, CC BY-NC-SA 4.0 manimgl-best-practices, paid AI wrappers & live-403 loc.gov API",
+    "nexu-io/openmotion studio/src/desktop/tracking/templates-games, 278 schematic motion-* dirs, 96 draft cards, vendored three 0.128-0.181.2 (conflicts with three@0.187.0) & LFS third-party audio"
   ]
 }

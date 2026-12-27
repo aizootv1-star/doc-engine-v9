@@ -1,0 +1,5 @@
+Source: https://github.com/nexu-io/openmotion
+License: Apache-2.0
+Upstream Paths: skills/openmotion-recreate/{assets/reconstruction.js,scripts/{measure_motion,observe_marks,register_motion}.py}
+Role: Deterministic Canvas 2D texture transport & energy-preserving particle breakup (reconstruction.js) + optional Cloud x64 cv2/numpy optical-flow/sprite/homography analyzers.
+Runtime: reconstruction.js = Browser/Playwright/HyperFrames; *.py = optional Cloud x64 (requires cv2 + numpy, never imported eagerly on Termux).

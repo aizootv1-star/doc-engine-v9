@@ -1,0 +1,5 @@
+Source: https://github.com/nexu-io/openmotion
+License: Apache-2.0
+Upstream Paths: library/skills/openmotion-growth-teardown/scripts/score.mjs
+Role: Zero-dependency procedural JS audio cue synthesizer (typing/pop/whoosh/hit).
+Runtime: Node.js (Termux + Cloud).

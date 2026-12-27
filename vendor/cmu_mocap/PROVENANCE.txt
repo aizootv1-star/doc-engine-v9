@@ -1,0 +1,4 @@
+Source: CMU Graphics Lab Motion Capture Database (via una-dinosauria/cmu-mocap & OpenMontage ink-theater/mocap)
+License: CMU free for all uses (research and commercial projects worldwide)
+Deduplicated: clips/*.json + catalog.json + bvh2clip.mjs only (duplicate 540 KB clips.js omitted).
+Note: No Meta/FAIR AnimatedDrawings mocap bundled.

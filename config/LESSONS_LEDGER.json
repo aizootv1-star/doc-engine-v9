@@ -697,6 +697,17 @@
       "checkType": "code_note",
       "target": "pipeline/auto_nle_v9.py",
       "requiredPattern": "export_edl_cmx3600"
+    },
+    {
+      "id": "L066",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "title": "Deep-audit OpenMontage/OpenMotion/OpenIdea: AGPL notice, HyperFrames env secret isolation, 3-point framemd5 seek QA, ebur128 music window, 21 2D design styles, huashu art-motion & 12 CMU mocap clips",
+      "rootCause": "vendor/openmontage_lib lacked AGPL-3.0 LICENSE/PROVENANCE; cloud/hyperframes_runner.mjs spawned Chromium/CLI with unfiltered process.env (risking API key leaks); qa_suite_v9 lacked -err_detect explode and 3-point framemd5 seek tests; audio_master_v9 lacked ebur128 sliding-window best music offset; 1,038 catalog was thin on 2D graphic styles & commercial-free character mocap.",
+      "fix": "Add AGPL-3.0 LICENSE+PROVENANCE to vendor/openmontage_lib; add MIT/Apache-2.0/CMU vendor/{huashu_art_motion,openmotion_design_styles (credit opt-in patched),openmotion_recreate,openmotion_growth_score,cmu_mocap}; isolate Chromium/CLI env via buildIsolatedRenderEnv() in cloud/hyperframes_runner.mjs; add -err_detect explode + 3-point framemd5 seek check to qa_suite_v9.gate_stream_verify(); add clean-room find_best_music_window() to audio_master_v9.py; wire factory.py design-style. Skip openidea (0 video code), loc.gov (HTTP 403), manimgl (CC BY-NC-SA 4.0) & OpenMotion bloat.",
+      "checkType": "code_note",
+      "target": "cloud/hyperframes_runner.mjs",
+      "requiredPattern": "buildIsolatedRenderEnv"
     }
   ]
 }

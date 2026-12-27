@@ -1,0 +1,5 @@
+Source: https://github.com/OpenMontageInc/OpenMontage
+License: GNU AGPL-3.0
+Upstream Paths: lib/* (21/21 byte-identical files)
+Role: Pre-existing vendored library imported by visual_script_v10, visual_script_critic, and qa_wall_v9 (WALL-01).
+Runtime: Private local use / AGPL-3.0 compliance applies; clean-room rewrite the 5 imported modules before any non-AGPL public redistribution or hosted SaaS (§13).

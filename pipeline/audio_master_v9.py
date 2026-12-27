@@ -151,6 +151,96 @@ def measure_loudness(wav_path: Path) -> dict[str, float]:
     }
 
 
+def find_best_music_window(
+    bgm_path: Path,
+    target_sec: float,
+    threshold_lufs: float = -40.0,
+) -> dict[str, Any]:
+    """Clean-room ebur128 100ms momentary-loudness sliding-window music offset finder.
+
+    Returns the start offset (seconds) whose `target_sec` slice maximizes mean active
+    energy (avoiding silent/weak intros) along with the peak timestamp and LUFS value.
+    Pure FFmpeg + stdlib (Termux + Cloud safe).
+    """
+    dur = _probe_duration_sec(bgm_path)
+    cmd = [
+        "ffmpeg", "-nostdin", "-hide_banner", "-i", str(bgm_path),
+        "-af", "ebur128=peak=none", "-f", "null", "-",
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=True)
+    import re as _re
+    samples: list[tuple[float, float]] = []
+    for ln in proc.stderr.splitlines():
+        if " M:" not in ln or " t:" not in ln:
+            continue
+        m_t = _re.search(r"t:\s*([0-9.]+)", ln)
+        m_m = _re.search(r"M:\s*(-?[0-9.]+)", ln)
+        if not m_t or not m_m:
+            continue
+        t_val = float(m_t.group(1))
+        lufs = float(m_m.group(1))
+        if lufs < -120.0:
+            lufs = -120.0
+        samples.append((t_val, lufs))
+
+    if not samples:
+        return {
+            "best_offset_sec": 0.0,
+            "peak_sec": 0.0,
+            "peak_lufs": -70.0,
+            "window_mean_lufs": -70.0,
+            "active_ratio": 0.0,
+            "duration_sec": round(dur, 3),
+        }
+
+    peak_t, peak_lufs = max(samples, key=lambda x: x[1])
+    active_ratio = sum(1 for _, v in samples if v >= threshold_lufs) / len(samples)
+    if dur <= target_sec or target_sec <= 0:
+        mean_l = sum(v for _, v in samples) / len(samples)
+        return {
+            "best_offset_sec": 0.0,
+            "peak_sec": round(peak_t, 3),
+            "peak_lufs": round(peak_lufs, 2),
+            "window_mean_lufs": round(mean_l, 2),
+            "active_ratio": round(active_ratio, 3),
+            "duration_sec": round(dur, 3),
+        }
+
+    # Slide a window matching target_sec across the 100ms ebur128 trace (linear energy mean)
+    max_start = max(0.0, dur - target_sec)
+    energies = [10.0 ** (v / 10.0) for _, v in samples]
+    times = [t for t, _ in samples]
+    best_off = 0.0
+    best_e = -1.0
+    j = 0
+    acc = 0.0
+    n = len(samples)
+    for i in range(n):
+        t0 = times[i]
+        if t0 > max_start + 0.05:
+            break
+        while j < n and times[j] < t0 + target_sec:
+            acc += energies[j]
+            j += 1
+        cnt = max(1, j - i)
+        mean_e = acc / cnt
+        if mean_e > best_e:
+            best_e = mean_e
+            best_off = min(max_start, t0)
+        acc -= energies[i]
+
+    import math as _math
+    win_lufs = 10.0 * _math.log10(max(best_e, 1e-12))
+    return {
+        "best_offset_sec": round(best_off, 3),
+        "peak_sec": round(peak_t, 3),
+        "peak_lufs": round(peak_lufs, 2),
+        "window_mean_lufs": round(win_lufs, 2),
+        "active_ratio": round(active_ratio, 3),
+        "duration_sec": round(dur, 3),
+    }
+
+
 def extract_vo_rig_track(
     vo_wav_48k: Path,
     out_json: Path,

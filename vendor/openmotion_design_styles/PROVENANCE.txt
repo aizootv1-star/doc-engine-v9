@@ -1,0 +1,5 @@
+Source: https://github.com/nexu-io/openmotion
+License: Apache-2.0
+Upstream Paths: library/skills/openmotion-design-styles/{SKILL.md,references/*,scripts/style.mjs}
+Role: 21 named 2D design styles (Bauhaus, Swiss, Constructivism, Risograph, Art Deco, Ink Wash, etc.) + plan validator. Patched: OpenMotion end credit is opt-in (--require-credit), never forced.
+Runtime: Node.js stdlib CLI + JSON (Termux + Cloud; font download subcommand only hits fonts.googleapis.com if explicitly invoked).

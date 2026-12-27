@@ -240,6 +240,8 @@ def gate_stream_verify(master_mp4: Path | None, expected_frames: int | None = No
             "-hide_banner",
             "-nostats",
             "-xerror",
+            "-err_detect",
+            "explode",
             "-i",
             str(master_mp4),
             "-vf",
@@ -259,10 +261,53 @@ def gate_stream_verify(master_mp4: Path | None, expected_frames: int | None = No
         errs.append(f"{len(blacks)} black frame segment(s) detected")
     if freezes:
         errs.append(f"{len(freezes)} freeze segment(s) detected")
+
+    # 3-point framemd5 seek integrity (ported concept from Apache-2.0 openmotion verify-export.ts, L066)
+    import re as _re
+    seek_ok = 0
+    if pts:
+        try:
+            fps_str = subprocess.check_output(
+                ["ffprobe", "-v", "error", "-select_streams", "v:0",
+                 "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", str(master_mp4)],
+                text=True,
+            ).strip()
+            fps_val = (float(fps_str.split("/")[0]) / float(fps_str.split("/")[1])) if "/" in fps_str else float(fps_str)
+            if fps_val <= 0:
+                fps_val = 30.0
+        except Exception:
+            fps_val = 30.0
+        n_frames = len(pts)
+        seek_targets = (
+            ("first", 0.0),
+            ("middle", (n_frames // 2) / fps_val),
+            ("last", max(0.0, (n_frames - 1) / fps_val)),
+        )
+        for label, t_sec in seek_targets:
+            sk = subprocess.run(
+                [
+                    "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error",
+                    "-xerror", "-err_detect", "explode",
+                    "-ss", f"{t_sec:.6f}", "-i", str(master_mp4),
+                    "-map", "0:v:0", "-frames:v", "1", "-an", "-f", "framemd5", "pipe:1",
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            if sk.returncode != 0 or not _re.search(r"^\s*\d+,", sk.stdout, _re.MULTILINE):
+                errs.append(f"3-point seek failed at {label} ({t_sec:.3f}s)")
+            else:
+                seek_ok += 1
+
     return {
         "gate": "QA-STR-01",
         "status": "PASS" if not errs else "FAIL",
-        "detail": f"{len(pts)} monotonic packets, 0 black, 0 freeze" if not errs else "; ".join(errs[:3]),
+        "detail": (
+            f"{len(pts)} monotonic packets, 0 black, 0 freeze, seek={seek_ok}/3"
+            if not errs
+            else "; ".join(errs[:3])
+        ),
     }
 
 

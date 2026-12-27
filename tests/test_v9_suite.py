@@ -4175,6 +4175,118 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn("short_video_distribution", titles)
         self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
 
+    def test_85_openmotion_and_openmontage_l066_picks(self) -> None:
+        """Verify L066: AGPL notice, Chromium env isolation, 3-point framemd5 seek QA, ebur128 music offset, 21 2D styles, huashu art-motion & 12 CMU mocap clips."""
+        import py_compile
+        import subprocess
+        import sys as _sys
+        import tempfile
+        if str(ROOT_DIR / "pipeline") not in _sys.path:
+            _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        from audio_master_v9 import find_best_music_window  # type: ignore
+        from local_skill_rag import load_skill_docs  # type: ignore
+        from qa_suite_v9 import gate_stream_verify  # type: ignore
+        from skill_vault_v9 import audit_pinned_tokens  # type: ignore
+
+        for rel in (
+            "vendor/openmontage_lib",
+            "vendor/huashu_art_motion",
+            "vendor/openmotion_design_styles",
+            "vendor/openmotion_recreate",
+            "vendor/openmotion_growth_score",
+        ):
+            d = ROOT_DIR / rel
+            self.assertTrue((d / "LICENSE").is_file(), rel)
+            self.assertTrue((d / "PROVENANCE.txt").is_file(), rel)
+        self.assertIn("AGPL-3.0", (ROOT_DIR / "vendor/openmontage_lib/PROVENANCE.txt").read_text(encoding="utf-8"))
+
+        # Deduplicated CMU mocap (12 clips, no duplicate clips.js)
+        cm = ROOT_DIR / "vendor/cmu_mocap"
+        self.assertTrue((cm / "THIRD_PARTY_NOTICES.md").is_file())
+        self.assertTrue((cm / "PROVENANCE.txt").is_file())
+        self.assertFalse((cm / "clips.js").exists())
+        self.assertEqual(len(list((cm / "clips").glob("*.json"))), 12)
+
+        # Syntax check JS & optional Cloud x64 Python files
+        subprocess.run(["node", "--check", str(ROOT_DIR / "cloud/hyperframes_runner.mjs")], check=True)
+        subprocess.run(["node", "--check", str(ROOT_DIR / "vendor/openmotion_recreate/assets/reconstruction.js")], check=True)
+        subprocess.run(["node", "--check", str(ROOT_DIR / "vendor/openmotion_growth_score/score.mjs")], check=True)
+        for pyf in (ROOT_DIR / "vendor/openmotion_recreate/scripts").glob("*.py"):
+            py_compile.compile(str(pyf), doraise=True)
+
+        # Chromium/CLI secret env isolation test
+        env_check = subprocess.run(
+            [
+                "node", "--input-type=module", "-e",
+                (
+                    "import { buildIsolatedRenderEnv } from './cloud/hyperframes_runner.mjs';"
+                    "const e = buildIsolatedRenderEnv({ PATH:'/bin', HOME:'/h', TMPDIR:'/t', "
+                    "GEMINI_API_KEY:'k', FAL_KEY:'f', GITHUB_TOKEN:'g', DATABASE_URL:'d', MY_SECRET:'s', LANG:'en_US.UTF-8' });"
+                    "const ok = e.PATH==='/bin' && e.HOME==='/h' && e.TMPDIR==='/t' && "
+                    "!('GEMINI_API_KEY' in e) && !('FAL_KEY' in e) && !('GITHUB_TOKEN' in e) && "
+                    "!('DATABASE_URL' in e) && !('MY_SECRET' in e) && e.HYPERFRAMES_NO_TELEMETRY==='1';"
+                    "if(!ok){console.error(e); process.exit(1);} console.log('ENV_ISOLATED_OK');"
+                ),
+            ],
+            cwd=str(ROOT_DIR), capture_output=True, text=True,
+        )
+        self.assertEqual(env_check.returncode, 0, env_check.stdout + env_check.stderr)
+        self.assertIn("ENV_ISOLATED_OK", env_check.stdout)
+
+        # 21 design styles list + patched opt-in OpenMotion credit check
+        r_list = subprocess.run(
+            [_sys.executable, str(ROOT_DIR / "factory.py"), "design-style", "list"],
+            capture_output=True, text=True, check=True,
+        )
+        self.assertGreaterEqual(len([ln for ln in r_list.stdout.splitlines() if ln.strip()]), 21)
+
+        with tempfile.TemporaryDirectory(prefix="l066_") as td:
+            tdp = Path(td)
+            plan_p = tdp / "plan.json"
+            plan_p.write_text(json.dumps({
+                "style": "bauhaus",
+                "title": "Test Film",
+                "seconds": 6,
+                "scenes": [
+                    {"id": "s1", "seconds": 3, "headline": "Geometry Moves", "move": "snap slide", "rule": 1},
+                    {"id": "s2", "seconds": 3, "headline": "Clean End Card", "move": "scale lock", "rule": 2},
+                ],
+            }), encoding="utf-8")
+            r_chk = subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "design-style", "check", str(plan_p)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r_chk.returncode, 0, r_chk.stdout + r_chk.stderr)
+
+            # ebur128 sliding-window best music offset: 4s silence + 4s loud sine
+            wav_p = tdp / "bgm.wav"
+            subprocess.run([
+                "ffmpeg", "-y", "-v", "error",
+                "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo:d=4",
+                "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=4",
+                "-filter_complex", "[0:a][1:a]concat=n=2:v=0:a=1[a]",
+                "-map", "[a]", str(wav_p),
+            ], check=True)
+            win = find_best_music_window(wav_p, target_sec=2.5)
+            self.assertGreaterEqual(win["best_offset_sec"], 3.0, f"Expected offset past 4s silence, got {win}")
+
+            # 3-point framemd5 seek verification in qa_suite_v9
+            mp4_p = tdp / "ok.mp4"
+            subprocess.run([
+                "ffmpeg", "-y", "-v", "error",
+                "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30:duration=1.0",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", str(mp4_p),
+            ], check=True)
+            gv = gate_stream_verify(mp4_p, expected_frames=30)
+            self.assertEqual(gv["status"], "PASS", gv)
+            self.assertIn("seek=3/3", gv["detail"])
+
+        # Lazy skills indexed with zero pin_tokens growth
+        titles = {doc["title"].lower() for doc in load_skill_docs()}
+        self.assertIn("huashu_art_motion", titles)
+        self.assertIn("openmotion_design_styles", titles)
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

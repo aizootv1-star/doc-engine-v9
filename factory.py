@@ -163,6 +163,12 @@ def main(argv: list[str] | None = None) -> int:
     p_el.add_argument("--min-gb", type=int, default=0)
     p_el.add_argument("--json", action="store_true")
 
+    p_ds = sub.add_parser("design-style", help="Apache-2.0 21 named 2D design styles (list|show|check|fonts)")
+    p_ds.add_argument("action", choices=["list", "show", "check", "fonts"])
+    p_ds.add_argument("target", nargs="?")
+    p_ds.add_argument("out_dir", nargs="?")
+    p_ds.add_argument("--require-credit", action="store_true")
+
     ns = ap.parse_args(argv)
     if ns.cmd == "status":
         rc1 = _py("doctor_v9.py", ["--compact"])
@@ -379,6 +385,17 @@ def main(argv: list[str] | None = None) -> int:
         if ns.json:
             el_args.append("--json")
         return subprocess.run([sys.executable, str(script), *el_args], cwd=str(ROOT)).returncode
+
+    if ns.cmd == "design-style":
+        script = ROOT / "vendor" / "openmotion_design_styles" / "scripts" / "style.mjs"
+        ds_args = [ns.action]
+        if ns.target:
+            ds_args.append(ns.target)
+        if ns.out_dir:
+            ds_args.append(ns.out_dir)
+        if ns.require_credit:
+            ds_args.append("--require-credit")
+        return subprocess.run(["node", str(script), *ds_args], cwd=str(ROOT)).returncode
 
     return 1
 

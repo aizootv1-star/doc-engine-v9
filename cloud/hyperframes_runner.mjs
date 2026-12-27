@@ -431,6 +431,47 @@ function stageSelfContainedBundle(absHtml) {
   return stageDir;
 }
 
+const RENDER_ENV_ALLOWLIST = new Set([
+  "PATH", "HOME", "TMPDIR", "TEMP", "TMP", "PREFIX", "LD_LIBRARY_PATH",
+  "NODE_ENV", "CONTAINER", "NODE_OPTIONS", "NODE_DISABLE_COMPILE_CACHE",
+  "HYPERFRAMES_NO_TELEMETRY", "HYPERFRAMES_NO_UPDATE_CHECK", "HYPERFRAMES_NO_AUTO_INSTALL",
+  "HYPERFRAMES_GSAP_WRITER", "HYPERFRAMES_GSAP_BASE_URL", "HYPERFRAMES_PREVIEW_HOST",
+  "HYPERFRAMES_RENDER_DETACHED", "HYPERFRAMES_FONT_CACHE_DIR", "HYPERFRAMES_CACHE_DIR",
+  "HYPERFRAMES_CONFIG_DIR", "HYPERFRAMES_BROWSER_PATH", "PRODUCER_HEADLESS_SHELL_PATH",
+  "HYPERFRAMES_FFMPEG_PATH", "HYPERFRAMES_FFPROBE_PATH",
+  "CHROME_PATH", "CHROME_BIN", "DISPLAY", "FONTCONFIG_PATH", "XDG_RUNTIME_DIR", "TZ", "LANG",
+]);
+
+const FORBIDDEN_RENDER_ENV_PATTERNS = [
+  /^DATABASE_URL$/i, /^PG/i, /^REDIS_/i, /^S3_/i, /^AWS_/i, /^R2_/i,
+  /^OPENDESIGN_/i, /^OIDC_/i, /^SESSION_SECRET$/i, /^DEV_PAT$/i, /^DEV_AUTH_TOKEN$/i,
+  /^MCP_/i, /^JWT_/i, /^OPENAI_/i, /^GEMINI_/i, /^GOOGLE_/i, /^ANTHROPIC_/i,
+  /^HEYGEN_/i, /^ELEVENLABS_/i, /^MINIMAX_/i, /^FAL_/i, /^GITHUB_/i, /^GH_TOKEN$/i,
+  /^KAGGLE_/i, /(SECRET|TOKEN|PASSWORD|API_KEY|ACCESS_KEY|PRIVATE_KEY|CREDENTIAL)/i,
+];
+
+/**
+ * Strict allowlist env sanitizer for untrusted HTML/JS spawned in headless Chromium.
+ * Ported from Apache-2.0 nexu-io/openmotion `src/workers/render-env.ts` (L066).
+ */
+export function buildIsolatedRenderEnv(sourceEnv = process.env) {
+  const env = {
+    HYPERFRAMES_NO_TELEMETRY: "1",
+    HYPERFRAMES_NO_UPDATE_CHECK: "1",
+    HYPERFRAMES_NO_AUTO_INSTALL: "1",
+    LANG: sourceEnv.LANG || "C.UTF-8",
+    TZ: sourceEnv.TZ || "UTC",
+  };
+  for (const key of Object.keys(sourceEnv || {})) {
+    if (!RENDER_ENV_ALLOWLIST.has(key)) continue;
+    if (FORBIDDEN_RENDER_ENV_PATTERNS.some((re) => re.test(key))) continue;
+    const val = sourceEnv[key];
+    if (typeof val === "string" && val.length > 0) env[key] = val;
+  }
+  if (!env.PATH) env.PATH = "/usr/local/bin:/usr/bin:/bin";
+  return env;
+}
+
 async function renderViaCli(htmlPath, outMp4, { quality = "looks", width = 1080, height = 1920, fps = 30 }) {
   const absHtml = path.resolve(htmlPath);
   const absOut = path.resolve(outMp4);
@@ -442,7 +483,12 @@ async function renderViaCli(htmlPath, outMp4, { quality = "looks", width = 1080,
     ? ["render", "--quality", quality, "-o", rawTmp]
     : ["--yes", PINNED_CLI, "render", "--quality", quality, "-o", rawTmp];
   try {
-    const res = spawnSync(bin, args, { cwd: stageDir, stdio: "inherit", timeout: 150000 });
+    const res = spawnSync(bin, args, {
+      cwd: stageDir,
+      env: buildIsolatedRenderEnv(process.env),
+      stdio: "inherit",
+      timeout: 150000,
+    });
     if (res.error) throw new Error(`hyperframes CLI error: ${res.error.message}`);
     if (res.status !== 0) throw new Error(`hyperframes CLI exited with code ${res.status}`);
     if (!fs.existsSync(rawTmp) || fs.statSync(rawTmp).size === 0) throw new Error(`hyperframes CLI empty output: ${rawTmp}`);
@@ -472,7 +518,11 @@ async function renderViaPlaywrightTimelines(htmlPath, outMp4, { width, height, f
   fs.mkdirSync(path.dirname(absOut), { recursive: true });
   const totalFrames = Math.max(1, Math.round(durationSec * fps));
 
-  const launchOpts = { headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] };
+  const launchOpts = {
+    headless: true,
+    args: ["--no-sandbox", "--disable-dev-shm-usage"],
+    env: buildIsolatedRenderEnv(process.env),
+  };
   const chromePath = findChrome();
   if (chromePath) launchOpts.executablePath = chromePath;
 
