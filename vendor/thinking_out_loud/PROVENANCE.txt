@@ -1,0 +1,5 @@
+Repository: https://github.com/Shubhamsaboo/awesome-llm-apps
+Pinned Commit: f720d4b71510b3c95247d81b57a5c7a1100477ee (2026-12-27)
+Subpath: agent_skills/thinking-out-loud/
+License: Apache-2.0 (see LICENSE)
+Lazy-only skill: indexed by pipeline/local_skill_rag.py (0 added pin_tokens).

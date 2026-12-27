@@ -675,6 +675,17 @@
       "checkType": "code_note",
       "target": "cloud/hyperframes_runner.mjs",
       "requiredPattern": "--v9-prisma-tone-curve"
+    },
+    {
+      "id": "L064",
+      "date": "2026-12-27",
+      "severity": "MEDIUM",
+      "title": "Cherry-pick Apache-2.0 zero-dep first-reader, notary, thinking-out-loud & exact Fraction derived-claim verification",
+      "rootCause": "doc-engine-v9 had word-level anti-slop (humanizer) and claim URL/date checks (claim_gate.py), but lacked zero-lookahead reader retention simulation, numeric report receipt expiry (N/A over fake 0), voice-ramble echo auditing, and exact Fraction arithmetic proof checks on derived % / pp claims.",
+      "fix": "Vendor slim Apache-2.0 stdlib-only vendor/first_reader (Devanagari danda । patch), vendor/notary (AST-whitelisted safe_eval), and vendor/thinking_out_loud (~245 KB total, 0 added pin_tokens); expose factory.py first-reader & notary subcommands; add AST-only exact fractions.Fraction verify_derived_claim() inside pipeline/claim_gate.py.",
+      "checkType": "code_note",
+      "target": "pipeline/claim_gate.py",
+      "requiredPattern": "verify_derived_claim"
     }
   ]
 }

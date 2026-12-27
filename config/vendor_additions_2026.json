@@ -43,6 +43,21 @@
       "source": "hassancs91/claude-youtube-editor",
       "license": "MIT",
       "role": "suggest-sfx & fake-screencast skills, review-rules.md, channel-calibration.md, yt_upload.py pre-upload drift/ghost-speech audit"
+    },
+    "vendor/first_reader": {
+      "source": "Shubhamsaboo/awesome-llm-apps (agent_skills/first-reader @ f720d4b7)",
+      "license": "Apache-2.0",
+      "role": "Post-anti-slop zero-lookahead script retention simulator (skim, signals, feed, recall, ask, room); Devanagari danda (।) patched; stdlib-only offline"
+    },
+    "vendor/notary": {
+      "source": "Shubhamsaboo/awesome-llm-apps (agent_skills/notary @ f720d4b7)",
+      "license": "Apache-2.0",
+      "role": "Report/benchmark numeric receipt checker with file-mtime expiry and N/A enforcement; AST-whitelisted safe_eval, stdlib-only offline"
+    },
+    "vendor/thinking_out_loud": {
+      "source": "Shubhamsaboo/awesome-llm-apps (agent_skills/thinking-out-loud @ f720d4b7)",
+      "license": "Apache-2.0",
+      "role": "Echo-brief contract for messy voice-dictation rambles (guesses quarantined, reversals flagged); lazy skill only"
     }
   },
   "npmAdditions": {

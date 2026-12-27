@@ -1,0 +1,7 @@
+Repository: https://github.com/Shubhamsaboo/awesome-llm-apps
+Pinned Commit: f720d4b71510b3c95247d81b57a5c7a1100477ee (2026-12-27)
+Subpath: agent_skills/first-reader/
+License: Apache-2.0 (see LICENSE)
+Local Modifications (2026-12-27, doc-engine-v9 L064):
+- Added Devanagari danda (।) sentence-terminator handling in scripts/signals.py & scripts/skim.py for Hindi/Hinglish documentary scripts.
+- Lazy-only skill: indexed by pipeline/local_skill_rag.py (0 added pin_tokens).

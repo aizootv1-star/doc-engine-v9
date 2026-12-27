@@ -3989,6 +3989,101 @@ class V9UltimateSuiteTests(unittest.TestCase):
         sep = (ROOT_DIR / "src/scenes/SplitEvidencePresenter.tsx").read_text(encoding="utf-8")
         self.assertIn("PRISMA_SURFACE_TOKENS", sep)
 
+    def test_83_awesome_llm_apps_picks_and_fraction_proof(self) -> None:
+        """Verify L064: first-reader (Devanagari।), notary AST receipt check, thinking-out-loud & exact Fraction claim_gate."""
+        import subprocess
+        import sys as _sys
+        import tempfile
+        if str(ROOT_DIR / "pipeline") not in _sys.path:
+            _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        from claim_gate import validate_claim_ledger  # type: ignore
+        from local_skill_rag import load_skill_docs  # type: ignore
+
+        for rel in ("vendor/first_reader", "vendor/notary", "vendor/thinking_out_loud"):
+            d = ROOT_DIR / rel
+            self.assertTrue((d / "SKILL.md").is_file(), rel)
+            self.assertTrue((d / "LICENSE").is_file(), rel)
+            self.assertTrue((d / "PROVENANCE.txt").is_file(), rel)
+
+        titles = {doc["title"].lower() for doc in load_skill_docs()}
+        for expected in ("first_reader", "notary", "thinking_out_loud"):
+            self.assertIn(expected, titles)
+
+        with tempfile.TemporaryDirectory(prefix="l064_") as td:
+            tdp = Path(td)
+            # 1. first-reader Devanagari danda (।) sentence splitting
+            draft = tdp / "hi.md"
+            draft.write_text(
+                "आज भारत में 90% GPS डेटा सैटेलाइट घड़ियों से आता है। "
+                "लेकिन बहुत कम लोग जानते हैं कि 38 माइक्रोसेकंड का अंतर रोज़ 11.4 km की गलती पैदा कर सकता है। "
+                "आखिर आइंस्टीन के बिना यह सिस्टम कितने मिनट में फेल होगा?\n",
+                encoding="utf-8",
+            )
+            r_sig = subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "first-reader", "signals", str(draft), "--json"],
+                capture_output=True, text=True, check=True,
+            )
+            sig = json.loads(r_sig.stdout)
+            self.assertGreaterEqual(sig["sentences"], 3, f"Expected >=3 Devanagari sentences, got {sig}")
+            r_skim = subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "first-reader", "skim", str(draft)],
+                capture_output=True, text=True, check=True,
+            )
+            self.assertIn("90%", r_skim.stdout)
+
+            # 2. notary live receipt verification (valid + forged catch!)
+            src = tdp / "metrics.json"
+            src.write_text('{"rev": 100, "cogs": 75}\n', encoding="utf-8")
+            nd = tdp / ".notary"
+            nd.mkdir()
+            (nd / "turn.json").write_text(json.dumps({"receipts": [
+                {"id": "r1", "value": "100", "claim": "rev", "kind": "file", "path": "metrics.json", "quote": '"rev": 100'},
+                {"id": "r2", "value": "75", "claim": "cogs", "kind": "file", "path": "metrics.json", "quote": '"cogs": 75'},
+                {"id": "r3", "value": "25%", "claim": "margin", "kind": "calc", "expr": "(r1 - r2) / r1 * 100"},
+                {"id": "r4", "value": "N/A", "claim": "unrun", "kind": "na", "why": "not measured"},
+            ]}), encoding="utf-8")
+            rn_ok = subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "notary", "check", "--dir", str(tdp)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(rn_ok.returncode, 0, rn_ok.stdout + rn_ok.stderr)
+            (nd / "turn.json").write_text(json.dumps({"receipts": [
+                {"id": "r1", "value": "105", "claim": "forged", "kind": "file", "path": "metrics.json", "quote": '"rev": 100'},
+            ]}), encoding="utf-8")
+            rn_bad = subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "notary", "check", "--dir", str(tdp)],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(rn_bad.returncode, 0)
+
+        # 3. claim_gate exact Fraction derived-claim proof + injection safety
+        base_claims = [
+            {"id": "C01", "text": "Revenue FY2025 is 100 million", "value": "100", "unit": "USD million", "confidence": "high",
+             "sources": [{"title": "Filing", "url": "https://sec.gov/filing-1"}]},
+            {"id": "C02", "text": "COGS FY2025 is 75 million", "value": "75", "unit": "USD million", "confidence": "high",
+             "sources": [{"title": "Filing", "url": "https://sec.gov/filing-2"}]},
+        ]
+        good = {"claims": [*base_claims, {
+            "id": "C03", "text": "Gross margin is exactly 25 percent", "confidence": "high",
+            "sources": [{"title": "Computed", "url": "https://sec.gov/calc"}],
+            "derived": {"formula": "(rev - cogs) / rev", "inputs": {"rev": "C01", "cogs": "C02"}, "unit": "%", "result": "25"},
+        }]}
+        self.assertEqual(validate_claim_ledger(good), [])
+
+        bad = {"claims": [*base_claims, {
+            "id": "C03", "text": "Gross margin is falsely 30 percent", "confidence": "high",
+            "sources": [{"title": "Computed", "url": "https://sec.gov/calc"}],
+            "derived": {"formula": "(rev - cogs) / rev", "inputs": {"rev": "C01", "cogs": "C02"}, "unit": "%", "result": "30"},
+        }]}
+        self.assertTrue(any("DERIVED_RESULT_MISMATCH" in e for e in validate_claim_ledger(bad)))
+
+        evil = {"claims": [*base_claims, {
+            "id": "C03", "text": "Injection test claim", "confidence": "high",
+            "sources": [{"title": "Test", "url": "https://sec.gov/test"}],
+            "derived": {"formula": "__import__('os').system('echo bad')", "inputs": {"rev": "C01"}, "unit": "%", "result": "0"},
+        }]}
+        self.assertTrue(any("DERIVED_FORMULA_ERROR" in e for e in validate_claim_ledger(evil)))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

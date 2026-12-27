@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import ast
+from fractions import Fraction
 import re
 import sys
 from pathlib import Path
@@ -13,6 +15,97 @@ from v9_common import PLACEHOLDER_PATTERNS, load_json
 
 CLAIM_TAG_RE = re.compile(r"\[CLAIM:([A-Za-z0-9_-]+)\]")
 STAT_TEXT_RE = re.compile(r"(\d+(?:\.\d+)?\s*%|\$|₹|\b\d{4}\b|\bcrore\b|\blakh\b|\bbillion\b|\bmillion\b)", re.I)
+_STRICT_NUM_RE = re.compile(r"^-?(?:0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d+)?%?$")
+
+
+def _parse_claim_fraction(raw: Any, unit: str = "") -> Fraction:
+    """Exact Fraction parser (zero float rounding drift; ported from Apache-2.0 financial_claim_verifier, L064)."""
+    s = str(raw).strip().replace("−", "-")
+    if len(s) > 40 or not _STRICT_NUM_RE.fullmatch(s):
+        raise ValueError(f"unsupported numeric claim value '{s}'")
+    is_pct = s.endswith("%")
+    if unit == "%" and not is_pct:
+        return Fraction(s.replace(",", "")) / 100
+    val = Fraction(s.removesuffix("%").replace(",", ""))
+    return val / 100 if is_pct else val
+
+
+def _eval_fraction_ast(node: ast.AST, env: dict[str, Fraction]) -> Fraction:
+    """Strict AST-only exact Fraction evaluator (zero eval/exec)."""
+    if isinstance(node, ast.Expression):
+        return _eval_fraction_ast(node.body, env)
+    if isinstance(node, ast.Name):
+        if node.id not in env:
+            raise KeyError(f"unknown formula input '{node.id}'")
+        return env[node.id]
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+        return Fraction(str(node.value))
+    if isinstance(node, ast.UnaryOp):
+        v = _eval_fraction_ast(node.operand, env)
+        if isinstance(node.op, ast.UAdd):
+            return v
+        if isinstance(node.op, ast.USub):
+            return -v
+        raise ValueError(f"unsupported unary op {type(node.op).__name__}")
+    if isinstance(node, ast.BinOp):
+        left = _eval_fraction_ast(node.left, env)
+        right = _eval_fraction_ast(node.right, env)
+        if isinstance(node.op, ast.Add):
+            return left + right
+        if isinstance(node.op, ast.Sub):
+            return left - right
+        if isinstance(node.op, ast.Mult):
+            return left * right
+        if isinstance(node.op, ast.Div):
+            if right == 0:
+                raise ZeroDivisionError("division by zero in derived claim formula")
+            return left / right
+        raise ValueError(f"unsupported binary op {type(node.op).__name__}")
+    raise ValueError(f"unsupported AST node {type(node).__name__}")
+
+
+def verify_derived_claim(claim: dict[str, Any], claims_by_id: dict[str, dict[str, Any]]) -> list[str]:
+    """Zero-tolerance exact Fraction proof check for optional `claim['derived']` arithmetic claims."""
+    spec = claim.get("derived")
+    if spec is None:
+        return []
+    cid = str(claim.get("id", "?"))
+    if not isinstance(spec, dict):
+        return [f"{cid}: 'derived' must be an object"]
+    formula = str(spec.get("formula", "")).strip()
+    inputs = spec.get("inputs")
+    unit = str(spec.get("unit", "")).strip()
+    result_raw = spec.get("result")
+    if not formula or not isinstance(inputs, dict) or not inputs or result_raw is None:
+        return [f"{cid}: 'derived' requires non-empty formula, inputs dict, and result"]
+    env: dict[str, Fraction] = {}
+    for role, ref_id in inputs.items():
+        src = claims_by_id.get(str(ref_id))
+        if src is None:
+            return [f"{cid}: MISSING_INPUT_CLAIM '{ref_id}' for role '{role}'"]
+        val_raw = src.get("numericValue", src.get("value"))
+        if val_raw is None:
+            return [f"{cid}: MISSING_NUMERIC_VALUE on input claim '{ref_id}'"]
+        try:
+            env[str(role)] = _parse_claim_fraction(val_raw, str(src.get("unit", "")).strip())
+        except ValueError as exc:
+            return [f"{cid}: UNREADABLE_INPUT '{ref_id}': {exc}"]
+    try:
+        tree = ast.parse(formula, mode="eval")
+        computed = _eval_fraction_ast(tree, env)
+        scale = Fraction(100) if unit in {"%", "pp"} else Fraction(1)
+        expected = computed * scale
+        proposed = Fraction(str(result_raw).strip().removesuffix("%").replace(",", ""))
+    except Exception as exc:
+        return [f"{cid}: DERIVED_FORMULA_ERROR: {exc}"]
+    tol_raw = spec.get("tolerance", "0")
+    try:
+        tol = Fraction(str(tol_raw))
+    except ValueError:
+        return [f"{cid}: INVALID_TOLERANCE '{tol_raw}'"]
+    if abs(proposed - expected) > tol:
+        return [f"{cid}: DERIVED_RESULT_MISMATCH (proposed={float(proposed):g}{unit}, exact={float(expected):g}{unit})"]
+    return []
 
 
 def validate_claim_ledger(ledger: dict[str, Any], strict: bool = False) -> list[str]:
@@ -66,6 +159,10 @@ def validate_claim_ledger(ledger: dict[str, Any], strict: bool = False) -> list[
         sensitive = bool(claim.get("sensitive", False))
         if sensitive and len(valid_sources) < 2:
             errors.append(f"{cid}: sensitive claim requires >= 2 independent sources (found {len(valid_sources)})")
+
+    claims_by_id = {str(c.get("id", "")).strip(): c for c in claims if str(c.get("id", "")).strip()}
+    for claim in claims:
+        errors.extend(verify_derived_claim(claim, claims_by_id))
 
     return errors
 

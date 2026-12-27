@@ -144,6 +144,13 @@ def main(argv: list[str] | None = None) -> int:
     p_pr = sub.add_parser("prisma", help="Apache-2.0 Prisma Render Studio CPU/Photoreal hero insert runner")
     p_pr.add_argument("args", nargs=argparse.REMAINDER)
 
+    p_fr = sub.add_parser("first-reader", help="Apache-2.0 zero-lookahead script retention & trust-ledger reader (skim|signals|feed|recall|ask|room)")
+    p_fr.add_argument("tool", choices=["skim", "signals", "feed", "recall", "ask", "room"])
+    p_fr.add_argument("args", nargs=argparse.REMAINDER)
+
+    p_nt = sub.add_parser("notary", help="Apache-2.0 numeric report receipt checker (check|run)")
+    p_nt.add_argument("args", nargs=argparse.REMAINDER)
+
     ns = ap.parse_args(argv)
     if ns.cmd == "status":
         rc1 = _py("doctor_v9.py", ["--compact"])
@@ -333,6 +340,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if ns.cmd == "prisma":
         return subprocess.run([sys.executable, str(ROOT / "cloud" / "prisma_runner.py"), *list(ns.args or ["probe"])], cwd=str(ROOT)).returncode
+
+    if ns.cmd == "first-reader":
+        script = ROOT / "vendor" / "first_reader" / "scripts" / f"{ns.tool}.py"
+        return subprocess.run([sys.executable, str(script), *list(ns.args or [])], cwd=str(ROOT)).returncode
+
+    if ns.cmd == "notary":
+        script = ROOT / "vendor" / "notary" / "scripts" / "notary.py"
+        return subprocess.run([sys.executable, str(script), *list(ns.args or ["check"])], cwd=str(ROOT)).returncode
 
     return 1
 
