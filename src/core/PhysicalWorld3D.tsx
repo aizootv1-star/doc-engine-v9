@@ -585,16 +585,19 @@ const StudioCyclorama: React.FC<{ floorColor: string; floorMaps: ProceduralPbrMa
   );
 };
 
-/** One-shot WeakSet-deduped bridge applying Prisma Turquin GGX + Specular AA + Law-4 clamping to every mesh inside PhysicalWorld3D. */
-const PrismaAutoPbrBridge: React.FC<{ scene: THREE.Scene }> = ({ scene }) => {
+/** WeakSet-deduped bridge applying Prisma Turquin GGX + Specular AA + Law-4 clamping + safe micro-maps on mount & async mesh checkpoints. */
+const PrismaAutoPbrBridge: React.FC<{ scene: THREE.Scene; frame: number }> = ({ scene, frame }) => {
+  const checkpoint = frame <= 2 || frame === 10 || frame === 30 || frame % 60 === 0 ? frame : -1;
   useEffect(() => {
     upgradeSceneToPrismaPbr(scene, {
       clampLaw4Albedo: true,
       enforceBinaryMetalness: true,
       enableSpecularAa: true,
       enableTurquinGgx: true,
+      autoAttachMicroMaps: true,
+      defaultMicroMapKind: "concrete",
     });
-  }, [scene]);
+  }, [scene, checkpoint]);
   return null;
 };
 
@@ -823,7 +826,7 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
         ) : null}
         {splatPath && stageCtx ? <SplatBackdrop3D scene={stageCtx.scene} splatPath={splatPath} /> : null}
         {children}
-        {stageCtx ? <PrismaAutoPbrBridge scene={stageCtx.scene} /> : null}
+        {stageCtx ? <PrismaAutoPbrBridge scene={stageCtx.scene} frame={frame} /> : null}
         {usePostFx && stageCtx ? (
           <BlenderPostFxBridge
             gl={stageCtx.gl}

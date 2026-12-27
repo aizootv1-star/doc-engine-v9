@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useState } from "react";
 import { continueRender, delayRender, interpolate, random, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { createGltfLoader } from "../../core/gltfLoaderFactory";
+import { createOpticalGlassMaterial } from "../../core/img2threejsMaterials";
 import { upgradeSceneToPrismaPbr } from "../../core/prismaRealismLayer";
+import { resolveActiveRealismProfile } from "../../core/proceduralPbrKit";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { DestructibleMesh, FractureOptions } from "@dgreenheck/three-pinata";
 import RAPIER from "@dimforge/rapier3d-compat";
@@ -253,7 +255,7 @@ const DeformingPolySheet: React.FC<{
       <meshPhysicalMaterial
         color="#FDE68A"
         roughness={0.12}
-        metalness={0.08}
+        metalness={0.0}
         ior={1.58}
         specularIntensity={1.0}
         clearcoat={1.0}
@@ -304,11 +306,11 @@ const PinataRapierGlassShatter: React.FC<{
     const outerMat = new THREE.MeshPhysicalMaterial({
       color: "#D6F3FF",
       roughness: 0.04,
-      metalness: 0.08,
+      metalness: 0.0,
       ior: 1.52,
       specularIntensity: 1.0,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
+      clearcoatRoughness: 0.0525,
       envMapIntensity: 2.1,
       transparent: true,
       opacity: 0.38,
@@ -317,10 +319,11 @@ const PinataRapierGlassShatter: React.FC<{
     const innerMat = new THREE.MeshPhysicalMaterial({
       color: "#9CE3FF",
       roughness: 0.08,
-      metalness: 0.1,
+      metalness: 0.0,
       ior: 1.52,
       specularIntensity: 1.0,
       clearcoat: 0.8,
+      clearcoatRoughness: 0.0525,
       envMapIntensity: 1.7,
       transparent: true,
       opacity: 0.52,
@@ -492,6 +495,24 @@ export const GlbBallisticsStage: React.FC<{
       })
     : 0.08;
 
+  const outerGlassMat = useMemo(
+    () =>
+      createOpticalGlassMaterial(
+        { color: "#CFEFFF", attenuationColor: "#7DD3FC", attenuationDistance: 1.9, ior: 1.52, thickness: 0.35, opacity: 0.24, rimIntensity: 0.9 },
+        resolveActiveRealismProfile().backend,
+      ),
+    [],
+  );
+  const innerGlassMat = useMemo(
+    () =>
+      createOpticalGlassMaterial(
+        { color: "#BAE6FD", attenuationColor: "#38BDF8", attenuationDistance: 2.1, ior: 1.52, thickness: 0.35, opacity: 0.22, rimIntensity: 0.85 },
+        resolveActiveRealismProfile().backend,
+      ),
+    [],
+  );
+  useEffect(() => () => { outerGlassMat.dispose(); innerGlassMat.dispose(); }, [outerGlassMat, innerGlassMat]);
+
   return (
     <group rotation={[0.08, yaw, 0]} position={[0, 0.9, 0]}>
       {/* Real Rigged Human GLB with SSS skin material behind test stand */}
@@ -525,7 +546,7 @@ export const GlbBallisticsStage: React.FC<{
             roughnessMap={woodRough || undefined}
             normalMap={woodNor || undefined}
             roughness={0.78}
-            metalness={0.05}
+            metalness={0.0}
           />
         </mesh>
         <mesh position={[0, -0.62, 0]} castShadow receiveShadow>
@@ -535,6 +556,7 @@ export const GlbBallisticsStage: React.FC<{
             roughnessMap={woodRough || undefined}
             normalMap={woodNor || undefined}
             roughness={0.82}
+            metalness={0.0}
           />
         </mesh>
       </group>
@@ -546,52 +568,26 @@ export const GlbBallisticsStage: React.FC<{
           <meshStandardMaterial
             map={metalDiff || undefined}
             color="#334155"
-            metalness={0.85}
+            metalness={1.0}
             roughness={0.28}
             transparent
             opacity={0.35}
           />
         </mesh>
 
-        {/* Outer Ballistic Glass (intact before shatter, replaced seamlessly by Voronoi fragments) */}
+        {/* Outer Ballistic Glass (SwANGLE Beer-Lambert + Cauchy shader; intact before shatter) */}
         {(!isShatter || activeShatterFrame < 0) && (
-          <mesh position={[0, 0, layerSep]} castShadow receiveShadow>
+          <mesh position={[0, 0, layerSep]} castShadow receiveShadow material={outerGlassMat}>
             <boxGeometry args={[1.76, 2.06, 0.06]} />
-            <meshPhysicalMaterial
-              color="#CFEFFF"
-              roughness={0.04}
-              metalness={0.08}
-              ior={1.52}
-              specularIntensity={1.0}
-              clearcoat={1.0}
-              clearcoatRoughness={0.04}
-              envMapIntensity={2.1}
-              transparent
-              opacity={0.36}
-              depthWrite={false}
-            />
           </mesh>
         )}
 
         {/* Flexible Polycarbonate Core with Gaussian Z-stretch */}
         <DeformingPolySheet position={[0, 0, 0]} bulgeDepth={bulgeDepth} />
 
-        {/* Inner Glass Layer */}
-        <mesh position={[0, 0, -layerSep]} castShadow receiveShadow>
+        {/* Inner Glass Layer (SwANGLE Beer-Lambert + Cauchy shader) */}
+        <mesh position={[0, 0, -layerSep]} castShadow receiveShadow material={innerGlassMat}>
           <boxGeometry args={[1.76, 2.06, 0.06]} />
-          <meshPhysicalMaterial
-            color="#BAE6FD"
-            roughness={0.05}
-            metalness={0.08}
-            ior={1.52}
-            specularIntensity={1.0}
-            clearcoat={1.0}
-            clearcoatRoughness={0.05}
-            envMapIntensity={1.9}
-            transparent
-            opacity={0.32}
-            depthWrite={false}
-          />
         </mesh>
 
         {/* Subtle Surface-Confined Red Impact Ripple (opacity <= 0.28) */}

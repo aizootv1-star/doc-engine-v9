@@ -147,6 +147,13 @@ export function buildThemeStyleTag(themeObj = {}) {
   const safeBottom = Number(themeObj.safeBottomPx ?? 260);
   const fontDisp = themeObj.fontDisplay || "Anton, 'Noto Sans Devanagari', sans-serif";
   const fontBody = themeObj.fontBody || "'Noto Sans Devanagari', Inter, system-ui, sans-serif";
+  const cardRadius = Number(themeObj.prismaBevelRadiusPx ?? 14);
+  const rimBorder = themeObj.prismaRimBorderDark || "1px solid rgba(255, 255, 255, 0.14)";
+  const rimShadow =
+    themeObj.prismaRimShadow ||
+    "0 1px 2px rgba(0,0,0,0.28), 0 8px 20px rgba(0,0,0,0.26), 0 22px 48px rgba(0,0,0,0.30)";
+  const prismaTone = themeObj.prismaToneCurve || "agx_punchy";
+  const prismaGlare = Number(themeObj.prismaGlareStrength ?? 0.06);
   return `<style id="v9-shared-theme">
   :root {
     --hf-bg: ${bg};
@@ -158,11 +165,13 @@ export function buildThemeStyleTag(themeObj = {}) {
     --hf-safe-bottom: ${safeBottom}px;
     --hf-font-display: ${fontDisp};
     --hf-font-body: ${fontBody};
-    /* Law 1-8 2D Realism Tokens: razor-sharp hierarchy, beveled cards, directional rim, zero milky veil */
-    --v9-card-radius: 16px;
-    --v9-rim-border: 1px solid rgba(255, 255, 255, 0.14);
-    --v9-shadow-key: 0 22px 48px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-    --v9-paper-grain-opacity: 0.02;
+    /* L061+L063 Prisma Realism Tokens: beveled inner specular rim + 3-layer directional shadow, zero milky veil */
+    --v9-card-radius: ${cardRadius}px;
+    --v9-rim-border: ${rimBorder};
+    --v9-shadow-key: ${rimShadow}, inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    --v9-prisma-tone-curve: ${prismaTone};
+    --v9-prisma-glare: ${prismaGlare};
+    --v9-paper-grain-opacity: 0.015;
     --v9-ease-cinema: cubic-bezier(0.16, 1, 0.3, 1);
   }
   html, body, #root { background-color: var(--hf-bg); margin: 0; }

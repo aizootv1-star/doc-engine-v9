@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { createGltfLoader } from "./gltfLoaderFactory";
+import { upgradeSceneToPrismaPbr } from "./prismaRealismLayer";
 import { getOrBuildProceduralPmrem } from "./proceduralPbrKit";
 
 /**
@@ -33,6 +34,12 @@ const GlbMeshStage: React.FC<{ glbPath: string }> = ({ glbPath }) => {
           root.scale.setScalar(normScale);
           root.position.set(-center.x * normScale, -center.y * normScale, -center.z * normScale);
         }
+        upgradeSceneToPrismaPbr(root, {
+          clampLaw4Albedo: true,
+          enforceBinaryMetalness: true,
+          enableSpecularAa: true,
+          enableTurquinGgx: true,
+        });
         setSceneGroup(root);
         continueRender(handle);
       },

@@ -4,6 +4,7 @@ import { ArticulatedCharacter } from "../characters/ArticulatedCharacter";
 import { CapsulePill, ImpactTitle3D } from "../core/HanzlaPills";
 import { HinglishText } from "../core/HinglishTypography";
 import { getCurveProgress } from "../core/motionCurves.v9";
+import { PRISMA_SURFACE_TOKENS } from "../core/prismaRealismLayer";
 import type { SceneModuleProps } from "./sceneTypes";
 
 /**
@@ -50,9 +51,10 @@ export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palet
               width: isVertical ? 420 : 480,
               padding: "20px 26px",
               backgroundColor: "#0B192C",
-              border: "3px solid #38BDF8",
-              boxShadow: "0 18px 40px rgba(56,189,248,0.28)",
-              borderRadius: 14,
+              border: PRISMA_SURFACE_TOKENS.rimBorderDark,
+              borderTop: "2px solid #38BDF8",
+              boxShadow: `${PRISMA_SURFACE_TOKENS.shadowContact}, ${PRISMA_SURFACE_TOKENS.rimHighlightInset}`,
+              borderRadius: PRISMA_SURFACE_TOKENS.bevelRadiusPx,
               textAlign: "center",
             }}
           >

@@ -186,13 +186,17 @@ function upgradeOneMaterial(mat: THREE.Material, opts: UpgradeSceneOptions): voi
     std.color.b = Math.max(0.04, Math.min(0.85, std.color.b));
   }
 
-  // Optional zero-dependency micro-roughness/normal breakup on completely untextured hero surfaces
+  // Optional zero-dependency micro-roughness/normal breakup on completely untextured opaque solid hero surfaces
+  // (strictly skips textured maps, transparent glass, vertexColors, and strong emissives so HUD/neon/photos stay pristine!)
   if (
     opts.autoAttachMicroMaps &&
+    !std.map &&
     !std.roughnessMap &&
     !std.normalMap &&
     !std.bumpMap &&
-    !std.transparent
+    !std.transparent &&
+    !std.vertexColors &&
+    (std.emissiveIntensity ?? 0) <= 0.25
   ) {
     const kind: ProceduralPbrKind = isConductor
       ? "brushed_metal"
@@ -200,7 +204,7 @@ function upgradeOneMaterial(mat: THREE.Material, opts: UpgradeSceneOptions): voi
     const maps = getProceduralPbrMaps(kind, isConductor ? 31 : 73, 128, 2);
     std.roughnessMap = maps.roughnessMap;
     std.normalMap = maps.normalMap;
-    std.normalScale = new THREE.Vector2(isConductor ? 0.16 : 0.22, isConductor ? 0.16 : 0.22);
+    std.normalScale = new THREE.Vector2(isConductor ? 0.14 : 0.18, isConductor ? 0.14 : 0.18);
   }
 
   // Slightly enrich studio IBL reflections on conductors without blowing out diffuse dielectrics

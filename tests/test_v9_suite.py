@@ -3946,6 +3946,49 @@ class V9UltimateSuiteTests(unittest.TestCase):
         for rel in ("cloud/gpu_pathtrace_runner.mjs", "cloud/webgpu_three_runner.mjs"):
             self.assertNotIn("FogExp2(0x0b", (ROOT_DIR / rel).read_text(encoding="utf-8"))
 
+    def test_82_prisma_zero_bypass_wiring(self) -> None:
+        """Verify L063: zero bypass of Prisma BRDF/PMREM/optics/theme across every WebGL, GLB, 2D & HyperFrames path."""
+        sp = (ROOT_DIR / "src/core/ScultaProp3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("upgradeSceneToPrismaPbr(root", sp)
+
+        cp = (ROOT_DIR / "src/scenes/three/ContinuousProof3D.tsx").read_text(encoding="utf-8")
+        self.assertIn('getOrBuildProceduralPmrem(state.gl, "studio_dark")', cp)
+        self.assertIn("upgradeSceneToPrismaPbr(", cp)
+        self.assertIn('toneMapping: "agx_punchy"', cp)
+
+        sv = (ROOT_DIR / "src/scenes/Subsea35sMasterV4.tsx").read_text(encoding="utf-8")
+        self.assertIn("upgradeSceneToPrismaPbr(scene", sv)
+
+        pw = (ROOT_DIR / "src/core/PhysicalWorld3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("autoAttachMicroMaps: true", pw)
+        self.assertIn("frame % 60 === 0", pw)
+        self.assertIn("<PrismaAutoPbrBridge scene={stageCtx.scene} frame={frame} />", pw)
+
+        pl = (ROOT_DIR / "src/core/prismaRealismLayer.ts").read_text(encoding="utf-8")
+        self.assertIn("!std.map &&", pl)
+        self.assertIn("!std.vertexColors &&", pl)
+        self.assertIn("(std.emissiveIntensity ?? 0) <= 0.25", pl)
+
+        gb = (ROOT_DIR / "src/scenes/three/GlbBallisticsStage.tsx").read_text(encoding="utf-8")
+        self.assertIn("createOpticalGlassMaterial(", gb)
+        self.assertIn("outerGlassMat", gb)
+        self.assertIn("innerGlassMat", gb)
+        self.assertNotIn("metalness={0.85}", gb)
+        self.assertNotIn("metalness={0.08}", gb)
+
+        dp = (ROOT_DIR / "src/scenes/three/DepthParallaxMesh3D.tsx").read_text(encoding="utf-8")
+        self.assertNotIn("metalness={0.05}", dp)
+        self.assertNotIn("metalness={0.08}", dp)
+        self.assertNotIn("metalness={0.28}", dp)
+
+        hf = (ROOT_DIR / "cloud/hyperframes_runner.mjs").read_text(encoding="utf-8")
+        self.assertIn("themeObj.prismaToneCurve", hf)
+        self.assertIn("--v9-prisma-tone-curve", hf)
+        self.assertIn("themeObj.prismaRimShadow", hf)
+
+        sep = (ROOT_DIR / "src/scenes/SplitEvidencePresenter.tsx").read_text(encoding="utf-8")
+        self.assertIn("PRISMA_SURFACE_TOKENS", sep)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

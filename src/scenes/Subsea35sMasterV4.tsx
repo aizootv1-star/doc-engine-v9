@@ -19,6 +19,7 @@ import {
   createOceanWaterMaterial,
   createUnderwaterCausticMaterial,
 } from "../core/byoxShaderKit";
+import { upgradeSceneToPrismaPbr } from "../core/prismaRealismLayer";
 import { mulberry32, solveDropBounce } from "../core/deterministicPhysics";
 import { GsapWiggleStamp } from "../core/GsapMotionKit";
 import { AE_EASE_PRESETS, evalCubicBezier, evalNumberTrack } from "../core/keyframeTrack";
@@ -84,6 +85,12 @@ function configureBibleRenderer(
     env.dispose();
     pmrem.dispose();
   }
+  upgradeSceneToPrismaPbr(scene, {
+    clampLaw4Albedo: true,
+    enforceBinaryMetalness: true,
+    enableSpecularAa: true,
+    enableTurquinGgx: true,
+  });
 }
 
 /** Shared 3D soft-beam additive volumetric god-rays (SwANGLE-safe, zero grey slab!). */

@@ -140,7 +140,7 @@ const DisplacedParallaxMeshInner: React.FC<{
             displacementScale={0.92}
             displacementBias={-0.36}
             roughness={0.82}
-            metalness={0.05}
+            metalness={0.0}
             side={THREE.DoubleSide}
           />
         </mesh>
@@ -152,7 +152,7 @@ const DisplacedParallaxMeshInner: React.FC<{
     return (
       <group position={[0, 0, zPush * enter]} rotation={[camPitch * 0.5, camYaw * 0.7, 0]}>
         <mesh geometry={reliefGeo}>
-          <meshStandardMaterial map={colorTex} roughness={0.78} metalness={0.08} />
+          <meshStandardMaterial map={colorTex} roughness={0.78} metalness={0.0} />
         </mesh>
       </group>
     );
@@ -161,7 +161,7 @@ const DisplacedParallaxMeshInner: React.FC<{
   return (
     <group position={[0, -0.1, zPush * enter]} rotation={[camPitch, camYaw, 0]}>
       <mesh geometry={reliefGeo} receiveShadow castShadow>
-        <meshStandardMaterial color="#1E293B" roughness={0.52} metalness={0.28} />
+        <meshStandardMaterial color="#1E293B" roughness={0.52} metalness={0.0} />
       </mesh>
       <mesh geometry={reliefGeo} position={[0, 0, 0.015]}>
         <meshBasicMaterial color={accentHex} wireframe transparent opacity={0.34} />

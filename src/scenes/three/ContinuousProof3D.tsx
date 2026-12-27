@@ -16,6 +16,8 @@ import {
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { createBlenderEeveeComposer } from "../../core/blenderPostFx";
+import { upgradeSceneToPrismaPbr } from "../../core/prismaRealismLayer";
+import { getOrBuildProceduralPmrem } from "../../core/proceduralPbrKit";
 import { HinglishText } from "../../core/HinglishTypography";
 import {
   apartExplodeK,
@@ -609,9 +611,10 @@ const ContinuousCameraAndPostFx: React.FC<{
     return createBlenderEeveeComposer(gl, scene, camera, {
       width: Math.max(1, width),
       height: Math.max(1, height),
+      toneMapping: "agx_punchy",
       enableN8ao: true,
       enableDof: false,
-      bloomIntensity: 0.28,
+      bloomIntensity: 0.26,
       bloomThreshold: 1.05,
     });
   }, [enablePostFx, gl, scene, camera, width, height]);
@@ -622,6 +625,20 @@ const ContinuousCameraAndPostFx: React.FC<{
       if (gl) gl.toneMapping = THREE.AgXToneMapping;
     };
   }, [composer, gl]);
+
+  useEffect(() => {
+    if (!scene) return;
+    if (frame <= 2 || frame === 10 || frame % 60 === 0) {
+      upgradeSceneToPrismaPbr(scene, {
+        clampLaw4Albedo: true,
+        enforceBinaryMetalness: true,
+        enableSpecularAa: true,
+        enableTurquinGgx: true,
+        autoAttachMicroMaps: true,
+        defaultMicroMapKind: "anodized_carbon",
+      });
+    }
+  }, [scene, frame]);
 
   useEffect(() => {
     if (!camera) return;
@@ -658,13 +675,23 @@ export const ContinuousProof3D: React.FC<ContinuousProof3DProps> = ({
   const handleCreated = useCallback(
     (state: { gl: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera }) => {
       state.gl.toneMapping = enablePostFx ? THREE.NoToneMapping : THREE.AgXToneMapping;
-      state.gl.toneMappingExposure = 1.04;
+      state.gl.toneMappingExposure = 1.05;
       state.gl.outputColorSpace = THREE.SRGBColorSpace;
       state.gl.shadowMap.enabled = true;
       state.gl.shadowMap.type = THREE.PCFShadowMap;
+      const procEnv = getOrBuildProceduralPmrem(state.gl, "studio_dark");
+      if (procEnv) state.scene.environment = procEnv;
+      upgradeSceneToPrismaPbr(state.scene, {
+        clampLaw4Albedo: true,
+        enforceBinaryMetalness: true,
+        enableSpecularAa: true,
+        enableTurquinGgx: true,
+        autoAttachMicroMaps: true,
+        defaultMicroMapKind: "anodized_carbon",
+      });
       setStageCtx({ gl: state.gl, scene: state.scene, camera: state.camera });
     },
-    [],
+    [enablePostFx],
   );
 
   const activeCaption = captions.find((c) => tSec >= c.startSec && tSec < c.endSec) || captions[captions.length - 1];
