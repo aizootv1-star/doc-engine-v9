@@ -300,3 +300,79 @@ export function styled13Transition(
 export function createGlTransitionPresentation(options: GlTransitionOptions) {
   return glTransition(options);
 }
+
+/**
+ * Deterministic Liquid & Frosted Glass Transition Helpers (L069 — V04/V07/snapcn anti-pattern #12).
+ * Avoid transparent fade()/wipe() overlaps; each helper preserves solid frame continuity.
+ */
+export const RackFocusMorph: React.FC<{ progress: number; children: React.ReactNode }> = ({
+  progress,
+  children,
+}) => {
+  const p = Math.max(0, Math.min(1, progress));
+  const peak = Math.sin(p * Math.PI);
+  const blurPx = peak * 14;
+  const scale = 1 + peak * 0.06;
+  return (
+    <AbsoluteFill
+      style={{
+        overflow: "hidden",
+        transform: `scale(${scale.toFixed(4)})`,
+        filter: blurPx > 0.25 ? `blur(${blurPx.toFixed(1)}px)` : undefined,
+      }}
+    >
+      {children}
+    </AbsoluteFill>
+  );
+};
+
+export const RadialGlassWash: React.FC<{ progress: number; tintHex?: string; children: React.ReactNode }> = ({
+  progress,
+  tintHex = "#75FEFF",
+  children,
+}) => {
+  const p = Math.max(0, Math.min(1, progress));
+  const rPct = 10 + easeExpoOut(p) * 145;
+  const ringOpacity = Math.sin(p * Math.PI) * 0.55;
+  return (
+    <AbsoluteFill style={{ overflow: "hidden", clipPath: `circle(${rPct.toFixed(1)}% at 50% 50%)` }}>
+      {children}
+      <AbsoluteFill
+        style={{
+          pointerEvents: "none",
+          opacity: ringOpacity,
+          background: `radial-gradient(circle at 50% 50%, transparent ${Math.max(0, rPct - 18).toFixed(1)}%, ${tintHex}88 ${rPct.toFixed(1)}%, transparent ${Math.min(160, rPct + 8).toFixed(1)}%)`,
+        }}
+      />
+    </AbsoluteFill>
+  );
+};
+
+export const DiagonalAccentWipe: React.FC<{
+  progress: number;
+  accentHex?: string;
+  children: React.ReactNode;
+}> = ({ progress, accentHex = "#EAE90A", children }) => {
+  const p = Math.max(0, Math.min(1, progress));
+  const x = easePower4Out(p) * 140 - 20;
+  return (
+    <AbsoluteFill style={{ overflow: "hidden" }}>
+      <AbsoluteFill style={{ clipPath: `polygon(0 0, ${x.toFixed(1)}% 0, ${(x - 18).toFixed(1)}% 100%, 0 100%)` }}>
+        {children}
+      </AbsoluteFill>
+      <div
+        style={{
+          position: "absolute",
+          top: -40,
+          bottom: -40,
+          left: `${(x - 11).toFixed(1)}%`,
+          width: 14,
+          backgroundColor: accentHex,
+          transform: "rotate(11deg)",
+          opacity: Math.sin(p * Math.PI) * 0.9,
+          pointerEvents: "none",
+        }}
+      />
+    </AbsoluteFill>
+  );
+};

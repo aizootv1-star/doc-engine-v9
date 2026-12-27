@@ -730,6 +730,17 @@
       "checkType": "code_note",
       "target": "pipeline/loop_seam_qa_v9.py",
       "requiredPattern": "analyze_loop_seam"
+    },
+    {
+      "id": "L069",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "title": "Universal Liquid & Frosted Glass system (V01-V08 + PDF + MIT bilalgursen/snapcn/magicui/cult-ui) + rea audio harmonic-synth voice false-positive guard",
+      "rootCause": "No dedicated liquid/frosted glass reel kit, dark_liquid_glass/light_glass_interrupt look profiles, or OKLab hueless-guarded color mixer existed; STYLE_DECISION_MATRIX routed 'glass' to medical_anatomy_physics; validate_schema capped dark reels at 32%; look_qa_v9 flagged intentional V04/V07 light-mode card interrupts; rea audio flagged zero-VO harmonic synth tracks (V04 f0_cv=0.638, V07 f0_cv=1.418) as voice_present=True.",
+      "fix": "Add config/LIQUID_GLASS_SYSTEM.json, dark_liquid_glass + light_glass_interrupt profiles, saas_glass_reel budgets, saas_liquid_glass_ui trigger (removing 'glass' from medical), dark_cap=1.0 & bimodal G4/G5 light-card exemption, rea audio synth-music false-positive guard, src/core/{oklchColor,liquidGlassUiShader,liquidWaveTransition,LiquidGlassKit}, src/scenes/LiquidGlassReel.tsx (10 presets via GsapMotionStage), vendor/{liquid_frosted_glass,snapcn_mit}, deterministic glass transition helpers, and factory.py glass-plan.",
+      "checkType": "code_note",
+      "target": "src/core/LiquidGlassKit.tsx",
+      "requiredPattern": "LiquidGlassSurface"
     }
   ]
 }

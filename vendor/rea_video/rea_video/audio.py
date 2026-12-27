@@ -488,6 +488,19 @@ def analyze_audio(path: str, cut_times: list[float] | None = None, visual_marks:
         music["start"] = music_segs[0][0] if music_segs else None
         music["end"] = music_segs[-1][1] if music_segs else None
 
+    # L069 fix: harmonic synth pads / resonant basslines with steady key & beat can trigger
+    # the speech harmonic band and produce high f0_cv (0.64-1.42 vs real speech 0.18-0.42).
+    if (
+        voice.get("present")
+        and music.get("present")
+        and float(music.get("ratio") or 0.0) > 0.80
+        and float(music.get("beat_strength") or 0.0) >= 0.12
+        and float((music.get("key") or {}).get("confidence") or 0.0) >= 0.75
+        and float(voice.get("f0_cv") or 0.0) >= 0.55
+    ):
+        voice["present"] = False
+        voice["suppressed_reason"] = "harmonic_synth_music_false_positive"
+
     if voice.get("present") and music.get("present"):
         voice.update(vocal_style(x, Sh, freqs, speech_segs, beats))
 

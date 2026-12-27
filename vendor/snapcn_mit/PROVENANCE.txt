@@ -1,0 +1,8 @@
+Source: https://github.com/shadcn-labs/snapcn (MIT, Copyright (c) 2026 Sri Nath)
+Vendored subset for doc-engine-v9 L069 (2026-12-27):
+- motion-check/{png.ts,measure.ts,synthetic.ts}: zero-dependency Node.js motion QA
+- refs/anti-patterns.md: Remotion anti-pattern rules
+- studio/beat-sync.ts & scripts/analyze-music.mts: decoupled beat-grid sync helpers
+- core/: culori replaced by zero-dep ../../../src/core/oklchColor.ts; @remotion/google-fonts replaced by local system font fallbacks
+- components/: 6 pure inline-style Remotion components remapped from @/lib/snap-cn-ui -> ../../core
+Skipped: site/, DB, Dodo billing, Tailwind CSS, pulsing-border, Pro templates.

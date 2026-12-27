@@ -194,6 +194,10 @@ def audit_video_look(
     p02_series: list[float] = []
     clip_series: list[float] = []
     milky_haze_indices: list[int] = []
+    # Bimodal polarity awareness: dark_liquid_glass reels deliberately flash light-mode studio card interrupts (V04/V07).
+    is_bimodal_glass = (look_profile or "") in {"dark_liquid_glass", "light_glass_interrupt"}
+    light_interrupt_count = 0
+    clip_eval_series: list[float] = []
     for idx, fpath in enumerate(frames):
         with Image.open(fpath) as im:
             rgb = np.asarray(im.convert("RGB"), dtype=np.float32)
@@ -219,8 +223,14 @@ def audit_video_look(
         clip_series.append(clip_pct)
         min_luma = min(min_luma, mean_y)
 
-        # G4_MILKY_HAZE (profile-relative: allows bright white gallery ads, catches washed foggy grey!)
-        if sat_val < bands["satMin"] and hero_std < bands["contrastStdMin"] and hero_p02 > bands["p02Max"]:
+        is_light_interrupt = is_bimodal_glass and mean_y >= 170.0 and hero_std >= 40.0
+        if is_light_interrupt:
+            light_interrupt_count += 1
+        else:
+            clip_eval_series.append(clip_pct)
+
+        # G4_MILKY_HAZE (profile-relative: allows bright white gallery ads & bimodal glass light interrupts, catches washed foggy grey!)
+        if not is_light_interrupt and sat_val < bands["satMin"] and hero_std < bands["contrastStdMin"] and hero_p02 > bands["p02Max"]:
             milky_haze_indices.append(idx)
 
         # Flat or pitch-black frame detection (`>3` consecutive frames = transition void / black cut!)
@@ -268,16 +278,16 @@ def audit_video_look(
     avg_sat = float(np.mean(sat_series)) if sat_series else 0.0
     med_sat = float(np.median(sat_series)) if sat_series else 0.0
     avg_std = float(np.mean(std_series)) if std_series else 0.0
-    avg_clip = float(np.mean(clip_series)) if clip_series else 0.0
+    avg_clip = float(np.mean(clip_eval_series)) if clip_eval_series else (float(np.mean(clip_series)) if clip_series else 0.0)
     avg_p02 = float(np.mean(p02_series)) if p02_series else 0.0
     p75_p02 = float(np.percentile(p02_series, 75)) if p02_series else 0.0
     milky_ratio = len(milky_haze_indices) / max(1, len(frames))
-    if milky_ratio >= 0.25 or (med_sat < bands["satMin"] and p75_p02 > bands["p02Max"]):
+    if milky_ratio >= 0.25 or (not is_bimodal_glass and med_sat < bands["satMin"] and p75_p02 > bands["p02Max"]):
         warnings.append(
             f"G4_MILKY_HAZE ({look_profile or 'default'}): washed/foggy look detected "
             f"(med_sat={med_sat:.3f}<{bands['satMin']}, p75_p02={p75_p02:.1f}>{bands['p02Max']}, avg_std={avg_std:.1f}, ratio={milky_ratio*100:.0f}%)"
         )
-    if avg_clip > bands["clipWhiteMaxPct"]:
+    if clip_eval_series and avg_clip > bands["clipWhiteMaxPct"]:
         warnings.append(
             f"G5_HIGHLIGHT_BLOWOUT ({look_profile or 'default'}): avg clip_white={avg_clip:.2f}% > {bands['clipWhiteMaxPct']}%"
         )

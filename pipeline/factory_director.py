@@ -45,9 +45,13 @@ def _assign_department(
     hf_used_count: int,
     used_hf_blocks: set[str],
     dept_cfg: dict[str, Any],
+    format_mode: str | None = None,
 ) -> tuple[str, str, str]:
     """Assign each beat to its specialist department ('remotion' or 'hyperframes') for BOTH Shorts & Long-Form."""
-    fmt_key = "shorts_9x16" if is_vertical else "long_16x9"
+    if format_mode == "saas_glass_reel":
+        fmt_key = "saas_glass_reel_9x16" if is_vertical else "saas_glass_reel_16x9"
+    else:
+        fmt_key = "shorts_9x16" if is_vertical else "long_16x9"
     budget = (dept_cfg.get("formatBudgets") or {}).get(fmt_key) or {}
     max_hf = int(budget.get("maxHyperFramesShots", 3 if is_vertical else 8))
     max_ratio = float(budget.get("maxHyperFramesRatio", 0.4 if is_vertical else 0.35))

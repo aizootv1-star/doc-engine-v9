@@ -113,7 +113,7 @@
     },
     {
       "domain": "medical_anatomy_physics",
-      "keywords": ["heart", "brain", "lung", "blood", "organ", "anatomy", "body", "bullet", "impact", "physics", "force", "glass", "pressure", "speed", "laser", "optics", "equation", "formula"],
+      "keywords": ["heart", "brain", "lung", "blood", "organ", "anatomy", "body", "bullet", "impact", "physics", "force", "pressure", "speed", "laser", "optics", "equation", "formula"],
       "explainerPreferred": ["amerra-medical-3d", "anatomy-orbit-tutorial", "cellular-bio-3d", "lesics-engineering-3d", "exploded-3d", "intuitive-3d-physics"],
       "cpp3dMoods": ["Clinical", "Clean", "Refracted"],
       "pbrHints": ["skin.human.code-only", "metal.steel-polished", "plastic.matte"],
@@ -170,6 +170,18 @@
       "lookProfile": "warm_food_craft",
       "environmentClass": "macro_tabletop",
       "renderingIntent": "photoreal_pbr"
+    },
+    {
+      "domain": "saas_liquid_glass_ui",
+      "keywords": ["liquid", "frosted", "glass", "glassmorphism", "saas", "toggle", "radar", "dashboard", "morph", "sparkline", "pill", "subscribe", "cursor", "typewriter", "retention"],
+      "explainerPreferred": ["liquid-glass-manifesto", "saas-spatial-tour", "bento-keynote", "iphone-spatial-reel"],
+      "cpp3dMoods": ["Refracted", "Minimal", "Polished"],
+      "pbrHints": ["metal.aluminum", "plastic.glossy"],
+      "remotionPreferred": ["GsapMotionStage", "StudioHero3D", "ChartDataRaceStage", "CodeIdeStage", "PolarityFlipXRay"],
+      "animatorLook": "kit-chrome",
+      "lookProfile": "dark_liquid_glass",
+      "environmentClass": "interior_studio",
+      "renderingIntent": "flat_graphic_2d"
     }
   ],
   "channelAffinity": {

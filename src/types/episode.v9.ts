@@ -276,7 +276,20 @@ export interface VisualDataSpec {
   codeLang?: string;
   chartMode?: "bar_race" | "line_trend" | "counter_stack";
   chartVariant?: "bars" | "candlestick";
-  gsapPreset?: "morph_trace" | "ai_chat_sim" | "prompt_bar";
+  gsapPreset?:
+    | "morph_trace"
+    | "ai_chat_sim"
+    | "prompt_bar"
+    | "glass_hook_radar"
+    | "glass_search_typewriter"
+    | "glass_frosted_folder_fan"
+    | "glass_orbital_pills"
+    | "glass_light_interrupt"
+    | "glass_metric_sparkline"
+    | "glass_timeline_waveform"
+    | "glass_orbit_6cards"
+    | "glass_export_confetti_morph"
+    | "glass_play_orb_loop_cta";
   lookStyle3d?: "lit" | "clay" | "paper" | "blueprint" | "toon" | "voxel" | "thermal" | "synth" | "chrome" | "neon";
   moveWeight?: "stretch" | "squish" | "jump" | "apart";
   worldEnv?: "studio" | "nature_day" | "nature_golden" | "night_neon";

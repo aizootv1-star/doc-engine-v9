@@ -3897,7 +3897,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
         from look_qa_v9 import _load_look_bands  # type: ignore
 
         lp = load_json(ROOT_DIR / "config/LOOK_PROFILES.json")
-        self.assertEqual(len(lp["lookProfiles"]), 12)
+        self.assertEqual(len(lp["lookProfiles"]), 14)
         for pid, cfg in lp["lookProfiles"].items():
             if cfg["environmentClass"] in {"vacuum_space", "cleanroom_iso1", "macro_tabletop"}:
                 self.assertEqual(cfg["fogDensity"], 0.0, pid)
@@ -4486,6 +4486,107 @@ class V9UltimateSuiteTests(unittest.TestCase):
         titles = {doc["title"].lower() for doc in load_skill_docs()}
         self.assertTrue("shader_art_coding" in titles or "shader-art-coding" in titles, msg=f"missing shader skill in {len(titles)} docs")
         self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+
+    def test_88_liquid_glass_snapcn_l069(self) -> None:
+        """Verify L069: Liquid & Frosted Glass system, SnapCN/MIT extracts, routing, bimodal QA & rea audio guard."""
+        import sys as _sys
+        if str(ROOT_DIR / "pipeline") not in _sys.path:
+            _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        from glass_reel_planner import build_glass_reel_episode  # type: ignore
+        from local_skill_rag import load_skill_docs  # type: ignore
+        from skill_vault_v9 import audit_pinned_tokens  # type: ignore
+        from style_decision_engine import decide_beat_style  # type: ignore
+        from validate_schema import validate_episode_schema  # type: ignore
+        import factory_gate as fg  # type: ignore
+        from ffmpeg_grade_presets import FFMPEG_GRADE_PRESETS  # type: ignore
+        from v9_common import VISUAL_MODULES  # type: ignore
+
+        # 1. Core system JSON & preserved licenses
+        sys_cfg = load_json(ROOT_DIR / "config/LIQUID_GLASS_SYSTEM.json")
+        self.assertEqual(sys_cfg["schemaVersion"], "liquid_glass_system.v1")
+        self.assertEqual(len(sys_cfg["colorSkins"]), 6)
+        self.assertEqual(len(sys_cfg["qaChecklist14"]), 14)
+        self.assertEqual(len(sys_cfg["blueprint20s"]), 6)
+        for lic_rel in (
+            "vendor/snapcn_mit/LICENSE",
+            "vendor/liquid_frosted_glass/licenses/bilalgursen_MIT.txt",
+            "vendor/liquid_frosted_glass/licenses/magicui_MIT.txt",
+            "vendor/liquid_frosted_glass/licenses/cultui_MIT.txt",
+            "vendor/liquid_frosted_glass/PROVENANCE.txt",
+        ):
+            self.assertTrue((ROOT_DIR / lic_rel).is_file(), lic_rel)
+
+        # 2. Config budgets & routing isolation ('glass' -> saas_liquid_glass_ui, NOT medical!)
+        dept = load_json(ROOT_DIR / "config/ENGINE_DEPARTMENTS.json")
+        self.assertIn("saas_glass_reel_9x16", dept["formatBudgets"])
+        self.assertIn("saas_glass_reel_16x9", dept["formatBudgets"])
+
+        from collections import Counter as _Counter
+        d_glass = decide_beat_style("liquid glass morph dashboard with frosted toggle pills", "main", "ACT1_HOOK", 0, 6, [], _Counter(), _Counter())
+        self.assertEqual(d_glass["domain"], "saas_liquid_glass_ui", d_glass["domain"])
+        d_med = decide_beat_style("convex lens optics pressure inside heart organ anatomy", "medical_zach_3d", "ACT3_LOOP", 1, 6, [], _Counter(), _Counter())
+        self.assertEqual(d_med["domain"], "medical_anatomy_physics", d_med["domain"])
+        d_semi = decide_beat_style("silicon wafer 3nm chip EUV cleanroom FinFET gate", "tech_fireship", "ACT3_LOOP", 1, 6, [], _Counter(), _Counter())
+        self.assertEqual(d_semi["domain"], "tech_ai_code", d_semi["domain"])
+
+        # 3. 20s glass-plan emits valid schema with 100% dark polarity allowed
+        ep = build_glass_reel_episode(slug="l069-test", topic="Liquid Glass Demo", skin="abyss_teal_prism", mode="9x16", audio_mode="silent")
+        errs, _ = validate_episode_schema(ep)
+        self.assertEqual(errs, [], errs)
+        self.assertEqual(len(ep["beats"]), 6)
+
+        # 4. Bimodal light-studio card exemption in look_qa_v9.py
+        lqa_txt = (ROOT_DIR / "pipeline/look_qa_v9.py").read_text(encoding="utf-8")
+        self.assertIn("is_light_interrupt", lqa_txt)
+        self.assertIn("dark_liquid_glass", lqa_txt)
+
+        # 5. rea audio harmonic-synth false-positive guard present
+        aud_txt = (ROOT_DIR / "vendor/rea_video/rea_video/audio.py").read_text(encoding="utf-8")
+        self.assertIn("harmonic_synth_music_false_positive", aud_txt)
+
+        # 6. TS/GLSL modules exist & GATE-08 passes (no Date.now / Math.random / Lambert / PCFSoftShadowMap)
+        for ts_rel in (
+            "src/core/oklchColor.ts",
+            "src/core/liquidGlassUiShader.ts",
+            "src/core/liquidWaveTransition.ts",
+            "src/core/LiquidGlassKit.tsx",
+            "src/scenes/LiquidGlassReel.tsx",
+        ):
+            code_lines = "\n".join(
+                ln for ln in (ROOT_DIR / ts_rel).read_text(encoding="utf-8").splitlines()
+                if not ln.strip().startswith(("//", "/*", "*"))
+            )
+            self.assertNotIn("Date.now(", code_lines, ts_rel)
+            self.assertNotIn("Math.random(", code_lines, ts_rel)
+        rc_chk = fg._check_realism_constitution()
+        self.assertTrue(rc_chk["ok"], rc_chk["issues"])
+
+        # 7. Factory invariants preserved
+        self.assertEqual(len(VISUAL_MODULES), 24)
+        self.assertEqual(len(FFMPEG_GRADE_PRESETS), 18)
+        self.assertEqual(len(list((ROOT_DIR / "config/channels").glob("*.json"))), 12)
+        pkg = load_json(ROOT_DIR / "package.json")
+        self.assertEqual(pkg["dependencies"]["three"], "0.187.0")
+        titles = {doc["title"].lower() for doc in load_skill_docs()}
+        self.assertTrue(any("liquid" in t and "glass" in t for t in titles), f"missing liquid glass skill in {len(titles)} docs")
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+
+        # 8. CLI factory.py glass-plan smoke check
+        with tempfile.TemporaryDirectory() as td:
+            out_ep = Path(td) / "ep.json"
+            subprocess.run(
+                [
+                    _sys.executable, str(ROOT_DIR / "factory.py"), "glass-plan",
+                    "--slug", "smoke-glass", "--topic", "Frosted UI Test",
+                    "--skin", "midnight_ice_polarity", "--mode", "16x9", "--out", str(out_ep),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            loaded = load_json(out_ep)
+            self.assertEqual(loaded["width"], 1920)
+            self.assertEqual(loaded["height"], 1080)
 
 
 if __name__ == "__main__":

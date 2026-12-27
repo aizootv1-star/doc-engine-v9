@@ -28,6 +28,36 @@
       "safeTopPx": 56,
       "safeBottomPx": 92,
       "transitionOverlapTailSec": 0.5
+    },
+    "saas_glass_reel_9x16": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "maxHyperFramesShots": 6,
+      "maxHyperFramesRatio": 1.0,
+      "maxPrismaAnimateShots": 2,
+      "maxPrismaInsertSec": 4.0,
+      "maxPrismaStillParallax": "unlimited",
+      "requireHostAvatar": false,
+      "minMotionPct": 2.0,
+      "safeTopPx": 288,
+      "safeBottomPx": 384,
+      "transitionOverlapTailSec": 0.35
+    },
+    "saas_glass_reel_16x9": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "maxHyperFramesShots": 8,
+      "maxHyperFramesRatio": 1.0,
+      "maxPrismaAnimateShots": 4,
+      "maxPrismaInsertSec": 5.0,
+      "maxPrismaStillParallax": "unlimited",
+      "requireHostAvatar": false,
+      "minMotionPct": 2.0,
+      "safeTopPx": 64,
+      "safeBottomPx": 108,
+      "transitionOverlapTailSec": 0.35
     }
   },
   "sharedCohesionContract": {

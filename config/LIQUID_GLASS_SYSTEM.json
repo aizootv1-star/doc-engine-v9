@@ -1,0 +1,223 @@
+{
+  "schemaVersion": "liquid_glass_system.v1",
+  "updated": "2026-12-27",
+  "title": "Universal Liquid & Frosted Glass Production System (V01-V08 Forensic + Gemini Playbook Merged)",
+  "provenanceNote": "Synthesized from quantitative frame/FFT/provenance forensics of 7 unique reference videos (V01, V02, V03==V06, V04, V05, V07, V08) + Gemini Playbook PDF cross-verification + MIT recipes (bilalgursen/liquid-glass, shadcn-labs/snapcn, magicuidesign/magicui, nolly-studio/cult-ui). Note: Video 9 (EDIT PRO X) was not supplied as an MP4 and is left unverified.",
+  "glassMaterials": {
+    "frosted_glass": {
+      "bestFor": ["folders", "dashboards", "data_cards", "app_docks", "info_panels"],
+      "backdropBlurPx": [24, 40],
+      "backdropSaturate": 1.35,
+      "darkFillRgba": "rgba(255, 255, 255, 0.08)",
+      "themeTintOpacity": [0.10, 0.18],
+      "rimBorderPx": [1.0, 1.5],
+      "rimGradient": "linear-gradient(135deg, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0.12) 45%, rgba(255,255,255,0.05) 100%)",
+      "antiBandingDitherOpacity": [0.003, 0.010],
+      "note": "Use 0.3%-1.0% subtle TPDF dither (NOT dirty 3%-4% visible film grain) to prevent 8-bit yuv420p gradient banding."
+    },
+    "liquid_glass": {
+      "bestFor": ["hook_circles", "search_bars", "cta_pills", "floating_orbs", "analytics_squircles", "liquid_morphs"],
+      "backdropBlurPx": [10, 18],
+      "backdropSaturate": 1.5,
+      "darkCavityRgba": "rgba(6, 22, 30, 0.72)",
+      "minTextContrastRatio": 10.0,
+      "bevelRimPx": [2.5, 6.0],
+      "specularTopArcOpacity": [0.60, 0.85],
+      "outerGlowLayers": [
+        "core 1.5px razor specular edge",
+        "mid 10px soft additive bloom",
+        "wide 45px ambient color spill"
+      ],
+      "squircleSmoothing": 0.8125,
+      "spectralDispersionTaps": 7,
+      "frostSpiralTaps": 32,
+      "goldenAngleRad": 2.39996323,
+      "swangleSafeNote": "CPU SwANGLE uses GLSL3 squircle/bevel/7-tap dispersion/32-tap frost OR CSS conic-gradient + backdrop-filter; real MeshPhysicalMaterial.transmission is Colab T4 only (colab_t4_imax)."
+    }
+  },
+  "colorSkins": {
+    "abyss_teal_prism": {
+      "reference": "V03 (==V06) & V08 Hinglish Viral Liquid Glass",
+      "bgBase": "#000C0D",
+      "bgDeep": "#02171A",
+      "bgGlow": "#0B5B49",
+      "midTone": "#26887A",
+      "cardCavity": "#0F2239",
+      "inkPrimary": "#F8FAFC",
+      "inkMuted": "rgba(232, 248, 246, 0.68)",
+      "accentPrimary": "#75FEFF",
+      "accentSecondary": "#A559F7",
+      "accentTertiary": "#FE96FF",
+      "outlierWarm": "#FFBD3A",
+      "outlierCoral": "#F53D50",
+      "satBand": [0.70, 0.92],
+      "allowPureBlack": false
+    },
+    "emerald_obsidian": {
+      "reference": "V02 Spotify Viral Earning Frosted Glass",
+      "bgBase": "#05110B",
+      "bgDeep": "#010209",
+      "bgGlow": "#113B1E",
+      "midTone": "#1F854F",
+      "cardCavity": "#07170D",
+      "inkPrimary": "#EEFBF2",
+      "inkMuted": "rgba(173, 216, 204, 0.65)",
+      "accentPrimary": "#64FF93",
+      "accentSecondary": "#6FFBFC",
+      "accentTertiary": "#FCD575",
+      "satBand": [0.60, 0.85],
+      "allowPureBlack": false
+    },
+    "midnight_ice_polarity": {
+      "reference": "V07 Meta Muse Video 2 (Dark <-> Light SaaS Keynote)",
+      "bgBase": "#040810",
+      "bgDeep": "#0C192D",
+      "bgGlow": "#1C2243",
+      "lightBgCenter": "#F7F9FD",
+      "lightBgEdge": "#EDF3FA",
+      "cardCavity": "#141A26",
+      "inkPrimary": "#F2F6FC",
+      "inkOnLight": "#0D1321",
+      "inkMuted": "rgba(195, 206, 218, 0.70)",
+      "accentPrimary": "#0093FF",
+      "accentSecondary": "#00C5A2",
+      "accentTertiary": "#9E78FF",
+      "accentQuad": "#FF6D9E",
+      "gridSpacingPx": 64,
+      "satBand": [0.18, 0.92],
+      "allowPureBlack": false
+    },
+    "violet_flashbang_saas": {
+      "reference": "V04 Grow YouTube Shorts Fast (High-Key Pattern Interrupt)",
+      "bgBase": "#020408",
+      "bgDeep": "#030C09",
+      "bgGlow": "#2F1B4E",
+      "lightBgCenter": "#F8EFFD",
+      "lightBgEdge": "#DAADFC",
+      "cardCavity": "#161E2D",
+      "inkPrimary": "#FFFFFF",
+      "inkOnLight": "#1D0E2A",
+      "inkMuted": "rgba(220, 227, 232, 0.66)",
+      "accentPrimary": "#12FFB6",
+      "accentSecondary": "#46F6EF",
+      "accentTertiary": "#D022A4",
+      "interruptAccent": "#EAE90A",
+      "positiveBadge": "#1DB46A",
+      "satBand": [0.55, 0.90],
+      "allowPureBlack": false
+    },
+    "noir_volt_product": {
+      "reference": "V05 Nike Volt Commercial (Requires real .glb + Colab T4)",
+      "bgBase": "#05070A",
+      "bgDeep": "#030409",
+      "bgGlow": "#23262D",
+      "midTone": "#1A1D20",
+      "cardCavity": "#0E1113",
+      "inkPrimary": "#FAFBFA",
+      "inkMuted": "rgba(196, 198, 201, 0.70)",
+      "accentPrimary": "#B4E821",
+      "accentSecondary": "#8CD212",
+      "accentTertiary": "#C4E264",
+      "satBand": [0.24, 0.68],
+      "requiresGlbForHardware": true
+    },
+    "lavender_mint_hardware": {
+      "reference": "V01 boAt TWS Hybrid (Requires real .glb + Colab T4)",
+      "bgBase": "#071920",
+      "bgDeep": "#050E17",
+      "bgGlow": "#15484E",
+      "midTone": "#7D7EB2",
+      "cardCavity": "#0B1B24",
+      "inkPrimary": "#FFFFFF",
+      "inkMuted": "rgba(185, 186, 221, 0.78)",
+      "accentPrimary": "#34D399",
+      "accentSecondary": "#B9BADD",
+      "accentTertiary": "#A79BFF",
+      "satBand": [0.50, 0.80],
+      "requiresGlbForHardware": true
+    }
+  },
+  "fourLayerBackgroundStack": [
+    "Layer 1: Rich cool-biased dark gradient (NEVER flat #000000; deep teal/navy/emerald R=0.9-5)",
+    "Layer 2: Asymmetric radial backlight (25-40% opacity) + optional volumetric top-center god-rays",
+    "Layer 3: Subtle ambient atmosphere (<20 drifting dust motes OR 64px blueprint grid OR low-opacity watermark)",
+    "Layer 4: Dual-plane optical DoF 4-point concave hollow glass stars (TL sharp mid-plane, BR oversized 15-25px blurred FG bokeh)"
+  ],
+  "motionPhysics": {
+    "primaryEaseCubicBezier": [0.16, 1, 0.3, 1],
+    "springMicroOvershootScale": [0.0, 1.05, 1.0],
+    "springOvershootFrames": [4, 6],
+    "perpetualIdleFloatPx": 6,
+    "perpetualIdleOrbitDegPerSec": [15, 35],
+    "reflowRule": "Never pre-allocate empty slots; push existing pills/orb smoothly upward via easing (0.16,1,0.3,1) when a new item enters.",
+    "transitionSeriesRule": "snapcn anti-pattern #12: avoid fade()/wipe() over transparent overlapping scenes; prefer slide()/RackFocusMorph/RadialGlassWash/DiagonalAccentWipe."
+  },
+  "audioModes": {
+    "vo_explainer": {
+      "reference": "V08 upgraded with stereo SFX",
+      "voiceover": "gemini-3.8-flash-tts (Enceladus, 48kHz, zero afftdn) or energetic Hinglish style override",
+      "ambientPadDbfs": [-38, -28],
+      "sfxDbfs": [-24, -16],
+      "masterTargetLufs": -14.2,
+      "truePeakCeilingDbtp": -1.0,
+      "stereoPad": true
+    },
+    "silent_ui_showcase": {
+      "reference": "V02 / V04 / V07 / V05 mastered cleanly",
+      "voiceover": false,
+      "bgmTempoBpmRange": [108, 132],
+      "silenceBreathBeforeRevealMs": [400, 650],
+      "sfxBandKhz": [2.1, 4.0],
+      "sfxCues": ["keys-typing-soft", "ui-click-soft", "pop-reveal", "whoosh-soft", "chime-reward", "impact-soft"],
+      "masterTargetLufs": -14.2,
+      "truePeakCeilingDbtp": -1.0,
+      "fadeTailMs": 150
+    }
+  },
+  "blueprint20s": [
+    {"window": "00:00-00:02", "role": "Visual Hook", "preset": "glass_hook_radar", "notes": "1 hero liquid ring + 2-5 word question + 3 orbiting badges"},
+    {"window": "00:02-00:06", "role": "3 Pillars / Search", "preset": "glass_search_typewriter", "notes": "Typewriter/caret/ripple or 3 hue-cycling pillars"},
+    {"window": "00:06-00:09", "role": "Pattern Interrupt", "preset": "glass_light_interrupt", "notes": "Dark -> Light mode flashbang + yellow/accent diagonal wipe + progress bar"},
+    {"window": "00:09-00:14", "role": "Proof / Demo", "preset": "glass_metric_sparkline", "notes": "Monotonic tabular-nums counter + Bezier sparkline (or timeline waveform / 3D .glb orbit)"},
+    {"window": "00:14-00:18", "role": "System / Summary", "preset": "glass_orbit_6cards", "notes": "Radar orbit or 6-card orbit around punchy takeaway"},
+    {"window": "00:18-00:20", "role": "Seamless Loop CTA", "preset": "glass_play_orb_loop_cta", "notes": "Callback icon matches 00:00; verify via factory.py loop-qa"}
+  ],
+  "safeZones": {
+    "vertical_9x16": {"width": 1080, "height": 1920, "topPct": 15, "bottomPct": 20, "topPx": 288, "bottomPx": 384},
+    "landscape_16x9": {"width": 1920, "height": 1080, "topPct": 6, "bottomPct": 10, "topPx": 64, "bottomPx": 108}
+  },
+  "exportSpecs": {
+    "fpsOptions": [30, 60],
+    "cfrMandatory": true,
+    "forbidPulldownDupFrames": true,
+    "colorSpace": "bt709",
+    "colorPrimaries": "bt709",
+    "colorTransfer": "bt709",
+    "colorRange": "tv",
+    "pixelFormat": "yuv420p",
+    "sar": "1:1",
+    "crfRange": [16, 18],
+    "antiBandingDither": "noise=c0s=1:c0f=t+u"
+  },
+  "qaChecklist14": [
+    "1. Visual + audio hook lands cleanly within 2.0s",
+    "2. At least 1 Light-Mode or Color-Wipe Pattern Interrupt for retention reset",
+    "3. Every headline holds 1.5-2.0s readable (never flashed away mid-read)",
+    "4. Zero text collision with 3D objects, diamonds, product rims, or phone UI chrome",
+    "5. Glass elements carry directional rim + inner specular + blur (zero flat boxes)",
+    "6. Fast-Out Slow-In easing (0.16,1,0.3,1) on all entrances (zero linear robot moves)",
+    "7. 4-layer background depth (gradient + radial glow + dust/grid + blurred FG bokeh)",
+    "8. Audio matches Mode A (VO + -36..-28dBFS pad + stereo SFX) or Mode B (beat + breath + UI SFX)",
+    "9. 100% continuity in numbers, battery %, logos, and product geometry",
+    "10. Final frame/icon loops seamlessly back to 00:00 (verified via loop_seam_qa_v9.py)",
+    "11. Monotonic tabular-nums animated counters (zero AI digit hallucination/drop)",
+    "12. Integrated loudness -14.2 +/- 0.5 LUFS, true peak <= -1.0 dBTP (zero clipping)",
+    "13. Strict bt709 tv SAR 1:1 color tags + native 30/60fps CFR (zero 24/25->30 pulldown)",
+    "14. Trademark-free original icons/copy + real .glb CAD for photoreal hardware (no primitive boxes)"
+  ],
+  "honestLimits": {
+    "pureCode95To100Pct": ["V02", "V04", "V07", "V08", "V03 (beats AI glitches; plasma swirl ~85-90% via GLSL)"],
+    "requiresRealGlbAndColabT4": ["V01 (TWS earbuds)", "V05 (Nike Volt sneaker & slide)"],
+    "unverifiedMissingMp4": ["Video 9 (EDIT PRO X)"]
+  }
+}

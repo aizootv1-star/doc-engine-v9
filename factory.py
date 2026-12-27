@@ -21,6 +21,8 @@ Commands:
   python3 factory.py prisma probe | build | preflight-glb <glb> | validate <recipe> | scaffold --episode <json> --beat <id> | still-to-clip ... | render ... | animate ... | stitch ...
   python3 factory.py enrich --episode <json> [--max-beats 8] [--dry-run] [--force]
   python3 factory.py hf-scaffold --episode <json> --beat b003 [--block <id>] [--vars-json <json>]
+  python3 factory.py loop-qa <mp4> [--require-loop] [--json]
+  python3 factory.py glass-plan --slug <slug> --topic "<topic>" [--skin abyss_teal_prism] [--mode 9x16|16x9] [--audio-mode vo|silent] [--out <json>]
 """
 
 from __future__ import annotations
@@ -182,6 +184,14 @@ def main(argv: list[str] | None = None) -> int:
     p_loop.add_argument("mp4", type=Path)
     p_loop.add_argument("--require-loop", action="store_true")
     p_loop.add_argument("--json", action="store_true")
+
+    p_gp = sub.add_parser("glass-plan", help="Generate a 20s Liquid & Frosted Glass Reel episode.v9.json (L069)")
+    p_gp.add_argument("--slug", required=True)
+    p_gp.add_argument("--topic", required=True)
+    p_gp.add_argument("--skin", default="abyss_teal_prism")
+    p_gp.add_argument("--mode", choices=["9x16", "16x9"], default="9x16")
+    p_gp.add_argument("--audio-mode", choices=["vo", "silent"], default="silent")
+    p_gp.add_argument("--out", type=Path, default=None)
 
     ns = ap.parse_args(argv)
     if ns.cmd == "status":
@@ -432,6 +442,18 @@ def main(argv: list[str] | None = None) -> int:
         if ns.json:
             l_args.append("--json")
         return _py("loop_seam_qa_v9.py", l_args)
+
+    if ns.cmd == "glass-plan":
+        gp_args = [
+            "--slug", ns.slug,
+            "--topic", ns.topic,
+            "--skin", ns.skin,
+            "--mode", ns.mode,
+            "--audio-mode", ns.audio_mode,
+        ]
+        if ns.out is not None:
+            gp_args.extend(["--out", str(ns.out)])
+        return _py("glass_reel_planner.py", gp_args)
 
     return 1
 

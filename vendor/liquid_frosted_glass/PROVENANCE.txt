@@ -1,0 +1,4 @@
+Source: Synthesized from user's 7 unique reference MP4 forensic audits + Gemini PDF Playbook + MIT upstream recipes (bilalgursen/liquid-glass, shadcn-labs/snapcn, magicuidesign/magicui, nolly-studio/cult-ui)
+License: MIT
+Role: Lazy reference skill (0 extra pin_tokens) documenting config/LIQUID_GLASS_SYSTEM.json and L069 modules.
+Note: Zero third-party demo media, zero brand trademarks, zero non-MIT liquidGL/prism-liquid-glass assets.

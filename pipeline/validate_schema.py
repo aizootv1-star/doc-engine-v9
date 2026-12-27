@@ -109,10 +109,12 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
         if vmod in DARK_POLARITY_MODULES:
             dark_dur += dur
 
-        # Prevent >=3 consecutive identical visual modules (monotony ban)
-        if len(prev_modules) >= 2 and prev_modules[-1] == vmod and prev_modules[-2] == vmod:
-            errors.append(f"{bid}: 3+ consecutive identical visualModule '{vmod}' violates pacing variety rule")
-        prev_modules.append(vmod)
+        # Prevent >=3 consecutive identical visual modules (key GsapMotionStage glass_* by preset so distinct UI scenes pass)
+        gp_id = str((beat.get("visualData") or {}).get("gsapPreset") or "")
+        variety_key = f"{vmod}:{gp_id}" if (vmod == "GsapMotionStage" and gp_id.startswith("glass_")) else vmod
+        if len(prev_modules) >= 2 and prev_modules[-1] == variety_key and prev_modules[-2] == variety_key:
+            errors.append(f"{bid}: 3+ consecutive identical visualModule '{variety_key}' violates pacing variety rule")
+        prev_modules.append(variety_key)
 
         curve = str(beat.get("motionCurve", ""))
         if curve not in MOTION_CURVES:
@@ -207,8 +209,13 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
             if drop_ms < 0 or drop_ms > 1500:
                 errors.append(f"{bid}: bgmDropMs={drop_ms} must stay within [0, 1500]ms (use room tone, never >1.5s dead air)")
 
-    # Polarity budget: 80% Mineral Paper / 20% Dark (or declared channel darkRatioCap for dark studio themes)
-    dark_cap = float(channel_cfg.get("darkRatioCap", 0.90 if channel_cfg.get("houseStyle") in {"cyber-terminal", "studio-pathtrace"} else 0.32))
+    # Polarity budget: 80% Mineral Paper / 20% Dark (or declared channel darkRatioCap / dark_liquid_glass reel mode)
+    ep_look = str(episode.get("lookProfile") or (episode.get("postProcessing") or {}).get("lookProfile") or "")
+    ep_fmt_mode = str(episode.get("formatMode") or "")
+    if ep_look == "dark_liquid_glass" or ep_fmt_mode == "saas_glass_reel":
+        dark_cap = 1.0
+    else:
+        dark_cap = float(channel_cfg.get("darkRatioCap", 0.90 if channel_cfg.get("houseStyle") in {"cyber-terminal", "studio-pathtrace"} else 0.32))
     if total_dur > 0:
         dark_ratio = dark_dur / total_dur
         if dark_ratio > dark_cap:

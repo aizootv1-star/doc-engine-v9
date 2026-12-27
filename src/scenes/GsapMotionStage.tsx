@@ -10,6 +10,7 @@ import {
 } from "../core/GsapMotionKit";
 import { HinglishText } from "../core/HinglishTypography";
 import { getCurveProgress } from "../core/motionCurves.v9";
+import { LiquidGlassReel } from "./LiquidGlassReel";
 import type { SceneModuleProps } from "./sceneTypes";
 
 function inferMorphPair(beat: SceneModuleProps["beat"]): GsapMorphPairId {
@@ -26,7 +27,11 @@ function inferMorphPair(beat: SceneModuleProps["beat"]): GsapMorphPairId {
  * Deterministic `@remotion/gsap` (`MorphSVG` + `DrawSVG` + `MotionPath` + `CustomWiggle`)
  * editorial transformation stage in Praman-Rekha Daylight Mineral Paper polarity.
  */
-export const GsapMotionStage: React.FC<SceneModuleProps> = ({ beat, palette }) => {
+export const GsapMotionStage: React.FC<SceneModuleProps> = (props) => {
+  const { beat, palette } = props;
+  if (beat.visualData?.gsapPreset?.startsWith("glass_")) {
+    return <LiquidGlassReel {...props} />;
+  }
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
   const isVertical = height > width;
