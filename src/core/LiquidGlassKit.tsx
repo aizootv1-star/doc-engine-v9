@@ -813,14 +813,14 @@ export const GlassStar3D: React.FC<{
   yPct,
   rotateDeg,
   blurPx = 0,
-  opacity = 0.95,
+  opacity = 0.96,
   tintHex = "#5DFFE0",
   idSuffix,
 }) => {
   const outer =
     "M 50 3 C 56 35, 65 44, 97 50 C 65 56, 56 65, 50 97 C 44 65, 35 56, 3 50 C 35 44, 44 35, 50 3 Z";
   const inner =
-    "M 50 22 C 54 40, 60 46, 78 50 C 60 54, 54 60, 50 78 C 46 60, 40 54, 22 50 C 40 46, 46 40, 50 22 Z";
+    "M 50 25 C 53.5 41, 59 46.5, 75 50 C 59 53.5, 53.5 59, 50 75 C 46.5 59, 41 53.5, 25 50 C 41 46.5, 46.5 41, 50 25 Z";
   return (
     <div
       style={{
@@ -831,53 +831,70 @@ export const GlassStar3D: React.FC<{
         height: sizePx,
         opacity,
         transform: `translate(-50%, -50%) rotate(${rotateDeg.toFixed(2)}deg)`,
-        filter: blurPx > 0 ? `blur(${blurPx}px)` : `drop-shadow(0 16px 28px rgba(0,0,0,0.65)) drop-shadow(0 0 18px ${tintHex}55)`,
+        filter:
+          blurPx > 0
+            ? `blur(${blurPx}px)`
+            : `drop-shadow(0 20px 34px rgba(0,0,0,0.72)) drop-shadow(0 0 28px ${tintHex}77)`,
         pointerEvents: "none",
       }}
     >
       <svg width={sizePx} height={sizePx} viewBox="0 0 100 100">
         <defs>
+          <radialGradient id={`gs-core-${idSuffix}`} cx="36%" cy="30%" r="68%">
+            <stop offset="0%" stopColor={tintHex} stopOpacity="0.48" />
+            <stop offset="48%" stopColor="#074438" stopOpacity="0.78" />
+            <stop offset="100%" stopColor="#021916" stopOpacity="0.92" />
+          </radialGradient>
           <linearGradient id={`gs-body-${idSuffix}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#E6FFF8" stopOpacity="0.92" />
-            <stop offset="32%" stopColor={tintHex} stopOpacity="0.62" />
-            <stop offset="68%" stopColor="#095645" stopOpacity="0.88" />
-            <stop offset="100%" stopColor="#032621" stopOpacity="0.95" />
+            <stop offset="0%" stopColor="#F2FFFC" stopOpacity="0.96" />
+            <stop offset="28%" stopColor={tintHex} stopOpacity="0.82" />
+            <stop offset="68%" stopColor="#0A6A55" stopOpacity="0.92" />
+            <stop offset="100%" stopColor="#032822" stopOpacity="0.98" />
           </linearGradient>
-          <linearGradient id={`gs-rim-${idSuffix}`} x1="10%" y1="0%" x2="90%" y2="100%">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-            <stop offset="48%" stopColor={tintHex} stopOpacity="0.72" />
-            <stop offset="100%" stopColor="#0B6D57" stopOpacity="0.85" />
+          <linearGradient id={`gs-rim-${idSuffix}`} x1="8%" y1="0%" x2="92%" y2="100%">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
+            <stop offset="45%" stopColor={tintHex} stopOpacity="0.88" />
+            <stop offset="100%" stopColor="#0F766E" stopOpacity="0.9" />
           </linearGradient>
-          <mask id={`gs-hole-${idSuffix}`}>
-            <rect x="0" y="0" width="100" height="100" fill="white" />
-            <path d={inner} fill="black" />
-          </mask>
         </defs>
-        {/* 3D extruded dark back thickness */}
+        {/* 3D extruded dark crystal back wall */}
+        <path d={outer} fill="#011612" transform="translate(3.4, 5.2)" />
+        {/* Dark translucent teal refracting crystal interior (NO transparent hole!) */}
+        <path d={outer} fill={`url(#gs-core-${idSuffix})`} />
+        {/* Thick 3D beveled outer crystal ridge */}
         <path
           d={outer}
-          fill="#021D19"
-          transform="translate(2.4, 3.8)"
-          mask={`url(#gs-hole-${idSuffix})`}
+          fill="none"
+          stroke={`url(#gs-body-${idSuffix})`}
+          strokeWidth="6.2"
+          strokeLinejoin="round"
         />
-        {/* Front glass beveled body */}
+        {/* Crisp outer specular white-cyan rim */}
         <path
           d={outer}
-          fill={`url(#gs-body-${idSuffix})`}
+          fill="none"
           stroke={`url(#gs-rim-${idSuffix})`}
-          strokeWidth="2.8"
-          mask={`url(#gs-hole-${idSuffix})`}
+          strokeWidth="2.4"
+          strokeLinejoin="round"
         />
-        {/* Inner rim caustic bevel highlight */}
-        <path d={inner} fill="none" stroke="rgba(230,255,250,0.75)" strokeWidth="1.6" />
-        {/* Top-left bright specular gleam */}
+        {/* Dark translucent inner facet valley */}
+        <path d={inner} fill="rgba(2,22,19,0.58)" stroke="rgba(204,255,244,0.82)" strokeWidth="2.0" />
+        {/* Top-left bright wet specular gleam */}
         <path
-          d="M 50 7 C 52 24, 54 32, 60 39"
+          d="M 50 7 C 52 24, 55 32, 62 39"
           fill="none"
           stroke="#FFFFFF"
-          strokeWidth="2.4"
+          strokeWidth="3.0"
           strokeLinecap="round"
-          opacity="0.82"
+          opacity="0.92"
+        />
+        <path
+          d="M 9 50 C 24 47, 34 44, 41 37"
+          fill="none"
+          stroke="#E0FFF9"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          opacity="0.72"
         />
       </svg>
     </div>
@@ -941,47 +958,86 @@ export const BadgeOrb3D: React.FC<{
         height: sizePx,
         borderRadius: "50%",
         transform: `scale(${scale.toFixed(4)})`,
-        background: "radial-gradient(circle at 30% 25%, rgba(44,62,72,0.95) 0%, rgba(10,16,20,0.98) 78%)",
-        border: `1.8px solid ${accent}88`,
-        boxShadow: `inset 0 2px 4px rgba(255,255,255,0.38), 0 14px 32px rgba(0,0,0,0.68), 0 0 26px ${accent}55`,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
         pointerEvents: "none",
       }}
     >
-      {kind === "play" && (
-        <svg width={sizePx * 0.44} height={sizePx * 0.44} viewBox="0 0 40 40">
-          <polygon points="12,7 34,20 12,33" fill="#FFFFFF" />
-        </svg>
-      )}
-      {kind === "heart" && (
-        <svg width={sizePx * 0.5} height={sizePx * 0.5} viewBox="0 0 24 24">
-          <path
-            d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
-            fill="#FF4769"
-          />
-        </svg>
-      )}
-      {kind === "chart" && (
-        <svg width={sizePx * 0.52} height={sizePx * 0.52} viewBox="0 0 24 24">
-          <rect x="3" y="13" width="4" height="8" rx="1.2" fill="#22D3EE" />
-          <rect x="10" y="9" width="4" height="12" rx="1.2" fill="#FBBF24" />
-          <rect x="17" y="4" width="4" height="17" rx="1.2" fill="#34D399" />
-          <path d="M3 10 L11 6 L19 2" fill="none" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
-        </svg>
-      )}
+      {/* Unclipped colored outer halo */}
+      <div
+        style={{
+          position: "absolute",
+          inset: -16,
+          borderRadius: "50%",
+          background: `radial-gradient(circle, ${accent}77 0%, ${accent}22 48%, transparent 72%)`,
+          filter: "blur(14px)",
+        }}
+      />
+      <div
+        style={{
+          position: "relative",
+          width: "100%",
+          height: "100%",
+          borderRadius: "50%",
+          background: "radial-gradient(circle at 30% 22%, rgba(92,126,138,0.88) 0%, rgba(16,28,34,0.96) 58%, rgba(4,10,14,1) 100%)",
+          border: `2.4px solid ${accent}BB`,
+          boxShadow: `inset 0 3px 8px rgba(255,255,255,0.58), inset 0 -10px 18px ${accent}33, 0 18px 36px rgba(0,0,0,0.72), 0 0 34px ${accent}66`,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+        }}
+      >
+        {/* Glossy 3D dome top sheen */}
+        <div
+          style={{
+            position: "absolute",
+            left: "14%",
+            right: "14%",
+            top: "5%",
+            height: "36%",
+            borderRadius: "50%",
+            background: "linear-gradient(180deg, rgba(255,255,255,0.48) 0%, transparent 100%)",
+          }}
+        />
+        <div style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          {kind === "play" && (
+            <svg width={sizePx * 0.44} height={sizePx * 0.44} viewBox="0 0 40 40" style={{ filter: "drop-shadow(0 0 10px rgba(255,255,255,0.65))" }}>
+              <polygon points="12,7 34,20 12,33" fill="#FFFFFF" />
+            </svg>
+          )}
+          {kind === "heart" && (
+            <svg width={sizePx * 0.52} height={sizePx * 0.52} viewBox="0 0 24 24" style={{ filter: "drop-shadow(0 0 10px #FF4769)" }}>
+              <path
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+                fill="#FF4769"
+              />
+            </svg>
+          )}
+          {kind === "chart" && (
+            <svg width={sizePx * 0.54} height={sizePx * 0.54} viewBox="0 0 24 24" style={{ filter: "drop-shadow(0 0 8px #FBBF24)" }}>
+              <rect x="3" y="13" width="4" height="8" rx="1.2" fill="#22D3EE" />
+              <rect x="10" y="9" width="4" height="12" rx="1.2" fill="#FBBF24" />
+              <rect x="17" y="4" width="4" height="17" rx="1.2" fill="#34D399" />
+              <path d="M3 10 L11 6 L19 2" fill="none" stroke="#FFFFFF" strokeWidth="2.0" strokeLinecap="round" />
+            </svg>
+          )}
+        </div>
+      </div>
     </div>
   );
 };
 
-/** 3-layer neon-bloom conic glass ring border (zero muddy blob: crisp white core + neon spill). */
+/**
+ * Unclipped 4-layer neon-bloom conic glass border (v3 ROOT FIX!):
+ * Outer aura sits OUTSIDE `inset: 0` with NO `mask-composite: exclude`, so blur radiates
+ * freely 28–45px beyond the rim instead of getting sliced off at the card/ring edge!
+ */
 export const NeonConicBorder: React.FC<{
   angleDeg: number;
   borderPx?: number;
   colors?: [string, string, string];
   glowPx?: number;
-}> = ({ angleDeg, borderPx = 4, colors = ["#18FF85", "#43F5FF", "#A855F7"], glowPx = 22 }) => {
+  outerHalo?: boolean;
+}> = ({ angleDeg, borderPx = 4, colors = ["#18FF85", "#43F5FF", "#A855F7"], glowPx = 32, outerHalo = true }) => {
   const bg = `conic-gradient(from ${angleDeg.toFixed(1)}deg at 50% 50%, ${colors[0]} 0deg, ${colors[1]} 110deg, ${colors[2]} 230deg, #EC4899 300deg, ${colors[0]} 360deg)`;
   const maskStyle: React.CSSProperties = {
     position: "absolute",
@@ -995,9 +1051,44 @@ export const NeonConicBorder: React.FC<{
   };
   return (
     <>
-      <div style={{ ...maskStyle, padding: borderPx + 6, background: bg, filter: `blur(${glowPx}px)`, opacity: 0.72 }} />
-      <div style={{ ...maskStyle, padding: borderPx + 2, background: bg, filter: "blur(6px)", opacity: 0.85 }} />
+      {outerHalo && (
+        <div
+          style={{
+            position: "absolute",
+            inset: -(borderPx + Math.round(glowPx * 0.42)),
+            borderRadius: "inherit",
+            background: bg,
+            filter: `blur(${glowPx}px)`,
+            opacity: 0.48,
+            pointerEvents: "none",
+            zIndex: -1,
+          }}
+        />
+      )}
+      <div
+        style={{
+          position: "absolute",
+          inset: -Math.max(4, borderPx),
+          borderRadius: "inherit",
+          padding: borderPx * 2 + 4,
+          background: bg,
+          filter: "blur(9px)",
+          opacity: 0.86,
+          pointerEvents: "none",
+          WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+          WebkitMaskComposite: "xor",
+          maskComposite: "exclude",
+        }}
+      />
       <div style={{ ...maskStyle, background: bg, opacity: 1 }} />
+      <div
+        style={{
+          ...maskStyle,
+          padding: Math.max(1.5, borderPx * 0.4),
+          background: "linear-gradient(135deg, rgba(255,255,255,0.92) 0%, transparent 45%, rgba(255,255,255,0.4) 100%)",
+          opacity: 0.85,
+        }}
+      />
     </>
   );
 };

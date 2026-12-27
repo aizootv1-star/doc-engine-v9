@@ -348,28 +348,38 @@ export const RadialGlassWash: React.FC<{ progress: number; tintHex?: string; chi
   );
 };
 
+const easeInOutCubic = (t: number) =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
 export const DiagonalAccentWipe: React.FC<{
   progress: number;
   accentHex?: string;
   children: React.ReactNode;
 }> = ({ progress, accentHex = "#EAE90A", children }) => {
-  const p = Math.max(0, Math.min(1, progress));
-  const x = easePower4Out(p) * 140 - 20;
+  const p = easeInOutCubic(Math.max(0, Math.min(1, progress)));
+  // Fat 150px scroll-stopping bright yellow + white leading gleam diagonal swipe (exact V04 Frame 5)
+  const leadX = p * 150 - 25;
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
-      <AbsoluteFill style={{ clipPath: `polygon(0 0, ${x.toFixed(1)}% 0, ${(x - 18).toFixed(1)}% 100%, 0 100%)` }}>
+      <AbsoluteFill
+        style={{
+          clipPath: `polygon(-20% 0, ${leadX.toFixed(1)}% 0, ${(leadX - 18).toFixed(1)}% 100%, -20% 100%)`,
+        }}
+      >
         {children}
       </AbsoluteFill>
+      {/* 150px bright yellow diagonal slash band */}
       <div
         style={{
           position: "absolute",
-          top: -40,
-          bottom: -40,
-          left: `${(x - 11).toFixed(1)}%`,
-          width: 14,
-          backgroundColor: accentHex,
-          transform: "rotate(11deg)",
-          opacity: Math.sin(p * Math.PI) * 0.9,
+          top: "-12%",
+          bottom: "-12%",
+          left: `${(leadX - 9).toFixed(1)}%`,
+          width: 150,
+          background: `linear-gradient(90deg, ${accentHex} 0%, ${accentHex} 78%, #FFFFFF 100%)`,
+          boxShadow: `0 0 42px ${accentHex}AA, 14px 0 36px rgba(255,255,255,0.65)`,
+          transform: "translateX(-50%) rotate(11deg)",
+          opacity: p > 0.01 && p < 0.99 ? 1 : 0,
           pointerEvents: "none",
         }}
       />

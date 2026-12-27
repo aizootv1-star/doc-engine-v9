@@ -1,7 +1,7 @@
 import { TransitionSeries, type TransitionPresentation, linearTiming, springTiming } from "@remotion/transitions";
 import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { DiagonalAccentWipe, RadialGlassWash, styled13Transition } from "./utils/whipBlurTransition";
+import { DiagonalAccentWipe, styled13Transition } from "./utils/whipBlurTransition";
 import { MuseumSubtitleBar } from "./core/MuseumSubtitleBar";
 import { ensureV9Fonts } from "./core/fonts";
 import { TalkingHostRig } from "./host/TalkingHostRig";
@@ -151,27 +151,62 @@ const OpaqueGlassTransition: React.FC<{
   children: React.ReactNode;
   presentationDirection: "entering" | "exiting";
   presentationProgress: number;
-  passedProps: { variant: "diagonal_yellow" | "radial_teal" | "solid_push" };
+  passedProps: { variant: "diagonal_yellow" | "zoom_dark_blur" | "solid_push" };
 }> = ({ children, presentationDirection, presentationProgress, passedProps }) => {
-  // 100% OPAQUE transition — ZERO grey double-exposure ghost frame (snapcn anti-pattern #12)!
-  if (presentationDirection === "exiting") {
-    return <AbsoluteFill style={{ overflow: "hidden" }}>{children}</AbsoluteFill>;
-  }
+  const raw = Math.max(0, Math.min(1, presentationProgress));
+  const easeIO = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+
   if (passedProps.variant === "diagonal_yellow") {
+    // 100% opaque V04 bright yellow diagonal swipe into Light Mode (zero grey ghost!)
+    if (presentationDirection === "exiting") {
+      return <AbsoluteFill style={{ overflow: "hidden" }}>{children}</AbsoluteFill>;
+    }
     return (
-      <DiagonalAccentWipe progress={presentationProgress} accentHex="#EAE90A">
+      <DiagonalAccentWipe progress={raw} accentHex="#EAE90A">
         {children}
       </DiagonalAccentWipe>
     );
   }
-  if (passedProps.variant === "radial_teal") {
+
+  if (passedProps.variant === "zoom_dark_blur") {
+    // Smooth 0.30s dark-to-dark zoom + blur crossfade (outgoing zooms 1->1.10 & blurs; incoming springs 0.90->1.0)
+    if (presentationDirection === "exiting") {
+      const s = 1 + easeIO * 0.1;
+      const b = easeIO * 10;
+      return (
+        <AbsoluteFill
+          style={{
+            overflow: "hidden",
+            opacity: Math.max(0, 1 - easeIO * 1.15),
+            transform: `scale(${s.toFixed(4)})`,
+            filter: b > 0.2 ? `blur(${b.toFixed(1)}px)` : undefined,
+          }}
+        >
+          {children}
+        </AbsoluteFill>
+      );
+    }
+    const enterEase = 1 - Math.pow(1 - raw, 3);
+    const s = 0.9 + enterEase * 0.1;
+    const b = (1 - enterEase) * 8;
     return (
-      <RadialGlassWash progress={presentationProgress} tintHex="#64FFE6">
+      <AbsoluteFill
+        style={{
+          overflow: "hidden",
+          opacity: Math.min(1, easeIO * 1.25),
+          transform: `scale(${s.toFixed(4)})`,
+          filter: b > 0.2 ? `blur(${b.toFixed(1)}px)` : undefined,
+        }}
+      >
         {children}
-      </RadialGlassWash>
+      </AbsoluteFill>
     );
   }
-  const p = 1 - Math.pow(1 - Math.max(0, Math.min(1, presentationProgress)), 4);
+
+  if (presentationDirection === "exiting") {
+    return <AbsoluteFill style={{ overflow: "hidden" }}>{children}</AbsoluteFill>;
+  }
+  const p = 1 - Math.pow(1 - raw, 4);
   return (
     <AbsoluteFill style={{ overflow: "hidden", transform: `translate3d(${((1 - p) * 100).toFixed(2)}%, 0, 0)` }}>
       {children}
@@ -184,7 +219,7 @@ export const MainV9: React.FC<MainV9Props> = ({ episode, voRig, masterAudioPath 
   const { fps } = useVideoConfig();
   const palette = resolveEpisodePalette(episode.niche, episode.channelPalette);
   const isSilentShowcase = episode.audioMode === "silent_ui_showcase";
-  const transFrames = isSilentShowcase ? Math.round(fps * 0.25) : TRANSITION_FRAMES;
+  const transFrames = isSilentShowcase ? Math.round(fps * 0.30) : TRANSITION_FRAMES;
 
   let cursorFrames = 0;
   const timeline = episode.beats.map((beat, idx) => {
@@ -221,11 +256,9 @@ export const MainV9: React.FC<MainV9Props> = ({ episode, voRig, masterAudioPath 
                         component: OpaqueGlassTransition,
                         props: {
                           variant:
-                            item.beat.transitionType === "halftone_dot"
-                              ? "radial_teal"
-                              : item.beat.visualData?.gsapPreset === "glass_v04_neon_arc_search"
-                                ? "diagonal_yellow"
-                                : "radial_teal",
+                            item.beat.visualData?.gsapPreset === "glass_v04_neon_arc_search"
+                              ? "diagonal_yellow"
+                              : "zoom_dark_blur",
                         },
                       }
                     : styled13Transition({
