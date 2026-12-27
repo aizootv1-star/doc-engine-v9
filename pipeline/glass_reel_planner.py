@@ -97,7 +97,7 @@ def build_glass_reel_episode(
                 "cameraMode": "yoyo_focus" if idx == 0 else "corkboard_glide",
                 "lightingMode": "clean_daylight" if preset == "glass_light_interrupt" else ("tungsten_cone" if idx == 4 else "rack_focus_dof"),
                 "transitionType": "rack_focus_cut" if idx % 2 == 0 else "cut_the_curve",
-                "bgmStem": "bgm_groove.mp3" if audio_mode == "silent" else "bgm_calm.mp3",
+                "bgmStem": "bgm_ticking.mp3" if audio_mode == "silent" else "bgm_calm.mp3",
                 "sfxCues": [{"cue": cue_by_preset.get(preset, "shutter_snap"), "offsetSec": 0.08, "pan": 0.0}],
                 "tensionPeak": is_hero,
                 "narrativeAct": act,

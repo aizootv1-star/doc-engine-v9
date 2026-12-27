@@ -929,6 +929,9 @@ jobs:
           EP_DIR="episodes/${{ inputs.episode_slug }}"
           ls -1v shards/shard_*.mp4 | sed "s|^|file '$PWD/|;s|$|'|" > concat.txt
           ffmpeg -y -v error -f concat -safe 0 -i concat.txt -c copy raw_concat.mp4
+          echo "=== RAW_CONCAT COLOR CHECK ==="
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,pix_fmt,color_range,color_space,color_transfer,color_primaries -of default=nw=1 raw_concat.mp4 || true
+          ffmpeg -hide_banner -ss 1.5 -i raw_concat.mp4 -frames:v 1 -vf signalstats,metadata=print:file=- -f null - 2>/dev/null | grep -E "YMIN|YMAX|YLOW|YHIGH|SATAVG" | head -n 5 || true
           MASTER_WAV="$EP_DIR/audio/master_v9.wav"
           if [ ! -f "$MASTER_WAV" ]; then
             ffmpeg -y -v error -f lavfi -i anullsrc=r=48000:cl=stereo -t "${{ needs.precheck-and-audio.outputs.duration_sec }}" "$MASTER_WAV"

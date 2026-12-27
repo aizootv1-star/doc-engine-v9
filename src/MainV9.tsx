@@ -154,7 +154,6 @@ const OpaqueGlassTransition: React.FC<{
   passedProps: { variant: "diagonal_yellow" | "zoom_dark_blur" | "solid_push" };
 }> = ({ children, presentationDirection, presentationProgress, passedProps }) => {
   const raw = Math.max(0, Math.min(1, presentationProgress));
-  const easeIO = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
 
   if (passedProps.variant === "diagonal_yellow") {
     // 100% opaque V04 bright yellow diagonal swipe into Light Mode (zero grey ghost!)
@@ -169,15 +168,19 @@ const OpaqueGlassTransition: React.FC<{
   }
 
   if (passedProps.variant === "zoom_dark_blur") {
-    // Smooth 0.30s dark-to-dark zoom + blur crossfade (outgoing zooms 1->1.10 & blurs; incoming springs 0.90->1.0)
+    // Clean 2-phase zero-ghost camera push:
+    //   Phase 1 (0.00 -> 0.44): outgoing zooms 1 -> 1.16, blurs 0 -> 14px, fades to 0 completely.
+    //   Phase 2 (0.42 -> 1.00): incoming zooms 0.88 -> 1.00, sharpens 10px -> 0 with spring settle.
     if (presentationDirection === "exiting") {
-      const s = 1 + easeIO * 0.1;
-      const b = easeIO * 10;
+      const pOut = Math.max(0, Math.min(1, raw / 0.44));
+      const eOut = pOut * pOut;
+      const s = 1 + eOut * 0.16;
+      const b = eOut * 14;
       return (
         <AbsoluteFill
           style={{
             overflow: "hidden",
-            opacity: Math.max(0, 1 - easeIO * 1.15),
+            opacity: raw >= 0.44 ? 0 : Math.max(0, 1 - eOut),
             transform: `scale(${s.toFixed(4)})`,
             filter: b > 0.2 ? `blur(${b.toFixed(1)}px)` : undefined,
           }}
@@ -186,14 +189,15 @@ const OpaqueGlassTransition: React.FC<{
         </AbsoluteFill>
       );
     }
-    const enterEase = 1 - Math.pow(1 - raw, 3);
-    const s = 0.9 + enterEase * 0.1;
-    const b = (1 - enterEase) * 8;
+    const pIn = Math.max(0, Math.min(1, (raw - 0.42) / 0.58));
+    const eIn = 1 - Math.pow(1 - pIn, 3);
+    const s = 0.88 + eIn * 0.12;
+    const b = (1 - eIn) * 10;
     return (
       <AbsoluteFill
         style={{
           overflow: "hidden",
-          opacity: Math.min(1, easeIO * 1.25),
+          opacity: raw <= 0.42 ? 0 : Math.min(1, eIn * 1.15),
           transform: `scale(${s.toFixed(4)})`,
           filter: b > 0.2 ? `blur(${b.toFixed(1)}px)` : undefined,
         }}
@@ -219,15 +223,18 @@ export const MainV9: React.FC<MainV9Props> = ({ episode, voRig, masterAudioPath 
   const { fps } = useVideoConfig();
   const palette = resolveEpisodePalette(episode.niche, episode.channelPalette);
   const isSilentShowcase = episode.audioMode === "silent_ui_showcase";
-  const transFrames = isSilentShowcase ? Math.round(fps * 0.30) : TRANSITION_FRAMES;
+  const defaultTransFrames = isSilentShowcase ? Math.round(fps * 0.34) : TRANSITION_FRAMES;
+  const yellowWipeFrames = Math.round(fps * 0.42);
 
   let cursorFrames = 0;
   const timeline = episode.beats.map((beat, idx) => {
     const baseFrames = Math.max(15, Math.round(beat.durationSec * fps));
     const hasNext = idx < episode.beats.length - 1;
+    const isYellowWipe = isSilentShowcase && beat.visualData?.gsapPreset === "glass_v04_neon_arc_search";
+    const beatTransFrames = isYellowWipe ? yellowWipeFrames : defaultTransFrames;
     // Compensate TransitionSeries overlap cleanly so total rendered frames == exact audio duration!
-    const seqDuration = baseFrames + (hasNext ? transFrames : 0);
-    const entry = { beat, from: cursorFrames, baseFrames, seqDuration, hasNext, idx };
+    const seqDuration = baseFrames + (hasNext ? beatTransFrames : 0);
+    const entry = { beat, from: cursorFrames, baseFrames, seqDuration, hasNext, beatTransFrames, isYellowWipe, idx };
     cursorFrames += baseFrames;
     return entry;
   });
@@ -267,9 +274,9 @@ export const MainV9: React.FC<MainV9Props> = ({ episode, voRig, masterAudioPath 
                       })) as unknown as TransitionPresentation<Record<string, unknown>>
                 }
                 timing={
-                  item.beat.motionCurve === "WHIP_PAN"
-                    ? springTiming({ config: { damping: 22, stiffness: 320 }, durationInFrames: transFrames })
-                    : linearTiming({ durationInFrames: transFrames })
+                  !isSilentShowcase && item.beat.motionCurve === "WHIP_PAN"
+                    ? springTiming({ config: { damping: 22, stiffness: 320 }, durationInFrames: item.beatTransFrames })
+                    : linearTiming({ durationInFrames: item.beatTransFrames })
                 }
               />
             )}

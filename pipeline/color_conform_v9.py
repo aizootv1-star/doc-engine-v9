@@ -67,6 +67,34 @@ def probe_video_stream(mp4_path: Path) -> dict[str, str | int | float]:
     }
 
 
+def _detect_input_color_params(raw_video: Path) -> tuple[str, str | None]:
+    """Detect whether input video is already limited TV-range so we NEVER double-crush [16..235] -> [29..218]."""
+    if not raw_video.is_file():
+        return ("full", None)
+    try:
+        info = probe_video_stream(raw_video)
+    except Exception:
+        return ("tv", None)
+    cr = str(info.get("color_range", "")).strip().lower()
+    cs = str(info.get("color_space", "")).strip().lower()
+    pf = str(info.get("pix_fmt", "")).strip().lower()
+    if cr in {"pc", "jpeg", "full"}:
+        in_range = "full"
+    elif cr in {"tv", "mpeg", "limited"}:
+        in_range = "tv"
+    elif pf.startswith(("rgb", "bgr", "gbr", "yuvj")):
+        in_range = "full"
+    else:
+        # Remotion H.264 `yuv420p` shards are already limited TV-range even when untagged!
+        in_range = "tv"
+    in_matrix: str | None = None
+    if cs in {"bt470bg", "smpte170m", "bt601"}:
+        in_matrix = "bt601"
+    elif cs == "bt709":
+        in_matrix = "bt709"
+    return (in_range, in_matrix)
+
+
 def build_conform_command(
     raw_video: Path,
     master_audio: Path,
@@ -90,6 +118,9 @@ def build_conform_command(
     vf_steps: list[str] = []
     padded_w = ((target_width + 15) // 16) * 16
     crop_step = f"crop={target_width}:{target_height}:0:0" if padded_w != target_width else None
+    in_range, in_matrix = _detect_input_color_params(raw_video)
+    matrix_clause = f"in_color_matrix={in_matrix}:" if in_matrix else ""
+    scale_tail = f"flags=lanczos:{matrix_clause}in_range={in_range}:out_color_matrix=bt709:out_range=tv"
 
     if use_libplacebo and ffmpeg_has_filter("libplacebo"):
         vf_steps.append(f"libplacebo=w={target_width}:h={target_height}:colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv")
@@ -104,13 +135,13 @@ def build_conform_command(
             raw_info = {}
         if raw_info.get("width") == target_width and raw_info.get("height") == target_height:
             vf_steps.append(f"pad={padded_w}:{target_height}:0:0:color=black")
-            vf_steps.append(f"scale={padded_w}:{target_height}:flags=lanczos:in_range=full:out_color_matrix=bt709:out_range=tv")
+            vf_steps.append(f"scale={padded_w}:{target_height}:{scale_tail}")
         else:
             vf_steps.append(f"scale={target_width}:{target_height}:flags=lanczos")
             vf_steps.append(f"pad={padded_w}:{target_height}:0:0:color=black")
-            vf_steps.append(f"scale={padded_w}:{target_height}:flags=lanczos:in_range=full:out_color_matrix=bt709:out_range=tv")
+            vf_steps.append(f"scale={padded_w}:{target_height}:{scale_tail}")
     else:
-        vf_steps.append(f"scale={target_width}:{target_height}:flags=lanczos:in_range=full:out_color_matrix=bt709:out_range=tv")
+        vf_steps.append(f"scale={target_width}:{target_height}:{scale_tail}")
 
     if lut_cube is not None and lut_cube.is_file() and grade_mode != "skip":
         lut_escaped = lut_cube.resolve().as_posix().replace("'", "\\'")

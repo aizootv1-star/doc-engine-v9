@@ -348,38 +348,39 @@ export const RadialGlassWash: React.FC<{ progress: number; tintHex?: string; chi
   );
 };
 
-const easeInOutCubic = (t: number) =>
-  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeInOutQuad = (t: number) =>
+  t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
 export const DiagonalAccentWipe: React.FC<{
   progress: number;
   accentHex?: string;
   children: React.ReactNode;
 }> = ({ progress, accentHex = "#EAE90A", children }) => {
-  const p = easeInOutCubic(Math.max(0, Math.min(1, progress)));
-  // Fat 150px scroll-stopping bright yellow + white leading gleam diagonal swipe (exact V04 Frame 5)
-  const leadX = p * 150 - 25;
+  const raw = Math.max(0, Math.min(1, progress));
+  // Blend linear + easeInOutQuad so midpoint velocity stays ~1.5x (14-18 visible frames at 60fps over 0.40s!)
+  const p = 0.5 * raw + 0.5 * easeInOutQuad(raw);
+  const leadX = p * 132 - 16;
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
       <AbsoluteFill
         style={{
-          clipPath: `polygon(-20% 0, ${leadX.toFixed(1)}% 0, ${(leadX - 18).toFixed(1)}% 100%, -20% 100%)`,
+          clipPath: `polygon(-24% 0, ${leadX.toFixed(2)}% 0, ${(leadX - 18).toFixed(2)}% 100%, -24% 100%)`,
         }}
       >
         {children}
       </AbsoluteFill>
-      {/* 150px bright yellow diagonal slash band */}
+      {/* Fat 170px bright #EAE90A diagonal slash band with crisp white leading gleam */}
       <div
         style={{
           position: "absolute",
-          top: "-12%",
-          bottom: "-12%",
-          left: `${(leadX - 9).toFixed(1)}%`,
-          width: 150,
-          background: `linear-gradient(90deg, ${accentHex} 0%, ${accentHex} 78%, #FFFFFF 100%)`,
-          boxShadow: `0 0 42px ${accentHex}AA, 14px 0 36px rgba(255,255,255,0.65)`,
+          top: "-14%",
+          bottom: "-14%",
+          left: `${(leadX - 9).toFixed(2)}%`,
+          width: 170,
+          background: `linear-gradient(90deg, ${accentHex} 0%, ${accentHex} 76%, #FFFFFF 100%)`,
+          boxShadow: `0 0 48px ${accentHex}CC, 16px 0 40px rgba(255,255,255,0.78)`,
           transform: "translateX(-50%) rotate(11deg)",
-          opacity: p > 0.01 && p < 0.99 ? 1 : 0,
+          opacity: raw > 0.005 && raw < 0.995 ? 1 : 0,
           pointerEvents: "none",
         }}
       />

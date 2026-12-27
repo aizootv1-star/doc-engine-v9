@@ -939,15 +939,17 @@ export const GlassBubble3D: React.FC<{
   </div>
 );
 
-/** Glossy 3D circular icon badge (Play / Heart / Bar Chart — matched to V03 Frame 1–2). */
+/** Glossy 3D obsidian circular icon badge with directional crescent rim-light (V03 Frame 1-2). */
 export const BadgeOrb3D: React.FC<{
   kind: "play" | "heart" | "chart";
   sizePx: number;
   x: number;
   y: number;
   scale?: number;
-}> = ({ kind, sizePx, x, y, scale = 1 }) => {
-  const accent = kind === "heart" ? "#FF4769" : kind === "chart" ? "#FBBF24" : "#64FFE6";
+  rimAngleDeg?: number;
+}> = ({ kind, sizePx, x, y, scale = 1, rimAngleDeg = 0 }) => {
+  const accent = kind === "heart" ? "#FF4769" : kind === "chart" ? "#FBBF24" : "#34FFD2";
+  const rimBg = `conic-gradient(from ${(rimAngleDeg - 65).toFixed(1)}deg at 50% 50%, transparent 0deg, ${accent} 52deg, #FFFFFF 82deg, ${accent} 118deg, transparent 190deg, transparent 360deg)`;
   return (
     <div
       style={{
@@ -957,18 +959,20 @@ export const BadgeOrb3D: React.FC<{
         width: sizePx,
         height: sizePx,
         borderRadius: "50%",
+        isolation: "isolate",
         transform: `scale(${scale.toFixed(4)})`,
         pointerEvents: "none",
       }}
     >
-      {/* Unclipped colored outer halo */}
+      {/* Soft unclipped colored halo behind obsidian sphere */}
       <div
         style={{
           position: "absolute",
-          inset: -16,
+          inset: -18,
           borderRadius: "50%",
-          background: `radial-gradient(circle, ${accent}77 0%, ${accent}22 48%, transparent 72%)`,
-          filter: "blur(14px)",
+          background: `radial-gradient(circle, ${accent}66 0%, ${accent}1E 50%, transparent 74%)`,
+          filter: "blur(16px)",
+          zIndex: -1,
         }}
       />
       <div
@@ -977,35 +981,49 @@ export const BadgeOrb3D: React.FC<{
           width: "100%",
           height: "100%",
           borderRadius: "50%",
-          background: "radial-gradient(circle at 30% 22%, rgba(92,126,138,0.88) 0%, rgba(16,28,34,0.96) 58%, rgba(4,10,14,1) 100%)",
-          border: `2.4px solid ${accent}BB`,
-          boxShadow: `inset 0 3px 8px rgba(255,255,255,0.58), inset 0 -10px 18px ${accent}33, 0 18px 36px rgba(0,0,0,0.72), 0 0 34px ${accent}66`,
+          background: "radial-gradient(circle at 38% 30%, #0E1F24 0%, #050C0F 56%, #010406 100%)",
+          boxShadow: `inset 0 -8px 18px rgba(0,0,0,0.85), inset 0 2px 6px rgba(255,255,255,0.22), 0 18px 36px rgba(0,0,0,0.78), 0 0 26px ${accent}44`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           overflow: "hidden",
         }}
       >
-        {/* Glossy 3D dome top sheen */}
+        {/* Directional curved crescent rim-light facing hero disc */}
         <div
           style={{
             position: "absolute",
-            left: "14%",
-            right: "14%",
-            top: "5%",
-            height: "36%",
+            inset: 0,
             borderRadius: "50%",
-            background: "linear-gradient(180deg, rgba(255,255,255,0.48) 0%, transparent 100%)",
+            padding: 3.2,
+            background: rimBg,
+            WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+            WebkitMaskComposite: "xor",
+            maskComposite: "exclude",
+            opacity: 0.96,
+          }}
+        />
+        {/* Tight specular jewel glint (zero muddy grey top wash!) */}
+        <div
+          style={{
+            position: "absolute",
+            left: "20%",
+            top: "12%",
+            width: "30%",
+            height: "14%",
+            borderRadius: "50%",
+            transform: "rotate(-26deg)",
+            background: "radial-gradient(ellipse at 50% 50%, rgba(255,255,255,0.68) 0%, transparent 78%)",
           }}
         />
         <div style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
           {kind === "play" && (
-            <svg width={sizePx * 0.44} height={sizePx * 0.44} viewBox="0 0 40 40" style={{ filter: "drop-shadow(0 0 10px rgba(255,255,255,0.65))" }}>
+            <svg width={sizePx * 0.44} height={sizePx * 0.44} viewBox="0 0 40 40" style={{ filter: "drop-shadow(0 0 12px rgba(255,255,255,0.78))" }}>
               <polygon points="12,7 34,20 12,33" fill="#FFFFFF" />
             </svg>
           )}
           {kind === "heart" && (
-            <svg width={sizePx * 0.52} height={sizePx * 0.52} viewBox="0 0 24 24" style={{ filter: "drop-shadow(0 0 10px #FF4769)" }}>
+            <svg width={sizePx * 0.52} height={sizePx * 0.52} viewBox="0 0 24 24" style={{ filter: "drop-shadow(0 0 12px #FF4769)" }}>
               <path
                 d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
                 fill="#FF4769"
@@ -1013,7 +1031,7 @@ export const BadgeOrb3D: React.FC<{
             </svg>
           )}
           {kind === "chart" && (
-            <svg width={sizePx * 0.54} height={sizePx * 0.54} viewBox="0 0 24 24" style={{ filter: "drop-shadow(0 0 8px #FBBF24)" }}>
+            <svg width={sizePx * 0.54} height={sizePx * 0.54} viewBox="0 0 24 24" style={{ filter: "drop-shadow(0 0 10px #FBBF24)" }}>
               <rect x="3" y="13" width="4" height="8" rx="1.2" fill="#22D3EE" />
               <rect x="10" y="9" width="4" height="12" rx="1.2" fill="#FBBF24" />
               <rect x="17" y="4" width="4" height="17" rx="1.2" fill="#34D399" />
@@ -1027,9 +1045,139 @@ export const BadgeOrb3D: React.FC<{
 };
 
 /**
- * Unclipped 4-layer neon-bloom conic glass border (v3 ROOT FIX!):
- * Outer aura sits OUTSIDE `inset: 0` with NO `mask-composite: exclude`, so blur radiates
- * freely 28–45px beyond the rim instead of getting sliced off at the card/ring edge!
+ * Animated curved top-left white specular highlight + sweeping diagonal wet glass sheen streak.
+ * Sits cleanly inside any rounded/pill/card glass surface (`overflow: hidden`).
+ */
+export const LiquidSpecularSheen: React.FC<{
+  tSec: number;
+  speed?: number;
+  intensity?: number;
+  lightMode?: boolean;
+}> = ({ tSec, speed = 0.36, intensity = 0.22, lightMode = false }) => {
+  const sweep = -60 + ((tSec * speed) % 1) * 220;
+  return (
+    <div style={{ position: "absolute", inset: 0, borderRadius: "inherit", overflow: "hidden", pointerEvents: "none", zIndex: 2 }}>
+      {/* Crisp top-left curved white specular rim glint */}
+      <div
+        style={{
+          position: "absolute",
+          left: "6%",
+          top: 1,
+          width: "58%",
+          height: "36%",
+          borderRadius: "50%",
+          background: lightMode
+            ? "linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.0) 100%)"
+            : "linear-gradient(180deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.0) 100%)",
+          opacity: lightMode ? 0.92 : 0.85,
+        }}
+      />
+      {/* Moving diagonal wet reflection streak */}
+      <div
+        style={{
+          position: "absolute",
+          top: "-25%",
+          bottom: "-25%",
+          left: `${sweep.toFixed(1)}%`,
+          width: "34%",
+          transform: "rotate(22deg)",
+          background: lightMode
+            ? `linear-gradient(90deg, transparent 0%, rgba(255,255,255,${(intensity * 2.2).toFixed(2)}) 50%, transparent 100%)`
+            : `linear-gradient(90deg, transparent 0%, rgba(255,255,255,${intensity.toFixed(2)}) 50%, transparent 100%)`,
+        }}
+      />
+    </div>
+  );
+};
+
+/**
+ * 100% HOLLOW 3D white-hot core neon glass orbital ring (SVG strokes — ZERO interior fill!).
+ * Fixes the v3 bug where `NeonConicBorder`'s unmasked `outerHalo` painted a solid blue oval inside s02.
+ */
+export const HollowNeonOrbitSVG: React.FC<{
+  widthPx: number;
+  heightPx: number;
+  angleDeg: number;
+  strokePx?: number;
+  idSuffix: string;
+  colors?: [string, string, string];
+}> = ({ widthPx, heightPx, angleDeg, strokePx = 14, idSuffix, colors = ["#18FF85", "#43F5FF", "#8F5CFF"] }) => {
+  const rx = widthPx * 0.44;
+  const ry = heightPx * 0.42;
+  const cx = widthPx / 2;
+  const cy = heightPx / 2;
+  const x1 = cx + Math.cos((angleDeg * Math.PI) / 180) * rx;
+  const y1 = cy + Math.sin((angleDeg * Math.PI) / 180) * ry;
+  const x2 = cx - Math.cos((angleDeg * Math.PI) / 180) * rx;
+  const y2 = cy - Math.sin((angleDeg * Math.PI) / 180) * ry;
+  const perim = 2 * Math.PI * Math.sqrt((rx * rx + ry * ry) * 0.5);
+  return (
+    <svg width={widthPx} height={heightPx} viewBox={`0 0 ${widthPx} ${heightPx}`} style={{ overflow: "visible", pointerEvents: "none" }}>
+      <defs>
+        <linearGradient id={`hno-${idSuffix}`} x1={x1} y1={y1} x2={x2} y2={y2} gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={colors[0]} />
+          <stop offset="50%" stopColor={colors[1]} />
+          <stop offset="100%" stopColor={colors[2]} />
+        </linearGradient>
+      </defs>
+      {/* Layer 1: Wide ambient colored tube bloom (strictly hollow stroke!) */}
+      <ellipse
+        cx={cx}
+        cy={cy}
+        rx={rx}
+        ry={ry}
+        fill="none"
+        stroke={`url(#hno-${idSuffix})`}
+        strokeWidth={strokePx * 2.8}
+        opacity={0.42}
+        style={{ filter: "blur(20px)" }}
+      />
+      {/* Layer 2: Crisp neon glass body */}
+      <ellipse
+        cx={cx}
+        cy={cy}
+        rx={rx}
+        ry={ry}
+        fill="none"
+        stroke={`url(#hno-${idSuffix})`}
+        strokeWidth={strokePx}
+        opacity={0.96}
+        style={{ filter: "blur(2.5px)" }}
+      />
+      {/* Layer 3: Razor white-hot inner plasma core */}
+      <ellipse
+        cx={cx}
+        cy={cy}
+        rx={rx}
+        ry={ry}
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth={Math.max(2.2, strokePx * 0.24)}
+        opacity={0.92}
+      />
+      {/* Layer 4: Racing bright specular glint bead along tube curvature */}
+      <ellipse
+        cx={cx}
+        cy={cy}
+        rx={rx}
+        ry={ry}
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth={Math.max(3.6, strokePx * 0.42)}
+        strokeLinecap="round"
+        strokeDasharray={`${(perim * 0.14).toFixed(1)} ${(perim * 0.86).toFixed(1)}`}
+        strokeDashoffset={(-angleDeg * perim / 360).toFixed(1)}
+        style={{ filter: "drop-shadow(0 0 10px #FFFFFF)" }}
+      />
+    </svg>
+  );
+};
+
+/**
+ * Unclipped 4-layer neon-bloom conic glass border (v4 SAFE):
+ * `innerBleed` adds soft edge-hugging color spill INSIDE `overflow: hidden` parent walls;
+ * `outerHalo` sits at `zIndex: -1` — ALWAYS place inside a container with `isolation: "isolate"`
+ * and an opaque/deep-cavity background so halo NEVER washes muddy tint across card interiors!
  */
 export const NeonConicBorder: React.FC<{
   angleDeg: number;
@@ -1037,7 +1185,8 @@ export const NeonConicBorder: React.FC<{
   colors?: [string, string, string];
   glowPx?: number;
   outerHalo?: boolean;
-}> = ({ angleDeg, borderPx = 4, colors = ["#18FF85", "#43F5FF", "#A855F7"], glowPx = 32, outerHalo = true }) => {
+  innerBleed?: boolean;
+}> = ({ angleDeg, borderPx = 4, colors = ["#18FF85", "#43F5FF", "#A855F7"], glowPx = 32, outerHalo = true, innerBleed = false }) => {
   const bg = `conic-gradient(from ${angleDeg.toFixed(1)}deg at 50% 50%, ${colors[0]} 0deg, ${colors[1]} 110deg, ${colors[2]} 230deg, #EC4899 300deg, ${colors[0]} 360deg)`;
   const maskStyle: React.CSSProperties = {
     position: "absolute",
@@ -1055,13 +1204,30 @@ export const NeonConicBorder: React.FC<{
         <div
           style={{
             position: "absolute",
-            inset: -(borderPx + Math.round(glowPx * 0.42)),
+            inset: -(borderPx + Math.round(glowPx * 0.44)),
             borderRadius: "inherit",
             background: bg,
             filter: `blur(${glowPx}px)`,
-            opacity: 0.48,
+            opacity: 0.56,
             pointerEvents: "none",
             zIndex: -1,
+          }}
+        />
+      )}
+      {innerBleed && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            borderRadius: "inherit",
+            padding: Math.max(8, borderPx * 3.5),
+            background: bg,
+            filter: "blur(10px)",
+            opacity: 0.42,
+            pointerEvents: "none",
+            WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+            WebkitMaskComposite: "xor",
+            maskComposite: "exclude",
           }}
         />
       )}
@@ -1073,7 +1239,7 @@ export const NeonConicBorder: React.FC<{
           padding: borderPx * 2 + 4,
           background: bg,
           filter: "blur(9px)",
-          opacity: 0.86,
+          opacity: 0.88,
           pointerEvents: "none",
           WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
           WebkitMaskComposite: "xor",
@@ -1084,9 +1250,9 @@ export const NeonConicBorder: React.FC<{
       <div
         style={{
           ...maskStyle,
-          padding: Math.max(1.5, borderPx * 0.4),
-          background: "linear-gradient(135deg, rgba(255,255,255,0.92) 0%, transparent 45%, rgba(255,255,255,0.4) 100%)",
-          opacity: 0.85,
+          padding: Math.max(1.5, borderPx * 0.42),
+          background: "linear-gradient(135deg, rgba(255,255,255,0.96) 0%, transparent 45%, rgba(255,255,255,0.45) 100%)",
+          opacity: 0.90,
         }}
       />
     </>

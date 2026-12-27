@@ -11,19 +11,21 @@ import {
   GlassBubble3D,
   GlassCursorThread,
   GlassDepthCanvas,
-  GlassStar3D,
+  HollowNeonOrbitSVG,
   LiquidGlassSurface,
+  LiquidSpecularSheen,
+  MicroCausticFilterDefs,
   MonotonicCounter,
   NeonConicBorder,
   ProgressiveBlur4,
-  VolumetricGodRays,
   glassIdleMotion,
   seededFloat,
   squirclePath,
   type GlassSkin,
   type GlassSkinId,
 } from "../core/LiquidGlassKit";
-import { GLASS_SETTLE, evaluateSpringAtTime } from "../core/liquidWaveTransition";
+import { LiquidGlassShaderStage } from "../core/LiquidGlassShaderStage";
+import { GLASS_SETTLE, HOVER_X, HOVER_Y, evaluateSpringAtTime, pressedLens } from "../core/liquidWaveTransition";
 import { mixOklch } from "../core/oklchColor";
 import type { SceneModuleProps } from "./sceneTypes";
 
@@ -102,125 +104,56 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
   const idle = glassIdleMotion(frame, fps, 1.3, 5);
   const pad = getSafePad(isVertical);
 
-  // V2 Cinema Showcase Scenes (matched directly to V03 / V04 / V07 / V08 references — 60fps fluid, alive every frame!)
+  // V4 Ultra Liquid & Frosted Glass Showcase Scenes (live WebGL2 GLSL refraction/dispersion + hollow tubes + specular sheen!)
   if (isV2Showcase) {
     const prog = frame / Math.max(1, beatFrames);
-    const camScale = 1.0 + prog * 0.065;
-    const camPanY = (0.5 - prog) * 26;
-    const motes = Array.from({ length: 24 }, (_, i) => ({
-      x: seededFloat(i * 23 + 11) * 100,
-      y: ((seededFloat(i * 41 + 3) * 110 - t * (3.2 + seededFloat(i * 7) * 4.5)) % 110 + 110) % 110 - 5,
-      s: 2 + seededFloat(i * 53) * 5,
-      op: 0.16 + seededFloat(i * 67) * 0.42,
-    }));
-
-    const emeraldBg = (
-      <>
-        <AbsoluteFill
-          style={{
-            background: "radial-gradient(ellipse 92% 62% at 50% 42%, #0E6952 0%, #06353B 34%, #02181B 68%, #010908 100%)",
-          }}
-        />
-        {/* Deep multi-color volumetric glow blobs (teal + royal blue + emerald) */}
-        <AbsoluteFill
-          style={{
-            background: `radial-gradient(circle at ${(28 + Math.sin(t * 0.65) * 10).toFixed(1)}% ${(24 + Math.cos(t * 0.48) * 8).toFixed(1)}%, rgba(16,185,129,0.28) 0%, transparent 48%), radial-gradient(circle at ${(78 + Math.cos(t * 0.55) * 9).toFixed(1)}% ${(64 + Math.sin(t * 0.6) * 8).toFixed(1)}%, rgba(37,99,235,0.24) 0%, transparent 50%), radial-gradient(circle at ${(52 + Math.sin(t * 0.8) * 12).toFixed(1)}% ${(40 + Math.cos(t * 0.7) * 8).toFixed(1)}%, rgba(45,255,196,0.24) 0%, transparent 54%)`,
-          }}
-        />
-        <AbsoluteFill style={{ pointerEvents: "none" }}>
-          {motes.map((m, i) => (
-            <div
-              key={i}
-              style={{
-                position: "absolute",
-                left: `${m.x.toFixed(1)}%`,
-                top: `${m.y.toFixed(1)}%`,
-                width: m.s,
-                height: m.s,
-                borderRadius: "50%",
-                backgroundColor: i % 3 === 0 ? "#80FFE8" : i % 3 === 1 ? "#FFFFFF" : "#34D399",
-                opacity: m.op,
-              }}
-            />
-          ))}
-        </AbsoluteFill>
-      </>
-    );
+    const camScale = 1.0 + prog * 0.045;
+    const camPanY = (0.5 - prog) * 18;
+    // Out-of-phase liquid wobble springs (bilalgursen/liquid-glass HOVER_X / HOVER_Y!)
+    const wobX = 1 + (evaluateSpringAtTime(0, 1, HOVER_X, t) - 1) * 0.025 + Math.sin(t * 2.1) * 0.004;
+    const wobY = 1 + (evaluateSpringAtTime(0, 1, HOVER_Y, t) - 1) * 0.025 + Math.cos(t * 1.7) * 0.004;
 
     if (preset === "glass_v03_hook_circle") {
       const pop = evaluateSpringAtTime(0, 1, { omega: 13, zeta: 0.66 }, t);
-      // Explicit 1.25s energetic ring pulse + ripple wave (keeps motion crisp & fixes WALL-09 [0.3-2.8s]!)
       const pulsePhase = Math.max(0, t - 1.05);
       const waveP = interpolate(pulsePhase, [0, 0.95], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-      const midBounce = 1 + Math.sin(Math.min(Math.PI, pulsePhase * 4.5)) * (pulsePhase > 0 && pulsePhase < 0.7 ? 0.065 : 0);
+      const midBounce = 1 + Math.sin(Math.min(Math.PI, pulsePhase * 4.5)) * (pulsePhase > 0 && pulsePhase < 0.7 ? 0.045 : 0);
       const b1 = evaluateSpringAtTime(0, 1, { omega: 14, zeta: 0.55 }, Math.max(0, t - 0.12)) * midBounce;
-      const b2 = evaluateSpringAtTime(0, 1, { omega: 14, zeta: 0.55 }, Math.max(0, t - 0.28)) * (1 + (t > 1.2 && t < 1.8 ? 0.12 * Math.sin(((t - 1.2) / 0.6) * Math.PI) : 0));
-      const b3 = evaluateSpringAtTime(0, 1, { omega: 14, zeta: 0.55 }, Math.max(0, t - 0.44)) * (1 + (t > 1.4 && t < 2.0 ? 0.12 * Math.sin(((t - 1.4) / 0.6) * Math.PI) : 0));
-      const ringD = isVertical ? 820 : 510;
-      const innerD = ringD * 0.56;
+      const b2 = evaluateSpringAtTime(0, 1, { omega: 14, zeta: 0.55 }, Math.max(0, t - 0.28)) * (1 + (t > 1.2 && t < 1.8 ? 0.10 * Math.sin(((t - 1.2) / 0.6) * Math.PI) : 0));
+      const b3 = evaluateSpringAtTime(0, 1, { omega: 14, zeta: 0.55 }, Math.max(0, t - 0.44)) * (1 + (t > 1.4 && t < 2.0 ? 0.10 * Math.sin(((t - 1.4) / 0.6) * Math.PI) : 0));
+      const ringD = isVertical ? 816 : 510;
+      const lensP = pressedLens(Math.min(1, pop), { w: ringD * 0.92, h: ringD * 0.92 }, { w: ringD, h: ringD }, 0.2);
       return (
-        <AbsoluteFill style={{ backgroundColor: "#010908", overflow: "hidden" }}>
-          <AbsoluteFill style={{ transform: `scale(${(camScale * midBounce).toFixed(4)}) translate3d(0, ${camPanY.toFixed(1)}px, 0)` }}>
-            {emeraldBg}
-            <VolumetricGodRays colorHex="#18FFB0" opacity={0.28} frame={frame} fps={fps} />
-            <GlassStar3D idSuffix="s1-tl" sizePx={isVertical ? 168 : 118} xPct={16} yPct={20 + Math.sin(t * 1.25) * 2.0} rotateDeg={-12 + t * 14} tintHex="#64FFE6" />
-            <GlassStar3D idSuffix="s1-br" sizePx={isVertical ? 400 : 260} xPct={86} yPct={84 - Math.cos(t * 0.95) * 1.8} rotateDeg={18 - t * 8} blurPx={9} opacity={0.9} tintHex="#38F5C8" />
-            <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
-              <div style={{ position: "relative", width: ringD, height: ringD, transform: `scale(${(0.76 + pop * 0.24).toFixed(4)})` }}>
-                {/* Expanding emerald pulse ripple at t=1.05s */}
-                {waveP > 0 && waveP < 1 && (
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: -waveP * 110,
-                      borderRadius: "50%",
-                      border: "4px solid #64FFE6",
-                      boxShadow: "0 0 36px #18FFB0",
-                      opacity: (1 - waveP) * 0.72,
-                      pointerEvents: "none",
-                    }}
-                  />
-                )}
-                {/* Outer 820px liquid-glass thick glowing disc */}
-                <div
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    borderRadius: "50%",
-                    background: "radial-gradient(circle at 36% 28%, rgba(120,255,222,0.34) 0%, rgba(16,162,118,0.40) 44%, rgba(5,48,40,0.68) 78%, rgba(2,20,16,0.88) 100%)",
-                    boxShadow: "inset 0 4px 10px rgba(255,255,255,0.52), inset 0 -24px 56px rgba(24,255,176,0.32), 0 0 90px rgba(20,255,168,0.36)",
-                  }}
-                >
-                  <NeonConicBorder angleDeg={t * 68} borderPx={6} colors={["#64FFE6", "#18FFB0", "#22D3EE"]} glowPx={40} />
-                </div>
-                {/* Boosted inner concentric glowing frosted glass ring (real V03 lens depth!) */}
-                <div
-                  style={{
-                    position: "absolute",
-                    left: (ringD - innerD) / 2,
-                    top: (ringD - innerD) / 2,
-                    width: innerD,
-                    height: innerD,
-                    borderRadius: "50%",
-                    background: "radial-gradient(circle at 46% 36%, rgba(160,255,238,0.28) 0%, rgba(8,92,72,0.48) 62%, rgba(2,26,22,0.78) 100%)",
-                    border: "3.2px solid rgba(235,255,250,0.88)",
-                    boxShadow: "0 0 46px rgba(100,255,230,0.62), inset 0 2px 12px rgba(255,255,255,0.45), inset 0 -18px 40px rgba(24,255,176,0.30)",
-                  }}
-                />
-                {/* Glossy 3D circular icon badges orbiting the rim */}
-                <BadgeOrb3D kind="play" sizePx={isVertical ? 142 : 98} x={ringD * 0.03} y={ringD * 0.44 + Math.sin(t * 2.4) * 18} scale={b1} />
-                <BadgeOrb3D kind="heart" sizePx={isVertical ? 124 : 84} x={ringD * 0.87} y={ringD * 0.21 + Math.cos(t * 2.2) * 16} scale={b2} />
-                <BadgeOrb3D kind="chart" sizePx={isVertical ? 138 : 94} x={ringD * 0.89} y={ringD * 0.78 + Math.sin(t * 2.0 + 1) * 16} scale={b3} />
-                {/* Clean Sentence-case Inter Headline */}
-                <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", padding: "0 48px" }}>
-                  <CleanGlassText sizePx={isVertical ? 84 : 56} weight={700} lineHeight={1.08} style={{ textShadow: "0 8px 34px rgba(0,0,0,0.62)" }}>
-                    {headline.split("|")[0]}
-                    <br />
-                    {headline.split("|")[1] || ""}
-                  </CleanGlassText>
-                </AbsoluteFill>
+        <AbsoluteFill style={{ backgroundColor: "#010608", overflow: "hidden" }}>
+          <MicroCausticFilterDefs id="v4-caustic" scale={6} />
+          {/* Live WebGL2 swirling emerald fluid + Cauchy RGB spectral refraction disc + sculpted crystal stars */}
+          <LiquidGlassShaderStage mode="emerald_hook" durationSec={beat.durationSec} pulse={waveP} />
+          <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
+            <div
+              style={{
+                position: "relative",
+                width: ringD,
+                height: ringD,
+                transform: `scale(${((0.92 + pop * 0.08) * midBounce * wobX).toFixed(4)}, ${((0.92 + pop * 0.08) * midBounce * wobY).toFixed(4)})`,
+              }}
+            >
+              {/* Glossy curved top-left specular crescent overlay (sharp optical rim on top of shader lens!) */}
+              <div style={{ position: "absolute", inset: 0, borderRadius: "50%", pointerEvents: "none", opacity: Math.min(1, 0.55 + lensP.rim) }}>
+                <LiquidSpecularSheen tSec={t} speed={0.28} intensity={0.14} />
               </div>
-            </AbsoluteFill>
+              {/* Obsidian 3D circular icon badges with directional crescent rim-light facing hero disc */}
+              <BadgeOrb3D kind="play" sizePx={isVertical ? 148 : 98} x={ringD * 0.02} y={ringD * 0.44 + Math.sin(t * 2.4) * 16} scale={Math.max(0.28, b1)} rimAngleDeg={90} />
+              <BadgeOrb3D kind="heart" sizePx={isVertical ? 128 : 84} x={ringD * 0.88} y={ringD * 0.20 + Math.cos(t * 2.2) * 14} scale={Math.max(0.25, b2)} rimAngleDeg={225} />
+              <BadgeOrb3D kind="chart" sizePx={isVertical ? 142 : 94} x={ringD * 0.90} y={ringD * 0.78 + Math.sin(t * 2.0 + 1) * 14} scale={Math.max(0.25, b3)} rimAngleDeg={315} />
+              {/* Clean Sentence-case Inter Headline (always readable at frame 0 for seamless loop!) */}
+              <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", padding: "0 48px" }}>
+                <CleanGlassText sizePx={isVertical ? 84 : 56} weight={700} lineHeight={1.08} style={{ textShadow: "0 10px 36px rgba(0,0,0,0.72)" }}>
+                  {headline.split("|")[0]}
+                  <br />
+                  {headline.split("|")[1] || ""}
+                </CleanGlassText>
+              </AbsoluteFill>
+            </div>
           </AbsoluteFill>
         </AbsoluteFill>
       );
@@ -228,67 +161,65 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
 
     if (preset === "glass_v03_elliptical_pillars") {
       const pills = extractLabels(beat, ["Hook", "Retention", "CTA"]);
-      const tilt = 61 + Math.sin(t * 1.3) * 4;
-      const rz = -7 + Math.cos(t * 1.0) * 4.5;
-      // Oversized edge-spanning orbital tubes (wider than 1080px canvas!)
-      const ringW = isVertical ? 1180 : 880;
+      const tilt = 62 + Math.sin(t * 1.3) * 3.5;
+      const rz = -7 + Math.cos(t * 1.0) * 4.0;
+      const ringW = isVertical ? 1240 : 900;
       const hParts = headline.split("|");
       return (
-        <AbsoluteFill style={{ backgroundColor: "#010908", overflow: "hidden" }}>
+        <AbsoluteFill style={{ backgroundColor: "#010608", overflow: "hidden" }}>
+          <LiquidGlassShaderStage mode="emerald_orbit" durationSec={beat.durationSec} />
           <AbsoluteFill style={{ transform: `scale(${camScale.toFixed(4)})` }}>
-            {emeraldBg}
-            <VolumetricGodRays colorHex="#1AFFA8" opacity={0.38} frame={frame} fps={fps} />
-            <GlassStar3D idSuffix="s2-tl" sizePx={isVertical ? 148 : 102} xPct={12} yPct={16 + Math.sin(t * 1.4) * 1.8} rotateDeg={t * 14} tintHex="#6BFFDF" />
-            <GlassStar3D idSuffix="s2-br" sizePx={isVertical ? 380 : 240} xPct={88} yPct={88} rotateDeg={-16 + t * 6} blurPx={10} opacity={0.86} tintHex="#34F5B8" />
-            {/* Oversized 3D-tilted glowing glass orbital tubes */}
+            {/* 100% HOLLOW 3D-tilted white-hot core neon orbital tubes (ZERO interior oval fill!) */}
             <div style={{ position: "absolute", left: "50%", top: "36%", transform: "translate(-50%, -50%)", perspective: 1100 }}>
-              <div
-                style={{
-                  position: "relative",
-                  width: ringW,
-                  height: ringW,
-                  borderRadius: "50%",
-                  transform: `rotateX(${tilt.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg)`,
-                  background: "radial-gradient(circle at 50% 50%, rgba(16,185,129,0.14) 0%, transparent 66%)",
-                }}
-              >
-                <NeonConicBorder angleDeg={t * 92} borderPx={16} colors={["#18FF85", "#43F5FF", "#8F5CFF"]} glowPx={44} />
+              <div style={{ transform: `rotateX(${tilt.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg)` }}>
+                <HollowNeonOrbitSVG
+                  widthPx={ringW}
+                  heightPx={ringW}
+                  angleDeg={t * 88}
+                  strokePx={15}
+                  idSuffix="s2-outer"
+                  colors={["#18FF85", "#43F5FF", "#8F5CFF"]}
+                />
               </div>
               <div
                 style={{
                   position: "absolute",
                   left: "50%",
                   top: "50%",
-                  width: ringW * 0.78,
-                  height: ringW * 0.78,
-                  borderRadius: "50%",
-                  transform: `translate(-50%, -50%) rotateX(${(tilt - 4).toFixed(1)}deg) rotateZ(${(-rz + 4).toFixed(1)}deg)`,
+                  transform: `translate(-50%, -50%) rotateX(${(tilt - 5).toFixed(1)}deg) rotateZ(${(-rz + 4).toFixed(1)}deg)`,
                 }}
               >
-                <NeonConicBorder angleDeg={-t * 76 + 120} borderPx={10} colors={["#34F5C5", "#8B5CF6", "#38BDF8"]} glowPx={30} />
+                <HollowNeonOrbitSVG
+                  widthPx={Math.round(ringW * 0.78)}
+                  heightPx={Math.round(ringW * 0.78)}
+                  angleDeg={-t * 72 + 120}
+                  strokePx={10}
+                  idSuffix="s2-inner"
+                  colors={["#34F5C5", "#8B5CF6", "#38BDF8"]}
+                />
               </div>
             </div>
-            {/* Brighter rim-lit 3D spherical droplets floating over the glass ring */}
-            <GlassBubble3D sizePx={isVertical ? 96 : 66} x={width * 0.30 + Math.sin(t * 1.5) * 20} y={height * 0.23 + Math.cos(t * 1.6) * 14} />
-            <GlassBubble3D sizePx={isVertical ? 68 : 48} x={width * 0.66 + Math.cos(t * 1.9) * 16} y={height * 0.20 + Math.sin(t * 1.4) * 12} tintHex="#93C5FD" />
-            <GlassBubble3D sizePx={isVertical ? 54 : 38} x={width * 0.82 + Math.sin(t * 2.2) * 14} y={height * 0.38 + Math.cos(t * 1.6) * 14} tintHex="#C4B5FD" />
-            {/* Centered headline with crisp weight contrast: 3 cheezein (800) vs fix karo (500) */}
+            {/* Floating rim-lit spherical glass droplets */}
+            <GlassBubble3D sizePx={isVertical ? 96 : 66} x={width * 0.28 + Math.sin(t * 1.5) * 20} y={height * 0.22 + Math.cos(t * 1.6) * 14} />
+            <GlassBubble3D sizePx={isVertical ? 68 : 48} x={width * 0.68 + Math.cos(t * 1.9) * 16} y={height * 0.19 + Math.sin(t * 1.4) * 12} tintHex="#93C5FD" />
+            <GlassBubble3D sizePx={isVertical ? 54 : 38} x={width * 0.83 + Math.sin(t * 2.2) * 14} y={height * 0.37 + Math.cos(t * 1.6) * 14} tintHex="#C4B5FD" />
+            {/* Centered headline directly over crystal-clear dark hollow center */}
             <div style={{ position: "absolute", left: 0, right: 0, top: isVertical ? "30.5%" : "28%" }}>
-              <CleanGlassText sizePx={isVertical ? 88 : 62} weight={800} lineHeight={1.06} style={{ textShadow: "0 10px 38px rgba(0,0,0,0.72)" }}>
+              <CleanGlassText sizePx={isVertical ? 88 : 62} weight={800} lineHeight={1.06} style={{ textShadow: "0 10px 38px rgba(0,0,0,0.85)" }}>
                 {hParts[0]}
               </CleanGlassText>
-              <CleanGlassText sizePx={isVertical ? 78 : 54} weight={500} color="rgba(235,255,250,0.92)" lineHeight={1.08} style={{ textShadow: "0 8px 30px rgba(0,0,0,0.65)" }}>
+              <CleanGlassText sizePx={isVertical ? 78 : 54} weight={500} color="rgba(235,255,250,0.94)" lineHeight={1.08} style={{ textShadow: "0 8px 30px rgba(0,0,0,0.75)" }}>
                 {hParts[1] || ""}
               </CleanGlassText>
             </div>
-            {/* Dynamic reflow pills with unclipped 4-layer colored glow */}
-            <div style={{ position: "absolute", left: 0, right: 0, top: isVertical ? "54.5%" : "58%", display: "flex", flexDirection: "column", alignItems: "center", gap: isVertical ? 32 : 20 }}>
+            {/* Deep obsidian #02060A liquid-glass pills (isolated outer glow — ZERO interior tint bleed!) */}
+            <div style={{ position: "absolute", left: 0, right: 0, top: isVertical ? "54.5%" : "58%", display: "flex", flexDirection: "column", alignItems: "center", gap: isVertical ? 34 : 20 }}>
               {pills.slice(0, 3).map((lbl, idx) => {
-                const startT = 0.28 + idx * 0.56;
-                const sp = evaluateSpringAtTime(0, 1, { omega: 15, zeta: 0.54 }, Math.max(0, t - startT));
+                const startT = 0.24 + idx * 0.52;
+                const sp = evaluateSpringAtTime(0, 1, { omega: 15, zeta: 0.52 }, Math.max(0, t - startT));
                 const op = interpolate(t, [startT, startT + 0.14], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
                 const pillColors: Array<[string, string, string]> = [
-                  ["#34D399", "#22D3EE", "#0EA5E9"],
+                  ["#18FF85", "#22D3EE", "#0EA5E9"],
                   ["#38BDF8", "#8B5CF6", "#C084FC"],
                   ["#A855F7", "#EC4899", "#F472B6"],
                 ];
@@ -297,19 +228,30 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
                     key={lbl}
                     style={{
                       position: "relative",
+                      isolation: "isolate",
                       opacity: op,
-                      minWidth: isVertical ? 410 + idx * 42 : 310,
-                      padding: isVertical ? "26px 60px" : "16px 42px",
+                      minWidth: isVertical ? 420 + idx * 44 : 310,
                       borderRadius: 999,
-                      background: "linear-gradient(155deg, rgba(16,44,48,0.88) 0%, rgba(4,16,24,0.96) 100%)",
-                      boxShadow: "inset 0 2px 0 rgba(255,255,255,0.52), inset 0 -8px 18px rgba(0,0,0,0.45), 0 22px 50px rgba(0,0,0,0.68)",
-                      transform: `translate3d(0, ${((1 - sp) * 44).toFixed(1)}px, 0) scale(${(0.75 + sp * 0.25).toFixed(4)})`,
+                      transform: `translate3d(0, ${((1 - sp) * 44).toFixed(1)}px, 0) scale(${(0.76 + sp * 0.24).toFixed(4)})`,
                     }}
                   >
-                    <NeonConicBorder angleDeg={t * 82 + idx * 90} borderPx={4} colors={pillColors[idx % 3]} glowPx={28} />
-                    <CleanGlassText sizePx={isVertical ? 54 : 36} weight={600}>
-                      {lbl}
-                    </CleanGlassText>
+                    <NeonConicBorder angleDeg={t * 82 + idx * 90} borderPx={4.2} colors={pillColors[idx % 3]} glowPx={30} outerHalo />
+                    <div
+                      style={{
+                        position: "relative",
+                        zIndex: 0,
+                        padding: isVertical ? "26px 64px" : "16px 42px",
+                        borderRadius: 999,
+                        background: "linear-gradient(155deg, rgba(10,20,26,0.94) 0%, #02060A 100%)",
+                        boxShadow: `inset 0 2px 1px rgba(255,255,255,0.48), inset 0 -10px 22px ${pillColors[idx % 3][0]}28, 0 24px 54px rgba(0,0,0,0.82)`,
+                        overflow: "hidden",
+                      }}
+                    >
+                      <LiquidSpecularSheen tSec={t + idx * 0.5} speed={0.34} intensity={0.20} />
+                      <CleanGlassText sizePx={isVertical ? 54 : 36} weight={600} style={{ position: "relative", zIndex: 3 }}>
+                        {lbl}
+                      </CleanGlassText>
+                    </div>
                   </div>
                 );
               })}
@@ -320,153 +262,92 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
     }
 
     if (preset === "glass_v04_neon_arc_search") {
-      const arcSize = isVertical ? 840 : 560;
-      // Glowing neon energy ribbon sweeps into the search bar morph
       const ribbonOpen = interpolate(t, [0.08, 0.52], [0, 1], { easing: GLASS_EASE, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
       const chars = Math.max(1, Math.round(interpolate(t, [0.46, 2.0], [0, subline.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })));
       const typed = subline.slice(0, chars);
       const caret = Math.floor(frame / 16) % 2 === 0 || chars < subline.length;
-      const arrowY = Math.sin(t * 4.2) * 16;
+      const arrowY = Math.sin(t * 4.2) * 14;
       const hueRot = (t * 95) % 360;
       const punchOp = interpolate(t, [1.35, 1.75], [0, 1], { easing: GLASS_EASE, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
       const punchLine = beat.visualData?.stampText || "wahi sab kuch hai";
       return (
-        <AbsoluteFill style={{ backgroundColor: "#02030A", overflow: "hidden" }}>
+        <AbsoluteFill style={{ backgroundColor: "#010206", overflow: "hidden" }}>
+          {/* Pitch-black #010206 floor + blinding white-hot eclipse SDF + volumetric corona + full cyan arrow beam! */}
+          <LiquidGlassShaderStage mode="eclipse_arc" durationSec={beat.durationSec} />
           <AbsoluteFill style={{ transform: `scale(${camScale.toFixed(4)})` }}>
-            {/* Rising radiant star dust */}
-            {motes.map((m, i) => (
-              <div
-                key={i}
-                style={{
-                  position: "absolute",
-                  left: `${m.x.toFixed(1)}%`,
-                  top: `${m.y.toFixed(1)}%`,
-                  width: m.s,
-                  height: m.s,
-                  borderRadius: "50%",
-                  backgroundColor: i % 2 === 0 ? "#E879F9" : "#67E8F9",
-                  opacity: m.op * 0.9,
-                }}
-              />
-            ))}
-            {/* UNCLIPPED explosive purple-magenta-cyan radial corona BEHIND the eclipse! */}
-            <div
-              style={{
-                position: "absolute",
-                left: "50%",
-                top: isVertical ? "32%" : "36%",
-                width: arcSize * 1.45,
-                height: arcSize * 1.05,
-                borderRadius: "50%",
-                transform: `translate(-50%, -50%) scale(${(0.92 + enterP * 0.1 + Math.sin(t * 2.2) * 0.03).toFixed(4)})`,
-                background:
-                  "radial-gradient(ellipse 56% 52% at 50% 42%, rgba(232,121,249,0.58) 0%, rgba(147,51,234,0.44) 36%, rgba(34,211,238,0.22) 60%, transparent 78%)",
-                filter: "blur(38px)",
-                pointerEvents: "none",
-              }}
-            />
-            {/* Masked razor-white violet neon arc */}
-            <div
-              style={{
-                position: "absolute",
-                left: "50%",
-                top: isVertical ? "40%" : "48%",
-                width: arcSize,
-                height: arcSize,
-                borderRadius: "50%",
-                transform: `translate(-50%, -50%) scale(${(0.88 + enterP * 0.12).toFixed(4)})`,
-                WebkitMaskImage: "linear-gradient(180deg, black 0%, black 52%, transparent 78%)",
-                maskImage: "linear-gradient(180deg, black 0%, black 52%, transparent 78%)",
-              }}
-            >
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  borderRadius: "50%",
-                  border: "9px solid #FFFFFF",
-                  boxShadow: "0 0 32px #E879F9, 0 0 76px #A855F7, inset 0 18px 46px rgba(96,165,250,0.48)",
-                }}
-              />
-            </div>
             {/* Headline inside arc */}
             <div style={{ position: "absolute", left: 48, right: 48, top: isVertical ? "27.5%" : "29%", display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}>
               <div
                 style={{
                   padding: "10px 26px",
                   borderRadius: 999,
-                  border: "1.8px solid rgba(103,232,249,0.8)",
-                  backgroundColor: "rgba(6,22,34,0.82)",
-                  boxShadow: "0 0 28px rgba(34,211,238,0.48)",
+                  border: "1.8px solid rgba(103,232,249,0.85)",
+                  backgroundColor: "rgba(3,12,18,0.92)",
+                  boxShadow: "0 0 32px rgba(34,211,238,0.52)",
                 }}
               >
                 <CleanGlassText sizePx={isVertical ? 22 : 16} weight={600} color="#67E8F9" tracking="0.14em">
                   {statLabel}
                 </CleanGlassText>
               </div>
-              <CleanGlassText sizePx={isVertical ? 80 : 54} weight={800} lineHeight={1.06} style={{ textShadow: "0 8px 34px rgba(0,0,0,0.75)" }}>
+              <CleanGlassText sizePx={isVertical ? 80 : 54} weight={800} lineHeight={1.06} style={{ textShadow: "0 10px 38px rgba(0,0,0,0.82)" }}>
                 {headline.split("|")[0]}
                 <br />
                 {headline.split("|")[1] || ""}
               </CleanGlassText>
             </div>
-            {/* Glowing neon energy ribbon morphing smoothly into search bar */}
+            {/* Isolated deep liquid-teal glass search bar (ZERO red/blue interior bleed!) */}
             <div
               style={{
                 position: "absolute",
+                isolation: "isolate",
                 left: "50%",
                 top: isVertical ? "56%" : "64%",
                 width: (isVertical ? 860 : 680) * (0.18 + ribbonOpen * 0.82),
                 height: isVertical ? 24 + ribbonOpen * 94 : 18 + ribbonOpen * 58,
                 transform: "translate(-50%, -50%)",
-                padding: isVertical ? "0 34px" : "0 28px",
                 borderRadius: 999,
-                background: "rgba(10,12,24,0.92)",
-                boxShadow: "0 24px 66px rgba(0,0,0,0.8)",
-                display: "flex",
-                alignItems: "center",
               }}
             >
-              <NeonConicBorder
-                angleDeg={hueRot}
-                borderPx={5}
-                colors={["#22D3EE", "#C084FC", "#FB7185"]}
-                glowPx={38}
-              />
-              <div style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 18, opacity: interpolate(ribbonOpen, [0.45, 1], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
-                <CleanGlassText sizePx={isVertical ? 44 : 30} weight={600} align="left">
-                  {typed}
-                  <span style={{ opacity: caret ? 1 : 0, color: "#67E8F9" }}>|</span>
-                </CleanGlassText>
-                <svg width={isVertical ? 46 : 34} height={isVertical ? 46 : 34} viewBox="0 0 24 24">
-                  <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#FFFFFF" strokeWidth="2.4" />
-                  <line x1="15.5" y1="15.5" x2="21" y2="21" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" />
-                </svg>
+              <NeonConicBorder angleDeg={hueRot} borderPx={4.8} colors={["#22D3EE", "#34FFD2", "#A855F7"]} glowPx={34} outerHalo />
+              <div
+                style={{
+                  position: "relative",
+                  zIndex: 0,
+                  width: "100%",
+                  height: "100%",
+                  padding: isVertical ? "0 38px" : "0 28px",
+                  borderRadius: 999,
+                  background: `radial-gradient(circle at ${(30 + Math.sin(t * 1.4) * 20).toFixed(1)}% 30%, rgba(16,66,74,0.94) 0%, #030F14 70%, #02080D 100%)`,
+                  boxShadow: "inset 0 2px 2px rgba(255,255,255,0.48), inset 0 -10px 22px rgba(34,211,238,0.20), 0 28px 68px rgba(0,0,0,0.88)",
+                  display: "flex",
+                  alignItems: "center",
+                  overflow: "hidden",
+                }}
+              >
+                <LiquidSpecularSheen tSec={t} speed={0.42} intensity={0.22} />
+                <div style={{ position: "relative", zIndex: 3, width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 18, opacity: interpolate(ribbonOpen, [0.45, 1], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
+                  <CleanGlassText sizePx={isVertical ? 44 : 30} weight={600} align="left">
+                    {typed}
+                    <span style={{ opacity: caret ? 1 : 0, color: "#67E8F9" }}>|</span>
+                  </CleanGlassText>
+                  <svg width={isVertical ? 46 : 34} height={isVertical ? 46 : 34} viewBox="0 0 24 24">
+                    <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#FFFFFF" strokeWidth="2.4" />
+                    <line x1="15.5" y1="15.5" x2="21" y2="21" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" />
+                  </svg>
+                </div>
               </div>
             </div>
-            {/* Restored V03 punchline: "wahi sab kuch hai" */}
+            {/* Hinglish punchline */}
             <div style={{ position: "absolute", left: 0, right: 0, top: isVertical ? "63.5%" : "72%", opacity: punchOp, transform: `translate3d(0, ${((1 - punchOp) * 18).toFixed(1)}px, 0)` }}>
-              <CleanGlassText sizePx={isVertical ? 42 : 28} weight={600} color="rgba(226,232,240,0.9)">
+              <CleanGlassText sizePx={isVertical ? 42 : 28} weight={600} color="rgba(226,232,240,0.92)">
                 {punchLine}
               </CleanGlassText>
             </div>
-            {/* Vertical glowing cyan light beam behind arrow */}
-            <div
-              style={{
-                position: "absolute",
-                left: "50%",
-                top: isVertical ? "71%" : "79%",
-                width: 190,
-                height: 460,
-                transform: "translateX(-50%)",
-                background: "linear-gradient(180deg, rgba(34,211,238,0.58) 0%, rgba(6,182,212,0.28) 45%, transparent 92%)",
-                filter: "blur(28px)",
-                pointerEvents: "none",
-              }}
-            />
+            {/* Crisp luminous ↑ arrow sitting inside the full-height shader cyan plasma column */}
             <div style={{ position: "absolute", left: "50%", top: isVertical ? "74.5%" : "82%", transform: `translate(-50%, ${arrowY.toFixed(1)}px)` }}>
-              <svg width={isVertical ? 148 : 98} height={isVertical ? 168 : 110} viewBox="0 0 100 110" style={{ filter: "drop-shadow(0 0 16px #22D3EE) drop-shadow(0 0 36px #06B6D4)" }}>
-                <path d="M50 10 L86 48 L66 48 L66 96 L34 96 L34 48 L14 48 Z" fill="rgba(6,32,42,0.88)" stroke="#67E8F9" strokeWidth="4.2" strokeLinejoin="round" />
+              <svg width={isVertical ? 148 : 98} height={isVertical ? 168 : 110} viewBox="0 0 100 110" style={{ filter: "drop-shadow(0 0 18px #67E8F9) drop-shadow(0 0 42px #06B6D4)" }}>
+                <path d="M50 10 L86 48 L66 48 L66 96 L34 96 L34 48 L14 48 Z" fill="rgba(2,18,26,0.94)" stroke="#A5F3FC" strokeWidth="4.4" strokeLinejoin="round" />
               </svg>
             </div>
           </AbsoluteFill>
@@ -478,7 +359,6 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
       const popPill = evaluateSpringAtTime(0, 1, { omega: 15, zeta: 0.58 }, t);
       const pctTarget = beat.visualData?.odometerTarget ?? 86;
       const pctStart = 57;
-      // Animate continuously across the full 2.0s window (ZERO dead freeze!)
       const pctVal = Math.round(
         interpolate(t, [0.18, Math.max(1.1, beat.durationSec - 0.16)], [pctStart, pctTarget], {
           easing: GLASS_EASE,
@@ -490,7 +370,7 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
         <AbsoluteFill
           style={{
             overflow: "hidden",
-            background: "radial-gradient(ellipse 92% 62% at 62% 22%, #FFFFFF 0%, #F5ECFF 42%, #D7B2FB 100%)",
+            background: "radial-gradient(ellipse 96% 68% at 56% 18%, #FFFFFF 0%, #F7F0FF 46%, #D6B0FB 100%)",
           }}
         >
           <AbsoluteFill
@@ -502,17 +382,17 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
             }}
           />
           <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", gap: isVertical ? 54 : 34, padding: "0 64px", transform: `scale(${camScale.toFixed(4)})` }}>
-            <CleanGlassText sizePx={isVertical ? 28 : 20} weight={700} color="#7E6B96" tracking="0.18em">
+            <CleanGlassText sizePx={isVertical ? 28 : 20} weight={700} color="#6D5888" tracking="0.18em">
               {statLabel}
             </CleanGlassText>
-            {/* Fat glossy 3D white frosted pill with top glass sheen + colored backlight */}
-            <div style={{ position: "relative", transform: `scale(${(0.76 + popPill * 0.24).toFixed(4)})` }}>
+            {/* Porcelain 3D sculpted white frosted pill + curved specular sheen */}
+            <div style={{ position: "relative", transform: `scale(${((0.76 + popPill * 0.24) * wobX).toFixed(4)}, ${((0.76 + popPill * 0.24) * wobY).toFixed(4)})` }}>
               <div
                 style={{
                   position: "absolute",
-                  inset: -26,
+                  inset: -28,
                   borderRadius: 999,
-                  background: "radial-gradient(ellipse, rgba(168,85,247,0.42) 0%, rgba(192,132,252,0.18) 54%, transparent 76%)",
+                  background: "radial-gradient(ellipse, rgba(168,85,247,0.46) 0%, rgba(192,132,252,0.20) 54%, transparent 76%)",
                   filter: "blur(24px)",
                   pointerEvents: "none",
                 }}
@@ -520,54 +400,59 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
               <div
                 style={{
                   position: "relative",
-                  padding: isVertical ? "46px 90px" : "30px 66px",
+                  padding: isVertical ? "46px 92px" : "30px 66px",
                   borderRadius: 999,
-                  background: "linear-gradient(180deg, #FFFFFF 0%, #F5F2FB 58%, #E6DEF7 100%)",
-                  border: "3px solid rgba(255,255,255,0.98)",
-                  boxShadow: "inset 0 8px 16px rgba(255,255,255,1), inset 0 -12px 24px rgba(139,92,246,0.22), 0 0 0 2.5px rgba(168,85,247,0.40), 0 32px 72px rgba(109,40,217,0.26)",
+                  background: "linear-gradient(180deg, #FFFFFF 0%, #F7F4FD 60%, #E3D8F7 100%)",
+                  border: "3.5px solid #FFFFFF",
+                  boxShadow: "inset 0 8px 18px #FFFFFF, inset 0 -14px 26px rgba(139,92,246,0.24), 0 0 0 2px rgba(168,85,247,0.34), 0 34px 74px rgba(109,40,217,0.28)",
                   overflow: "hidden",
                 }}
               >
-                <div style={{ position: "absolute", left: "10%", right: "10%", top: 4, height: "38%", borderRadius: "50%", background: "linear-gradient(180deg, rgba(255,255,255,0.95) 0%, transparent 100%)", pointerEvents: "none" }} />
-                <CleanGlassText sizePx={isVertical ? 80 : 54} weight={800} color="#1A0E2E" tracking="-0.03em">
+                <LiquidSpecularSheen tSec={t} speed={0.48} intensity={0.34} lightMode />
+                <CleanGlassText sizePx={isVertical ? 82 : 54} weight={800} color="#160B29" tracking="-0.03em" style={{ position: "relative", zIndex: 3 }}>
                   {headline}
                 </CleanGlassText>
               </div>
             </div>
-            {/* Frosted retention metric card ticking 57% -> 86% + subline */}
+            {/* High-contrast porcelain retention card */}
             <div
               style={{
+                position: "relative",
                 width: isVertical ? 860 : 660,
                 padding: isVertical ? "38px 44px" : "26px 32px",
                 borderRadius: 34,
-                background: "rgba(255,255,255,0.82)",
-                border: "2.2px solid rgba(255,255,255,0.98)",
-                boxShadow: "inset 0 3px 8px rgba(255,255,255,0.95), 0 26px 64px rgba(88,28,135,0.16)",
+                background: "linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(246,241,255,0.88) 100%)",
+                border: "2.6px solid #FFFFFF",
+                boxShadow: "inset 0 4px 10px #FFFFFF, inset 0 -8px 20px rgba(139,92,246,0.12), 0 28px 66px rgba(88,28,135,0.18)",
+                overflow: "hidden",
               }}
             >
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 20 }}>
-                <CleanGlassText sizePx={isVertical ? 24 : 18} weight={700} color="#5B4D70" tracking="0.1em">
-                  VIEWED VS. SWIPED AWAY
-                </CleanGlassText>
-                <CleanGlassText sizePx={isVertical ? 56 : 38} weight={800} color="#10B981" style={{ fontVariantNumeric: "tabular-nums" }}>
-                  {pctVal}%
-                </CleanGlassText>
-              </div>
-              <div style={{ height: isVertical ? 32 : 22, borderRadius: 999, backgroundColor: "rgba(139,92,246,0.14)", padding: 4 }}>
-                <div
-                  style={{
-                    height: "100%",
-                    width: `${pctVal}%`,
-                    borderRadius: 999,
-                    background: "linear-gradient(90deg, #059669 0%, #10B981 55%, #6EE7B7 100%)",
-                    boxShadow: "0 0 22px rgba(16,185,129,0.62)",
-                  }}
-                />
-              </div>
-              <div style={{ marginTop: 22 }}>
-                <CleanGlassText sizePx={isVertical ? 28 : 19} weight={500} color="#6D5C85" align="left">
-                  Stop the scroll with visual contrast
-                </CleanGlassText>
+              <LiquidSpecularSheen tSec={t + 0.4} speed={0.36} intensity={0.22} lightMode />
+              <div style={{ position: "relative", zIndex: 3 }}>
+                <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 20 }}>
+                  <CleanGlassText sizePx={isVertical ? 24 : 18} weight={700} color="#534568" tracking="0.1em">
+                    VIEWED VS. SWIPED AWAY
+                  </CleanGlassText>
+                  <CleanGlassText sizePx={isVertical ? 56 : 38} weight={800} color="#059669" style={{ fontVariantNumeric: "tabular-nums" }}>
+                    {pctVal}%
+                  </CleanGlassText>
+                </div>
+                <div style={{ height: isVertical ? 32 : 22, borderRadius: 999, backgroundColor: "rgba(139,92,246,0.15)", padding: 4 }}>
+                  <div
+                    style={{
+                      height: "100%",
+                      width: `${pctVal}%`,
+                      borderRadius: 999,
+                      background: "linear-gradient(90deg, #059669 0%, #10B981 55%, #6EE7B7 100%)",
+                      boxShadow: "0 0 22px rgba(16,185,129,0.68)",
+                    }}
+                  />
+                </div>
+                <div style={{ marginTop: 22 }}>
+                  <CleanGlassText sizePx={isVertical ? 28 : 19} weight={500} color="#63517D" align="left">
+                    Stop the scroll with visual contrast
+                  </CleanGlassText>
+                </div>
               </div>
             </div>
           </AbsoluteFill>
@@ -576,30 +461,39 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
     }
 
     if (preset === "glass_v07_timeline_3d_toggle") {
-      const rotY = interpolate(prog, [0, 1], [-14, -2.5]);
-      const rotX = interpolate(prog, [0, 1], [13, 6]);
-      const rotZ = interpolate(prog, [0, 1], [-4.5, -1.2]);
-      const extW = interpolate(t, [0.28, 1.25], [16, 54], { easing: GLASS_EASE, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-      const playheadPct = interpolate(t, [0.12, Math.max(1.4, beat.durationSec - 0.15)], [8, 92], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+      const rotY = interpolate(prog, [0, 1], [-12, -2.0]);
+      const rotX = interpolate(prog, [0, 1], [12, 5.5]);
+      const rotZ = interpolate(prog, [0, 1], [-4.0, -1.0]);
+      const extW = interpolate(t, [0.28, 1.25], [22, 56], { easing: GLASS_EASE, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+      const playheadPct = interpolate(t, [0.12, Math.max(1.4, beat.durationSec - 0.15)], [6, 94], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
       const clickT = 1.32;
       const toggleOn = t >= clickT;
       const knobX = evaluateSpringAtTime(0, 1, { omega: 20, zeta: 0.58 }, Math.max(0, t - clickT));
       const curP = interpolate(t, [0.45, clickT], [0, 1], { easing: GLASS_EASE, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
       const curRipple = interpolate(t, [clickT, clickT + 0.5], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
       const hParts = headline.split("|");
+      // Exact ruler ticks aligned to HOOK (0%..42%) and PAYOFF (42%..98%) block edges!
+      const rulerTicks: Array<{ label: string; leftPct: number }> = [
+        { label: "00:00", leftPct: 0 },
+        { label: "00:03", leftPct: 42 },
+        { label: "00:09", leftPct: 61 },
+        { label: "00:15", leftPct: 80 },
+        { label: "00:19", leftPct: 95 },
+      ];
 
       return (
-        <AbsoluteFill style={{ background: "radial-gradient(ellipse 92% 60% at 50% 44%, #0B1D3B 0%, #040B18 54%, #010409 100%)", overflow: "hidden" }}>
+        <AbsoluteFill style={{ background: "radial-gradient(ellipse 92% 60% at 50% 44%, #0B1D3B 0%, #030A16 54%, #010308 100%)", overflow: "hidden" }}>
           <AbsoluteFill
             style={{
               backgroundImage: "linear-gradient(to right, rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.06) 1px, transparent 1px)",
               backgroundSize: "72px 72px",
             }}
           />
-          <AbsoluteFill style={{ padding: isVertical ? "250px 56px 240px" : "70px 80px", justifyContent: "space-between", alignItems: "center" }}>
-            {/* Top header row + Auto Loop / Retention Audio toggle pill */}
-            <div style={{ width: "100%", display: "flex", flexDirection: isVertical ? "column" : "row", justifyContent: "space-between", alignItems: "center", gap: 32 }}>
-              <CleanGlassText sizePx={isVertical ? 80 : 56} weight={800} lineHeight={1.06}>
+          {/* Centered cohesive composition (kills v3's 350px dead black gap!) */}
+          <AbsoluteFill style={{ padding: isVertical ? "140px 56px 140px" : "60px 80px", justifyContent: "center", alignItems: "center", gap: isVertical ? 84 : 44 }}>
+            {/* Top header row + Hook Boost toggle pill */}
+            <div style={{ width: "100%", display: "flex", flexDirection: isVertical ? "column" : "row", justifyContent: "center", alignItems: "center", gap: 36 }}>
+              <CleanGlassText sizePx={isVertical ? 80 : 54} weight={800} lineHeight={1.06}>
                 {hParts[0]}{" "}
                 <span
                   style={{
@@ -620,9 +514,10 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
                   gap: 22,
                   padding: "16px 28px",
                   borderRadius: 999,
-                  background: "#070B12",
-                  border: toggleOn ? "2.4px solid #22D3EE" : "2px solid rgba(255,255,255,0.26)",
-                  boxShadow: toggleOn ? "0 0 38px rgba(34,211,238,0.52)" : "0 14px 36px rgba(0,0,0,0.65)",
+                  background: "linear-gradient(155deg, #0D1624 0%, #04070D 100%)",
+                  border: toggleOn ? "2.4px solid #22D3EE" : "2px solid rgba(255,255,255,0.28)",
+                  boxShadow: toggleOn ? "inset 0 2px 0 rgba(255,255,255,0.4), 0 0 42px rgba(34,211,238,0.58)" : "inset 0 2px 0 rgba(255,255,255,0.28), 0 14px 36px rgba(0,0,0,0.72)",
+                  overflow: "visible",
                 }}
               >
                 <CleanGlassText sizePx={isVertical ? 30 : 22} weight={600} color="#E2E8F0">
@@ -650,7 +545,7 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
                   style={{
                     position: "absolute",
                     right: interpolate(curP, [0, 1], [-160, 22]),
-                    top: interpolate(curP, [0, 1], [210, 28]),
+                    top: interpolate(curP, [0, 1], [190, 28]),
                     filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.65)) drop-shadow(0 0 12px rgba(34,211,238,0.65))",
                   }}
                 >
@@ -658,30 +553,79 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
                 </svg>
               </div>
             </div>
-            {/* Pitch-dark #070B12 3D Perspective Retention Timeline Card (zero pale haze!) */}
-            <div style={{ width: "100%", perspective: 1350, display: "flex", justifyContent: "center" }}>
+            {/* Pitch-dark #070B12 3D Perspective Retention Timeline Card + Reflected Deck Bounce + Glass Sheen */}
+            <div style={{ width: "100%", perspective: 1350, display: "flex", justifyContent: "center", position: "relative" }}>
+              {/* Ambient colored floor bounce cast beneath the floating 3D deck */}
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: -60,
+                  left: "12%",
+                  right: "12%",
+                  height: 160,
+                  background: "radial-gradient(ellipse at 32% 50%, rgba(14,165,233,0.42) 0%, transparent 55%), radial-gradient(ellipse at 72% 50%, rgba(236,72,153,0.38) 0%, transparent 55%)",
+                  filter: "blur(46px)",
+                  pointerEvents: "none",
+                }}
+              />
               <div
                 style={{
                   position: "relative",
                   width: isVertical ? 940 : 1240,
                   borderRadius: 42,
-                  padding: isVertical ? "50px 42px 58px" : "36px 40px",
-                  background: "linear-gradient(160deg, #070B12 0%, #04070D 100%)",
-                  border: "2px solid rgba(148,163,184,0.22)",
-                  boxShadow: "inset 0 2px 0 rgba(255,255,255,0.22), 0 46px 110px rgba(0,0,0,0.92), 0 0 70px rgba(59,130,246,0.22)",
-                  transform: `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg) scale(${(0.92 + prog * 0.08).toFixed(4)})`,
+                  padding: isVertical ? "52px 42px 58px" : "36px 40px",
+                  background: "linear-gradient(160deg, #070B12 0%, #03060B 100%)",
+                  border: "2px solid rgba(148,163,184,0.28)",
+                  boxShadow: "inset 0 2px 1px rgba(255,255,255,0.32), 0 46px 110px rgba(0,0,0,0.94), 0 0 80px rgba(59,130,246,0.28)",
+                  transform: `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg) scale(${(0.94 + prog * 0.06).toFixed(4)})`,
+                  overflow: "hidden",
                 }}
               >
-                {/* Timecode ruler */}
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 26, opacity: 0.65 }}>
-                  {["00:00", "00:03", "00:07", "00:11", "00:15", "00:19"].map((tc) => (
-                    <CleanGlassText key={tc} sizePx={isVertical ? 22 : 16} weight={600} color="#CBD5E1" tracking="0.06em">
-                      {tc}
-                    </CleanGlassText>
+                <LiquidSpecularSheen tSec={t} speed={0.32} intensity={0.14} />
+                {/* Internal blue/magenta light reflection onto dark deck under blocks */}
+                <div
+                  style={{
+                    position: "absolute",
+                    left: "8%",
+                    top: "40%",
+                    width: "40%",
+                    height: "42%",
+                    background: "radial-gradient(circle, rgba(14,165,233,0.26) 0%, transparent 70%)",
+                    filter: "blur(26px)",
+                    pointerEvents: "none",
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    right: "8%",
+                    top: "40%",
+                    width: "46%",
+                    height: "42%",
+                    background: "radial-gradient(circle, rgba(244,63,94,0.24) 0%, transparent 70%)",
+                    filter: "blur(28px)",
+                    pointerEvents: "none",
+                  }}
+                />
+                {/* Exact edge-aligned timecode ruler */}
+                <div style={{ position: "relative", height: 34, marginBottom: 18, opacity: 0.78 }}>
+                  {rulerTicks.map((tk) => (
+                    <div
+                      key={tk.label}
+                      style={{
+                        position: "absolute",
+                        left: `${tk.leftPct}%`,
+                        transform: tk.leftPct === 0 ? "none" : tk.leftPct >= 95 ? "translateX(-100%)" : "translateX(-50%)",
+                      }}
+                    >
+                      <CleanGlassText sizePx={isVertical ? 22 : 16} weight={600} color="#CBD5E1" tracking="0.06em">
+                        {tk.label}
+                      </CleanGlassText>
+                    </div>
                   ))}
                 </div>
-                {/* Vivid electric-blue HOOK + hot-magenta PAYOFF clip blocks */}
-                <div style={{ position: "relative", display: "flex", gap: 18, height: isVertical ? 196 : 138, marginBottom: 46 }}>
+                {/* Vivid electric-blue HOOK (0..42%) + hot-magenta PAYOFF (42%..98%) blocks */}
+                <div style={{ position: "relative", display: "flex", gap: 14, height: isVertical ? 196 : 138, marginBottom: 46, zIndex: 1 }}>
                   <div
                     style={{
                       width: "42%",
@@ -691,11 +635,14 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
                       justifyContent: "space-between",
                       alignItems: "center",
                       background: "linear-gradient(135deg, #0EA5E9 0%, #2563EB 100%)",
-                      boxShadow: "inset 0 3px 0 rgba(255,255,255,0.58), 0 0 48px rgba(37,99,235,0.68)",
+                      boxShadow: "inset 0 3px 0 rgba(255,255,255,0.68), 0 0 48px rgba(37,99,235,0.72)",
+                      position: "relative",
+                      overflow: "hidden",
                     }}
                   >
+                    <LiquidSpecularSheen tSec={t + 0.3} speed={0.44} intensity={0.24} />
                     <CleanGlassText sizePx={isVertical ? 36 : 24} weight={800}>HOOK</CleanGlassText>
-                    <CleanGlassText sizePx={isVertical ? 26 : 18} weight={600} color="rgba(255,255,255,0.9)">00:03</CleanGlassText>
+                    <CleanGlassText sizePx={isVertical ? 26 : 18} weight={600} color="rgba(255,255,255,0.94)">00:03</CleanGlassText>
                   </div>
                   <div
                     style={{
@@ -706,19 +653,21 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
                       justifyContent: "space-between",
                       alignItems: "center",
                       overflow: "hidden",
+                      position: "relative",
                       background: "linear-gradient(135deg, #9333EA 0%, #F43F5E 100%)",
-                      boxShadow: "inset 0 3px 0 rgba(255,255,255,0.58), 0 0 54px rgba(244,63,94,0.62)",
+                      boxShadow: "inset 0 3px 0 rgba(255,255,255,0.68), 0 0 54px rgba(244,63,94,0.68)",
                     }}
                   >
+                    <LiquidSpecularSheen tSec={t + 0.8} speed={0.44} intensity={0.24} />
                     <CleanGlassText sizePx={isVertical ? 36 : 24} weight={800}>PAYOFF</CleanGlassText>
-                    <CleanGlassText sizePx={isVertical ? 26 : 18} weight={600} color="rgba(255,255,255,0.9)">00:19</CleanGlassText>
+                    <CleanGlassText sizePx={isVertical ? 26 : 18} weight={600} color="rgba(255,255,255,0.94)">00:19</CleanGlassText>
                   </div>
                 </div>
                 {/* Live pulsing cyan waveform */}
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: isVertical ? 148 : 96, gap: isVertical ? 10 : 8 }}>
+                <div style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", justifyContent: "space-between", height: isVertical ? 148 : 96, gap: isVertical ? 10 : 8 }}>
                   {Array.from({ length: 34 }, (_, i) => {
                     const base = 0.22 + seededFloat(i * 19 + 3) * 0.76;
-                    const wave = toggleOn ? 0.58 + Math.abs(Math.sin(t * 7.4 + i * 0.55)) * 0.52 : 0.22;
+                    const wave = toggleOn ? 0.58 + Math.abs(Math.sin(t * 7.4 + i * 0.55)) * 0.52 : 0.26;
                     return (
                       <div
                         key={i}
@@ -726,8 +675,8 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
                           flex: 1,
                           height: `${Math.round(base * wave * 100)}%`,
                           borderRadius: 999,
-                          background: "linear-gradient(180deg, #A5F3FC 0%, #06B6D4 100%)",
-                          boxShadow: toggleOn ? "0 0 16px rgba(34,211,238,0.82)" : "none",
+                          background: "linear-gradient(180deg, #E0F2FE 0%, #22D3EE 45%, #0284C7 100%)",
+                          boxShadow: toggleOn ? "0 0 18px rgba(34,211,238,0.88)" : "none",
                         }}
                       />
                     );
@@ -737,13 +686,14 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
                 <div
                   style={{
                     position: "absolute",
+                    zIndex: 4,
                     top: 32,
                     bottom: 32,
                     left: `${playheadPct.toFixed(2)}%`,
                     width: 4,
                     borderRadius: 99,
-                    backgroundColor: "#67E8F9",
-                    boxShadow: "0 0 22px #22D3EE, 0 0 46px #06B6D4",
+                    backgroundColor: "#A5F3FC",
+                    boxShadow: "0 0 22px #22D3EE, 0 0 48px #06B6D4",
                   }}
                 />
               </div>
@@ -753,12 +703,14 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
       );
     }
 
-    // `glass_v03_views_to_play_orb`: 2.7s Views card -> 2.7s Play Orb + smooth final-0.55s loop callback!
+    // `glass_v03_views_to_play_orb`: 2.7s WebGL2 Jewel Squircle Views Card -> 2.7s 62% Play Orb morphing cleanly into s01 Frame-0!
     const splitT = beat.durationSec * 0.5;
     const isOrbPhase = t >= splitT;
-    const cardOut = interpolate(t, [splitT - 0.22, splitT + 0.02], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+    const cardOut = interpolate(t, [splitT - 0.24, splitT + 0.02], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
     const orbIn = evaluateSpringAtTime(0, 1, { omega: 14, zeta: 0.62 }, Math.max(0, t - splitT));
-    const loopBack = interpolate(t, [beat.durationSec - 0.55, beat.durationSec], [0, 1], { easing: GLASS_EASE, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+    const loopBack = isOrbPhase
+      ? interpolate(t, [beat.durationSec - 0.72, beat.durationSec - 0.02], [0, 1], { easing: GLASS_EASE, extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+      : 0;
     const viewsCount = Math.round(
       interpolate(t, [0.12, splitT - 0.25], [14200, beat.visualData?.odometerTarget ?? 128000], {
         easing: GLASS_EASE,
@@ -766,10 +718,14 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
         extrapolateRight: "clamp",
       }),
     );
-    const curveDraw = interpolate(t, [0.15, splitT - 0.25], [0, 1], { easing: GLASS_EASE, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-    const orbD = isVertical ? 480 : 320;
+    const curveDraw = interpolate(t, [0.15, splitT - 0.28], [0, 1], { easing: GLASS_EASE, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+    const orbD = isVertical ? 676 : 420;
+    const ringD = isVertical ? 816 : 510;
     const sqSize = isVertical ? 760 : 480;
     const hParts = headline.split("|");
+    const loopHead = (beat.visualData?.stampText || "Shorts grow|nahi ho rahe?").split("|");
+    const loopTextIn = interpolate(loopBack, [0.28, 0.92], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+    const ctaFadeOut = Math.max(0, 1 - loopBack * 2.1);
     const dataDots = [
       { x: 10, y: 245, tMin: 0.05 },
       { x: 215, y: 185, tMin: 0.36 },
@@ -778,160 +734,148 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
     ];
 
     return (
-      <AbsoluteFill style={{ backgroundColor: "#010908", overflow: "hidden" }}>
-        <AbsoluteFill style={{ transform: `scale(${camScale.toFixed(4)})` }}>
-          {emeraldBg}
-          <VolumetricGodRays colorHex="#18FFB0" opacity={0.28} frame={frame} fps={fps} />
-          <GlassStar3D idSuffix="s6-tl" sizePx={isVertical ? 168 : 112} xPct={16} yPct={20 + Math.sin(t * 1.1) * 1.6} rotateDeg={-12 + t * 10} tintHex="#64FFE6" />
-          <GlassStar3D idSuffix="s6-br" sizePx={isVertical ? 400 : 255} xPct={86} yPct={84} rotateDeg={18 - t * 6} blurPx={9} opacity={0.9} tintHex="#38F5C8" />
-          <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
-            {!isOrbPhase && (
+      <AbsoluteFill style={{ backgroundColor: "#010608", overflow: "hidden" }}>
+        <LiquidGlassShaderStage
+          mode={isOrbPhase ? "play_orb_loop" : "views_jewel"}
+          durationSec={beat.durationSec}
+          progress={isOrbPhase ? loopBack : curveDraw}
+        />
+        <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
+          {!isOrbPhase && (
+            <div
+              style={{
+                position: "relative",
+                width: sqSize,
+                height: sqSize,
+                opacity: cardOut,
+                transform: `scale(${((0.90 + enterP * 0.10 - (1 - cardOut) * 0.14) * wobX).toFixed(4)}, ${((0.90 + enterP * 0.10 - (1 - cardOut) * 0.14) * wobY).toFixed(4)})`,
+                padding: isVertical ? "74px 58px 54px" : "44px 36px",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+              }}
+            >
+              {/* Crisp foreground metrics & neon graph sitting directly over REAL WebGL2 sapphire->emerald jewel glass! */}
+              <div style={{ textAlign: "center", position: "relative", zIndex: 2 }}>
+                <CleanGlassText sizePx={isVertical ? 40 : 26} weight={600} color="rgba(235,248,255,0.88)">
+                  {statLabel}
+                </CleanGlassText>
+                <CleanGlassText sizePx={isVertical ? 118 : 78} weight={800} style={{ fontVariantNumeric: "tabular-nums", marginTop: 10, textShadow: "0 8px 34px rgba(0,0,0,0.65), 0 0 24px rgba(103,232,249,0.28)" }}>
+                  {viewsCount.toLocaleString("en-US")}
+                </CleanGlassText>
+              </div>
+              <svg width="100%" viewBox="0 0 600 280" style={{ overflow: "visible", position: "relative", zIndex: 2 }}>
+                <defs>
+                  <linearGradient id="v03-line-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#EC4899" />
+                    <stop offset="32%" stopColor="#A855F7" />
+                    <stop offset="68%" stopColor="#22D3EE" />
+                    <stop offset="100%" stopColor="#18FF85" />
+                  </linearGradient>
+                  <linearGradient id="v03-fill-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.44" />
+                    <stop offset="100%" stopColor="#041816" stopOpacity="0.0" />
+                  </linearGradient>
+                  <clipPath id="v03-curve-clip">
+                    <rect x="0" y="-20" width={620 * curveDraw} height="320" />
+                  </clipPath>
+                </defs>
+                <g clipPath="url(#v03-curve-clip)">
+                  <path d="M 10 245 C 120 155, 220 205, 310 170 C 405 135, 485 110, 585 28 L 585 275 L 10 275 Z" fill="url(#v03-fill-grad)" />
+                  <path d="M 10 245 C 120 155, 220 205, 310 170 C 405 135, 485 110, 585 28" fill="none" stroke="url(#v03-line-grad)" strokeWidth="22" strokeLinecap="round" style={{ filter: "blur(12px)", opacity: 0.90 }} />
+                  <path d="M 10 245 C 120 155, 220 205, 310 170 C 405 135, 485 110, 585 28" fill="none" stroke="url(#v03-line-grad)" strokeWidth="8.5" strokeLinecap="round" />
+                  <path d="M 10 245 C 120 155, 220 205, 310 170 C 405 135, 485 110, 585 28" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" opacity="0.65" />
+                </g>
+                {dataDots.map((dot, idx) =>
+                  curveDraw >= dot.tMin ? (
+                    <circle
+                      key={idx}
+                      cx={dot.x}
+                      cy={dot.y}
+                      r={idx === 3 ? 16 : 10}
+                      fill="#FFFFFF"
+                      style={{ filter: `drop-shadow(0 0 ${idx === 3 ? 28 : 16}px ${idx === 0 ? "#EC4899" : idx === 1 ? "#A855F7" : idx === 2 ? "#22D3EE" : "#18FF85"})` }}
+                    />
+                  ) : null,
+                )}
+              </svg>
+            </div>
+          )}
+          {isOrbPhase && (
+            <>
+              {/* Play triangle centered directly inside the 62%-width shader liquid sphere */}
               <div
                 style={{
-                  position: "relative",
-                  width: sqSize,
-                  height: sqSize,
-                  opacity: cardOut,
-                  transform: `scale(${(0.86 + enterP * 0.14 - (1 - cardOut) * 0.18).toFixed(4)})`,
+                  position: "absolute",
+                  left: "50%",
+                  top: `${(46 + loopBack * 4).toFixed(2)}%`,
+                  transform: `translate(-50%, -50%) scale(${(0.76 + orbIn * 0.24).toFixed(4)})`,
+                  opacity: ctaFadeOut,
                 }}
               >
-                {/* Dual-color purple + green unclipped outer corner bloom */}
-                <div
-                  style={{
-                    position: "absolute",
-                    left: -40,
-                    top: -40,
-                    width: sqSize * 0.66,
-                    height: sqSize * 0.66,
-                    borderRadius: "50%",
-                    background: "radial-gradient(circle, rgba(168,85,247,0.62) 0%, transparent 70%)",
-                    filter: "blur(42px)",
-                    pointerEvents: "none",
-                  }}
-                />
-                <div
-                  style={{
-                    position: "absolute",
-                    right: -40,
-                    bottom: -40,
-                    width: sqSize * 0.68,
-                    height: sqSize * 0.68,
-                    borderRadius: "50%",
-                    background: "radial-gradient(circle, rgba(24,255,133,0.58) 0%, transparent 70%)",
-                    filter: "blur(44px)",
-                    pointerEvents: "none",
-                  }}
-                />
-                <div
-                  style={{
-                    position: "relative",
-                    width: "100%",
-                    height: "100%",
-                    borderRadius: Math.round(sqSize * 0.16),
-                    background: "linear-gradient(155deg, rgba(12,38,44,0.90) 0%, rgba(4,14,22,0.96) 100%)",
-                    boxShadow: "inset 0 2px 0 rgba(255,255,255,0.52), 0 38px 92px rgba(0,0,0,0.78)",
-                    padding: isVertical ? "72px 58px 54px" : "44px 36px",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
-                  }}
-                >
-                  <NeonConicBorder angleDeg={t * 92} borderPx={7} colors={["#22D3EE", "#A855F7", "#18FF85"]} glowPx={40} />
-                  <div style={{ textAlign: "center" }}>
-                    <CleanGlassText sizePx={isVertical ? 38 : 26} weight={600} color="rgba(226,232,240,0.82)">
-                      {statLabel}
-                    </CleanGlassText>
-                    <CleanGlassText sizePx={isVertical ? 116 : 78} weight={800} style={{ fontVariantNumeric: "tabular-nums", marginTop: 10, textShadow: "0 6px 26px rgba(0,0,0,0.6)" }}>
-                      {viewsCount.toLocaleString("en-US")}
-                    </CleanGlassText>
-                  </div>
-                  <svg width="100%" viewBox="0 0 600 280" style={{ overflow: "visible" }}>
-                    <defs>
-                      <linearGradient id="v03-line-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="#EC4899" />
-                        <stop offset="32%" stopColor="#A855F7" />
-                        <stop offset="68%" stopColor="#22D3EE" />
-                        <stop offset="100%" stopColor="#18FF85" />
-                      </linearGradient>
-                      <linearGradient id="v03-fill-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.38" />
-                        <stop offset="100%" stopColor="#041816" stopOpacity="0.0" />
-                      </linearGradient>
-                      <clipPath id="v03-curve-clip">
-                        <rect x="0" y="-20" width={620 * curveDraw} height="320" />
-                      </clipPath>
-                    </defs>
-                    <g clipPath="url(#v03-curve-clip)">
-                      <path d="M 10 245 C 120 155, 220 205, 310 170 C 405 135, 485 110, 585 28 L 585 275 L 10 275 Z" fill="url(#v03-fill-grad)" />
-                      <path d="M 10 245 C 120 155, 220 205, 310 170 C 405 135, 485 110, 585 28" fill="none" stroke="url(#v03-line-grad)" strokeWidth="18" strokeLinecap="round" style={{ filter: "blur(10px)", opacity: 0.78 }} />
-                      <path d="M 10 245 C 120 155, 220 205, 310 170 C 405 135, 485 110, 585 28" fill="none" stroke="url(#v03-line-grad)" strokeWidth="7.5" strokeLinecap="round" />
-                    </g>
-                    {dataDots.map((dot, idx) =>
-                      curveDraw >= dot.tMin ? (
-                        <circle
-                          key={idx}
-                          cx={dot.x}
-                          cy={dot.y}
-                          r={idx === 3 ? 14 : 9}
-                          fill="#FFFFFF"
-                          style={{ filter: `drop-shadow(0 0 ${idx === 3 ? 22 : 14}px ${idx === 0 ? "#EC4899" : idx === 1 ? "#A855F7" : idx === 2 ? "#22D3EE" : "#18FF85"})` }}
-                        />
-                      ) : null,
-                    )}
-                  </svg>
-                </div>
+                <svg width={orbD * 0.36} height={orbD * 0.36} viewBox="0 0 100 100" style={{ filter: "drop-shadow(0 0 34px rgba(255,255,255,0.82))" }}>
+                  <polygon points="34,18 82,50 34,82" fill="#FFFFFF" />
+                </svg>
               </div>
-            )}
-            {isOrbPhase && (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: isVertical ? 48 : 30, transform: `scale(${(0.76 + orbIn * 0.24).toFixed(4)})` }}>
-                {/* Morphs gently toward s01 820px emerald circle in final 0.55s */}
-                <div
-                  style={{
-                    position: "relative",
-                    width: orbD + loopBack * (isVertical ? 340 : 190),
-                    height: orbD + loopBack * (isVertical ? 340 : 190),
-                    borderRadius: "50%",
-                    background: "radial-gradient(circle at 38% 32%, rgba(92,255,212,0.28) 0%, rgba(16,104,96,0.38) 55%, rgba(4,20,24,0.86) 100%)",
-                    boxShadow: "inset 0 4px 10px rgba(255,255,255,0.52), 0 0 88px rgba(34,211,238,0.44)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <NeonConicBorder angleDeg={t * 96} borderPx={10} colors={["#18FF85", "#22D3EE", "#A855F7"]} glowPx={42} />
-                  <svg width={orbD * 0.42} height={orbD * 0.42} viewBox="0 0 100 100" style={{ opacity: Math.max(0, 1 - loopBack * 1.4), filter: "drop-shadow(0 6px 26px rgba(255,255,255,0.65))" }}>
-                    <polygon points="34,18 82,50 34,82" fill="#FFFFFF" />
-                  </svg>
-                </div>
-                <div style={{ opacity: Math.max(0, 1 - loopBack * 1.3), display: "flex", flexDirection: "column", alignItems: "center", gap: isVertical ? 40 : 24 }}>
-                  <CleanGlassText sizePx={isVertical ? 66 : 46} weight={700} lineHeight={1.16}>
-                    {hParts.map((ln, idx) => (
-                      <React.Fragment key={idx}>
-                        {ln}
-                        {idx < hParts.length - 1 && <br />}
-                      </React.Fragment>
-                    ))}
-                  </CleanGlassText>
-                  {/* Glossy Subscribe pill with top sheen & colored backlight */}
+              {/* CTA headline + obsidian glossy Subscribe pill */}
+              <div
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  top: isVertical ? "67%" : "70%",
+                  opacity: ctaFadeOut,
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: isVertical ? 38 : 22,
+                }}
+              >
+                <CleanGlassText sizePx={isVertical ? 70 : 48} weight={700} lineHeight={1.15} style={{ textShadow: "0 8px 34px rgba(0,0,0,0.75)" }}>
+                  {hParts.map((ln, idx) => (
+                    <React.Fragment key={idx}>
+                      {ln}
+                      {idx < hParts.length - 1 && <br />}
+                    </React.Fragment>
+                  ))}
+                </CleanGlassText>
+                <div style={{ position: "relative", isolation: "isolate", borderRadius: 999 }}>
+                  <NeonConicBorder angleDeg={-t * 78} borderPx={4.0} colors={["#22D3EE", "#A855F7", "#18FF85"]} glowPx={28} outerHalo />
                   <div
                     style={{
                       position: "relative",
-                      padding: isVertical ? "24px 72px" : "14px 48px",
+                      zIndex: 0,
+                      padding: isVertical ? "26px 86px" : "16px 52px",
                       borderRadius: 999,
-                      background: "linear-gradient(160deg, rgba(24,32,58,0.94) 0%, rgba(10,14,28,0.98) 100%)",
-                      boxShadow: "inset 0 2px 0 rgba(255,255,255,0.52), 0 18px 46px rgba(0,0,0,0.68)",
+                      background: "linear-gradient(155deg, rgba(16,24,42,0.96) 0%, #03070D 100%)",
+                      boxShadow: "inset 0 2px 1px rgba(255,255,255,0.52), 0 22px 52px rgba(0,0,0,0.80)",
+                      overflow: "hidden",
                     }}
                   >
-                    <div style={{ position: "absolute", left: "12%", right: "12%", top: 3, height: "38%", borderRadius: "50%", background: "linear-gradient(180deg, rgba(255,255,255,0.34) 0%, transparent 100%)", pointerEvents: "none" }} />
-                    <NeonConicBorder angleDeg={-t * 70} borderPx={3.5} colors={["#22D3EE", "#A855F7", "#18FF85"]} glowPx={24} />
-                    <CleanGlassText sizePx={isVertical ? 42 : 28} weight={600}>
+                    <LiquidSpecularSheen tSec={t} speed={0.40} intensity={0.22} />
+                    <CleanGlassText sizePx={isVertical ? 46 : 30} weight={600} style={{ position: "relative", zIndex: 3 }}>
                       {statValue}
                     </CleanGlassText>
                   </div>
                 </div>
               </div>
-            )}
-          </AbsoluteFill>
+              {/* Seamless loop-close cross-morph into s01 Frame-0 (NO 0.43s blank empty circle tail!) */}
+              {loopTextIn > 0.01 && (
+                <div style={{ position: "relative", width: ringD, height: ringD, opacity: loopTextIn }}>
+                  <BadgeOrb3D kind="play" sizePx={isVertical ? 148 : 98} x={ringD * 0.02} y={ringD * 0.44} scale={0.28 + loopTextIn * 0.16} rimAngleDeg={90} />
+                  <BadgeOrb3D kind="heart" sizePx={isVertical ? 128 : 84} x={ringD * 0.88} y={ringD * 0.20} scale={0.25 + loopTextIn * 0.08} rimAngleDeg={225} />
+                  <BadgeOrb3D kind="chart" sizePx={isVertical ? 142 : 94} x={ringD * 0.90} y={ringD * 0.78} scale={0.25 + loopTextIn * 0.08} rimAngleDeg={315} />
+                  <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", padding: "0 48px" }}>
+                    <CleanGlassText sizePx={isVertical ? 84 : 56} weight={700} lineHeight={1.08} style={{ textShadow: "0 10px 36px rgba(0,0,0,0.72)" }}>
+                      {loopHead[0]}
+                      <br />
+                      {loopHead[1] || ""}
+                    </CleanGlassText>
+                  </AbsoluteFill>
+                </div>
+              )}
+            </>
+          )}
         </AbsoluteFill>
       </AbsoluteFill>
     );
