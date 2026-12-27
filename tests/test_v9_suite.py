@@ -4287,6 +4287,88 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn("openmotion_design_styles", titles)
         self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
 
+    def test_86_rea_video_hybrid_l067(self) -> None:
+        """Verify L067: Hybrid Apache-2.0 rea-video subset, Tier 1 Termux+Cloud CLI, Tier 2 cv2 closure, zero sponsor CTAs."""
+        import py_compile
+        import subprocess
+        import sys as _sys
+        import tempfile
+        if str(ROOT_DIR / "pipeline") not in _sys.path:
+            _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        from local_skill_rag import load_skill_docs  # type: ignore
+        from skill_vault_v9 import audit_pinned_tokens  # type: ignore
+
+        rv = ROOT_DIR / "vendor/rea_video"
+        for f in ("LICENSE", "NOTICE", "PROVENANCE.txt", "SKILL.md"):
+            self.assertTrue((rv / f).is_file(), f)
+        self.assertTrue((rv / "refs/taxonomy.md").is_file())
+        self.assertTrue((rv / "refs/primitives.yaml").is_file())
+
+        # Zero sponsor affiliate links / DoubaoTTSTool promos
+        for p in rv.rglob("*"):
+            if p.is_file() and p.suffix in (".py", ".md", ".yaml") and p.name != "PROVENANCE.txt":
+                txt = p.read_text(encoding="utf-8", errors="ignore")
+                for bad in ("chatcut.io", "doubao.com", "DoubaoTTSTool"):
+                    self.assertNotIn(bad, txt, f"{bad} leaked into {p}")
+
+        # Every vendored .py file (Tier 1 + Tier 2) compiles cleanly
+        for pyf in (rv / "rea_video").rglob("*.py"):
+            py_compile.compile(str(pyf), doraise=True)
+
+        # Tier 2 honest cv-check (passes both on Termux without cv2 AND on Cloud x64 with cv2!)
+        r_cv = subprocess.run(
+            [_sys.executable, str(ROOT_DIR / "factory.py"), "rea", "cv-check"],
+            capture_output=True, text=True, check=True,
+        )
+        cv_info = json.loads(r_cv.stdout)
+        if cv_info["has_cv2"]:
+            self.assertTrue(cv_info["ready"], f"Cloud cv2 present but Tier 2 import failed: {cv_info}")
+
+        # Tier 1 end-to-end on synthetic MP4 + WAV
+        with tempfile.TemporaryDirectory(prefix="l067_") as td:
+            tdp = Path(td)
+            mp4_p = tdp / "sample.mp4"
+            subprocess.run([
+                "ffmpeg", "-y", "-v", "error",
+                "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30:duration=2.0",
+                "-f", "lavfi", "-i", "sine=frequency=220:sample_rate=48000:duration=2.0",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(mp4_p),
+            ], check=True)
+            r_probe = subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "rea", "probe", str(mp4_p)],
+                capture_output=True, text=True, check=True,
+            )
+            self.assertIn("provenance", json.loads(r_probe.stdout))
+
+            r_aud = subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "rea", "audio", str(mp4_p), "--cuts", "1.0"],
+                capture_output=True, text=True, check=True,
+            )
+            self.assertIn("audio", json.loads(r_aud.stdout))
+
+            r_ss = subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "rea", "sound-source", str(mp4_p), "--cuts", "1.0"],
+                capture_output=True, text=True, check=True,
+            )
+            self.assertIn("per_clip", json.loads(r_ss.stdout))
+
+            lines_p = tdp / "lines.json"
+            lines_p.write_text(json.dumps([
+                {"start": 0.0, "end": 1.2, "text": "Hello world test sentence"},
+            ]), encoding="utf-8")
+            r_pro = subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "rea", "prosody", str(mp4_p), "--lines", str(lines_p)],
+                capture_output=True, text=True, check=True,
+            )
+            pro_json = json.loads(r_pro.stdout)
+            self.assertEqual(len(pro_json["lines"]), 1)
+            self.assertIn("rate", pro_json["lines"][0])
+
+        # Lazy skill indexed with zero pin_tokens growth
+        titles = {doc["title"].lower() for doc in load_skill_docs()}
+        self.assertIn("rea_video", titles)
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

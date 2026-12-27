@@ -1,0 +1,7 @@
+Source: https://github.com/JuneYaooo/rea-video
+License: Apache-2.0 (Copyright 2026 JuneYaooo)
+Mode: Hybrid (Tier 1 Termux + Cloud stdlib/numpy; Tier 2 Cloud x64 cv2)
+Included Tier 1 (Termux-safe): probe, prosody, audio, sound_source, classify, i18n, media, util, + refs/{taxonomy,audio,review}.md & primitives.yaml
+Included Tier 2 (Cloud x64 cv2): shots, transitions, camera_track, features, layers, aspects/*
+Skipped: docs/ (74.8 MB), videomd/review (entangled w/ VLM/report), sponsored chatcut/doubao/capsule-cinema files, BandIt v2 (CC BY-SA 4.0 weights), sherpa-onnx ASR, rapidocr, VLM wrappers.
+Patches: stripped capsule-cinema/DoubaoTTSTool promo lines from audio.py & refs/audio.md.

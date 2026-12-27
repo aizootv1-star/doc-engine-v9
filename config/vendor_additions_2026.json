@@ -103,6 +103,11 @@
       "source": "CMU Graphics Lab Motion Capture Database (via OpenMontage ink-theater/mocap)",
       "license": "CMU Free for all uses (commercial & research)",
       "role": "12 deduplicated 2D character mocap clips (clips/*.json + catalog.json + bvh2clip.mjs; duplicate clips.js omitted)"
+    },
+    "vendor/rea_video": {
+      "source": "https://github.com/JuneYaooo/rea-video (main, 2026-12-27)",
+      "license": "Apache-2.0 (Copyright 2026 JuneYaooo)",
+      "role": "Hybrid video/audio/lighting forensics (514 KB sealed closure, 32 files). Tier 1 Termux+Cloud (probe, prosody, audio HPSS/BPM/key, sound_source, classify, refs) via factory.py rea; Tier 2 Cloud x64 cv2 (shots, 11-class transitions, 12Hz camera_track, features, layers, aspects/*). Sponsor CTAs stripped."
     }
   },
   "npmAdditions": {
@@ -142,6 +147,7 @@
     "affaan-m/ECC full install & Antigravity fail-closed hooks (redundant 250+ non-video skills, Stop/PreToolUse hook locks, fal-ai-media, videodb, remotion-video-creation, manim-video, blender-motion-state-inspection, cadence.py)",
     "l0ng-ai/openidea (Rust/Tauri desktop IDE, 0 video/audio/FFmpeg/3D/Remotion hits; mobile is thin remote client)",
     "OpenMontage .agents/.claude demo MP4 bloat, CC BY-NC-SA 4.0 manimgl-best-practices, paid AI wrappers & live-403 loc.gov API",
-    "nexu-io/openmotion studio/src/desktop/tracking/templates-games, 278 schematic motion-* dirs, 96 draft cards, vendored three 0.128-0.181.2 (conflicts with three@0.187.0) & LFS third-party audio"
+    "nexu-io/openmotion studio/src/desktop/tracking/templates-games, 278 schematic motion-* dirs, 96 draft cards, vendored three 0.128-0.181.2 (conflicts with three@0.187.0) & LFS third-party audio",
+    "JuneYaooo/rea-video docs/ (74.8 MB demo GIFs), sponsored chatcut/doubao/remake-tools docs, capsule-cinema integrations, BandIt v2 (CC BY-SA 4.0 weights), sherpa-onnx ASR (160 MB), rapidocr, VLM API wrappers, rotting model YAMLs"
   ]
 }

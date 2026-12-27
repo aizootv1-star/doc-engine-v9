@@ -708,6 +708,17 @@
       "checkType": "code_note",
       "target": "cloud/hyperframes_runner.mjs",
       "requiredPattern": "buildIsolatedRenderEnv"
+    },
+    {
+      "id": "L067",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "title": "Hybrid Apache-2.0 rea-video forensics: Tier 1 Termux+Cloud (probe, prosody, audio HPSS/BPM/key, sound_source, classify) + Tier 2 Cloud x64 cv2 (lighting, grade, transitions, camera_track, features, layers)",
+      "rootCause": "doc-engine-v9 lacked mdat-free BMFF/C2PA/GB 45438 provenance scanning, pure-numpy HPSS/steady-tone/BPM/Krumhansl key/chorus audio analysis, per-line TTS prosody measurement, cut noise-floor jump detection, linear-light lighting ratio forensics, 11-class transition detection, and 12Hz grid-spread background camera tracking.",
+      "fix": "Vendor sealed 514 KB Apache-2.0 subset at vendor/rea_video/ (32 files, zero broken imports, sponsor CTAs stripped, BandIt v2 CC BY-SA 4.0 weights & 74.8 MB docs skipped) + lazy SKILL.md (0 extra pin_tokens); expose Termux+Cloud Tier 1 via pipeline/rea_video_bridge.py & factory.py rea (probe|audio|prosody|sound-source|cv-check); keep Tier 2 cv2 modules cleanly isolated for Cloud x64.",
+      "checkType": "code_note",
+      "target": "pipeline/rea_video_bridge.py",
+      "requiredPattern": "analyze_audio"
     }
   ]
 }

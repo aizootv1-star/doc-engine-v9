@@ -169,6 +169,12 @@ def main(argv: list[str] | None = None) -> int:
     p_ds.add_argument("out_dir", nargs="?")
     p_ds.add_argument("--require-credit", action="store_true")
 
+    p_rea = sub.add_parser("rea", help="Hybrid Apache-2.0 rea-video forensics (Tier 1 Termux+Cloud: probe|audio|prosody|sound-source|cv-check)")
+    p_rea.add_argument("action", choices=["probe", "audio", "prosody", "sound-source", "cv-check"])
+    p_rea.add_argument("input", nargs="?", type=Path)
+    p_rea.add_argument("--cuts", default="", help="Comma-separated cut timestamps in seconds")
+    p_rea.add_argument("--lines", type=Path, default=None, help="JSON list of {start,end,text} lines for prosody")
+
     ns = ap.parse_args(argv)
     if ns.cmd == "status":
         rc1 = _py("doctor_v9.py", ["--compact"])
@@ -396,6 +402,16 @@ def main(argv: list[str] | None = None) -> int:
         if ns.require_credit:
             ds_args.append("--require-credit")
         return subprocess.run(["node", str(script), *ds_args], cwd=str(ROOT)).returncode
+
+    if ns.cmd == "rea":
+        rea_args = [ns.action]
+        if ns.input is not None:
+            rea_args.append(str(ns.input))
+        if ns.cuts:
+            rea_args.extend(["--cuts", ns.cuts])
+        if ns.lines is not None:
+            rea_args.extend(["--lines", str(ns.lines)])
+        return _py("rea_video_bridge.py", rea_args)
 
     return 1
 
