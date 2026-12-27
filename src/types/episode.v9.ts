@@ -289,7 +289,13 @@ export interface VisualDataSpec {
     | "glass_timeline_waveform"
     | "glass_orbit_6cards"
     | "glass_export_confetti_morph"
-    | "glass_play_orb_loop_cta";
+    | "glass_play_orb_loop_cta"
+    | "glass_v03_hook_circle"
+    | "glass_v03_elliptical_pillars"
+    | "glass_v04_neon_arc_search"
+    | "glass_v04_lavender_light_pill"
+    | "glass_v07_timeline_3d_toggle"
+    | "glass_v03_views_to_play_orb";
   lookStyle3d?: "lit" | "clay" | "paper" | "blueprint" | "toon" | "voxel" | "thermal" | "synth" | "chrome" | "neon";
   moveWeight?: "stretch" | "squish" | "jump" | "apart";
   worldEnv?: "studio" | "nature_day" | "nature_golden" | "night_neon";

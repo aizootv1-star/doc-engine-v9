@@ -1,7 +1,7 @@
 import { TransitionSeries, type TransitionPresentation, linearTiming, springTiming } from "@remotion/transitions";
 import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { styled13Transition } from "./utils/whipBlurTransition";
+import { DiagonalAccentWipe, RadialGlassWash, styled13Transition } from "./utils/whipBlurTransition";
 import { MuseumSubtitleBar } from "./core/MuseumSubtitleBar";
 import { ensureV9Fonts } from "./core/fonts";
 import { TalkingHostRig } from "./host/TalkingHostRig";
@@ -147,17 +147,51 @@ const BeatFrameWrapper: React.FC<{
   );
 };
 
+const OpaqueGlassTransition: React.FC<{
+  children: React.ReactNode;
+  presentationDirection: "entering" | "exiting";
+  presentationProgress: number;
+  passedProps: { variant: "diagonal_yellow" | "radial_teal" | "solid_push" };
+}> = ({ children, presentationDirection, presentationProgress, passedProps }) => {
+  // 100% OPAQUE transition — ZERO grey double-exposure ghost frame (snapcn anti-pattern #12)!
+  if (presentationDirection === "exiting") {
+    return <AbsoluteFill style={{ overflow: "hidden" }}>{children}</AbsoluteFill>;
+  }
+  if (passedProps.variant === "diagonal_yellow") {
+    return (
+      <DiagonalAccentWipe progress={presentationProgress} accentHex="#EAE90A">
+        {children}
+      </DiagonalAccentWipe>
+    );
+  }
+  if (passedProps.variant === "radial_teal") {
+    return (
+      <RadialGlassWash progress={presentationProgress} tintHex="#64FFE6">
+        {children}
+      </RadialGlassWash>
+    );
+  }
+  const p = 1 - Math.pow(1 - Math.max(0, Math.min(1, presentationProgress)), 4);
+  return (
+    <AbsoluteFill style={{ overflow: "hidden", transform: `translate3d(${((1 - p) * 100).toFixed(2)}%, 0, 0)` }}>
+      {children}
+    </AbsoluteFill>
+  );
+};
+
 export const MainV9: React.FC<MainV9Props> = ({ episode, voRig, masterAudioPath }) => {
   ensureV9Fonts();
   const { fps } = useVideoConfig();
   const palette = resolveEpisodePalette(episode.niche, episode.channelPalette);
+  const isSilentShowcase = episode.audioMode === "silent_ui_showcase";
+  const transFrames = isSilentShowcase ? Math.round(fps * 0.25) : TRANSITION_FRAMES;
 
   let cursorFrames = 0;
   const timeline = episode.beats.map((beat, idx) => {
     const baseFrames = Math.max(15, Math.round(beat.durationSec * fps));
     const hasNext = idx < episode.beats.length - 1;
     // Compensate TransitionSeries overlap cleanly so total rendered frames == exact audio duration!
-    const seqDuration = baseFrames + (hasNext ? TRANSITION_FRAMES : 0);
+    const seqDuration = baseFrames + (hasNext ? transFrames : 0);
     const entry = { beat, from: cursorFrames, baseFrames, seqDuration, hasNext, idx };
     cursorFrames += baseFrames;
     return entry;
@@ -175,22 +209,34 @@ export const MainV9: React.FC<MainV9Props> = ({ episode, voRig, masterAudioPath 
                 startFrame={item.from}
                 palette={palette}
                 episodeCaptionPreset={episode.captionPreset}
-                silentUiShowcase={episode.audioMode === "silent_ui_showcase"}
+                silentUiShowcase={isSilentShowcase}
                 voRig={voRig}
               />
             </TransitionSeries.Sequence>
             {item.hasNext && (
               <TransitionSeries.Transition
                 presentation={
-                  styled13Transition({
-                    variant: resolveTransitionVariant(item.beat),
-                    direction: item.idx % 3 === 1 ? "up" : item.idx % 2 === 0 ? "left" : "right",
-                  }) as unknown as TransitionPresentation<Record<string, unknown>>
+                  (isSilentShowcase
+                    ? {
+                        component: OpaqueGlassTransition,
+                        props: {
+                          variant:
+                            item.beat.transitionType === "halftone_dot"
+                              ? "radial_teal"
+                              : item.beat.visualData?.gsapPreset === "glass_v04_neon_arc_search"
+                                ? "diagonal_yellow"
+                                : "radial_teal",
+                        },
+                      }
+                    : styled13Transition({
+                        variant: resolveTransitionVariant(item.beat),
+                        direction: item.idx % 3 === 1 ? "up" : item.idx % 2 === 0 ? "left" : "right",
+                      })) as unknown as TransitionPresentation<Record<string, unknown>>
                 }
                 timing={
                   item.beat.motionCurve === "WHIP_PAN"
-                    ? springTiming({ config: { damping: 22, stiffness: 320 }, durationInFrames: TRANSITION_FRAMES })
-                    : linearTiming({ durationInFrames: TRANSITION_FRAMES })
+                    ? springTiming({ config: { damping: 22, stiffness: 320 }, durationInFrames: transFrames })
+                    : linearTiming({ durationInFrames: transFrames })
                 }
               />
             )}
