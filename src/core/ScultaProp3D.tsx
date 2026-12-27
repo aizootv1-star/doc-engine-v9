@@ -56,15 +56,28 @@ const GlbMeshStage: React.FC<{ glbPath: string }> = ({ glbPath }) => {
   );
 };
 
-export const ScultaProp3D: React.FC<{ glbPath: string; widthPx?: number; heightPx?: number }> = ({
+export const ScultaProp3D: React.FC<{
+  glbPath: string;
+  widthPx?: number;
+  heightPx?: number;
+  toneMapping?: "agx" | "agx_punchy" | "aces_filmic" | "neutral";
+}> = ({
   glbPath,
   widthPx = 560,
   heightPx = 420,
+  toneMapping = "agx_punchy",
 }) => {
   const handleCreated = useCallback((state: { gl: THREE.WebGLRenderer; scene: THREE.Scene }) => {
     const procEnv = getOrBuildProceduralPmrem(state.gl, "studio_dark");
     if (procEnv) state.scene.environment = procEnv;
-  }, []);
+    state.gl.toneMapping =
+      toneMapping === "aces_filmic"
+        ? THREE.ACESFilmicToneMapping
+        : toneMapping === "neutral"
+          ? THREE.NeutralToneMapping
+          : THREE.AgXToneMapping;
+    state.gl.toneMappingExposure = toneMapping === "agx_punchy" ? 1.08 : 1.04;
+  }, [toneMapping]);
 
   return (
     <div style={{ width: widthPx, height: heightPx, pointerEvents: "none" }}>
@@ -72,7 +85,7 @@ export const ScultaProp3D: React.FC<{ glbPath: string; widthPx?: number; heightP
         width={widthPx}
         height={heightPx}
         camera={{ position: [0, 1.2, 5.4], fov: 36 }}
-        gl={{ antialias: true, alpha: true, toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.05 }}
+        gl={{ antialias: true, alpha: true, toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.08 }}
         onCreated={handleCreated}
       >
         <hemisphereLight args={["#dcebff", "#1e293b", 0.55]} />

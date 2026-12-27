@@ -455,6 +455,9 @@ def build_unified_plan(
             "lutPreset": lut_label,
             "ffmpegGrade": ffmpeg_grade,
             "animatorLook": decision.get("animatorLook"),
+            "lookProfile": decision.get("lookProfile") or "clean_science_editorial",
+            "environmentClass": decision.get("environmentClass") or "interior_studio",
+            "renderingIntent": decision.get("renderingIntent") or "photoreal_pbr",
             "pbrMaterialHints": decision.get("pbrMaterialHints"),
             "whyChosen": decision.get("whyChosen"),
             "outsideChannelPool": bool(decision.get("outsideChannelPool")),
@@ -515,7 +518,7 @@ def build_unified_plan(
         vd["renderEngine"] = "remotion-v9"
         vd["engineStyleId"] = chosen_mod
         vd.setdefault("enablePostFx", True)
-        vd.setdefault("toneMapping", "agx_punchy" if is_twist else "agx")
+        vd.setdefault("toneMapping", "agx_punchy")
         vd.setdefault("realismProfile", "swangle_cpu_cinema")
         prev_engines.append(str(vd["renderEngine"]))
         prev_styles.append(str(vd["engineStyleId"]))
@@ -556,6 +559,19 @@ def build_unified_plan(
             for b in beats:
                 b["durationSec"] = round(max(1.0, b["durationSec"] * ratio), 2)
 
+    # Determine episode-dominant 4-axis Look Bible (fresh per video, consistent inside 1 video!)
+    look_counts = Counter(str((b.get("visualData") or {}).get("lookProfile") or "clean_science_editorial") for b in beats)
+    dom_look = look_counts.most_common(1)[0][0] if look_counts else "clean_science_editorial"
+    look_lib_p = Path(__file__).resolve().parent.parent / "config" / "LOOK_PROFILES.json"
+    look_spec: dict[str, Any] = {}
+    if look_lib_p.is_file():
+        look_spec = (json.loads(look_lib_p.read_text(encoding="utf-8")).get("lookProfiles") or {}).get(dom_look) or {}
+    ep_tm = str(look_spec.get("toneMapping") or "agx_punchy")
+    for b in beats:
+        vd = b.get("visualData") or {}
+        if not vd.get("lookOverrideReason"):
+            vd["toneMapping"] = ep_tm
+
     ep: dict[str, Any] = {
         "schemaVersion": "v9.0",
         "slug": slug,
@@ -571,9 +587,17 @@ def build_unified_plan(
         "channelPalette": ch_cfg.get("palette"),
         "postProcessing": {
             "lutPreset": ch_cfg.get("lutPreset", "clean_daylight"),
-            "ffmpegGrade": ch_cfg.get("ffmpegGrade", "kodachrome"),
+            "ffmpegGrade": look_spec.get("defaultFfmpegGrade") or ch_cfg.get("ffmpegGrade", "kodachrome"),
             "realismProfile": "swangle_cpu_cinema",
-            "toneMapping": "agx_punchy",
+            "lookProfile": dom_look,
+            "environmentClass": str(look_spec.get("environmentClass") or "interior_studio"),
+            "renderingIntent": str(look_spec.get("renderingIntent") or "photoreal_pbr"),
+            "toneMapping": ep_tm,
+            "fogDensity": float(look_spec.get("fogDensity", 0.0)),
+            "dustMode": str(look_spec.get("dustMode", "none")),
+            "filmGrain": float(look_spec.get("filmGrain", 0.004)),
+            "gradeMode": "subtle",
+            "alreadyGrained": True,
             "n8ao": True,
             "bloom": True,
             "agx": True,
@@ -598,6 +622,26 @@ def build_unified_plan(
         plan_dir = out_dir / "plan"
         plan_dir.mkdir(parents=True, exist_ok=True)
         atomic_write_json(out_dir / "episode.v9.json", ep)
+        atomic_write_json(plan_dir / "look_bible.json", {
+            "schemaVersion": "look_bible.v1",
+            "slug": slug,
+            "lookProfile": dom_look,
+            "environmentClass": str(look_spec.get("environmentClass") or "interior_studio"),
+            "renderingIntent": str(look_spec.get("renderingIntent") or "photoreal_pbr"),
+            "toneMapping": ep_tm,
+            "ffmpegGrade": ep["postProcessing"]["ffmpegGrade"],
+            "fogMode": str(look_spec.get("fogMode") or "none"),
+            "fogDensity": float(look_spec.get("fogDensity", 0.0)),
+            "dustMode": str(look_spec.get("dustMode") or "none"),
+            "bloomThreshold": float(look_spec.get("bloomThreshold", 1.15)),
+            "bloomRadius": float(look_spec.get("bloomRadius", 0.48)),
+            "bloomIntensity": float(look_spec.get("bloomIntensity", 0.24)),
+            "filmGrain": float(look_spec.get("filmGrain", 0.004)),
+            "bgEnvScale": float(look_spec.get("bgEnvScale", 0.35)),
+            "metalEnvScale": float(look_spec.get("metalEnvScale", 1.25)),
+            "displayClearcoatMax": float(look_spec.get("displayClearcoatMax", 0.15)),
+            "qaBands": look_spec.get("qaBands") or {},
+        })
         atomic_write_json(plan_dir / "director_plan.json", {
             "audit": audit,
             "director4Pass": {k: v for k, v in d4.items() if k != "markdown"},

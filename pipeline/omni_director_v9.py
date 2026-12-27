@@ -497,7 +497,8 @@ def omni_direct_episode(
         vd.setdefault("narrativeRole", "ACT1_HOOK" if idx == 0 else ("ACT4_CLIMAX" if bool(beat.get("tensionPeak")) else "ACT3_LOOP"))
         vd.setdefault("textureKeywords", ["brushed metal", "matte slate", "micro grain"] if "3D" in str(chosen_mod) else ["editorial print", "crisp ink"])
         vd.setdefault("realismProfile", "colab_t4_imax" if str(vd.get("renderEngine") or "") in {"three-pathtracer", "mitsuba-3"} else "swangle_cpu_cinema")
-        vd.setdefault("toneMapping", "agx_punchy" if bool(beat.get("tensionPeak")) else "agx")
+        vd.setdefault("toneMapping", str((ep.get("postProcessing") or {}).get("toneMapping") or "agx_punchy"))
+        vd.setdefault("lookProfile", str((ep.get("postProcessing") or {}).get("lookProfile") or "clean_science_editorial"))
         vd.setdefault("enablePostFx", True)
         beat["visualData"] = vd
 

@@ -82,7 +82,10 @@
       "cpp3dMoods": ["Water", "Atmospheric", "Night"],
       "pbrHints": ["metal.steel-brushed", "rubber.matte", "stone.natural", "metal.copper"],
       "remotionPreferred": ["GlobeChokepoint3D", "TerrainMap3D", "DepthParallaxMesh3D", "GeoLayers3DFlight"],
-      "animatorLook": "kit-lit"
+      "animatorLook": "kit-lit",
+      "lookProfile": "ocean_subsea_geo",
+      "environmentClass": "underwater_subsea",
+      "renderingIntent": "photoreal_pbr"
     },
     {
       "domain": "tech_ai_code",
@@ -91,7 +94,10 @@
       "cpp3dMoods": ["Tech", "Geometric", "Neon"],
       "pbrHints": ["metal.aluminum", "plastic.glossy", "metal.gold"],
       "remotionPreferred": ["CodeIdeStage", "CutawayMatrix3D", "GsapMotionStage", "CanvasGenerativeStage"],
-      "animatorLook": "kit-blueprint"
+      "animatorLook": "kit-blueprint",
+      "lookProfile": "semiconductor_noir",
+      "environmentClass": "cleanroom_iso1",
+      "renderingIntent": "photoreal_pbr"
     },
     {
       "domain": "finance_business_scale",
@@ -100,7 +106,10 @@
       "cpp3dMoods": ["Minimal", "Architectural"],
       "pbrHints": ["metal.gold", "metal.brass", "coating.painted-metal", "ceramic.glazed"],
       "remotionPreferred": ["ChartDataRaceStage", "CityScaleCubes3D", "ThermalReceiptPrinter", "ZOcclusionCounterHero", "TornStripUnroll"],
-      "animatorLook": "kit-clay"
+      "animatorLook": "kit-clay",
+      "lookProfile": "finance_saas_editorial",
+      "environmentClass": "macro_tabletop",
+      "renderingIntent": "flat_graphic_2d"
     },
     {
       "domain": "medical_anatomy_physics",
@@ -109,7 +118,10 @@
       "cpp3dMoods": ["Clinical", "Clean", "Refracted"],
       "pbrHints": ["skin.human.code-only", "metal.steel-polished", "plastic.matte"],
       "remotionPreferred": ["AnatomyXRay3D", "StudioHero3D", "CutawayMatrix3D"],
-      "animatorLook": "kit-thermal"
+      "animatorLook": "kit-thermal",
+      "lookProfile": "medical_clinical_3d",
+      "environmentClass": "macro_tabletop",
+      "renderingIntent": "photoreal_pbr"
     },
     {
       "domain": "crime_mystery_history",
@@ -118,7 +130,10 @@
       "cpp3dMoods": ["Noir", "Moody", "Dramatic"],
       "pbrHints": ["stone.natural", "wood.varnished", "coating.painted-metal"],
       "remotionPreferred": ["IsometricDiorama3D", "GoboDarkDesk", "PolarityFlipXRay", "DetectiveDeskHost"],
-      "animatorLook": "kit-shadow"
+      "animatorLook": "kit-shadow",
+      "lookProfile": "crime_noir_dossier",
+      "environmentClass": "interior_studio",
+      "renderingIntent": "photoreal_pbr"
     },
     {
       "domain": "product_phone_hardware",
@@ -127,7 +142,10 @@
       "cpp3dMoods": ["Studio", "Metallic", "Polished"],
       "pbrHints": ["metal.aluminum", "metal.steel-polished", "plastic.glossy"],
       "remotionPreferred": ["StudioHero3D", "GsapMotionStage", "SplitEvidencePresenter"],
-      "animatorLook": "kit-chrome"
+      "animatorLook": "kit-chrome",
+      "lookProfile": "hardware_gallery_light",
+      "environmentClass": "macro_tabletop",
+      "renderingIntent": "photoreal_pbr"
     },
     {
       "domain": "aviation_engineering_space",
@@ -136,7 +154,10 @@
       "cpp3dMoods": ["Industrial", "Metallic", "Clean", "Refracted"],
       "pbrHints": ["metal.aluminum", "metal.steel-brushed", "coating.painted-metal"],
       "remotionPreferred": ["CutawayMatrix3D", "StudioHero3D", "AnatomyXRay3D", "CityScaleCubes3D"],
-      "animatorLook": "kit-blueprint"
+      "animatorLook": "kit-blueprint",
+      "lookProfile": "aviation_industrial",
+      "environmentClass": "exterior_vista",
+      "renderingIntent": "photoreal_pbr"
     },
     {
       "domain": "food_psychology_everyday",
@@ -145,7 +166,10 @@
       "cpp3dMoods": ["Warm", "Organic", "Minimal", "Soft"],
       "pbrHints": ["ceramic.glazed", "wood.varnished", "stone.natural"],
       "remotionPreferred": ["PaperDoodleStage", "GsapMotionStage", "DepthParallaxMesh3D", "SplitEvidencePresenter"],
-      "animatorLook": "kit-clay"
+      "animatorLook": "kit-clay",
+      "lookProfile": "warm_food_craft",
+      "environmentClass": "macro_tabletop",
+      "renderingIntent": "photoreal_pbr"
     }
   ],
   "channelAffinity": {

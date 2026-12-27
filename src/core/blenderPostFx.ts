@@ -16,7 +16,7 @@ import {
   ToneMappingMode,
 } from "postprocessing";
 import { N8AOPostPass } from "n8ao";
-import { resolveActiveRealismProfile, type RealismProfileId } from "./proceduralPbrKit";
+import { resolveActiveRealismProfile, resolveLookProfile, type LookProfileId, type RealismProfileId } from "./proceduralPbrKit";
 
 const FILM_FINISH_FRAGMENT = /* glsl */ `
 uniform float uGrainStrength;
@@ -39,12 +39,12 @@ float ffTpdf(vec2 px, float seed) {
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
   vec3 col = max(inputColor.rgb, vec3(0.0));
 
-  // Optional Prisma AgX-Punchy filmic grade look (calibrated power + sat lift with soft toe guard)
+  // Optional Prisma AgX-Punchy filmic grade look (calibrated to match cleanGlslLib.ts cgAgxPunchy: pow 1.35 / sat 1.40 with soft toe guard)
   if (uPunchyLook > 0.5) {
     vec3 toeSafe = max(col, vec3(0.0));
-    col = mix(toeSafe, pow(toeSafe, vec3(1.26)), smoothstep(0.0, 0.14, max(toeSafe.r, max(toeSafe.g, toeSafe.b))));
+    col = mix(toeSafe, pow(toeSafe, vec3(1.30)), smoothstep(0.0, 0.14, max(toeSafe.r, max(toeSafe.g, toeSafe.b))));
     float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    col = clamp(vec3(l) + (col - vec3(l)) * 1.32, 0.0, 1.0);
+    col = clamp(vec3(l) + (col - vec3(l)) * 1.36, 0.0, 1.0);
   }
 
   // Subtle natural cos^4 optical lens vignetting (never muddy black walls)
@@ -72,8 +72,8 @@ export class FilmFinishEffect extends Effect {
       blendFunction: BlendFunction.SRC,
       attributes: EffectAttribute.NONE,
       uniforms: new Map<string, THREE.Uniform<number>>([
-        ["uGrainStrength", new THREE.Uniform(Math.max(0, Math.min(0.02, opts.grainStrength ?? 0.014)))],
-        ["uVignetteDarkness", new THREE.Uniform(Math.max(0, Math.min(0.28, opts.vignetteDarkness ?? 0.2)))],
+        ["uGrainStrength", new THREE.Uniform(Math.max(0, Math.min(0.014, opts.grainStrength ?? 0.004)))],
+        ["uVignetteDarkness", new THREE.Uniform(Math.max(0, Math.min(0.24, opts.vignetteDarkness ?? 0.16)))],
         ["uFrameSeed", new THREE.Uniform(opts.frameSeed ?? 0)],
         ["uPunchyLook", new THREE.Uniform(opts.punchyLook ? 1 : 0)],
       ]),
@@ -90,6 +90,7 @@ export interface BlenderPostFxOptions {
   width: number;
   height: number;
   realismProfile?: RealismProfileId | string;
+  lookProfile?: LookProfileId | string;
   toneMapping?: "agx" | "agx_punchy" | "aces_filmic" | "neutral";
   enableN8ao?: boolean;
   enableDof?: boolean;
@@ -98,6 +99,7 @@ export interface BlenderPostFxOptions {
   bokehScale?: number;
   bloomIntensity?: number;
   bloomThreshold?: number;
+  bloomRadius?: number;
   chromaticAberration?: number;
   filmGrain?: number;
   vignetteDarkness?: number;
@@ -129,6 +131,8 @@ export function createBlenderEeveeComposerHandle(
   opts: BlenderPostFxOptions,
 ): BlenderComposerHandle {
   const prof = resolveActiveRealismProfile(opts.realismProfile);
+  const lookProf = opts.lookProfile ? resolveLookProfile(opts.lookProfile) : null;
+  const effectiveToneMapping = opts.toneMapping ?? lookProf?.toneMapping ?? "agx_punchy";
 
   // Enforce zero double tone-mapping on base renderer whenever composer owns output
   renderer.toneMapping = THREE.NoToneMapping;
@@ -176,15 +180,16 @@ export function createBlenderEeveeComposerHandle(
     );
   }
 
-  const safeBloomThreshold = Math.max(1.02, opts.bloomThreshold ?? prof.bloomThreshold);
-  // Wide energy-preserving mipmap blur emulates Prisma Look::scatter() lens glare in linear HDR (zero extra FBO!)
+  const safeBloomThreshold = Math.max(1.02, opts.bloomThreshold ?? lookProf?.bloomThreshold ?? prof.bloomThreshold);
+  // Tight selective mipmap glare by default (0.48); cinema halation presets opt into radius up to 0.78!
+  const safeBloomRadius = Math.max(0.25, Math.min(0.78, opts.bloomRadius ?? lookProf?.bloomRadius ?? prof.bloomRadius ?? 0.48));
   linearEffects.push(
     new BloomEffect({
       luminanceThreshold: safeBloomThreshold,
-      luminanceSmoothing: 0.2,
-      intensity: Math.min(0.42, opts.bloomIntensity ?? prof.bloomIntensity),
+      luminanceSmoothing: 0.16,
+      intensity: Math.min(0.42, opts.bloomIntensity ?? lookProf?.bloomIntensity ?? prof.bloomIntensity),
       mipmapBlur: true,
-      radius: 0.78,
+      radius: safeBloomRadius,
     }),
   );
 
@@ -211,20 +216,20 @@ export function createBlenderEeveeComposerHandle(
   }
 
   const tmMode =
-    opts.toneMapping === "aces_filmic"
+    effectiveToneMapping === "aces_filmic"
       ? ToneMappingMode.ACES_FILMIC
-      : opts.toneMapping === "neutral"
+      : effectiveToneMapping === "neutral"
         ? ToneMappingMode.NEUTRAL
         : ToneMappingMode.AGX;
   linearEffects.push(new ToneMappingEffect({ mode: tmMode }));
   composer.addPass(new EffectPass(camera, ...linearEffects));
 
-  // Pass B: Display-referred Fused Grain + cos^4 Vignette + TPDF Dither + SMAA Ultra
+  // Pass B: Display-referred Fused Genre-Adaptive Grain + cos^4 Vignette + TPDF Dither + SMAA Ultra
   const filmFinish = new FilmFinishEffect({
-    grainStrength: Math.min(0.02, opts.filmGrain ?? prof.filmGrain),
-    vignetteDarkness: Math.min(0.28, opts.vignetteDarkness ?? prof.vignetteDarkness),
+    grainStrength: Math.min(0.014, opts.filmGrain ?? lookProf?.filmGrain ?? prof.filmGrain),
+    vignetteDarkness: Math.min(0.24, opts.vignetteDarkness ?? lookProf?.vignetteDarkness ?? prof.vignetteDarkness),
     frameSeed: opts.frameSeed ?? 0,
-    punchyLook: opts.toneMapping === "agx_punchy",
+    punchyLook: effectiveToneMapping === "agx_punchy",
   });
   const displayEffects: Effect[] = [filmFinish];
   if (opts.enableSmaa ?? prof.enableSmaa) {

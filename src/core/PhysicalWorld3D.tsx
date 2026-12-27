@@ -13,9 +13,13 @@ import {
   getOrBuildProceduralPmrem,
   getProceduralPbrMaps,
   resolveActiveRealismProfile,
+  resolveLookProfile,
+  type EnvironmentClassId,
+  type LookProfileId,
   type ProceduralEnvMood,
   type ProceduralPbrMapSet,
   type RealismProfileId,
+  type RenderingIntentId,
 } from "./proceduralPbrKit";
 import { verticalFovFromLensCombo, type CineLensComboId } from "./cineLensPresets";
 
@@ -323,6 +327,10 @@ export interface PhysicalWorld3DProps {
   hdriPath?: string;
   splatPath?: string;
   realismProfile?: RealismProfileId | string;
+  lookProfile?: LookProfileId | string;
+  environmentClass?: EnvironmentClassId | string;
+  renderingIntent?: RenderingIntentId | string;
+  lookOverrideReason?: string;
   toneMapping?: "agx" | "agx_punchy" | "aces_filmic" | "neutral";
   enablePostFx?: boolean;
   enableN8ao?: boolean;
@@ -420,6 +428,7 @@ const BlenderPostFxBridge: React.FC<{
   width: number;
   height: number;
   realismProfile?: RealismProfileId | string;
+  lookProfile?: LookProfileId | string;
   toneMapping?: "agx" | "agx_punchy" | "aces_filmic" | "neutral";
   enableN8ao?: boolean;
   enableDof?: boolean;
@@ -433,6 +442,7 @@ const BlenderPostFxBridge: React.FC<{
   width,
   height,
   realismProfile,
+  lookProfile,
   toneMapping,
   enableN8ao,
   enableDof,
@@ -444,12 +454,13 @@ const BlenderPostFxBridge: React.FC<{
       width: Math.max(1, width),
       height: Math.max(1, height),
       realismProfile,
+      lookProfile,
       toneMapping,
       enableN8ao,
       enableDof,
       frameSeed,
     });
-  }, [gl, scene, camera, width, height, realismProfile, toneMapping, enableN8ao, enableDof]);
+  }, [gl, scene, camera, width, height, realismProfile, lookProfile, toneMapping, enableN8ao, enableDof]);
 
   useEffect(() => {
     handle?.setFrameSeed(frameSeed);
@@ -605,22 +616,33 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
   hdriPath,
   splatPath,
   realismProfile,
+  lookProfile,
+  environmentClass,
+  renderingIntent,
   toneMapping = "agx_punchy",
   enablePostFx,
   enableN8ao,
   enableDof,
-  enableDustParticles = true,
-  enableFog = true,
+  enableDustParticles,
+  enableFog,
   syncCamera = false,
   children,
 }) => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const prof = resolveActiveRealismProfile(realismProfile);
-  const usePostFx = enablePostFx ?? prof.enablePostFx;
+  const lookProf = lookProfile ? resolveLookProfile(lookProfile) : null;
+  const effIntent = renderingIntent ?? lookProf?.renderingIntent ?? "photoreal_pbr";
+  const effEnvClass = environmentClass ?? lookProf?.environmentClass ?? "macro_tabletop";
+  const usePostFx = (enablePostFx ?? prof.enablePostFx) && effIntent !== "flat_graphic_2d" && effIntent !== "archival_footage";
   const useN8ao = enableN8ao ?? prof.enableN8ao;
   const useDof = enableDof ?? prof.enableDof;
+  const allowDust = enableDustParticles ?? (lookProf ? lookProf.dustMode !== "none" : effEnvClass === "exterior_vista" || effEnvClass === "underwater_subsea" || effEnvClass === "furnace_combat");
+  const allowFog = enableFog ?? (lookProf ? lookProf.fogMode !== "none" && lookProf.fogDensity > 0 : prof.fogDensity > 0 && effEnvClass !== "vacuum_space" && effEnvClass !== "cleanroom_iso1" && effEnvClass !== "macro_tabletop");
+  const heroDist = Math.max(2.5, Math.hypot(cameraPos[0], cameraPos[1], cameraPos[2]));
   const cfg = WORLD_3D_PRESETS[preset] || WORLD_3D_PRESETS["gallery-daylight"];
+  const effHemi = lookProf ? lookProf.hemiIntensity : cfg.hemiIntensity;
+  const effToneMapping = toneMapping ?? lookProf?.toneMapping ?? "agx_punchy";
   const w = widthPx ?? width;
   const h = heightPx ?? height;
   const resolvedFov = lensCombo ? verticalFovFromLensCombo(lensCombo, fov) : fov;
@@ -672,6 +694,9 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
       state.gl.shadowMap.type = THREE.PCFShadowMap;
       state.gl.localClippingEnabled = true;
 
+      if (lookProf) {
+        state.scene.environmentIntensity = cfg.isLight ? lookProf.bgEnvScale : lookProf.bgEnvScale;
+      }
       // Always guarantee Law 2 IBL via cached procedural studio/sky PMREM when no external HDRI is given!
       if (!hdriPath) {
         const procEnv = getOrBuildProceduralPmrem(state.gl, presetToEnvMood(preset));
@@ -749,10 +774,14 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
         gl={{ antialias: true, alpha: true, powerPreference: "default" }}
         onCreated={handleCreated}
       >
-        {enableFog && prof.fogDensity > 0 ? (
-          <fogExp2 attach="fog" args={[cfg.bgBottom, prof.fogDensity]} />
+        {allowFog ? (
+          lookProf?.fogMode === "linear_behind_hero" ? (
+            <fog attach="fog" args={[cfg.bgBottom, heroDist * Math.max(1.2, lookProf.fogNearHeroMult || 1.6), heroDist * Math.max(4.0, lookProf.fogFarHeroMult || 6.0)]} />
+          ) : (
+            <fogExp2 attach="fog" args={[cfg.bgBottom, lookProf?.fogDensity ?? prof.fogDensity]} />
+          )
         ) : null}
-        <hemisphereLight args={[cfg.hemiSky, cfg.hemiGround, cfg.hemiIntensity]} />
+        <hemisphereLight args={[cfg.hemiSky, cfg.hemiGround, effHemi]} />
         <directionalLight
           position={cfg.sunPos}
           intensity={cfg.sunIntensity}
@@ -789,7 +818,7 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
             />
           </mesh>
         ) : null}
-        {enableDustParticles && prof.maxParticles > 0 ? (
+        {allowDust && prof.maxParticles > 0 ? (
           <AtmosphericDustField count={prof.maxParticles} color={cfg.rimColor} />
         ) : null}
         {splatPath && stageCtx ? <SplatBackdrop3D scene={stageCtx.scene} splatPath={splatPath} /> : null}
@@ -805,7 +834,8 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
             width={w}
             height={h}
             realismProfile={realismProfile}
-            toneMapping={toneMapping}
+            lookProfile={lookProfile}
+            toneMapping={effToneMapping}
             enableN8ao={useN8ao}
             enableDof={useDof}
             frameSeed={frame}

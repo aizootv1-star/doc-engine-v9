@@ -135,12 +135,32 @@ def _build_artifacts(mp4_path: Path, out_dir: Path, duration: float) -> dict[str
     }
 
 
+def _load_look_bands(look_profile: str | None) -> dict[str, float]:
+    lp_path = Path(__file__).resolve().parent.parent / "config" / "LOOK_PROFILES.json"
+    if lp_path.is_file():
+        data = json.loads(lp_path.read_text(encoding="utf-8"))
+        prof = (data.get("lookProfiles") or {}).get(look_profile or "clean_science_editorial") or {}
+        if prof.get("qaBands"):
+            return {k: float(v) for k, v in prof["qaBands"].items()}
+    return {
+        "lumaMin": 32.0,
+        "lumaMax": 220.0,
+        "satMin": 0.14,
+        "satMax": 0.72,
+        "contrastStdMin": 28.0,
+        "p02Max": 45.0,
+        "clipWhiteMaxPct": 1.5,
+        "grainTempDiffMax": 2.2,
+    }
+
+
 def audit_video_look(
     mp4_path: Path,
     artifacts_dir: Path | None = None,
     sample_fps: float = 6.0,
     max_black_run: int = 3,
     allow_dark_editorial: bool = False,
+    look_profile: str | None = None,
 ) -> dict[str, Any]:
     if not mp4_path.is_file():
         return {"passed": False, "errors": [f"Video missing: {mp4_path}"], "warnings": [], "metrics": {}}
@@ -167,15 +187,41 @@ def audit_video_look(
     tail_frozen_count = 0
     tail_window = max(3, int(round(sample_fps * 1.4)))
 
+    bands = _load_look_bands(look_profile)
     luma_series: list[float] = []
+    sat_series: list[float] = []
+    std_series: list[float] = []
+    p02_series: list[float] = []
+    clip_series: list[float] = []
+    milky_haze_indices: list[int] = []
     for idx, fpath in enumerate(frames):
         with Image.open(fpath) as im:
-            arr = np.asarray(im.convert("L"), dtype=np.float32)
+            rgb = np.asarray(im.convert("RGB"), dtype=np.float32)
+        h_px = rgb.shape[0]
+        # Analyze middle hero band (ignore top HUD & bottom caption band!)
+        y0_h, y1_h = int(h_px * 0.12), int(h_px * 0.76)
+        hero = rgb[y0_h:y1_h, :, :]
+        arr = 0.2126 * rgb[:, :, 0] + 0.7152 * rgb[:, :, 1] + 0.0722 * rgb[:, :, 2]
+        hero_y = arr[y0_h:y1_h, :]
+        mx = hero.max(axis=2)
+        mn = hero.min(axis=2)
+        sat_val = float(np.mean(np.where(mx > 1.0, (mx - mn) / np.maximum(mx, 1e-6), 0.0)))
         mean_y = float(np.mean(arr))
         std_y = float(np.std(arr))
         ptp_y = float(np.max(arr) - np.min(arr))
+        hero_std = float(np.std(hero_y))
+        hero_p02 = float(np.percentile(hero_y, 2))
+        clip_pct = float(np.mean(hero_y >= 250.0) * 100.0)
         luma_series.append(mean_y)
+        sat_series.append(sat_val)
+        std_series.append(hero_std)
+        p02_series.append(hero_p02)
+        clip_series.append(clip_pct)
         min_luma = min(min_luma, mean_y)
+
+        # G4_MILKY_HAZE (profile-relative: allows bright white gallery ads, catches washed foggy grey!)
+        if sat_val < bands["satMin"] and hero_std < bands["contrastStdMin"] and hero_p02 > bands["p02Max"]:
+            milky_haze_indices.append(idx)
 
         # Flat or pitch-black frame detection (`>3` consecutive frames = transition void / black cut!)
         is_black_void = mean_y < 14.0 and std_y < 4.0 and ptp_y < 18.0
@@ -219,6 +265,23 @@ def audit_video_look(
     if len(frames) >= tail_window + 4 and tail_frozen_count >= tail_window - 1:
         warnings.append("G3 end hold > 1.4s completely static; keep subtle camera drift through last frame")
 
+    avg_sat = float(np.mean(sat_series)) if sat_series else 0.0
+    med_sat = float(np.median(sat_series)) if sat_series else 0.0
+    avg_std = float(np.mean(std_series)) if std_series else 0.0
+    avg_clip = float(np.mean(clip_series)) if clip_series else 0.0
+    avg_p02 = float(np.mean(p02_series)) if p02_series else 0.0
+    p75_p02 = float(np.percentile(p02_series, 75)) if p02_series else 0.0
+    milky_ratio = len(milky_haze_indices) / max(1, len(frames))
+    if milky_ratio >= 0.25 or (med_sat < bands["satMin"] and p75_p02 > bands["p02Max"]):
+        warnings.append(
+            f"G4_MILKY_HAZE ({look_profile or 'default'}): washed/foggy look detected "
+            f"(med_sat={med_sat:.3f}<{bands['satMin']}, p75_p02={p75_p02:.1f}>{bands['p02Max']}, avg_std={avg_std:.1f}, ratio={milky_ratio*100:.0f}%)"
+        )
+    if avg_clip > bands["clipWhiteMaxPct"]:
+        warnings.append(
+            f"G5_HIGHLIGHT_BLOWOUT ({look_profile or 'default'}): avg clip_white={avg_clip:.2f}% > {bands['clipWhiteMaxPct']}%"
+        )
+
     artifact_paths: dict[str, str] = {}
     if artifacts_dir is not None and stream_info["duration"] > 0.2:
         artifact_paths = _build_artifacts(mp4_path, artifacts_dir, stream_info["duration"])
@@ -229,9 +292,17 @@ def audit_video_look(
         "warnings": warnings,
         "metrics": {
             **stream_info,
+            "look_profile": look_profile or "default",
             "sampled_frames": len(frames),
             "sample_fps": sample_fps,
             "min_mean_luma": round(min_luma, 2),
+            "avg_hero_sat": round(avg_sat, 3),
+            "med_hero_sat": round(med_sat, 3),
+            "avg_hero_std": round(avg_std, 2),
+            "avg_hero_p02": round(avg_p02, 2),
+            "p75_hero_p02": round(p75_p02, 2),
+            "avg_clip_white_pct": round(avg_clip, 3),
+            "milky_haze_ratio": round(milky_ratio, 3),
             "max_consec_black": max_consec_black,
             "max_consec_flat": max_consec_flat,
             "tail_frozen_samples": tail_frozen_count,
@@ -246,6 +317,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--artifacts-dir", type=Path, default=None, help="Optional dir for sheet.jpg, mid.jpg, strips.jpg")
     p.add_argument("--sample-fps", type=float, default=6.0)
     p.add_argument("--max-black-run", type=int, default=3)
+    p.add_argument("--look-profile", default=None, help="LOOK_PROFILES.json profile id for adaptive G4/G5 bands")
     p.add_argument("--strict", action="store_true")
     p.add_argument("--json", action="store_true")
     p.add_argument("--compact", action="store_true")
@@ -256,6 +328,7 @@ def main(argv: list[str] | None = None) -> int:
         artifacts_dir=args.artifacts_dir,
         sample_fps=args.sample_fps,
         max_black_run=args.max_black_run,
+        look_profile=args.look_profile,
     )
     if args.compact:
         m = rep["metrics"]

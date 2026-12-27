@@ -103,8 +103,9 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b1019);
-scene.fog = new THREE.FogExp2(0x0b1019, 0.022);
+scene.background = new THREE.Color(0x080c14);
+// 4-Axis Law 3: zero fog on macro/studio showcase; linear fog behind hero only on vistas!
+scene.fog = null;
 const cam = new THREE.PerspectiveCamera(35, W / H, 0.1, 80);
 
 // Law 2: Procedural studio PMREM IBL (zero external HDR needed)
@@ -148,13 +149,13 @@ n8.configuration.gammaCorrection = false; n8.configuration.halfRes = true; n8.co
 composer.addPass(n8);
 composer.addPass(new EffectPass(
   cam,
-  new BloomEffect({ luminanceThreshold: 1.08, luminanceSmoothing: 0.14, intensity: 0.25, mipmapBlur: true }),
+  new BloomEffect({ luminanceThreshold: 1.15, luminanceSmoothing: 0.16, intensity: 0.24, mipmapBlur: true, radius: 0.48 }),
   new ChromaticAberrationEffect({ offset: new THREE.Vector2(0.00055, 0.00033), radialModulation: true, modulationOffset: 0.25 }),
   new ToneMappingEffect({ mode: ToneMappingMode.AGX })
 ));
 composer.addPass(new EffectPass(
   cam,
-  new VignetteEffect({ eskil: false, offset: 0.26, darkness: 0.2 }),
+  new VignetteEffect({ eskil: false, offset: 0.28, darkness: 0.16 }),
   new SMAAEffect({ preset: SMAAPreset.ULTRA })
 ));
 

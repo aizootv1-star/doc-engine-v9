@@ -196,8 +196,9 @@ if (!okWgpu) {
   document.body.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b1220);
-  scene.fog = new THREE.FogExp2(0x0b1220, 0.022);
+  scene.background = new THREE.Color(0x080c14);
+  // 4-Axis Law 3: zero fog on macro/studio showcase; opt-in linear fog behind hero only on vistas!
+  scene.fog = null;
   const cam = new THREE.PerspectiveCamera(34, W / H, 0.05, 100);
   cam.position.set(0.6, 1.5, 4.8);
   cam.lookAt(0, 1.0, 0);
@@ -278,16 +279,16 @@ if (!okWgpu) {
   composer.addPass(new EffectPass(
     cam,
     new DepthOfFieldEffect(cam, { focusDistance: 0.02, focalLength: 0.045, bokehScale: 2.0 }),
-    new BloomEffect({ luminanceThreshold: 1.05, luminanceSmoothing: 0.14, intensity: 0.28, mipmapBlur: true }),
-    new ChromaticAberrationEffect({ offset: new THREE.Vector2(0.0007, 0.0004), radialModulation: true, modulationOffset: 0.25 }),
+    new BloomEffect({ luminanceThreshold: 1.15, luminanceSmoothing: 0.16, intensity: 0.26, mipmapBlur: true, radius: 0.48 }),
+    new ChromaticAberrationEffect({ offset: new THREE.Vector2(0.0006, 0.00036), radialModulation: true, modulationOffset: 0.25 }),
     new ToneMappingEffect({ mode: ToneMappingMode.AGX })
   ));
   composer.addPass(new EffectPass(
     cam,
-    new VignetteEffect({ eskil: false, offset: 0.26, darkness: 0.22 }),
+    new VignetteEffect({ eskil: false, offset: 0.28, darkness: 0.18 }),
     new SMAAEffect({ preset: SMAAPreset.ULTRA })
   ));
-  window.__MODE = "webgl2-eevee-agx-8law";
+  window.__MODE = "webgl2-eevee-agx-punchy-8law";
   window.__FALLBACK_REASON = fallbackReason;
   window.renderFrame = (tNorm) => {
     const ang = -0.35 + tNorm * 0.7;

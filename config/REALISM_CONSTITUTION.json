@@ -1,8 +1,9 @@
 {
-  "schemaVersion": "realism_constitution.v1",
-  "updated": "2026-12-26",
-  "title": "Universal 8-Law PBR, Raytracing, Optics & Cinema Realism Constitution",
+  "schemaVersion": "realism_constitution.v2",
+  "updated": "2026-12-27",
+  "title": "Universal 8-Law PBR, Raytracing, Optics & 4-Axis Adaptive Realism Constitution",
   "mandatory": true,
+  "lookProfilesRef": "config/LOOK_PROFILES.json",
   "appliesTo": [
     "3D",
     "2.5D",
@@ -50,7 +51,7 @@
     }
   },
   "defaultSettings": {
-    "toneMapping": "agx",
+    "toneMapping": "agx_punchy",
     "supportedToneMappings": ["agx", "agx_punchy", "aces_filmic", "neutral"],
     "rendererToneMappingWhenComposerActive": "NoToneMapping",
     "defaultFpsDoc": 30,
@@ -60,7 +61,9 @@
     "archiveBitDepth": 10,
     "archivePixFmt": "yuv420p10le",
     "colorSpace": "bt709",
-    "colorRange": "tv"
+    "colorRange": "tv",
+    "zeroDoubleGrainInConform": true,
+    "zeroDoubleGradeOverAgxPunchy": true
   },
   "laws": {
     "law1_color_science": {
@@ -90,16 +93,20 @@
       }
     },
     "law3_volumetrics_atmosphere": {
-      "fogMode": "3d_depth_only",
+      "fogMode": "scale_gated_linear_behind_hero",
+      "macroCleanroomSpaceFogForbidden": true,
       "banFullscreenMilky2dOverlay": true,
       "skyScattering": "preetham_hosek_wilkie_procedural",
-      "particles": "curl_noise_instanced_dust"
+      "particles": "environment_gated_dust_mode"
     },
     "law4_microfacet_brdf": {
       "bannedMaterials": ["MeshLambertMaterial", "MeshPhongMaterial", "meshLambertMaterial", "meshPhongMaterial"],
       "dielectricAlbedoRange": [0.04, 0.85],
       "binaryMetalness": [0.0, 1.0],
       "swangleTransmissionForbidden": true,
+      "displayClearcoatMax": 0.15,
+      "forbidGrungeInCleanHardware": true,
+      "forbidGlassOnOpaqueMetal": true,
       "proceduralNoiseFamilies": ["perlin3d", "simplex3d", "worley", "gabor", "fbm"],
       "specularAa": "toksvig_kaplanyan_dfdx_dfdy",
       "physicalLobes": ["glass_beer_lambert_cauchy", "sss_bssrdf", "anisotropy_ggx", "sheen_microfiber", "clearcoat_dual_lobe"]
@@ -133,10 +140,16 @@
         "smaa_ultra_or_taa"
       ],
       "bloomThresholdMin": 1.02,
+      "bloomRadiusDefault": 0.48,
+      "bloomRadiusHalationOptIn": 0.78,
       "chromaticAberrationMax": 0.0012,
-      "filmGrainMax": 0.02,
-      "vignetteDarknessMax": 0.28,
-      "captionsStrictlyOutsidePostFx": true
+      "filmGrainDefault": 0.004,
+      "filmGrainTechHardwareMax": 0.004,
+      "filmGrainMax": 0.012,
+      "vignetteDarknessMax": 0.24,
+      "captionsStrictlyOutsidePostFx": true,
+      "zeroDoubleGrainInConform": true,
+      "zeroDoubleGradeOverAgxPunchy": true
     },
     "law8_deterministic_multi_engine": {
       "clockFormula": "frameIndex / fps",
@@ -177,12 +190,13 @@
       "maxParticles": 160,
       "multisampling": 0,
       "enableSmaa": true,
-      "bloomThreshold": 1.08,
-      "bloomIntensity": 0.24,
+      "bloomThreshold": 1.12,
+      "bloomRadius": 0.48,
+      "bloomIntensity": 0.22,
       "chromaticAberration": 0.00055,
-      "filmGrain": 0.014,
-      "vignetteDarkness": 0.20,
-      "fogDensity": 0.018
+      "filmGrain": 0.004,
+      "vignetteDarkness": 0.16,
+      "fogDensity": 0.0
     },
     "swangle_cpu_hero": {
       "backend": "swangle",
@@ -201,12 +215,13 @@
       "maxParticles": 260,
       "multisampling": 0,
       "enableSmaa": true,
-      "bloomThreshold": 1.06,
-      "bloomIntensity": 0.28,
-      "chromaticAberration": 0.0007,
-      "filmGrain": 0.016,
-      "vignetteDarkness": 0.22,
-      "fogDensity": 0.022
+      "bloomThreshold": 1.12,
+      "bloomRadius": 0.48,
+      "bloomIntensity": 0.24,
+      "chromaticAberration": 0.0006,
+      "filmGrain": 0.004,
+      "vignetteDarkness": 0.18,
+      "fogDensity": 0.0
     },
     "colab_t4_imax": {
       "backend": "egl_gpu",
@@ -225,12 +240,13 @@
       "maxParticles": 640,
       "multisampling": 4,
       "enableSmaa": true,
-      "bloomThreshold": 1.05,
-      "bloomIntensity": 0.30,
-      "chromaticAberration": 0.0008,
-      "filmGrain": 0.018,
-      "vignetteDarkness": 0.22,
-      "fogDensity": 0.026
+      "bloomThreshold": 1.12,
+      "bloomRadius": 0.48,
+      "bloomIntensity": 0.26,
+      "chromaticAberration": 0.00065,
+      "filmGrain": 0.004,
+      "vignetteDarkness": 0.18,
+      "fogDensity": 0.0
     },
     "webgpu_pathtracer": {
       "backend": "webgpu",
@@ -249,18 +265,44 @@
       "maxParticles": 800,
       "multisampling": 4,
       "enableSmaa": true,
-      "bloomThreshold": 1.05,
-      "bloomIntensity": 0.28,
-      "chromaticAberration": 0.0007,
-      "filmGrain": 0.016,
-      "vignetteDarkness": 0.20,
-      "fogDensity": 0.026,
+      "bloomThreshold": 1.12,
+      "bloomRadius": 0.48,
+      "bloomIntensity": 0.25,
+      "chromaticAberration": 0.0006,
+      "filmGrain": 0.004,
+      "vignetteDarkness": 0.18,
+      "fogDensity": 0.0,
       "samplesPerFrame": 32,
       "bounces": 4
+    },
+    "prisma_cpu_photoreal": {
+      "backend": "swangle",
+      "fps": 30,
+      "shadowMapSize": 2048,
+      "shadowMapType": "PCFShadowMap",
+      "enablePostFx": true,
+      "enableN8ao": true,
+      "n8aoHalfRes": true,
+      "n8aoSamples": 8,
+      "n8aoDenoiseSamples": 4,
+      "enableSsr": false,
+      "enableDof": false,
+      "useRealTransmission": false,
+      "shutterSubSteps": 1,
+      "maxParticles": 96,
+      "multisampling": 0,
+      "enableSmaa": true,
+      "bloomThreshold": 1.15,
+      "bloomRadius": 0.45,
+      "bloomIntensity": 0.2,
+      "chromaticAberration": 0.00045,
+      "filmGrain": 0.003,
+      "vignetteDarkness": 0.14,
+      "fogDensity": 0.0
     }
   },
   "tierContracts": {
-    "3D": "Full Laws 1-8 via PhysicalWorld3D / RealisticStage3D / gpu_pathtrace_runner / webgpu_three_runner / cpp3d / vrooom. Zero extra props required; profile auto-selected.",
+    "3D": "Full Laws 1-8 decoupled via config/LOOK_PROFILES.json (4-axis: renderingIntent x environmentClass x lookProfile x computeProfile). Zero fog/dust leakage on macro/cleanroom/vacuum; zero milky veil over hero; single episode toneMapping (agx_punchy default); adaptive G4-G7 QA.",
     "2.5D": "Sharp HTML <Img> perspective parallax (L044) or raymarched depth displacement, directional key+rim contact shadow, background-only aperture blur, subtle behind-plate grain <= 0.015, zero milky veil over subjects.",
     "2D": "High-contrast studio hierarchy (zero milky overlay), 3-layer directional shadow + rim highlight, chamfered/beveled cards (rounded borders + inner hairline specular edge), <= 2.5% paper/noise surface behind text, spring/cubic-bezier inertia (zero linear slides), Devanagari/captions 100% outside post-FX."
   }

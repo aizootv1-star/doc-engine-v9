@@ -285,6 +285,10 @@ export interface VisualDataSpec {
   enableDof?: boolean;
   enableN8ao?: boolean;
   realismProfile?: "termux_authoring_gate" | "swangle_cpu_cinema" | "swangle_cpu_hero" | "colab_t4_imax" | "webgpu_pathtracer" | "prisma_cpu_photoreal";
+  lookProfile?: string;
+  environmentClass?: "vacuum_space" | "cleanroom_iso1" | "macro_tabletop" | "interior_studio" | "exterior_vista" | "underwater_subsea" | "furnace_combat";
+  renderingIntent?: "photoreal_pbr" | "stylized_tactile" | "flat_graphic_2d" | "archival_footage";
+  lookOverrideReason?: string;
   toneMapping?: "agx" | "agx_punchy" | "aces_filmic" | "neutral";
   shutterAngleDeg?: number;
   archive10Bit?: boolean;

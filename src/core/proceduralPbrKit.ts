@@ -36,11 +36,80 @@ export interface RealismProfileConfig {
   multisampling: number;
   enableSmaa: boolean;
   bloomThreshold: number;
+  bloomRadius: number;
   bloomIntensity: number;
   chromaticAberration: number;
   filmGrain: number;
   vignetteDarkness: number;
   fogDensity: number;
+}
+
+export type LookProfileId =
+  | "semiconductor_noir"
+  | "hardware_gallery_light"
+  | "clean_science_editorial"
+  | "medical_clinical_3d"
+  | "ocean_subsea_geo"
+  | "aviation_industrial"
+  | "crime_noir_dossier"
+  | "warm_food_craft"
+  | "finance_saas_editorial"
+  | "stylized_cartoon_clay"
+  | "fire_space_cinema"
+  | "history_archival_doc";
+
+export type EnvironmentClassId =
+  | "vacuum_space"
+  | "cleanroom_iso1"
+  | "macro_tabletop"
+  | "interior_studio"
+  | "exterior_vista"
+  | "underwater_subsea"
+  | "furnace_combat";
+
+export type RenderingIntentId = "photoreal_pbr" | "stylized_tactile" | "flat_graphic_2d" | "archival_footage";
+
+export interface LookProfileConfig {
+  id: LookProfileId;
+  renderingIntent: RenderingIntentId;
+  environmentClass: EnvironmentClassId;
+  toneMapping: "agx" | "agx_punchy" | "aces_filmic" | "neutral";
+  fogMode: "none" | "linear_behind_hero" | "beer_lambert_depth";
+  fogDensity: number;
+  fogNearHeroMult: number;
+  fogFarHeroMult: number;
+  dustMode: "none" | "beam_shaft_only" | "ambient_weather" | "marine_snow" | "sparks_embers";
+  hemiIntensity: number;
+  bgEnvScale: number;
+  metalEnvScale: number;
+  bloomThreshold: number;
+  bloomRadius: number;
+  bloomIntensity: number;
+  filmGrain: number;
+  vignetteDarkness: number;
+  displayClearcoatMax: number;
+}
+
+export const LOOK_PROFILES: Record<LookProfileId, LookProfileConfig> = {
+  semiconductor_noir: { id: "semiconductor_noir", renderingIntent: "photoreal_pbr", environmentClass: "cleanroom_iso1", toneMapping: "agx_punchy", fogMode: "none", fogDensity: 0, fogNearHeroMult: 0, fogFarHeroMult: 0, dustMode: "none", hemiIntensity: 0.28, bgEnvScale: 0.22, metalEnvScale: 1.35, bloomThreshold: 1.22, bloomRadius: 0.42, bloomIntensity: 0.3, filmGrain: 0.003, vignetteDarkness: 0.18, displayClearcoatMax: 0.15 },
+  hardware_gallery_light: { id: "hardware_gallery_light", renderingIntent: "photoreal_pbr", environmentClass: "macro_tabletop", toneMapping: "neutral", fogMode: "none", fogDensity: 0, fogNearHeroMult: 0, fogFarHeroMult: 0, dustMode: "none", hemiIntensity: 0.92, bgEnvScale: 0.55, metalEnvScale: 1.25, bloomThreshold: 1.28, bloomRadius: 0.35, bloomIntensity: 0.16, filmGrain: 0.002, vignetteDarkness: 0.1, displayClearcoatMax: 0.15 },
+  clean_science_editorial: { id: "clean_science_editorial", renderingIntent: "photoreal_pbr", environmentClass: "interior_studio", toneMapping: "agx_punchy", fogMode: "none", fogDensity: 0, fogNearHeroMult: 1.6, fogFarHeroMult: 6.0, dustMode: "none", hemiIntensity: 0.45, bgEnvScale: 0.32, metalEnvScale: 1.25, bloomThreshold: 1.18, bloomRadius: 0.45, bloomIntensity: 0.26, filmGrain: 0.004, vignetteDarkness: 0.16, displayClearcoatMax: 0.2 },
+  medical_clinical_3d: { id: "medical_clinical_3d", renderingIntent: "photoreal_pbr", environmentClass: "macro_tabletop", toneMapping: "neutral", fogMode: "none", fogDensity: 0, fogNearHeroMult: 0, fogFarHeroMult: 0, dustMode: "none", hemiIntensity: 0.62, bgEnvScale: 0.4, metalEnvScale: 1.15, bloomThreshold: 1.2, bloomRadius: 0.42, bloomIntensity: 0.18, filmGrain: 0.002, vignetteDarkness: 0.14, displayClearcoatMax: 0.2 },
+  ocean_subsea_geo: { id: "ocean_subsea_geo", renderingIntent: "photoreal_pbr", environmentClass: "underwater_subsea", toneMapping: "agx_punchy", fogMode: "beer_lambert_depth", fogDensity: 0.012, fogNearHeroMult: 0.9, fogFarHeroMult: 4.2, dustMode: "marine_snow", hemiIntensity: 0.55, bgEnvScale: 0.45, metalEnvScale: 1.2, bloomThreshold: 1.15, bloomRadius: 0.55, bloomIntensity: 0.24, filmGrain: 0.004, vignetteDarkness: 0.2, displayClearcoatMax: 0.25 },
+  aviation_industrial: { id: "aviation_industrial", renderingIntent: "photoreal_pbr", environmentClass: "exterior_vista", toneMapping: "agx_punchy", fogMode: "linear_behind_hero", fogDensity: 0.004, fogNearHeroMult: 1.3, fogFarHeroMult: 5.5, dustMode: "ambient_weather", hemiIntensity: 0.65, bgEnvScale: 0.55, metalEnvScale: 1.35, bloomThreshold: 1.14, bloomRadius: 0.5, bloomIntensity: 0.24, filmGrain: 0.004, vignetteDarkness: 0.16, displayClearcoatMax: 0.25 },
+  crime_noir_dossier: { id: "crime_noir_dossier", renderingIntent: "photoreal_pbr", environmentClass: "interior_studio", toneMapping: "agx_punchy", fogMode: "linear_behind_hero", fogDensity: 0.002, fogNearHeroMult: 1.6, fogFarHeroMult: 6.0, dustMode: "beam_shaft_only", hemiIntensity: 0.26, bgEnvScale: 0.2, metalEnvScale: 1.15, bloomThreshold: 1.1, bloomRadius: 0.62, bloomIntensity: 0.28, filmGrain: 0.01, vignetteDarkness: 0.24, displayClearcoatMax: 0.2 },
+  warm_food_craft: { id: "warm_food_craft", renderingIntent: "photoreal_pbr", environmentClass: "macro_tabletop", toneMapping: "agx_punchy", fogMode: "none", fogDensity: 0, fogNearHeroMult: 0, fogFarHeroMult: 0, dustMode: "none", hemiIntensity: 0.78, bgEnvScale: 0.5, metalEnvScale: 1.2, bloomThreshold: 1.12, bloomRadius: 0.58, bloomIntensity: 0.22, filmGrain: 0.005, vignetteDarkness: 0.14, displayClearcoatMax: 0.35 },
+  finance_saas_editorial: { id: "finance_saas_editorial", renderingIntent: "flat_graphic_2d", environmentClass: "macro_tabletop", toneMapping: "neutral", fogMode: "none", fogDensity: 0, fogNearHeroMult: 0, fogFarHeroMult: 0, dustMode: "none", hemiIntensity: 0.85, bgEnvScale: 0.45, metalEnvScale: 1.2, bloomThreshold: 1.25, bloomRadius: 0.35, bloomIntensity: 0.15, filmGrain: 0.002, vignetteDarkness: 0.08, displayClearcoatMax: 0.15 },
+  stylized_cartoon_clay: { id: "stylized_cartoon_clay", renderingIntent: "stylized_tactile", environmentClass: "macro_tabletop", toneMapping: "agx_punchy", fogMode: "none", fogDensity: 0, fogNearHeroMult: 0, fogFarHeroMult: 0, dustMode: "none", hemiIntensity: 0.88, bgEnvScale: 0.5, metalEnvScale: 1.05, bloomThreshold: 1.25, bloomRadius: 0.4, bloomIntensity: 0.14, filmGrain: 0.002, vignetteDarkness: 0.08, displayClearcoatMax: 0.25 },
+  fire_space_cinema: { id: "fire_space_cinema", renderingIntent: "photoreal_pbr", environmentClass: "vacuum_space", toneMapping: "aces_filmic", fogMode: "none", fogDensity: 0, fogNearHeroMult: 0, fogFarHeroMult: 0, dustMode: "none", hemiIntensity: 0.18, bgEnvScale: 0.15, metalEnvScale: 1.4, bloomThreshold: 1.08, bloomRadius: 0.68, bloomIntensity: 0.34, filmGrain: 0.005, vignetteDarkness: 0.2, displayClearcoatMax: 0.2 },
+  history_archival_doc: { id: "history_archival_doc", renderingIntent: "archival_footage", environmentClass: "interior_studio", toneMapping: "agx_punchy", fogMode: "linear_behind_hero", fogDensity: 0.002, fogNearHeroMult: 1.6, fogFarHeroMult: 6.0, dustMode: "beam_shaft_only", hemiIntensity: 0.55, bgEnvScale: 0.38, metalEnvScale: 1.15, bloomThreshold: 1.2, bloomRadius: 0.45, bloomIntensity: 0.14, filmGrain: 0.01, vignetteDarkness: 0.22, displayClearcoatMax: 0.18 },
+};
+
+export function resolveLookProfile(explicit?: string | LookProfileId): LookProfileConfig {
+  if (explicit && explicit in LOOK_PROFILES) {
+    return LOOK_PROFILES[explicit as LookProfileId];
+  }
+  return LOOK_PROFILES.clean_science_editorial;
 }
 
 export const REALISM_PROFILES: Record<RealismProfileId, RealismProfileConfig> = {
@@ -60,7 +129,8 @@ export const REALISM_PROFILES: Record<RealismProfileId, RealismProfileConfig> = 
     maxParticles: 0,
     multisampling: 0,
     enableSmaa: false,
-    bloomThreshold: 1.08,
+    bloomThreshold: 1.12,
+    bloomRadius: 0.48,
     bloomIntensity: 0,
     chromaticAberration: 0,
     filmGrain: 0,
@@ -83,12 +153,13 @@ export const REALISM_PROFILES: Record<RealismProfileId, RealismProfileConfig> = 
     maxParticles: 140,
     multisampling: 0,
     enableSmaa: true,
-    bloomThreshold: 1.08,
-    bloomIntensity: 0.24,
+    bloomThreshold: 1.12,
+    bloomRadius: 0.48,
+    bloomIntensity: 0.22,
     chromaticAberration: 0.00055,
-    filmGrain: 0.014,
-    vignetteDarkness: 0.2,
-    fogDensity: 0.016,
+    filmGrain: 0.004,
+    vignetteDarkness: 0.16,
+    fogDensity: 0,
   },
   swangle_cpu_hero: {
     id: "swangle_cpu_hero",
@@ -106,12 +177,13 @@ export const REALISM_PROFILES: Record<RealismProfileId, RealismProfileConfig> = 
     maxParticles: 240,
     multisampling: 0,
     enableSmaa: true,
-    bloomThreshold: 1.06,
-    bloomIntensity: 0.28,
-    chromaticAberration: 0.0007,
-    filmGrain: 0.016,
-    vignetteDarkness: 0.22,
-    fogDensity: 0.02,
+    bloomThreshold: 1.12,
+    bloomRadius: 0.48,
+    bloomIntensity: 0.24,
+    chromaticAberration: 0.0006,
+    filmGrain: 0.004,
+    vignetteDarkness: 0.18,
+    fogDensity: 0,
   },
   colab_t4_imax: {
     id: "colab_t4_imax",
@@ -129,12 +201,13 @@ export const REALISM_PROFILES: Record<RealismProfileId, RealismProfileConfig> = 
     maxParticles: 560,
     multisampling: 4,
     enableSmaa: true,
-    bloomThreshold: 1.05,
-    bloomIntensity: 0.3,
-    chromaticAberration: 0.0008,
-    filmGrain: 0.018,
-    vignetteDarkness: 0.22,
-    fogDensity: 0.024,
+    bloomThreshold: 1.12,
+    bloomRadius: 0.48,
+    bloomIntensity: 0.26,
+    chromaticAberration: 0.00065,
+    filmGrain: 0.004,
+    vignetteDarkness: 0.18,
+    fogDensity: 0,
   },
   webgpu_pathtracer: {
     id: "webgpu_pathtracer",
@@ -152,12 +225,13 @@ export const REALISM_PROFILES: Record<RealismProfileId, RealismProfileConfig> = 
     maxParticles: 720,
     multisampling: 4,
     enableSmaa: true,
-    bloomThreshold: 1.05,
-    bloomIntensity: 0.28,
-    chromaticAberration: 0.0007,
-    filmGrain: 0.016,
-    vignetteDarkness: 0.2,
-    fogDensity: 0.024,
+    bloomThreshold: 1.12,
+    bloomRadius: 0.48,
+    bloomIntensity: 0.25,
+    chromaticAberration: 0.0006,
+    filmGrain: 0.004,
+    vignetteDarkness: 0.18,
+    fogDensity: 0,
   },
   prisma_cpu_photoreal: {
     id: "prisma_cpu_photoreal",
@@ -175,12 +249,13 @@ export const REALISM_PROFILES: Record<RealismProfileId, RealismProfileConfig> = 
     maxParticles: 96,
     multisampling: 0,
     enableSmaa: true,
-    bloomThreshold: 1.08,
+    bloomThreshold: 1.15,
+    bloomRadius: 0.45,
     bloomIntensity: 0.2,
     chromaticAberration: 0.00045,
-    filmGrain: 0.01,
-    vignetteDarkness: 0.16,
-    fogDensity: 0.01,
+    filmGrain: 0.003,
+    vignetteDarkness: 0.14,
+    fogDensity: 0,
   },
 };
 

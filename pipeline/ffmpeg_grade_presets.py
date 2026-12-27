@@ -23,16 +23,31 @@ FFMPEG_GRADE_PRESETS: Final[dict[str, str]] = {
     "bw-contrast": "hue=s=0,eq=contrast=1.26:brightness=-0.03:gamma=0.94,vignette=angle=PI/6",
     "muted": "eq=contrast=0.94:saturation=0.72:brightness=0.01",
     "night": "colorbalance=rs=-0.10:gs=-0.02:bs=0.14:rh=-0.06:gh=0.00:bh=0.10,eq=contrast=1.10:saturation=0.82:brightness=-0.06",
-    "cold": "colorbalance=rs=-0.08:gs=0.01:bs=0.10:rh=-0.05:gh=0.01:bh=0.08,eq=contrast=1.04:saturation=0.90",
+    "cold": "colorbalance=rs=-0.06:gs=0.01:bs=0.08:rh=-0.04:gh=0.01:bh=0.06,eq=contrast=1.05:saturation=1.00",
     "warm": "colorbalance=rs=0.08:gs=0.02:bs=-0.08:rh=0.08:gh=0.03:bh=-0.07,eq=contrast=1.03:saturation=1.08",
     "golden": "colorbalance=rs=0.10:gs=0.04:bs=-0.12:rh=0.12:gh=0.06:bh=-0.10,eq=contrast=1.05:saturation=1.12:brightness=0.02",
+    "cinema-soft": "colorbalance=rs=0.02:gs=0.01:bs=-0.02:rh=0.03:gh=0.01:bh=-0.02,eq=contrast=1.04:saturation=1.06",
+    "semiconductor-pop": "colorbalance=rs=-0.04:gs=0.00:bs=0.06:rh=0.04:gh=0.02:bh=0.04,eq=contrast=1.10:saturation=1.16:gamma=0.97",
+}
+
+SUBTLE_SAFE_GRADES: Final[dict[str, str]] = {
+    "cinema-soft": "eq=contrast=1.02:saturation=1.03",
+    "semiconductor-pop": "colorbalance=rs=-0.02:bs=0.03:rh=0.02:bh=0.02,eq=contrast=1.04:saturation=1.06",
+    "teal-orange": "colorbalance=rs=-0.04:gs=0.01:bs=0.04:rh=0.04:gh=0.01:bh=-0.04,eq=contrast=1.03:saturation=1.05",
+    "kodachrome": "colorbalance=rs=0.02:bs=-0.02:rh=0.04:bh=-0.03,eq=contrast=1.03:saturation=1.05",
+    "golden": "colorbalance=rs=0.04:gs=0.02:bs=-0.04:rh=0.04:gh=0.02:bh=-0.04,eq=contrast=1.02:saturation=1.04",
+    "cold": "colorbalance=rs=-0.03:bs=0.04,eq=contrast=1.02:saturation=1.02",
+    "warm": "colorbalance=rs=0.03:bs=-0.03,eq=contrast=1.02:saturation=1.03",
+    "cyber": "colorbalance=rs=-0.03:bs=0.06:rh=0.04:bh=0.04,eq=contrast=1.04:saturation=1.06",
 }
 
 
-def resolve_grade_filter(grade_name: str | None) -> str | None:
+def resolve_grade_filter(grade_name: str | None, subtle: bool = False) -> str | None:
     if not grade_name:
         return None
     key = str(grade_name).strip().lower()
     if key in {"none", "off", "identity", ""}:
         return None
+    if subtle:
+        return SUBTLE_SAFE_GRADES.get(key)
     return FFMPEG_GRADE_PRESETS.get(key)

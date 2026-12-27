@@ -83,6 +83,8 @@ def build_conform_command(
     crt_scanlines: bool = False,
     use_libplacebo: bool = False,
     bit_depth: int = 8,
+    already_grained: bool = False,
+    grade_mode: str = "full",
 ) -> list[str]:
     pix_fmt = "yuv420p10le" if int(bit_depth) == 10 else "yuv420p"
     vf_steps: list[str] = []
@@ -110,18 +112,20 @@ def build_conform_command(
     else:
         vf_steps.append(f"scale={target_width}:{target_height}:flags=lanczos:in_range=full:out_color_matrix=bt709:out_range=tv")
 
-    if lut_cube is not None and lut_cube.is_file():
+    if lut_cube is not None and lut_cube.is_file() and grade_mode != "skip":
         lut_escaped = lut_cube.resolve().as_posix().replace("'", "\\'")
         vf_steps.append(f"lut3d=file='{lut_escaped}':interp=tetrahedral")
-    else:
-        grade_vf = resolve_grade_filter(grade_look)
+    elif grade_mode != "skip":
+        grade_vf = resolve_grade_filter(grade_look, subtle=(grade_mode == "subtle"))
         if grade_vf:
             vf_steps.append(grade_vf)
 
     if crt_scanlines:
         vf_steps.append("drawgrid=w=iw:h=4:t=1:c=black@0.12")
 
-    vf_steps.append(f"noise=c0s={grain_strength}:c0f=t+u:c1s=0:c2s=0:all_seed=42")
+    eff_grain = 0 if already_grained else max(0, int(grain_strength))
+    if eff_grain > 0:
+        vf_steps.append(f"noise=c0s={eff_grain}:c0f=t+u:c1s=0:c2s=0:all_seed=42")
     vf_steps.append(f"format={pix_fmt}")
     vf_steps.append("setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv")
     if crop_step:
@@ -291,6 +295,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--halation", type=float, default=0.0)
     parser.add_argument("--crt-scanlines", action="store_true")
     parser.add_argument("--bit-depth", type=int, choices=[8, 10], default=8, help="8=universal yuv420p (with TPDF/luma dither), 10=archival yuv420p10le")
+    parser.add_argument("--already-grained", action="store_true", help="Skip FFmpeg temporal noise when 3D FilmFinishEffect already added grain+TPDF (zero double-grain)")
+    parser.add_argument("--grade-mode", choices=["full", "subtle", "skip"], default="full", help="subtle prevents double-grade washout over agx_punchy")
     parser.add_argument("--dub-only", action="store_true", help="Zero-reencode -c:v copy audio swap")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
@@ -341,6 +347,8 @@ def main(argv: list[str] | None = None) -> int:
             halation_opacity=args.halation,
             crt_scanlines=args.crt_scanlines,
             bit_depth=args.bit_depth,
+            already_grained=args.already_grained,
+            grade_mode=args.grade_mode,
         )
     if args.dry_run:
         print(" ".join(cmd))

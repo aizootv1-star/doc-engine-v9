@@ -284,6 +284,9 @@ def decide_beat_style(
         "sfxCategory": str(act_prof.get("sfxCategory") or "whoosh"),
         "preferredShotSizes": list(act_prof.get("preferredShotSizes") or ["medium"]),
         "animatorLook": animator_look,
+        "lookProfile": str((best_domain or {}).get("lookProfile") or "clean_science_editorial"),
+        "environmentClass": str((best_domain or {}).get("environmentClass") or "interior_studio"),
+        "renderingIntent": str((best_domain or {}).get("renderingIntent") or "photoreal_pbr"),
         "pbrMaterialHints": pbr_hints[:3],
         "topOverall": top_overall,
         "candidates": {

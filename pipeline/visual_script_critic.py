@@ -181,7 +181,8 @@ def compile_visual_script_to_episode(vdoc: dict[str, Any]) -> dict[str, Any]:
             "recommendedPublicApis": list((sc.get("assetAndLicense") or {}).get("recommendedPublicApis") or []),
             "recommendedCodepawlDatasets": list((sc.get("assetAndLicense") or {}).get("recommendedCodepawlDatasets") or []),
             "realismProfile": (sc.get("colorGradeAndPostFx") or {}).get("realismProfile") or "swangle_cpu_cinema",
-            "toneMapping": (sc.get("colorGradeAndPostFx") or {}).get("toneMapping") or "agx",
+            "toneMapping": (sc.get("colorGradeAndPostFx") or {}).get("toneMapping") or "agx_punchy",
+            "lookProfile": (sc.get("colorGradeAndPostFx") or {}).get("lookProfile") or "clean_science_editorial",
             "enablePostFx": True,
             "useRaymarchShader": bool(sc["mathPhysicsAndShaders"].get("useRaymarchShader")),
             "visualMode": sc["visualMode"],
@@ -320,12 +321,14 @@ def _evaluate_checks(vdoc: dict[str, Any]) -> dict[str, Any]:
         if lm.get("lightingMode") not in LIGHTING_MODES:
             add("INVALID_LIGHTING_MODE", "AUTO_FIX", sid, f"Invalid lightingMode '{lm.get('lightingMode')}'")
         if (
-            float(cg.get("bloomThreshold", 1.08)) <= 1.0
+            float(cg.get("bloomThreshold", 1.12)) <= 1.0
             or float(cg.get("chromaticFringe", 0.0)) >= 0.0012
+            or float(cg.get("grainPct", 0.4)) > 1.2
+            or float(cg.get("fogDensity", 0.0)) > 0.012
             or cg.get("realismConstitution") != "config/REALISM_CONSTITUTION.json"
             or not cg.get("captionsOutsidePostFx", True)
         ):
-            add("REALISM_POSTFX_CAP", "AUTO_FIX", sid, "Enforce Law 7 bloomThreshold>1.0, CA<0.0012, captions outside post-FX & REALISM_CONSTITUTION")
+            add("REALISM_POSTFX_CAP", "AUTO_FIX", sid, "Enforce 4-Axis Law 3/7 caps: bloom>1.0, CA<0.0012, grain<=1.2%, fog<=0.012, captions outside post-FX")
         if ed.get("transitionType") not in TRANSITION_TYPES:
             add("INVALID_TRANSITION", "AUTO_FIX", sid, f"Invalid transitionType '{ed.get('transitionType')}'")
         elif ed.get("transitionType") != primary_trans and not ed.get("isSignatureShot"):
@@ -616,14 +619,22 @@ def _apply_auto_fixes(vdoc: dict[str, Any], report: dict[str, Any]) -> list[dict
 
         elif rule == "REALISM_POSTFX_CAP":
             cg = sc["colorGradeAndPostFx"]
-            if float(cg.get("bloomThreshold", 1.08)) <= 1.0:
+            if float(cg.get("bloomThreshold", 1.12)) <= 1.0:
                 old = cg.get("bloomThreshold")
-                cg["bloomThreshold"] = 1.08
-                _record_fix(sc, diff_rows, rule, "bloomThreshold", old, 1.08, "Enforce Law 7 bloom threshold > 1.0")
+                cg["bloomThreshold"] = 1.12
+                _record_fix(sc, diff_rows, rule, "bloomThreshold", old, 1.12, "Enforce Law 7 bloom threshold > 1.0")
             if float(cg.get("chromaticFringe", 0.0)) >= 0.0012:
                 old = cg.get("chromaticFringe")
                 cg["chromaticFringe"] = 0.00055
                 _record_fix(sc, diff_rows, rule, "chromaticFringe", old, 0.00055, "Enforce Law 7 CA < 0.0012")
+            if float(cg.get("grainPct", 0.4)) > 1.2:
+                old = cg.get("grainPct")
+                cg["grainPct"] = 0.4
+                _record_fix(sc, diff_rows, rule, "grainPct", old, 0.4, "Cap film grain <= 1.2% (zero sandpaper noise/bloat)")
+            if float(cg.get("fogDensity", 0.0)) > 0.012:
+                old = cg.get("fogDensity")
+                cg["fogDensity"] = 0.0
+                _record_fix(sc, diff_rows, rule, "fogDensity", old, 0.0, "Zero milky global fog over macro/hero shots")
             cg["realismConstitution"] = "config/REALISM_CONSTITUTION.json"
             cg["captionsOutsidePostFx"] = True
 
@@ -898,6 +909,22 @@ def run_pass2_and_reverify(vdoc: dict[str, Any], out_dir: Path | None = None, co
             "prismaRimBorderDark": "1px solid rgba(255,255,255,0.14)",
             "prismaRimShadow": "0 1px 2px rgba(0,0,0,0.28), 0 8px 20px rgba(0,0,0,0.26), 0 22px 48px rgba(0,0,0,0.30)",
             "prismaBevelRadiusPx": 14,
+            "fogDensity": 0.0,
+            "dustMode": "none",
+        })
+        atomic_write_json(plan_dir / "look_bible.json", {
+            "schemaVersion": "look_bible.v1",
+            "slug": work["slug"],
+            "lookProfile": "clean_science_editorial",
+            "toneMapping": "agx_punchy",
+            "fogMode": "none",
+            "fogDensity": 0.0,
+            "dustMode": "none",
+            "bloomThreshold": 1.12,
+            "bloomRadius": 0.48,
+            "filmGrain": 0.004,
+            "alreadyGrained": True,
+            "gradeMode": "subtle",
         })
         if compiled_ep is not None:
             atomic_write_json(out_dir / "episode.v9.json", compiled_ep)

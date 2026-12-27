@@ -1411,7 +1411,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
             body = get_skill_body("earshot", max_chars=800)
             self.assertTrue(len(body["body"]) > 100)
 
-        self.assertEqual(len(FFMPEG_GRADE_PRESETS), 16)
+        self.assertEqual(len(FFMPEG_GRADE_PRESETS), 18)
         self.assertIsNotNone(resolve_grade_filter("teal-orange"))
         with tempfile.TemporaryDirectory() as td:
             td_p = Path(td)
@@ -3869,7 +3869,8 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn("uMieStrength", pk)
 
         bp = (ROOT_DIR / "src/core/blenderPostFx.ts").read_text(encoding="utf-8")
-        self.assertIn("radius: 0.78", bp)
+        self.assertIn("safeBloomRadius", bp)
+        self.assertIn("0.78", bp)
         self.assertIn("toeSafe", bp)
 
         hpp = (ROOT_DIR / "cloud/headers/v9_realism_laws.hpp").read_text(encoding="utf-8")
@@ -3883,6 +3884,67 @@ class V9UltimateSuiteTests(unittest.TestCase):
         vc = (ROOT_DIR / "pipeline/visual_script_critic.py").read_text(encoding="utf-8")
         self.assertIn('"prismaToneCurve": "agx_punchy"', vc)
         self.assertIn('"prismaRimShadow":', vc)
+
+    def test_81_universal_4axis_look_profiles_and_anti_haze(self) -> None:
+        """Verify L062: 4-Axis LOOK_PROFILES separation, zero macro/cleanroom fog & dust, unified agx_punchy, zero double-grain/grade & G4/G5 QA."""
+        import sys as _sys
+        if str(ROOT_DIR / "pipeline") not in _sys.path:
+            _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        from color_conform_v9 import build_conform_command  # type: ignore
+        from factory_director import build_unified_plan  # type: ignore
+        import factory_gate as fg  # type: ignore
+        from ffmpeg_grade_presets import FFMPEG_GRADE_PRESETS, resolve_grade_filter  # type: ignore
+        from look_qa_v9 import _load_look_bands  # type: ignore
+
+        lp = load_json(ROOT_DIR / "config/LOOK_PROFILES.json")
+        self.assertEqual(len(lp["lookProfiles"]), 12)
+        for pid, cfg in lp["lookProfiles"].items():
+            if cfg["environmentClass"] in {"vacuum_space", "cleanroom_iso1", "macro_tabletop"}:
+                self.assertEqual(cfg["fogDensity"], 0.0, pid)
+                self.assertEqual(cfg["dustMode"], "none", pid)
+
+        # All 12 channel JSON ffmpegGrade presets exist (including cinema-soft!)
+        self.assertIn("cinema-soft", FFMPEG_GRADE_PRESETS)
+        self.assertIn("semiconductor-pop", FFMPEG_GRADE_PRESETS)
+        self.assertIsNotNone(resolve_grade_filter("cinema-soft", subtle=True))
+        self.assertIsNone(resolve_grade_filter("film-fade", subtle=True))
+        for ch_p in sorted((ROOT_DIR / "config/channels").glob("*.json")):
+            gr = load_json(ch_p).get("ffmpegGrade")
+            if gr:
+                self.assertIn(gr, FFMPEG_GRADE_PRESETS, ch_p.name)
+
+        # Zero double-grain & subtle grade support in color_conform_v9
+        cmd_ag = " ".join(build_conform_command(Path("in.mp4"), Path("in.wav"), Path("out.mp4"), 5.0, grade_look="film-fade", already_grained=True, grade_mode="subtle"))
+        self.assertNotIn("noise=c0s=", cmd_ag)
+        self.assertNotIn("brightness=0.03", cmd_ag)
+
+        # Unified single toneMapping per episode + lookProfile emitted by factory_director
+        res = build_unified_plan(
+            "A silicon wafer enters a 3nm chip EUV cleanroom.\nCopper BEOL layers connect 20 billion switches.\nElectrons surge through the FinFET gate channel.",
+            slug="look4axis-test",
+            channel="tech_fireship",
+            platforms=["youtube_shorts"],
+        )
+        ep_tm = res["episode"]["postProcessing"]["toneMapping"]
+        self.assertEqual(res["episode"]["postProcessing"]["lookProfile"], "semiconductor_noir")
+        self.assertEqual(res["episode"]["postProcessing"]["fogDensity"], 0.0)
+        self.assertEqual(res["episode"]["postProcessing"]["dustMode"], "none")
+        for b in res["episode"]["beats"]:
+            self.assertEqual(b["visualData"]["toneMapping"], ep_tm)
+
+        # Adaptive QA bands differ cleanly between dark noir & bright white gallery
+        semi_b = _load_look_bands("semiconductor_noir")
+        gal_b = _load_look_bands("hardware_gallery_light")
+        self.assertLess(semi_b["p02Max"], gal_b["p02Max"])
+        self.assertGreater(semi_b["satMin"], gal_b["satMin"])
+
+        # GATE-08 passes strictly (checks LOOK_PROFILES, channel grades & zero hardcoded FogExp2 0.022)
+        rc_chk = fg._check_realism_constitution()
+        self.assertTrue(rc_chk["ok"], rc_chk["issues"])
+
+        # Cloud runners free of hardcoded dense FogExp2
+        for rel in ("cloud/gpu_pathtrace_runner.mjs", "cloud/webgpu_three_runner.mjs"):
+            self.assertNotIn("FogExp2(0x0b", (ROOT_DIR / rel).read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

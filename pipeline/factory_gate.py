@@ -97,6 +97,7 @@ def _check_realism_constitution() -> dict[str, Any]:
     issues: list[str] = []
     req_files = [
         "config/REALISM_CONSTITUTION.json",
+        "config/LOOK_PROFILES.json",
         "src/core/proceduralPbrKit.ts",
         "src/core/cameraPhysics.ts",
         "cloud/headers/v9_realism_laws.hpp",
@@ -105,6 +106,34 @@ def _check_realism_constitution() -> dict[str, Any]:
     for rel in req_files:
         if not (PROJECT_ROOT / rel).is_file():
             issues.append(f"Missing required realism file: {rel}")
+
+    # Verify all 12 channel JSON ffmpegGrade values resolve cleanly (catches silent None like missing cinema-soft!)
+    sys.path.insert(0, str(PROJECT_ROOT / "pipeline"))
+    from ffmpeg_grade_presets import FFMPEG_GRADE_PRESETS  # type: ignore
+    for ch_p in sorted((PROJECT_ROOT / "config" / "channels").glob("*.json")):
+        gr = str(load_json(ch_p).get("ffmpegGrade") or "").strip().lower()
+        if gr and gr not in {"none", "off", "identity"} and gr not in FFMPEG_GRADE_PRESETS:
+            issues.append(f"{ch_p.relative_to(PROJECT_ROOT)}: unknown ffmpegGrade '{gr}'")
+
+    # Verify LOOK_PROFILES enforces zero fog/dust on vacuum, cleanroom & macro environments
+    lp_p = PROJECT_ROOT / "config" / "LOOK_PROFILES.json"
+    if lp_p.is_file():
+        lp = load_json(lp_p)
+        for pid, pcfg in (lp.get("lookProfiles") or {}).items():
+            ec = str(pcfg.get("environmentClass") or "")
+            if ec in {"vacuum_space", "cleanroom_iso1", "macro_tabletop"}:
+                if float(pcfg.get("fogDensity", 0.0)) > 0.0:
+                    issues.append(f"LOOK_PROFILES.{pid}: non-zero fogDensity inside {ec}")
+                if str(pcfg.get("dustMode") or "none") != "none":
+                    issues.append(f"LOOK_PROFILES.{pid}: dustMode must be 'none' inside {ec}")
+
+    # Verify cloud runners do not hardcode dense FogExp2(0x..., 0.022)
+    for runner_rel in ("cloud/gpu_pathtrace_runner.mjs", "cloud/webgpu_three_runner.mjs"):
+        rp = PROJECT_ROOT / runner_rel
+        if rp.is_file():
+            rt = rp.read_text(encoding="utf-8", errors="ignore")
+            if re.search(r"new\s+THREE\.FogExp2\([^)]*0\.02\d", rt):
+                issues.append(f"{runner_rel}: hardcoded dense FogExp2(0.02x) forbidden on studio/macro runners")
 
     src_root = PROJECT_ROOT / "src"
     if src_root.is_dir():

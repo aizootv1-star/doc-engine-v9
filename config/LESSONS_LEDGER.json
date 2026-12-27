@@ -654,6 +654,16 @@
       "checkType": "code_note",
       "target": "src/core/prismaRealismLayer.ts",
       "requiredPattern": "applyPrismaBrdfPatch"
+    },
+    {
+      "id": "L062",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "title": "Universal 4-Axis Look Profiles: zero macro/cleanroom fog & dust leakage, unified agx_punchy, zero double-grain/double-grade & adaptive G4/G5 QA",
+      "rootCause": "Hardware compute profiles bundled FogExp2(0.016-0.026) and heavy 35mm grain(0.014-0.018), PhysicalWorld3D enabled dust/fog unconditionally, omni_director mixed agx/agx_punchy across beats, color_conform_v9 stacked double temporal grain and greying grades over agx_punchy, main.json referenced missing ffmpegGrade 'cinema-soft', and look_qa_v9 lacked milky-haze/blowout checks.",
+      "fix": "Add config/LOOK_PROFILES.json (4-axis separation: renderingIntent x environmentClass x lookProfile x computeProfile), update REALISM_CONSTITUTION.json v2 + STYLE_DECISION_MATRIX.json + ffmpeg_grade_presets.py (cinema-soft + semiconductor-pop + subtle overrides) + proceduralPbrKit.ts + blenderPostFx.ts (dynamic tight bloomRadius + unified agx_punchy) + PhysicalWorld3D.tsx (linear behind-hero fog, gated dust, bgEnvScale) + ScultaProp3D.tsx + gpu_pathtrace_runner.mjs + webgpu_three_runner.mjs + color_conform_v9.py (--already-grained, --grade-mode) + director/critic look_bible.json + GATE-08 + look_qa_v9 G4_MILKY_HAZE/G5_HIGHLIGHT_BLOWOUT.",
+      "checkType": "file_exists",
+      "target": "config/LOOK_PROFILES.json"
     }
   ]
 }
