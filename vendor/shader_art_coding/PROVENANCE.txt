@@ -1,0 +1,8 @@
+Source: https://github.com/gokayfem/shader-skills (skills/shader-art-coding)
+Commit: 6b5b79a60355a65126fede68501b22306bfc43be
+Integrated: 2026-12-27 (doc-engine-v9 L068)
+License: MIT (Copyright 2026 gokayfem) — see LICENSE and CREDITS.md
+Subset: Slim core only (SKILL.md, 25 glsl/*.glsl, 22 references/*.md, scripts/glsl_tools.py, LICENSE, CREDITS.md).
+Excluded: showcases/ (6.7 MB), multipass/ (513 KB), templates/ (304 KB), viewer/ (168 KB), worlds/, gallery/, niche Python/JS bake scripts (bake_curled_leaf.py, bake_mesh_sdf.py, salt_marsh_solver.*, build_viewer.py, build_showcases.py, build_alpine_cache.py, build_sparse_volume.py).
+Local patch: Guarded optional build_viewer import and absent templates/multipass/showcases dirs in scripts/glsl_tools.py so `check` runs cleanly offline without skipped demo assets.
+Note: Additive to src/core/cleanGlslLib.ts (do not duplicate basic noise/AgX/Toksvig primitives already imported by Three.js scenes).

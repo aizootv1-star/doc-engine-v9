@@ -719,6 +719,17 @@
       "checkType": "code_note",
       "target": "pipeline/rea_video_bridge.py",
       "requiredPattern": "analyze_audio"
+    },
+    {
+      "id": "L068",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "title": "Slim MIT shader-art-coding core (25 GLSL modules, bundler/checker, 22 refs) + clean-room loop-seam & single-browser HTML determinism QA",
+      "rootCause": "After the Opused/13-repo audit, 7/13 repos were already cached locally and cleanGlslLib.ts covered core noise/AgX/Toksvig primitives, but doc-engine-v9 lacked advanced MIT GLSL modules/bundler/checker (atmosphere, architecture, foliage, sparse volumes, water dispersion, SH, intersection) plus frame-0/0.5s-motion/loop-seam ratio QA and single-browser out-of-order seek(t) PNG determinism verification.",
+      "fix": "Vendor 678 KB slim MIT core from gokayfem/shader-skills @ 6b5b79a into vendor/shader_art_coding/ (skipping 6.7 MB showcases, multipass, viewer, templates & worlds; guarded optional build_viewer import in glsl_tools.py) wired via factory.py glsl; add clean-room pipeline/loop_seam_qa_v9.py (270px RGB24 proxy, wired via factory.py loop-qa) and single-browser pipeline/html_determinism_check.mjs; skip Opused prompt as-is, Blender/GPL-3.0 repos, full herk-edit-kit & remotion-dev/skills bulk.",
+      "checkType": "code_note",
+      "target": "pipeline/loop_seam_qa_v9.py",
+      "requiredPattern": "analyze_loop_seam"
     }
   ]
 }

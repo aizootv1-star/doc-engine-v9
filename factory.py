@@ -175,6 +175,14 @@ def main(argv: list[str] | None = None) -> int:
     p_rea.add_argument("--cuts", default="", help="Comma-separated cut timestamps in seconds")
     p_rea.add_argument("--lines", type=Path, default=None, help="JSON list of {start,end,text} lines for prosody")
 
+    p_glsl = sub.add_parser("glsl", help="MIT shader-art-coding GLSL library (search|bundle|check|index)")
+    p_glsl.add_argument("args", nargs=argparse.REMAINDER)
+
+    p_loop = sub.add_parser("loop-qa", help="Clean-room frame-0 spread, 0.5s motion & optional loop-seam ratio QA")
+    p_loop.add_argument("mp4", type=Path)
+    p_loop.add_argument("--require-loop", action="store_true")
+    p_loop.add_argument("--json", action="store_true")
+
     ns = ap.parse_args(argv)
     if ns.cmd == "status":
         rc1 = _py("doctor_v9.py", ["--compact"])
@@ -412,6 +420,18 @@ def main(argv: list[str] | None = None) -> int:
         if ns.lines is not None:
             rea_args.extend(["--lines", str(ns.lines)])
         return _py("rea_video_bridge.py", rea_args)
+
+    if ns.cmd == "glsl":
+        script = ROOT / "vendor" / "shader_art_coding" / "scripts" / "glsl_tools.py"
+        return subprocess.run([sys.executable, str(script), *list(ns.args or ["--help"])], cwd=str(ROOT)).returncode
+
+    if ns.cmd == "loop-qa":
+        l_args = [str(ns.mp4)]
+        if ns.require_loop:
+            l_args.append("--require-loop")
+        if ns.json:
+            l_args.append("--json")
+        return _py("loop_seam_qa_v9.py", l_args)
 
     return 1
 

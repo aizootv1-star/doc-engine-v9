@@ -4369,6 +4369,124 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn("rea_video", titles)
         self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
 
+    def test_87_l068_shader_art_coding_and_loop_qa(self) -> None:
+        import subprocess
+        import sys as _sys
+        import tempfile
+        if str(ROOT_DIR / "pipeline") not in _sys.path:
+            _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        from local_skill_rag import load_skill_docs  # type: ignore
+        from skill_vault_v9 import audit_pinned_tokens  # type: ignore
+
+        glsl_dir = ROOT_DIR / "vendor" / "shader_art_coding"
+        self.assertTrue((glsl_dir / "LICENSE").is_file())
+        self.assertTrue((glsl_dir / "CREDITS.md").is_file())
+        self.assertTrue((glsl_dir / "PROVENANCE.txt").is_file())
+        self.assertEqual(len(list((glsl_dir / "glsl").glob("*.glsl"))), 25)
+        self.assertEqual(len(list((glsl_dir / "references").glob("*.md"))), 22)
+
+        # CLI search + check + bundle work offline without skipped demo assets
+        r_srch = subprocess.run(
+            [_sys.executable, str(ROOT_DIR / "factory.py"), "glsl", "search", "sdRoundBox"],
+            capture_output=True, text=True, check=True,
+        )
+        self.assertIn("sdRoundBox", r_srch.stdout)
+
+        r_chk = subprocess.run(
+            [_sys.executable, str(ROOT_DIR / "factory.py"), "glsl", "check"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(r_chk.returncode, 0, msg=(r_chk.stdout + r_chk.stderr)[:600])
+
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            frag = tdp / "demo.glsl"
+            bundled = tdp / "bundled.glsl"
+            frag.write_text(
+                "void mainImage(out vec4 fragColor, in vec2 fragCoord) {\n"
+                "  vec3 p = vec3((fragCoord - 0.5 * iResolution.xy) / iResolution.y, 0.0);\n"
+                "  float d = sdRoundBox(p, vec3(0.25), 0.05);\n"
+                "  vec3 col = blackbody(3200.0) * smoothstep(0.02, -0.02, d);\n"
+                "  fragColor = vec4(col, 1.0);\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "glsl", "bundle", str(frag), "-o", str(bundled)],
+                capture_output=True, text=True, check=True,
+            )
+            b_txt = bundled.read_text(encoding="utf-8")
+            self.assertIn("float sdRoundBox(", b_txt)
+            self.assertIn("vec3 blackbody(", b_txt)
+
+            # Synthetic 1s seamless periodic loop MP4 (unit-test fixture only, no episode render)
+            loop_mp4 = tdp / "loop.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error",
+                    "-f", "lavfi", "-i", "color=c=#0f172a:s=320x180:r=24:d=1.0",
+                    "-f", "lavfi", "-i", "color=c=#38bdf8:s=60x60:r=24:d=1.0",
+                    "-filter_complex", "[0:v][1:v]overlay=x='130+80*cos(2*PI*t)':y=60:eval=frame",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(loop_mp4),
+                ],
+                check=True,
+            )
+            r_loop = subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "loop-qa", str(loop_mp4), "--require-loop", "--json"],
+                capture_output=True, text=True, check=True,
+            )
+            rep = json.loads(r_loop.stdout)
+            self.assertTrue(rep["passed"], msg=r_loop.stdout)
+            self.assertGreater(rep["checks"][1]["value"], 0.15)
+            self.assertTrue(rep["loop_metrics"]["within_loop_tolerance"])
+
+            # Non-looping linear ramp must fail --require-loop
+            ramp_mp4 = tdp / "ramp.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error",
+                    "-f", "lavfi", "-i", "color=c=#0f172a:s=320x180:r=24:d=1.0",
+                    "-f", "lavfi", "-i", "color=c=#f97316:s=60x60:r=24:d=1.0",
+                    "-filter_complex", "[0:v][1:v]overlay=x='20+220*t':y=60:eval=frame",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(ramp_mp4),
+                ],
+                check=True,
+            )
+            r_ramp = subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "loop-qa", str(ramp_mp4), "--require-loop", "--json"],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(r_ramp.returncode, 0)
+            ramp_rep = json.loads(r_ramp.stdout)
+            self.assertFalse(ramp_rep["loop_metrics"]["within_loop_tolerance"])
+
+            # Blank frame must fail frame0_non_blank
+            blank_mp4 = tdp / "blank.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                    "-i", "color=c=black:s=320x180:r=24:d=0.6",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(blank_mp4),
+                ],
+                check=True,
+            )
+            r_blk = subprocess.run(
+                [_sys.executable, str(ROOT_DIR / "factory.py"), "loop-qa", str(blank_mp4), "--json"],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(r_blk.returncode, 0)
+            self.assertFalse(json.loads(r_blk.stdout)["checks"][0]["passed"])
+
+        # Single-browser determinism checker syntax check (Termux has no Playwright; Cloud runs it)
+        det_mjs = ROOT_DIR / "pipeline" / "html_determinism_check.mjs"
+        self.assertTrue(det_mjs.is_file())
+        subprocess.run(["node", "--check", str(det_mjs)], check=True)
+
+        # Lazy skill indexed with zero pin_tokens growth
+        titles = {doc["title"].lower() for doc in load_skill_docs()}
+        self.assertTrue("shader_art_coding" in titles or "shader-art-coding" in titles, msg=f"missing shader skill in {len(titles)} docs")
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

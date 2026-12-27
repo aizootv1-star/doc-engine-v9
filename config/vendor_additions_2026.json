@@ -108,6 +108,11 @@
       "source": "https://github.com/JuneYaooo/rea-video (main, 2026-12-27)",
       "license": "Apache-2.0 (Copyright 2026 JuneYaooo)",
       "role": "Hybrid video/audio/lighting forensics (514 KB sealed closure, 32 files). Tier 1 Termux+Cloud (probe, prosody, audio HPSS/BPM/key, sound_source, classify, refs) via factory.py rea; Tier 2 Cloud x64 cv2 (shots, 11-class transitions, 12Hz camera_track, features, layers, aspects/*). Sponsor CTAs stripped."
+    },
+    "vendor/shader_art_coding": {
+      "source": "https://github.com/gokayfem/shader-skills @ 6b5b79a60355a65126fede68501b22306bfc43be (skills/shader-art-coding)",
+      "license": "MIT (Copyright 2026 gokayfem)",
+      "role": "Slim 678 KB GLSL ES 3.00 library core (25 modules, 22 references, stdlib glsl_tools.py search/bundle/check/index, CREDITS.md, lazy SKILL.md, 0 extra pin_tokens). Exposed via factory.py glsl. Additive to src/core/cleanGlslLib.ts (zero Shadertoy CC BY-NC-SA 3.0 code)."
     }
   },
   "npmAdditions": {
@@ -148,6 +153,12 @@
     "l0ng-ai/openidea (Rust/Tauri desktop IDE, 0 video/audio/FFmpeg/3D/Remotion hits; mobile is thin remote client)",
     "OpenMontage .agents/.claude demo MP4 bloat, CC BY-NC-SA 4.0 manimgl-best-practices, paid AI wrappers & live-403 loc.gov API",
     "nexu-io/openmotion studio/src/desktop/tracking/templates-games, 278 schematic motion-* dirs, 96 draft cards, vendored three 0.128-0.181.2 (conflicts with three@0.187.0) & LFS third-party audio",
-    "JuneYaooo/rea-video docs/ (74.8 MB demo GIFs), sponsored chatcut/doubao/remake-tools docs, capsule-cinema integrations, BandIt v2 (CC BY-SA 4.0 weights), sherpa-onnx ASR (160 MB), rapidocr, VLM API wrappers, rotting model YAMLs"
+    "JuneYaooo/rea-video docs/ (74.8 MB demo GIFs), sponsored chatcut/doubao/remake-tools docs, capsule-cinema integrations, BandIt v2 (CC BY-SA 4.0 weights), sherpa-onnx ASR (160 MB), rapidocr, VLM API wrappers, rotting model YAMLs",
+    "Opused prompt as-is (truncated sound.mjs, wrong .claude/skills/ path, 3x parallel Chrome check.mjs, -shortest bug, redundant w/ L066 openmotion_growth_score & 3-point framemd5 seek)",
+    "gokayfem/shader-skills showcases/ (6.7 MB), multipass/ (513 KB), templates/ (304 KB), viewer/ (168 KB), worlds/, gallery/, niche bake scripts (slim core vendored in L068)",
+    "arjun988/blender-skills (96 Blender skills; zero-Blender stack) & ahujasid/mcp-for-blender (GPL-3.0 + Blender)",
+    "nateherkai/herk-edit-kit (460 MB bloat; overlaps HyperFrames/auto_nle)",
+    "remotion-dev/skills bulk install (no SPDX license file, private:true; remotion-best-practices already pinned)",
+    "dylantarre/animation-principles (overlaps iart-ai motion-skills-animation-principles & LottieFiles)"
   ]
 }
