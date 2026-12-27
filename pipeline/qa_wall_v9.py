@@ -90,8 +90,11 @@ def gate_openmontage_plan(episode: dict[str, Any]) -> dict[str, Any]:
     scenes = []
     for b in episode.get("beats") or []:
         vd = b.get("visualData") or {}
+        raw_mod = str(b.get("visualModule") or "unknown")
+        gp_id = str(vd.get("gsapPreset") or "")
+        scene_type = f"{raw_mod}:{gp_id}" if (raw_mod == "GsapMotionStage" and gp_id.startswith("glass_")) else raw_mod
         scenes.append({
-            "type": str(b.get("visualModule") or "unknown"),
+            "type": scene_type,
             "duration_seconds": float(b.get("durationSec") or 3.5),
             "description": str(b.get("narration") or ""),
             "shot_intent": str(vd.get("shotIntent") or ""),

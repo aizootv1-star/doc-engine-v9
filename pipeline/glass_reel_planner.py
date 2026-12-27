@@ -71,8 +71,20 @@ def build_glass_reel_episode(
         "glass_play_orb_loop_cta": "clock_tick",
     }
 
+    meta_by_preset = {
+        "glass_hook_radar": ("close-up", "hook_attention", "establish_optical_hero", "hook", ["liquid_glass", "squircle_rim", "specular_arc"], False),
+        "glass_search_typewriter": ("medium", "interactive_demo", "show_search_reflow", "setup", ["frosted_acrylic", "cursor_ripple", "glass_pill"], False),
+        "glass_light_interrupt": ("wide", "pattern_interrupt", "reset_attention_polarity", "reveal", ["high_key_frosted", "blueprint_grid", "accent_wipe"], True),
+        "glass_metric_sparkline": ("macro", "quantitative_proof", "display_shader_samples", "proof", ["tabular_counter", "bezier_glow", "bevel_rim"], False),
+        "glass_orbit_6cards": ("establishing", "system_overview", "orbit_six_palettes", "escalation", ["frosted_card", "depth_bokeh", "conic_rim"], False),
+        "glass_play_orb_loop_cta": ("close-up", "seamless_callback", "loop_back_to_hook", "payoff", ["glass_orb", "radial_halo", "play_icon"], False),
+    }
+
     for idx, (bid, dur, preset, act, stat_lbl, stat_val, stamp) in enumerate(DEFAULT_PRESETS):
         head, narr = copy_map[bid]
+        shot_sz, shot_int, info_role, narr_role, tex_kws, is_hero = meta_by_preset.get(
+            preset, ("medium", "ui_showcase", "present_card", "body", ["frosted_glass", "bevel_rim"], False)
+        )
         beats.append(
             {
                 "id": bid,
@@ -83,10 +95,11 @@ def build_glass_reel_episode(
                 "hostMode": "NONE",
                 "hostPose": "neutral_explain",
                 "cameraMode": "yoyo_focus" if idx == 0 else "corkboard_glide",
-                "lightingMode": "clean_daylight" if preset == "glass_light_interrupt" else "rack_focus_dof",
+                "lightingMode": "clean_daylight" if preset == "glass_light_interrupt" else ("tungsten_cone" if idx == 4 else "rack_focus_dof"),
                 "transitionType": "rack_focus_cut" if idx % 2 == 0 else "cut_the_curve",
                 "bgmStem": "bgm_groove.mp3" if audio_mode == "silent" else "bgm_calm.mp3",
                 "sfxCues": [{"cue": cue_by_preset.get(preset, "shutter_snap"), "offsetSec": 0.08, "pan": 0.0}],
+                "tensionPeak": is_hero,
                 "narrativeAct": act,
                 "narration": narr,
                 "typography": {
@@ -99,6 +112,12 @@ def build_glass_reel_episode(
                     "engineStyleId": "GsapMotionStage",
                     "gsapPreset": preset,
                     "cinematicVariant": skin,
+                    "shotSize": shot_sz,
+                    "shotIntent": shot_int,
+                    "informationRole": info_role,
+                    "narrativeRole": narr_role,
+                    "heroMoment": is_hero,
+                    "textureKeywords": tex_kws,
                     "statLabel": stat_lbl,
                     "statValue": stat_val,
                     "stampText": stamp,
