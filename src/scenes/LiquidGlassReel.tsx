@@ -27,6 +27,7 @@ import {
 import { LiquidGlassShaderStage } from "../core/LiquidGlassShaderStage";
 import { GLASS_SETTLE, HOVER_X, HOVER_Y, evaluateSpringAtTime, pressedLens } from "../core/liquidWaveTransition";
 import { mixOklch } from "../core/oklchColor";
+import { EarbudsShowcaseReel } from "./EarbudsShowcaseReel";
 import type { SceneModuleProps } from "./sceneTypes";
 
 export const GLASS_PRESET_IDS = [
@@ -46,6 +47,11 @@ export const GLASS_PRESET_IDS = [
   "glass_v04_lavender_light_pill",
   "glass_v07_timeline_3d_toggle",
   "glass_v03_views_to_play_orb",
+  "glass_v01_earbuds_open_case",
+  "glass_v01_earbuds_dual_float",
+  "glass_v01_earbuds_macro_bass",
+  "glass_v01_earbuds_charge_case",
+  "glass_v01_earbuds_dual_variants",
 ] as const;
 
 export type GlassPresetId = (typeof GLASS_PRESET_IDS)[number];
@@ -80,7 +86,11 @@ function extractLabels(beat: SceneModuleProps["beat"], fallback: string[]): stri
  * 10 Composable Liquid & Frosted Glass Reel Presets synthesized from V01–V08 forensics.
  * Dispatched from `GsapMotionStage.tsx` when `visualData.gsapPreset` starts with `glass_`.
  */
-export const LiquidGlassReel: React.FC<SceneModuleProps> = ({ beat }) => {
+export const LiquidGlassReel: React.FC<SceneModuleProps> = (props) => {
+  const { beat } = props;
+  if (beat.visualData?.gsapPreset?.startsWith("glass_v01_earbuds_")) {
+    return <EarbudsShowcaseReel {...props} />;
+  }
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const isVertical = height > width;

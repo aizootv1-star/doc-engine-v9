@@ -1258,3 +1258,231 @@ export const NeonConicBorder: React.FC<{
     </>
   );
 };
+
+// =====================================================================
+// V03/V01 Verified Silky Ocean-Teal Backdrop & Rounded Hollow 3D Stars
+// (Zero FBM fungus veins! Zero pow(0.56) diagonal seam artifacts!)
+// =====================================================================
+
+export const SilkyV03Backdrop: React.FC<{
+  tSec: number;
+  glowXPct?: number;
+  glowYPct?: number;
+  glowColor?: string;
+  glowOpacity?: number;
+  secondaryGlowXPct?: number;
+  secondaryGlowYPct?: number;
+  secondaryGlowColor?: string;
+  secondaryGlowOpacity?: number;
+  curtainRays?: boolean;
+  dustCount?: number;
+}> = ({
+  tSec,
+  glowXPct = 64,
+  glowYPct = 46,
+  glowColor = "#13B88D",
+  glowOpacity = 0.56,
+  secondaryGlowXPct = 22,
+  secondaryGlowYPct = 66,
+  secondaryGlowColor = "#0C5553",
+  secondaryGlowOpacity = 0.34,
+  curtainRays = false,
+  dustCount = 34,
+}) => {
+  const gx = glowXPct + Math.sin(tSec * 0.52) * 3.5;
+  const gy = glowYPct + Math.cos(tSec * 0.44) * 2.8;
+  const sx = secondaryGlowXPct + Math.cos(tSec * 0.38) * 3.0;
+  const sy = secondaryGlowYPct + Math.sin(tSec * 0.48) * 2.5;
+  const dust = Array.from({ length: dustCount }, (_, i) => ({
+    x: seededFloat(i * 29 + 5) * 100,
+    y: (((seededFloat(i * 47 + 13) * 110 - tSec * (1.8 + seededFloat(i * 11) * 2.8)) % 110) + 110) % 110 - 5,
+    s: 1.4 + seededFloat(i * 61) * 2.4,
+    op: 0.14 + seededFloat(i * 73) * 0.36,
+    warm: i % 5 === 0,
+  }));
+  const rays = [-38, -24, -12, -2, 8, 19, 31];
+
+  return (
+    <AbsoluteFill style={{ overflow: "hidden", backgroundColor: "#021214" }}>
+      <AbsoluteFill
+        style={{
+          background: "linear-gradient(180deg, #021214 0%, #03191C 38%, #042224 68%, #021214 100%)",
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          background: `radial-gradient(ellipse 76% 48% at ${gx.toFixed(1)}% ${gy.toFixed(1)}%, ${glowColor} 0%, rgba(9,63,62,0.52) 44%, transparent 78%)`,
+          opacity: glowOpacity,
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          background: `radial-gradient(ellipse 68% 44% at ${sx.toFixed(1)}% ${sy.toFixed(1)}%, ${secondaryGlowColor} 0%, transparent 74%)`,
+          opacity: secondaryGlowOpacity,
+        }}
+      />
+      {curtainRays && (
+        <AbsoluteFill style={{ pointerEvents: "none", overflow: "hidden" }}>
+          <div
+            style={{
+              position: "absolute",
+              left: "50%",
+              top: -90,
+              width: 820,
+              height: 360,
+              transform: "translateX(-50%)",
+              background: "radial-gradient(ellipse at 50% 0%, rgba(34,240,185,0.44) 0%, rgba(16,160,130,0.14) 50%, transparent 78%)",
+              filter: "blur(30px)",
+            }}
+          />
+          {rays.map((deg, idx) => {
+            const sway = Math.sin(tSec * (0.42 + idx * 0.06) + idx) * 2.5;
+            const w = 96 + (idx % 3) * 42;
+            const op = (0.14 + (idx % 2) * 0.08) * (0.88 + Math.sin(tSec * 1.1 + idx) * 0.12);
+            return (
+              <div
+                key={deg}
+                style={{
+                  position: "absolute",
+                  left: "50%",
+                  top: -70,
+                  width: w,
+                  height: "66%",
+                  transformOrigin: "50% 0%",
+                  transform: `translateX(-50%) rotate(${(deg + sway).toFixed(2)}deg)`,
+                  background: "linear-gradient(180deg, rgba(64,255,212,0.82) 0%, rgba(18,184,154,0.28) 42%, transparent 94%)",
+                  opacity: op,
+                  filter: "blur(24px)",
+                }}
+              />
+            );
+          })}
+        </AbsoluteFill>
+      )}
+      <AbsoluteFill style={{ pointerEvents: "none" }}>
+        {dust.map((m, i) => (
+          <div
+            key={i}
+            style={{
+              position: "absolute",
+              left: `${m.x.toFixed(1)}%`,
+              top: `${m.y.toFixed(1)}%`,
+              width: m.s,
+              height: m.s,
+              borderRadius: "50%",
+              backgroundColor: m.warm ? "#E6FFFA" : "#6FFFE2",
+              opacity: m.op,
+              boxShadow: m.s > 2.8 ? "0 0 6px rgba(111,255,226,0.5)" : undefined,
+            }}
+          />
+        ))}
+      </AbsoluteFill>
+      <AbsoluteFill
+        style={{
+          pointerEvents: "none",
+          background: "radial-gradient(ellipse 92% 76% at 50% 50%, transparent 48%, rgba(1,8,10,0.68) 100%)",
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          pointerEvents: "none",
+          opacity: 0.004,
+          backgroundImage:
+            "repeating-radial-gradient(circle at 0 0, rgba(255,255,255,0.5) 0, rgba(0,0,0,0.5) 1px, transparent 2px)",
+          backgroundSize: "6px 6px",
+        }}
+      />
+    </AbsoluteFill>
+  );
+};
+
+export const LiquidCrystalStar3D: React.FC<{
+  idSuffix: string;
+  sizePx: number;
+  xPct: number;
+  yPct: number;
+  rotateDeg?: number;
+  blurPx?: number;
+  opacity?: number;
+  tintHex?: string;
+}> = ({
+  idSuffix,
+  sizePx,
+  xPct,
+  yPct,
+  rotateDeg = -10,
+  blurPx = 0,
+  opacity = 0.94,
+  tintHex = "#5FFFE0",
+}) => {
+  const starPath = [
+    "M 50 7",
+    "C 56 7, 57 32, 62 38",
+    "C 68 43, 93 44, 93 50",
+    "C 93 56, 68 57, 62 62",
+    "C 57 68, 56 93, 50 93",
+    "C 44 93, 43 68, 38 62",
+    "C 32 57, 7 56, 7 50",
+    "C 7 44, 32 43, 38 38",
+    "C 43 32, 44 7, 50 7 Z",
+  ].join(" ");
+  const padSvg = blurPx > 0 ? Math.ceil(blurPx * 2.4) : 10;
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: `${xPct.toFixed(2)}%`,
+        top: `${yPct.toFixed(2)}%`,
+        width: sizePx,
+        height: sizePx,
+        opacity,
+        transform: `translate(-50%, -50%) rotate(${rotateDeg.toFixed(2)}deg)`,
+        pointerEvents: "none",
+        filter: blurPx > 0 ? `blur(${blurPx}px)` : `drop-shadow(0 16px 28px rgba(0,0,0,0.55)) drop-shadow(0 0 18px ${tintHex}44)`,
+      }}
+    >
+      <svg
+        width={sizePx}
+        height={sizePx}
+        viewBox={`${-padSvg * 0.2} ${-padSvg * 0.2} ${100 + padSvg * 0.4} ${100 + padSvg * 0.4}`}
+        style={{ overflow: "visible" }}
+      >
+        <defs>
+          <linearGradient id={`lcs-body-${idSuffix}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#E6FFF9" stopOpacity="0.95" />
+            <stop offset="28%" stopColor={tintHex} stopOpacity="0.78" />
+            <stop offset="68%" stopColor="#08594B" stopOpacity="0.62" />
+            <stop offset="100%" stopColor="#2CDDB8" stopOpacity="0.88" />
+          </linearGradient>
+          <radialGradient id={`lcs-fill-${idSuffix}`} cx="38%" cy="32%" r="64%">
+            <stop offset="0%" stopColor={tintHex} stopOpacity="0.16" />
+            <stop offset="55%" stopColor="#042624" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="#021414" stopOpacity="0.18" />
+          </radialGradient>
+        </defs>
+        <path d={starPath} fill={`url(#lcs-fill-${idSuffix})`} />
+        <path
+          d={starPath}
+          fill="none"
+          stroke={`url(#lcs-body-${idSuffix})`}
+          strokeWidth={7.8}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        <path
+          d={starPath}
+          fill="none"
+          stroke="rgba(3,32,30,0.68)"
+          strokeWidth={4.0}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        <path d="M 45 10 C 48 6, 54 7, 56 22" fill="none" stroke="#FFFFFF" strokeWidth={2.8} strokeLinecap="round" opacity={0.95} />
+        <path d="M 11 47 C 8 50, 12 55, 25 56" fill="none" stroke="#D7FFF5" strokeWidth={2.3} strokeLinecap="round" opacity={0.78} />
+        <path d="M 65 40 C 74 44, 86 45, 90 48" fill="none" stroke={tintHex} strokeWidth={2.0} strokeLinecap="round" opacity={0.82} />
+        <path d="M 55 88 C 52 93, 47 92, 44 79" fill="none" stroke="#A7FFEC" strokeWidth={2.0} strokeLinecap="round" opacity={0.68} />
+      </svg>
+    </div>
+  );
+};

@@ -295,7 +295,12 @@ export interface VisualDataSpec {
     | "glass_v04_neon_arc_search"
     | "glass_v04_lavender_light_pill"
     | "glass_v07_timeline_3d_toggle"
-    | "glass_v03_views_to_play_orb";
+    | "glass_v03_views_to_play_orb"
+    | "glass_v01_earbuds_open_case"
+    | "glass_v01_earbuds_dual_float"
+    | "glass_v01_earbuds_macro_bass"
+    | "glass_v01_earbuds_charge_case"
+    | "glass_v01_earbuds_dual_variants";
   lookStyle3d?: "lit" | "clay" | "paper" | "blueprint" | "toon" | "voxel" | "thermal" | "synth" | "chrome" | "neon";
   moveWeight?: "stretch" | "squish" | "jump" | "apart";
   worldEnv?: "studio" | "nature_day" | "nature_golden" | "night_neon";
