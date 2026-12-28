@@ -1,14 +1,18 @@
-import React, { useMemo } from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { ThreeCanvas } from "@remotion/three";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AbsoluteFill, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import * as THREE from "three";
+import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { HinglishText } from "../../core/HinglishTypography";
 import { smoothNoise1D } from "../../core/cameraPhysics";
 import { getThreeLookMaterialProps, PhysicalWorld3D, RoundedBevelBox, StylizedNatureBackdrop, type LookStyle3dId } from "../../core/PhysicalWorld3D";
-import { getProceduralPbrMaps } from "../../core/proceduralPbrKit";
+import { getOrBuildProceduralPmrem, getProceduralPbrMaps } from "../../core/proceduralPbrKit";
 import { apartExplodeK, getCurveProgress, gravityJumpCurve, lockImpactShake, squishWeightK, stretchWeightK } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
 import { GlbBallisticsStage } from "./GlbBallisticsStage";
 import { GlbShowcase3D } from "./GlbShowcase3D";
 import { RealisticStage3D } from "./RealisticStage3D";
+import { SpaceCinema3D, type SpaceCinemaShotId } from "./SpaceCinema3D";
 
 const StudioProductInner: React.FC<{
   shapePreset: string;
@@ -191,8 +195,117 @@ const StudioProductInner: React.FC<{
   );
 };
 
+const _scHdriCache = new Map<string, THREE.Texture>();
+
+const SpaceCinemaWrapper: React.FC<{
+  shot: SpaceCinemaShotId;
+  mediaBase: string;
+  hdriPath?: string;
+  beatFrames: number;
+  fps: number;
+  width: number;
+  height: number;
+}> = ({ shot, mediaBase, hdriPath, beatFrames, fps, width, height }) => {
+  const hdriHandleRef = useRef<number | null>(null);
+  const [camObj, setCamObj] = useState<THREE.Camera | null>(null);
+  useEffect(() => {
+    if (!hdriPath || _scHdriCache.has(hdriPath)) return;
+    const h = delayRender(`SpaceCinema HDRI: ${hdriPath}`, { timeoutInMilliseconds: 120000 });
+    hdriHandleRef.current = h;
+    return () => {
+      if (hdriHandleRef.current !== null) {
+        continueRender(hdriHandleRef.current);
+        hdriHandleRef.current = null;
+      }
+    };
+  }, [hdriPath]);
+
+  const onCreated = useCallback(
+    (state: { gl: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera }) => {
+      setCamObj(state.camera);
+      state.gl.toneMapping = THREE.AgXToneMapping;
+      state.gl.toneMappingExposure = shot === "jwst_deepfield" ? 1.18 : 1.05;
+      state.gl.outputColorSpace = THREE.SRGBColorSpace;
+      state.gl.shadowMap.enabled = true;
+      state.gl.shadowMap.type = THREE.PCFShadowMap;
+
+      const mood = shot === "earth_limb" || shot === "jwst_deepfield" ? "studio_dark" : "sky_golden";
+      if (!hdriPath) {
+        const proc = getOrBuildProceduralPmrem(state.gl, mood);
+        if (proc) state.scene.environment = proc;
+        return;
+      }
+      const cached = _scHdriCache.get(hdriPath);
+      if (cached) {
+        state.scene.environment = cached;
+        return;
+      }
+      new HDRLoader().load(
+        staticFile(hdriPath),
+        (hdrTex) => {
+          try {
+            const pmrem = new THREE.PMREMGenerator(state.gl);
+            pmrem.compileEquirectangularShader();
+            const envRT = pmrem.fromEquirectangular(hdrTex);
+            _scHdriCache.set(hdriPath, envRT.texture);
+            state.scene.environment = envRT.texture;
+            hdrTex.dispose();
+            pmrem.dispose();
+          } catch {
+            const proc = getOrBuildProceduralPmrem(state.gl, mood);
+            if (proc) state.scene.environment = proc;
+          } finally {
+            if (hdriHandleRef.current !== null) {
+              continueRender(hdriHandleRef.current);
+              hdriHandleRef.current = null;
+            }
+          }
+        },
+        undefined,
+        () => {
+          const proc = getOrBuildProceduralPmrem(state.gl, mood);
+          if (proc) state.scene.environment = proc;
+          if (hdriHandleRef.current !== null) {
+            continueRender(hdriHandleRef.current);
+            hdriHandleRef.current = null;
+          }
+        },
+      );
+    },
+    [hdriPath, shot],
+  );
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: shot === "earth_limb" || shot === "jwst_deepfield" ? "#020308" : "#6F4A33", overflow: "hidden" }}>
+      <ThreeCanvas
+        width={width}
+        height={height}
+        shadows
+        camera={{ position: [0, 1.2, 6.2], fov: 44 }}
+        gl={{ antialias: true, alpha: false, powerPreference: "default" }}
+        onCreated={onCreated}
+      >
+        <SpaceCinema3D shot={shot} mediaBase={mediaBase} beatFrames={beatFrames} fps={fps} camera={camObj} />
+      </ThreeCanvas>
+    </AbsoluteFill>
+  );
+};
+
 export const StudioHero3D: React.FC<SceneModuleProps> = ({ beat, palette }) => {
   const { width, height, fps } = useVideoConfig();
+  if (beat.visualData?.heroShapePreset === "space_cinema" && beat.visualData?.spaceCinemaShot && beat.visualData?.mediaDir) {
+    return (
+      <SpaceCinemaWrapper
+        shot={beat.visualData.spaceCinemaShot}
+        mediaBase={beat.visualData.mediaDir.replace(/\/+$/, "")}
+        hdriPath={beat.visualData.hdriPath}
+        beatFrames={Math.max(15, Math.round(beat.durationSec * fps))}
+        fps={fps}
+        width={width}
+        height={height}
+      />
+    );
+  }
   if (beat.visualData?.useRealisticStage) {
     return (
       <RealisticStage3D

@@ -215,6 +215,7 @@ export interface VisualDataSpec {
   glbHoverHeight?: number;
   glbStartYawDeg?: number;
   glbOrbitDeg?: number;
+  spaceCinemaShot?: "mars_rover" | "mars_wheels" | "mars_ingenuity" | "earth_limb" | "jwst_deepfield";
   ballisticsShot?:
     | "pistol_shatter"
     | "thick_fail"
@@ -268,7 +269,7 @@ export interface VisualDataSpec {
   useRaymarchShader?: boolean;
   lottieJsonPath?: string;
   useRealisticStage?: boolean;
-  heroShapePreset?: "prism" | "monolith" | "wafer" | "orb" | "chassis" | "glb_ballistics" | "glb_showcase";
+  heroShapePreset?: "prism" | "monolith" | "wafer" | "orb" | "chassis" | "glb_ballistics" | "glb_showcase" | "space_cinema";
   terrainPeaks?: number[];
   svgPathData?: string;
   sourceClipPath?: string;

@@ -109,9 +109,17 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
         if vmod in DARK_POLARITY_MODULES:
             dark_dur += dur
 
-        # Prevent >=3 consecutive identical visual modules (key GsapMotionStage glass_* by preset so distinct UI scenes pass)
-        gp_id = str((beat.get("visualData") or {}).get("gsapPreset") or "")
-        variety_key = f"{vmod}:{gp_id}" if (vmod == "GsapMotionStage" and gp_id.startswith("glass_")) else vmod
+        # Prevent >=3 consecutive identical visual modules (key multi-shot presets by shot ID so distinct cinema/UI scenes pass)
+        vd_obj = beat.get("visualData") or {}
+        gp_id = str(vd_obj.get("gsapPreset") or "")
+        sc_id = str(vd_obj.get("spaceCinemaShot") or "")
+        variety_key = (
+            f"{vmod}:{gp_id}"
+            if (vmod == "GsapMotionStage" and gp_id.startswith("glass_"))
+            else f"{vmod}:{sc_id}"
+            if (vmod == "StudioHero3D" and sc_id)
+            else vmod
+        )
         if len(prev_modules) >= 2 and prev_modules[-1] == variety_key and prev_modules[-2] == variety_key:
             errors.append(f"{bid}: 3+ consecutive identical visualModule '{variety_key}' violates pacing variety rule")
         prev_modules.append(variety_key)
