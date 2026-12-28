@@ -60,8 +60,12 @@ function useCachedTexture(relPath: string | undefined, isColor: boolean, repeat 
       _scTexInflight.set(key, pending);
     }
     pending.then((t) => {
-      if (!cancelled && t) setTex(t);
-      continueRender(handle);
+      if (!cancelled && t) {
+        setTex(t);
+        requestAnimationFrame(() => requestAnimationFrame(() => continueRender(handle)));
+      } else {
+        continueRender(handle);
+      }
     });
     return () => {
       cancelled = true;
@@ -110,8 +114,12 @@ function useCachedGlb(glbPath: string | undefined): { scene: THREE.Group; animat
       _scGlbInflight.set(glbPath, pending);
     }
     pending.then((entry) => {
-      if (!cancelled && entry) setLoaded(entry);
-      continueRender(handle);
+      if (!cancelled && entry) {
+        setLoaded(entry);
+        requestAnimationFrame(() => requestAnimationFrame(() => continueRender(handle)));
+      } else {
+        continueRender(handle);
+      }
     });
     return () => {
       cancelled = true;
@@ -457,22 +465,23 @@ const MarsDustPlume: React.FC<{ z: number; y: number; w: number; h: number; tSec
   );
 };
 
-/** Scatter deterministic jagged Martian basalt & iron-oxide rocks flush into soil outside rover clearance. */
+/** Scatter deterministic rounded Martian basalt & iron-oxide boulders flush into soil outside rover clearance. */
 const MarsRocksScatter: React.FC<{ diffMap: THREE.Texture | null; norMap: THREE.Texture | null }> = ({ diffMap, norMap }) => {
   const rocks = useMemo(() => {
     const items: Array<{ pos: [number, number, number]; rot: [number, number, number]; scale: [number, number, number]; dark: boolean; geoIdx: number }> = [];
-    for (let i = 0; i < 36; i++) {
+    for (let i = 0; i < 40; i++) {
       const ang = hash1(i * 13.7 + 2.1) * Math.PI * 2;
-      const dist = 2.6 + hash1(i * 7.3 + 4.4) * 18.0;
+      const dist = 3.5 + hash1(i * 7.3 + 4.4) * 26.0;
       const x = Math.cos(ang) * dist;
-      const z = Math.sin(ang) * dist - 3.5;
-      // Keep direct camera lane clear right in front of lens
-      if (z > 2.2 && Math.abs(x) < 3.2) continue;
-      const sz = 0.08 + Math.pow(hash1(i * 19.1 + 1.3), 1.9) * 0.62;
+      const z = Math.sin(ang) * dist - 4.0;
+      // Keep rover belly & camera lane completely clear!
+      if (Math.hypot(x, z) < 3.4) continue;
+      if (z > 1.8 && Math.abs(x) < 3.8) continue;
+      const sz = 0.09 + Math.pow(hash1(i * 19.1 + 1.3), 1.9) * 0.65;
       items.push({
-        pos: [x, sz * 0.24, z],
-        rot: [hash1(i * 3.3) * 0.5, hash1(i * 5.7) * Math.PI * 2, hash1(i * 9.1) * 0.5],
-        scale: [sz * (0.9 + hash1(i * 2.1) * 0.8), sz * (0.45 + hash1(i * 4.3) * 0.45), sz * (0.85 + hash1(i * 6.9) * 0.7)],
+        pos: [x, sz * 0.16, z],
+        rot: [hash1(i * 3.3) * 0.4, hash1(i * 5.7) * Math.PI * 2, hash1(i * 9.1) * 0.4],
+        scale: [sz * (0.95 + hash1(i * 2.1) * 0.75), sz * (0.42 + hash1(i * 4.3) * 0.38), sz * (0.88 + hash1(i * 6.9) * 0.65)],
         dark: hash1(i * 11.3) > 0.72,
         geoIdx: i % 3,
       });
@@ -482,13 +491,14 @@ const MarsRocksScatter: React.FC<{ diffMap: THREE.Texture | null; norMap: THREE.
 
   const geos = useMemo(() => {
     return [0, 1, 2].map((seed) => {
-      const g = new THREE.DodecahedronGeometry(1, 1);
+      const g = new THREE.IcosahedronGeometry(1, 2);
       const pos = g.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < pos.count; i++) {
         const vx = pos.getX(i);
         const vy = pos.getY(i);
         const vz = pos.getZ(i);
-        const k = 0.72 + hash1(Math.round((vx + 2) * 17) + Math.round((vy + 2) * 31) + Math.round((vz + 2) * 53) + seed * 97) * 0.52;
+        const n = Math.sin(vx * 3.1 + seed * 1.7) * Math.cos(vy * 2.7 - seed) * Math.sin(vz * 3.5 + seed * 2.3);
+        const k = 0.86 + n * 0.19;
         pos.setXYZ(i, vx * k, vy * (vy < 0 ? 0.55 * k : k), vz * k);
       }
       g.computeVertexNormals();
@@ -497,12 +507,14 @@ const MarsRocksScatter: React.FC<{ diffMap: THREE.Texture | null; norMap: THREE.
   }, []);
   useEffect(() => () => geos.forEach((g) => g.dispose()), [geos]);
 
+  const matKey = diffMap ? "rock-tex" : "rock-flat";
   return (
     <group>
       {rocks.map((r, idx) => (
         <mesh key={idx} geometry={geos[r.geoIdx]} position={r.pos} rotation={r.rot} scale={r.scale} castShadow receiveShadow>
           <meshStandardMaterial
-            color={r.dark ? "#5A382C" : "#B8663D"}
+            key={matKey}
+            color={r.dark ? "#5E392B" : "#B8663D"}
             map={diffMap || undefined}
             normalMap={norMap || undefined}
             roughness={0.95}
@@ -788,11 +800,11 @@ const DeepSpaceNebulaDome: React.FC<{ tSec: number; warmMix: number; intensity: 
       <mesh material={mat} frustumCulled={false}>
         <sphereGeometry args={[260, 48, 32]} />
       </mesh>
-      {/* Authentic NASA/ESA/CSA/STScI Webb's First Deep Field — framed softly so the giant diffraction star stays off hero! */}
+      {/* Authentic NASA/ESA/CSA/STScI Webb's First Deep Field — shifted off-center so giant diffraction star stays off JWST! */}
       {dfTex && warmMix > 0.3 ? (
-        <mesh position={[12, -16, -68]}>
-          <planeGeometry args={[126, 132]} />
-          <meshBasicMaterial map={dfTex} color="#E6C9A8" transparent opacity={0.54} depthWrite={false} />
+        <mesh position={[38, 28, -68]}>
+          <planeGeometry args={[175, 180]} />
+          <meshBasicMaterial key="df-ok" map={dfTex} color="#E6C9A8" transparent opacity={0.56} depthWrite={false} />
         </mesh>
       ) : null}
       <MultiTempStarfield count={2600} radius={95} brightMode={warmMix > 0.3} />
@@ -833,10 +845,10 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
   const heroLoaded = useCachedGlb(heroGlbPath);
   const jezeroLoaded = useCachedGlb(jezeroPath);
 
-  // 2K Martian PBR foreground terrain
-  const mDiff = useCachedTexture(isMars ? `${mediaBase}/pbr/mars_ground_diff_2k.jpg` : undefined, true, 12);
-  const mRough = useCachedTexture(isMars ? `${mediaBase}/pbr/mars_ground_rough_2k.jpg` : undefined, false, 12);
-  const mNor = useCachedTexture(isMars ? `${mediaBase}/pbr/mars_ground_nor_gl_2k.jpg` : undefined, false, 12);
+  // 2K Martian PBR foreground terrain (repeat=38 keeps pebbles crisp across 260m plain)
+  const mDiff = useCachedTexture(isMars ? `${mediaBase}/pbr/mars_ground_diff_2k.jpg` : undefined, true, 38);
+  const mRough = useCachedTexture(isMars ? `${mediaBase}/pbr/mars_ground_rough_2k.jpg` : undefined, false, 38);
+  const mNor = useCachedTexture(isMars ? `${mediaBase}/pbr/mars_ground_nor_gl_2k.jpg` : undefined, false, 38);
 
   // 2K Earth photoreal maps
   const eDay = useCachedTexture(shot === "earth_limb" ? `${mediaBase}/space/earth_day_2k.jpg` : undefined, true, 1);
@@ -866,10 +878,12 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
         mixer.clipAction(clip).play();
       }
     }
-    return { clone: cloned, mixer, rotor1, rotor2, mirrorYawRad };
+    const r1BaseQ = rotor1 ? (rotor1 as THREE.Object3D).quaternion.clone() : null;
+    const r2BaseQ = rotor2 ? (rotor2 as THREE.Object3D).quaternion.clone() : null;
+    return { clone: cloned, mixer, rotor1, rotor2, r1BaseQ, r2BaseQ, mirrorYawRad };
   }, [heroLoaded, shot, isMars]);
 
-  // Push grayscale HiRISE Jezero Crater FAR behind rover (z=-84, edge at z=-24) & tint warm Martian red-orange!
+  // Push grayscale HiRISE Jezero Crater FAR behind rover, rotated 180° so high rim faces away and skirt sinks underground!
   const jezeroClone = useMemo(() => {
     if (!jezeroLoaded) return null;
     const c = jezeroLoaded.scene.clone(true);
@@ -878,11 +892,13 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
     const ctr = new THREE.Vector3();
     box.getSize(sz);
     box.getCenter(ctr);
-    const targetSpan = 124;
+    const targetSpan = 210;
     const sXZ = targetSpan / Math.max(sz.x, sz.z, 0.01);
-    const sY = 14.5 / Math.max(sz.y, 0.01); // commanding canyon mesa ridge without burying rover!
+    const sY = 21.0 / Math.max(sz.y, 0.01);
     c.scale.set(sXZ, sY, sXZ);
-    c.position.set(-ctr.x * sXZ, -box.min.y * sY - 2.6, -ctr.z * sXZ - 88);
+    c.rotation.y = Math.PI;
+    // Pin top crater peaks at +14m so entire base & skirt sink deep below the 260m Martian plain!
+    c.position.set(ctr.x * sXZ, 14.0 - box.max.y * sY, ctr.z * sXZ - 118);
     c.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) {
         const m = o as THREE.Mesh;
@@ -891,27 +907,28 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
         const old = Array.isArray(m.material) ? m.material[0] : m.material;
         const map = (old as THREE.MeshStandardMaterial)?.map ?? null;
         m.material = new THREE.MeshStandardMaterial({
-          color: new THREE.Color("#C66A3A"), // warm iron-oxide tint over grayscale NASA HiRISE orthoimage!
+          color: new THREE.Color("#C66A3A"),
           map: map || undefined,
           roughness: 0.96,
           metalness: 0.0,
           envMapIntensity: 0.14,
+          side: THREE.DoubleSide,
         });
       }
     });
     return c;
   }, [jezeroLoaded]);
 
-  // Foreground displaced undulating rocky Mars soil plane (flat center y=0 so wheels ground flush!)
+  // Wide 260x260m displaced undulating rocky Mars soil plane (reaches past horizon — zero sky gap!)
   const marsGroundGeo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(80, 80, 72, 72);
+    const g = new THREE.PlaneGeometry(260, 260, 96, 96);
     const pos = g.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const y = pos.getY(i);
       const dist = Math.hypot(x, y);
-      const pad = Math.min(1, Math.max(0, (dist - 4.5) / 8.0));
-      const bump = (Math.sin(x * 0.22) * Math.cos(y * 0.19) * 0.85 + Math.sin(x * 0.58 + y * 0.42) * 0.24) * pad;
+      const pad = Math.min(1, Math.max(0, (dist - 5.0) / 12.0));
+      const bump = (Math.sin(x * 0.14) * Math.cos(y * 0.13) * 1.15 + Math.sin(x * 0.42 + y * 0.34) * 0.32) * pad;
       pos.setZ(i, bump);
     }
     g.computeVertexNormals();
@@ -926,29 +943,21 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
         vertexShader: EARTH_SURF_VERT,
         fragmentShader: EARTH_SURF_FRAG,
         uniforms: {
-          uDayMap: { value: null },
-          uSpecMap: { value: null },
-          uLightsMap: { value: null },
-          uCloudMap: { value: null },
+          uDayMap: { value: eDay },
+          uSpecMap: { value: eSpec },
+          uLightsMap: { value: eLights },
+          uCloudMap: { value: eClouds },
           uSunDir: { value: new THREE.Vector3(0.62, 0.52, 0.58).normalize() },
           uCloudShift: { value: 0 },
-          uHasDay: { value: 0 },
-          uHasSpec: { value: 0 },
-          uHasLights: { value: 0 },
-          uHasClouds: { value: 0 },
+          uHasDay: { value: eDay ? 1 : 0 },
+          uHasSpec: { value: eSpec ? 1 : 0 },
+          uHasLights: { value: eLights ? 1 : 0 },
+          uHasClouds: { value: eClouds ? 1 : 0 },
         },
       }),
-    [],
+    [eDay, eSpec, eLights, eClouds],
   );
   useEffect(() => () => earthMat.dispose(), [earthMat]);
-  earthMat.uniforms.uDayMap.value = eDay;
-  earthMat.uniforms.uSpecMap.value = eSpec;
-  earthMat.uniforms.uLightsMap.value = eLights;
-  earthMat.uniforms.uCloudMap.value = eClouds;
-  earthMat.uniforms.uHasDay.value = eDay ? 1 : 0;
-  earthMat.uniforms.uHasSpec.value = eSpec ? 1 : 0;
-  earthMat.uniforms.uHasLights.value = eLights ? 1 : 0;
-  earthMat.uniforms.uHasClouds.value = eClouds ? 1 : 0;
   earthMat.uniforms.uCloudShift.value = tSec * 0.008;
 
   const atmosMat = useMemo(
@@ -996,8 +1005,15 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
   l2ArcMat.uniforms.uProgress.value = Math.min(1, eased * 1.15);
 
   if (heroBuilt?.mixer) heroBuilt.mixer.setTime(tSec);
-  if (heroBuilt?.rotor1) heroBuilt.rotor1.rotation.y = tSec * 30.0;
-  if (heroBuilt?.rotor2) heroBuilt.rotor2.rotation.y = -tSec * 30.0;
+  // Ingenuity bus node is rotated +90deg around Z so its horizontal coaxial rotor spin axis is LOCAL +X in bus space!
+  if (heroBuilt?.rotor1 && heroBuilt.r1BaseQ) {
+    const qSpin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), tSec * 28.0);
+    heroBuilt.rotor1.quaternion.copy(heroBuilt.r1BaseQ).premultiply(qSpin);
+  }
+  if (heroBuilt?.rotor2 && heroBuilt.r2BaseQ) {
+    const qSpin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -tSec * 28.0);
+    heroBuilt.rotor2.quaternion.copy(heroBuilt.r2BaseQ).premultiply(qSpin);
+  }
 
   // Shot-exact camera framing (ZERO clipping, uncropped heroes!)
   let camPos: [number, number, number] = [2.9, 1.36, 6.7];
@@ -1007,9 +1023,9 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
   let heroY = 0;
 
   if (shot === "mars_wheels") {
-    camPos = [2.75 - eased * 0.55, 0.58 - eased * 0.06, 4.15 - eased * 0.25];
-    camTarget = [0.1, 0.52, 0.0];
-    camFov = isVertical ? 44 : 36;
+    camPos = [3.15 - eased * 0.55, 0.62 - eased * 0.06, 4.45 - eased * 0.25];
+    camTarget = [-0.05, 0.56, 0.0];
+    camFov = isVertical ? 46 : 38;
     heroRot = [0, THREE.MathUtils.degToRad(-28 + eased * 18), 0];
   } else if (shot === "mars_ingenuity") {
     camPos = [1.85 - eased * 1.8, 1.56 - eased * 0.14, isVertical ? 6.4 : 4.9];
@@ -1022,12 +1038,12 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
     camTarget = [0.0, 0.0, 0.0];
     camFov = isVertical ? 42 : 36;
   } else if (shot === "jwst_deepfield") {
-    camPos = [eased * 0.7 - 0.35, 0.65 + Math.sin(tSec * 0.45) * 0.1, isVertical ? 8.0 : 5.6];
+    camPos = [eased * 0.7 - 0.35, 0.65 + Math.sin(tSec * 0.45) * 0.1, isVertical ? 8.2 : 5.8];
     camTarget = [0.0, 0.12, 0.0];
+    // +Math.PI flips from the aft solar backplane straight onto ALL 18 gleaming 24K gold hexagonal mirrors!
+    const baseYaw = (heroBuilt?.mirrorYawRad ?? THREE.MathUtils.degToRad(-112)) + Math.PI;
+    heroRot = [THREE.MathUtils.degToRad(14), baseYaw + THREE.MathUtils.degToRad(-18 + eased * 36), THREE.MathUtils.degToRad(-4)];
     camFov = isVertical ? 46 : 38;
-    // Dynamically aim JWST's computed (secondary - primary) forward axis directly toward +Z camera!
-    const baseYaw = heroBuilt?.mirrorYawRad ?? THREE.MathUtils.degToRad(-112);
-    heroRot = [THREE.MathUtils.degToRad(-8), baseYaw + THREE.MathUtils.degToRad(-18 + eased * 36), THREE.MathUtils.degToRad(-4)];
     heroY = Math.sin(tSec * 0.85) * 0.08;
   }
 
@@ -1063,6 +1079,7 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
           {/* Foreground 2K red laterite Martian ground */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} geometry={marsGroundGeo} receiveShadow>
             <meshPhysicalMaterial
+              key={mDiff ? "mg-tex" : "mg-flat"}
               color={mDiff ? "#DB8A5E" : "#B56A45"}
               map={mDiff || undefined}
               roughnessMap={mRough || undefined}
@@ -1112,7 +1129,7 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
           <DeepSpaceNebulaDome tSec={tSec} warmMix={0.04} intensity={0.26} />
           {/* Oriented straight at mid-latitude North America / Gulf / Atlantic sapphire ocean! */}
           <group position={[isVertical ? -1.95 : -2.6, isVertical ? -2.9 : -2.55, 0.0]} rotation={[0.42, THREE.MathUtils.degToRad(-2 + eased * 14), -0.14]}>
-            <mesh material={earthMat}>
+            <mesh key={eDay ? "earth-tex" : "earth-wait"} material={earthMat}>
               <sphereGeometry args={[4.4, 96, 96]} />
             </mesh>
             {/* Tight razor-crisp curved Rayleigh blue atmosphere limb halo */}
