@@ -130,6 +130,40 @@ def _extract_event_times(events_path: Path) -> list[tuple[float, str]]:
     return out
 
 
+def detect_alternating_strobe(
+    frames_gray: np.ndarray,
+    fps: float = 30.0,
+    min_jump: float = 1.5,
+    min_run: int = 6,
+) -> dict[str, Any]:
+    """Detect consecutive odd/even frame luma strobing (e.g. concurrency>=2 tab shader mismatch)."""
+    if len(frames_gray) < 4:
+        return {"ok": True, "max_alt_run": 0, "alt_pairs_total": 0, "peak_start_sec": 0.0, "mean_alt_jump": 0.0, "min_run": min_run}
+    lum = frames_gray.astype(np.float32).mean(axis=(1, 2))
+    d = np.diff(lum)
+    is_alt = (np.abs(d[:-1]) >= min_jump) & (np.abs(d[1:]) >= min_jump) & (d[:-1] * d[1:] < 0)
+    run = max_run = best_start = 0
+    for idx, flag in enumerate(is_alt):
+        if flag:
+            run += 1
+            if run > max_run:
+                max_run = run
+                best_start = idx - run + 1
+        else:
+            run = 0
+    alt_vals = np.abs(d[:-1][is_alt])
+    mean_jump = round(float(alt_vals.mean()), 3) if len(alt_vals) > 0 else 0.0
+    return {
+        "ok": max_run < min_run,
+        "max_alt_run": int(max_run),
+        "alt_pairs_total": int(is_alt.sum()),
+        "peak_start_sec": round(best_start / max(fps, 1e-6), 3),
+        "mean_alt_jump": mean_jump,
+        "min_jump": min_jump,
+        "min_run": min_run,
+    }
+
+
 def analyze_mp4(
     mp4_path: Path,
     flat_threshold: float = 0.6,
@@ -193,6 +227,9 @@ def analyze_mp4(
         flicker_max = 0.0
         flicker_peak_sec = 0.0
 
+    # Alternating odd/even strobe detector (catches multi-tab shader/material mismatch like L074 15Hz blink)
+    alt_strobe = detect_alternating_strobe(fr, fps=fps)
+
     # Audio spectral-flux onsets & silences (adapted from rhythm_report.py)
     audio_info: dict[str, Any] = {"has_audio": meta["has_audio"], "onsets_count": 0, "onsets_per_sec": 0.0, "quiet_windows_sec": []}
     if meta["has_audio"]:
@@ -239,6 +276,7 @@ def analyze_mp4(
         audio_info["sub_bass"] = measure_sub_bass(mp4_path)
 
     flicker_ok = flicker_max <= max_spike_pct if strict_flicker else True
+    strobe_ok = bool(alt_strobe["ok"])
     flat_ok = len(flat_stretches) == 0
     sub_ok = True
     if audio_info.get("sub_bass", {}).get("has_audio"):
@@ -249,11 +287,16 @@ def analyze_mp4(
         warnings.append(f"{len(flat_stretches)} flat stretch(es) > {max_flat_sec}s: {flat_stretches[:4]}")
     if flicker_max > max_spike_pct:
         warnings.append(f"Flicker spike max={flicker_max}% at {flicker_peak_sec}s (thr={max_spike_pct}%)")
+    if not strobe_ok:
+        warnings.append(
+            f"Alternating strobe detected: max_alt_run={alt_strobe['max_alt_run']} frames at "
+            f"{alt_strobe['peak_start_sec']}s (mean_jump={alt_strobe['mean_alt_jump']} luma; likely concurrency>=2 material mismatch)"
+        )
     if not sub_ok:
         warnings.append(f"Sub-bass imbalance: {audio_info['sub_bass']}")
 
     return {
-        "ok": flat_ok and flicker_ok,
+        "ok": flat_ok and flicker_ok and strobe_ok,
         "file": str(mp4_path),
         "fps": round(fps, 3),
         "frames": n_frames,
@@ -270,6 +313,7 @@ def analyze_mp4(
             "max_spike_pct": flicker_max,
             "peak_sec": flicker_peak_sec,
             "spike_level": spike_level,
+            "alternating_strobe": alt_strobe,
         },
         "audio": audio_info,
         "warnings": warnings,

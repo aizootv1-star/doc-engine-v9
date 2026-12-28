@@ -88,6 +88,7 @@ const GlobeStageInner: React.FC<{ beatFrames: number }> = ({ beatFrames }) => {
       <mesh>
         <sphereGeometry args={[1.52, 64, 48]} />
         <meshPhysicalMaterial
+          key={`globe-${globeTex ? 1 : 0}`}
           map={globeTex || undefined}
           roughnessMap={globePbr.roughnessMap}
           bumpMap={globePbr.bumpMap}

@@ -4631,6 +4631,35 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertTrue(lrep["ok"], [r for r in lrep["results"] if not r["pass"]])
         self.assertGreaterEqual(len(lrep["results"]), 73)
 
+    def test_90_multitab_material_key_and_strobe_gate_l074(self) -> None:
+        """Verify L074: atomic multi-map settle, complete Three.js material keys & WALL-09 alternating-strobe detector."""
+        import numpy as np  # type: ignore
+        import lemo_qa_bridge as lqb  # type: ignore
+
+        sc = (ROOT_DIR / "src/scenes/three/SpaceCinema3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("marsMapsReady", sc)
+        self.assertIn("earthMapsReady", sc)
+        self.assertIn("key={`mg-${!!mDiff}-${!!mRough}-${!!mNor}`}", sc)
+        self.assertIn("const matKey = `rock-${!!diffMap}-${!!norMap}`;", sc)
+        self.assertIn("const k = `${!!diffMap}-${!!norMap}`;", sc)
+        self.assertIn("key={`earth-${!!eDay}-${!!eSpec}-${!!eClouds}-${!!eLights}`}", sc)
+        gc = (ROOT_DIR / "src/scenes/three/GlobeChokepoint3D.tsx").read_text(encoding="utf-8")
+        self.assertIn("key={`globe-${globeTex ? 1 : 0}`}", gc)
+
+        # Synthetic 15Hz alternating odd/even strobe (84 <-> 79) MUST fail!
+        strobe_frames = np.full((30, 16, 16), 84, dtype=np.uint8)
+        strobe_frames[1::2] = 79
+        bad = lqb.detect_alternating_strobe(strobe_frames, fps=30.0)
+        self.assertFalse(bad["ok"])
+        self.assertGreaterEqual(bad["max_alt_run"], 20)
+
+        # Smooth monotonic pan + single hard cut MUST pass!
+        clean_frames = np.stack([np.full((16, 16), min(255, 60 + i), dtype=np.uint8) for i in range(40)])
+        clean_frames[20:] = np.clip(clean_frames[20:].astype(np.int16) + 35, 0, 255).astype(np.uint8)
+        good = lqb.detect_alternating_strobe(clean_frames, fps=30.0)
+        self.assertTrue(good["ok"])
+        self.assertEqual(good["max_alt_run"], 0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

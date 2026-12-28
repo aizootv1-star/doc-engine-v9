@@ -785,6 +785,17 @@
       "checkType": "code_note",
       "target": "pipeline/glass_reel_planner.py",
       "requiredPattern": "audio_mode: str = \"vo\""
+    },
+    {
+      "id": "L074",
+      "date": "2026-12-28",
+      "severity": "CRITICAL",
+      "title": "Atomic multi-map PBR texture settle + complete material keys + WALL-09 alternating-frame strobe gate",
+      "rootCause": "In mars-cinema-3d run 52329456137 (--concurrency=2), SpaceCinema3D keyed marsGroundGeo only on mDiff (omitting mRough/mNor), so Tab A (even frames) compiled mDiff+mRough+mNor while Tab B (odd frames) compiled mDiff alone, causing a 15 Hz strobe across all 129 pairs of s01_rover; WALL-09 passed because strict_flicker defaulted to False and spike_level=40 missed 10-luma alternating flicker.",
+      "fix": "Return {tex, ready} from useCachedTexture with single-release delayRender guard, gate Mars ground/rocks/canyon and Earth sphere mounts on ALL maps settled, key every multi-map material on ALL bound texture booleans (also GlobeChokepoint3D), and enforce detect_alternating_strobe (max_alt_run < 6, |delta| >= 1.5) inside analyze_mp4 / WALL-09 so any odd/even tab strobe hard-fails before delivery.",
+      "checkType": "code_note",
+      "target": "pipeline/lemo_qa_bridge.py",
+      "requiredPattern": "detect_alternating_strobe"
     }
   ]
 }

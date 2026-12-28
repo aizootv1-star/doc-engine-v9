@@ -16,22 +16,39 @@ const _scGlbInflight = new Map<string, Promise<{ scene: THREE.Group; animations:
 const _scTexCache = new Map<string, THREE.Texture>();
 const _scTexInflight = new Map<string, Promise<THREE.Texture | null>>();
 
-function useCachedTexture(relPath: string | undefined, isColor: boolean, repeat = 1): THREE.Texture | null {
-  const [tex, setTex] = useState<THREE.Texture | null>(() => (relPath ? _scTexCache.get(`${relPath}|${repeat}`) ?? null : null));
+interface CachedTexState {
+  tex: THREE.Texture | null;
+  ready: boolean;
+}
+
+function useCachedTexture(relPath: string | undefined, isColor: boolean, repeat = 1): CachedTexState {
+  const [state, setState] = useState<CachedTexState>(() => {
+    if (!relPath) return { tex: null, ready: true };
+    const hit = _scTexCache.get(`${relPath}|${repeat}`);
+    return hit ? { tex: hit, ready: true } : { tex: null, ready: false };
+  });
 
   useEffect(() => {
     if (!relPath) {
-      setTex(null);
+      setState({ tex: null, ready: true });
       return;
     }
     const key = `${relPath}|${repeat}`;
     const cached = _scTexCache.get(key);
     if (cached) {
-      setTex(cached);
+      setState({ tex: cached, ready: true });
       return;
     }
+    setState({ tex: null, ready: false });
     let cancelled = false;
+    let released = false;
     const handle = delayRender(`SpaceCinema tex: ${relPath}`, { timeoutInMilliseconds: 120000 });
+    const release = () => {
+      if (!released) {
+        released = true;
+        continueRender(handle);
+      }
+    };
     let pending = _scTexInflight.get(key);
     if (!pending) {
       pending = new Promise((resolve) => {
@@ -60,20 +77,20 @@ function useCachedTexture(relPath: string | undefined, isColor: boolean, repeat 
       _scTexInflight.set(key, pending);
     }
     pending.then((t) => {
-      if (!cancelled && t) {
-        setTex(t);
-        requestAnimationFrame(() => requestAnimationFrame(() => continueRender(handle)));
+      if (!cancelled) {
+        setState({ tex: t, ready: true });
+        requestAnimationFrame(() => requestAnimationFrame(release));
       } else {
-        continueRender(handle);
+        release();
       }
     });
     return () => {
       cancelled = true;
-      continueRender(handle);
+      release();
     };
   }, [relPath, isColor, repeat]);
 
-  return tex;
+  return state;
 }
 
 function useCachedGlb(glbPath: string | undefined): { scene: THREE.Group; animations: THREE.AnimationClip[] } | null {
@@ -505,7 +522,7 @@ const MarsCanyonHorizon: React.FC<{ diffMap: THREE.Texture | null; norMap: THREE
     farGeo.dispose();
   }, [nearGeo, farGeo]);
 
-  const k = diffMap ? "cz-tex" : "cz-flat";
+  const k = `${!!diffMap}-${!!norMap}`;
   return (
     <group>
       <mesh geometry={nearGeo} receiveShadow>
@@ -522,7 +539,7 @@ const MarsCanyonHorizon: React.FC<{ diffMap: THREE.Texture | null; norMap: THREE
       </mesh>
       <mesh geometry={farGeo}>
         <meshStandardMaterial
-          key={`far-${k}`}
+          key={`far-${!!diffMap}`}
           color="#A65532"
           map={diffMap || undefined}
           roughness={0.98}
@@ -577,7 +594,7 @@ const MarsRocksScatter: React.FC<{ diffMap: THREE.Texture | null; norMap: THREE.
   }, []);
   useEffect(() => () => geos.forEach((g) => g.dispose()), [geos]);
 
-  const matKey = diffMap ? "rock-tex" : "rock-flat";
+  const matKey = `rock-${!!diffMap}-${!!norMap}`;
   return (
     <group>
       {rocks.map((r, idx) => (
@@ -847,7 +864,7 @@ const DeepSpaceNebulaDome: React.FC<{ tSec: number; warmMix: number; intensity: 
   intensity,
   deepFieldPath,
 }) => {
-  const dfTex = useCachedTexture(deepFieldPath, true, 1);
+  const { tex: dfTex } = useCachedTexture(deepFieldPath, true, 1);
   const mat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -914,15 +931,24 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
   const heroLoaded = useCachedGlb(heroGlbPath);
 
   // 2K Martian PBR foreground terrain (repeat=38 keeps pebbles crisp across 260m plain)
-  const mDiff = useCachedTexture(isMars ? `${mediaBase}/pbr/mars_ground_diff_2k.jpg` : undefined, true, 38);
-  const mRough = useCachedTexture(isMars ? `${mediaBase}/pbr/mars_ground_rough_2k.jpg` : undefined, false, 38);
-  const mNor = useCachedTexture(isMars ? `${mediaBase}/pbr/mars_ground_nor_gl_2k.jpg` : undefined, false, 38);
+  const mDiffS = useCachedTexture(isMars ? `${mediaBase}/pbr/mars_ground_diff_2k.jpg` : undefined, true, 38);
+  const mRoughS = useCachedTexture(isMars ? `${mediaBase}/pbr/mars_ground_rough_2k.jpg` : undefined, false, 38);
+  const mNorS = useCachedTexture(isMars ? `${mediaBase}/pbr/mars_ground_nor_gl_2k.jpg` : undefined, false, 38);
+  const mDiff = mDiffS.tex;
+  const mRough = mRoughS.tex;
+  const mNor = mNorS.tex;
+  const marsMapsReady = !isMars || (mDiffS.ready && mRoughS.ready && mNorS.ready);
 
   // 2K Earth photoreal maps
-  const eDay = useCachedTexture(shot === "earth_limb" ? `${mediaBase}/space/earth_day_2k.jpg` : undefined, true, 1);
-  const eSpec = useCachedTexture(shot === "earth_limb" ? `${mediaBase}/space/earth_spec_2k.jpg` : undefined, false, 1);
-  const eClouds = useCachedTexture(shot === "earth_limb" ? `${mediaBase}/space/earth_clouds_1k.png` : undefined, true, 1);
-  const eLights = useCachedTexture(shot === "earth_limb" ? `${mediaBase}/space/earth_lights_2k.png` : undefined, true, 1);
+  const eDayS = useCachedTexture(shot === "earth_limb" ? `${mediaBase}/space/earth_day_2k.jpg` : undefined, true, 1);
+  const eSpecS = useCachedTexture(shot === "earth_limb" ? `${mediaBase}/space/earth_spec_2k.jpg` : undefined, false, 1);
+  const eCloudsS = useCachedTexture(shot === "earth_limb" ? `${mediaBase}/space/earth_clouds_1k.png` : undefined, true, 1);
+  const eLightsS = useCachedTexture(shot === "earth_limb" ? `${mediaBase}/space/earth_lights_2k.png` : undefined, true, 1);
+  const eDay = eDayS.tex;
+  const eSpec = eSpecS.tex;
+  const eClouds = eCloudsS.tex;
+  const eLights = eLightsS.tex;
+  const earthMapsReady = shot !== "earth_limb" || (eDayS.ready && eSpecS.ready && eCloudsS.ready && eLightsS.ready);
 
   const heroBuilt = useMemo(() => {
     if (!heroLoaded) return null;
@@ -1110,20 +1136,22 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
           />
           <directionalLight position={[-7, 3, -8]} intensity={1.05} color="#FFC28E" />
 
-          {/* Foreground 2K red laterite Martian ground */}
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} geometry={marsGroundGeo} receiveShadow>
-            <meshPhysicalMaterial
-              key={mDiff ? "mg-tex" : "mg-flat"}
-              color={mDiff ? "#DB8A5E" : "#B56A45"}
-              map={mDiff || undefined}
-              roughnessMap={mRough || undefined}
-              normalMap={mNor || undefined}
-              normalScale={mNor ? new THREE.Vector2(2.2, 2.2) : undefined}
-              roughness={0.95}
-              metalness={0.0}
-              envMapIntensity={0.14}
-            />
-          </mesh>
+          {/* Foreground 2K red laterite Martian ground (mount only after ALL PBR maps settle so parallel tabs compile identically!) */}
+          {marsMapsReady ? (
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} geometry={marsGroundGeo} receiveShadow>
+              <meshPhysicalMaterial
+                key={`mg-${!!mDiff}-${!!mRough}-${!!mNor}`}
+                color={mDiff ? "#DB8A5E" : "#B56A45"}
+                map={mDiff || undefined}
+                roughnessMap={mRough || undefined}
+                normalMap={mNor || undefined}
+                normalScale={mNor ? new THREE.Vector2(2.2, 2.2) : undefined}
+                roughness={0.95}
+                metalness={0.0}
+                envMapIntensity={0.14}
+              />
+            </mesh>
+          ) : null}
 
           {/* Subtle rover wheel tread ruts leading behind Perseverance */}
           {shot === "mars_rover" || shot === "mars_wheels" ? (
@@ -1140,10 +1168,10 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
           ) : null}
 
           {/* Scattered deterministic basalt/iron-oxide Martian rocks */}
-          <MarsRocksScatter diffMap={mDiff} norMap={mNor} />
+          {marsMapsReady ? <MarsRocksScatter diffMap={mDiff} norMap={mNor} /> : null}
 
           {/* Grounded dual-layer Martian Jezero Crater canyon mesa range */}
-          <MarsCanyonHorizon diffMap={mDiff} norMap={mNor} />
+          {marsMapsReady ? <MarsCanyonHorizon diffMap={mDiff} norMap={mNor} /> : null}
 
           {/* Drifting warm Martian dust plumes across crater canyon base */}
           <MarsDustPlume z={-18} y={2.4} w={42} h={7} tSec={tSec} opacity={0.28} />
@@ -1163,9 +1191,11 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
           <DeepSpaceNebulaDome tSec={tSec} warmMix={0.04} intensity={0.26} />
           {/* Oriented straight at mid-latitude North America / Gulf / Atlantic sapphire ocean! */}
           <group position={[isVertical ? -1.95 : -2.6, isVertical ? -2.9 : -2.55, 0.0]} rotation={[0.42, THREE.MathUtils.degToRad(-2 + eased * 14), -0.14]}>
-            <mesh key={eDay ? "earth-tex" : "earth-wait"} material={earthMat}>
-              <sphereGeometry args={[4.4, 96, 96]} />
-            </mesh>
+            {earthMapsReady ? (
+              <mesh key={`earth-${!!eDay}-${!!eSpec}-${!!eClouds}-${!!eLights}`} material={earthMat}>
+                <sphereGeometry args={[4.4, 96, 96]} />
+              </mesh>
+            ) : null}
             {/* Tight razor-crisp curved Rayleigh blue atmosphere limb halo */}
             <mesh material={atmosMat}>
               <sphereGeometry args={[4.58, 72, 72]} />
