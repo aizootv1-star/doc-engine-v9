@@ -4822,6 +4822,47 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertEqual(doc["engines"]["skillry_motion_shots"], 20)
         self.assertEqual(doc["engines"]["skillry_standalone_ready"], 11)
 
+    def test_94_all_prior_tools_wired_l078(self) -> None:
+        """Verify L078: zero orphan pipeline/vendor tools; all 10 CLI commands execute cleanly via factory.py."""
+        import json as _json
+        from doctor_v9 import run_doctor  # type: ignore
+
+        def _run_f(*args: str) -> dict:
+            out = subprocess.check_output([sys.executable, str(ROOT_DIR / "factory.py"), *args], text=True)
+            return _json.loads(out)
+
+        self.assertTrue(_run_f("yt-agent", "--probe")["available"])
+        self.assertTrue(_run_f("ffmpeg-skill", "--probe")["available"])
+        self.assertTrue(_run_f("earshot", "--probe")["real_sound_ready"])
+        self.assertTrue(_run_f("ui-sfx", "--probe")["available"])
+        self.assertEqual(_run_f("mocap", "list")["count"], 12)
+        self.assertTrue(_run_f("motion-recreate", "probe")["available"])
+        self.assertTrue(_run_f("open-edits", "list")["available"])
+        self.assertTrue(_run_f("snapcn", "probe")["available"])
+
+        # Smoke-test zero-dep WAV synthesis via factory.py ui-sfx
+        with tempfile.TemporaryDirectory() as td:
+            cues_p = Path(td) / "cues.json"
+            wav_p = Path(td) / "score.wav"
+            cues_p.write_text(_json.dumps({"duration": 1.2, "cues": [{"t": 0.2, "type": "pop"}, {"t": 0.6, "type": "whoosh"}]}), encoding="utf-8")
+            subprocess.run([sys.executable, str(ROOT_DIR / "factory.py"), "ui-sfx", str(cues_p), str(wav_p)], check=True, capture_output=True)
+            self.assertTrue(wav_p.is_file() and wav_p.stat().st_size > 10000)
+
+        for cmd in ("flow-ingest", "depth-prep"):
+            r = subprocess.run([sys.executable, str(ROOT_DIR / "factory.py"), cmd, "--help"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+
+        # Confirm zero orphan pipeline scripts remain
+        code_txt = (ROOT_DIR / "factory.py").read_text(encoding="utf-8")
+        for mod in ("yt_agent_bridge", "ffmpeg_skill_bridge", "earshot_bridge", "flow_manifest", "cutout_depth_prep", "vendor_tools_bridge"):
+            self.assertIn(mod, code_txt)
+
+        doc = run_doctor()
+        for k in ("vendor_tools_bridge_ready", "ffmpeg_skill_bridge_ready", "earshot_bridge_ready", "flow_manifest_ready", "cutout_depth_prep_ready", "openmotion_growth_score_ready", "openmotion_recreate_ready", "open_edits_ready", "snapcn_mit_ready"):
+            self.assertTrue(doc["engines"][k], k)
+        self.assertEqual(doc["engines"]["cmu_mocap_clips"], 12)
+        self.assertLessEqual(doc["skill_vault"]["estimatedTokensPerTurn"], 2000)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -122,8 +122,18 @@
     "vendor/snapcn_mit": {
       "source": "https://github.com/shadcn-labs/snapcn (2026-12-27)",
       "license": "MIT (Copyright 2026 Sri Nath)",
-      "role": "Zero-dependency motion-check/ (png.ts, measure.ts, synthetic.ts), anti-patterns.md, decoupled beat-sync.ts + analyze-music.mts, zero-culori core/ (re-exporting src/core/oklchColor.ts), and 6 pure inline-style Remotion UI components remapped off Tailwind/@remotion/google-fonts."
+      "role": "Zero-dependency motion-check/ (png.ts, measure.ts, synthetic.ts), anti-patterns.md, decoupled beat-sync.ts + analyze-music.mts, zero-culori core/ (re-exporting src/core/oklchColor.ts), and 6 pure inline-style Remotion UI components remapped off Tailwind/@remotion/google-fonts. Exposed via factory.py snapcn."
+    },
+    "vendor/skillry_motion_mit": {
+      "source": "https://github.com/yihui-dev/skillry-skills (2026-12-28)",
+      "license": "MIT (Copyright 2026 Skillry)",
+      "role": "20 deduplicated pure-code offline HyperFrames/GSAP shots (2.72 MB shared fonts/GSAP/grain/63 brand SVGs/16 themes, zero paid APIs, zero external CDNs). 11 standalone fit=A shots auto-routable via ENGINE_DEPARTMENTS.json + cloud/hyperframes_runner.mjs + factory.py hf-scaffold; 8 presenter (--media) & 1 image-required (--images-json) shots manually gated; all 20 indexed in config/style_catalog_index.json (1087 total)."
     }
+  },
+  "cachedOnDemandBridges": {
+    "mvanhorn/last30days-skill": "v5.1.2 (MIT), wired via pipeline/trend_research_bridge.py + factory.py research (--research-only, --no-browser-cookies, yt-dlp 2026.12.12, 0 pin_tokens)",
+    "Jakeschincariol/youtube-agent-skill": "6 pure-Python tools wired via pipeline/yt_agent_bridge.py + factory.py yt-agent (0 pin_tokens)",
+    "kajisho5/ffmpeg-skill": "21 non-overlapping tools + 10 templates wired via pipeline/ffmpeg_skill_bridge.py + factory.py ffmpeg-skill (Android TMPDIR + phone heavy-op guard, 0 pin_tokens)"
   },
   "npmAdditions": {
     "@gl-transitions/remotion": "^2.0.0",
@@ -171,6 +181,9 @@
     "remotion-dev/skills bulk install (no SPDX license file, private:true; remotion-best-practices already pinned)",
     "dylantarre/animation-principles (overlaps iart-ai motion-skills-animation-principles & LottieFiles)",
     "naughtyduk/liquidGL (NOASSERTION: assets/ 100.86 MB non-MIT)",
-    "enabled404/prism-liquid-glass (public/ 96.8% scraped Behance)"
+    "enabled404/prism-liquid-glass (public/ 96.8% scraped Behance)",
+    "yihui-dev/awesome-opus5-5-videos & awesome-opus5-6-videos (prompts/metadata only, zero runnable code)",
+    "yihui-dev/skillry-skills bs-paper-cutout-story-video, bs-plush-crew-launch-video, 10x bs-*-style-og & bs-product-campaign-image (all require paid SKILLRY_API_KEY/FAL_KEY, zero offline HTML/SVG templates)",
+    "bs-live2d-stage-1.0.0.zip (no LICENSE file; kept strictly local outside public git at ~/.local/share/private_tools/bs-live2d-stage/)"
   ]
 }

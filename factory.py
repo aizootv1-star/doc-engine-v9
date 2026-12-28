@@ -25,6 +25,16 @@ Commands:
   python3 factory.py glass-plan --slug <slug> --topic "<topic>" [--skin abyss_teal_prism] [--mode 9x16|16x9] [--audio-mode vo|silent] [--out <json>]
   python3 factory.py research --probe | "<topic>" [--days 30] [--depth quick|default|deep] [--sources youtube,hackernews,polymarket,github] [--emit json|md|brief] [--out <path>]
   python3 factory.py skillry probe | list | schema <slug> | build <slug> --out <dir> [--aspect 16:9|9:16] [--style <id>] [--data <json>]
+  python3 factory.py yt-agent --probe | --tool <hookscore|title|deadair|retention|chapters|swipe> [-- <args>]
+  python3 factory.py ffmpeg-skill --probe | --list-tools | --prepare-template <name> --out <dir> | --tool <name> [-- <args>]
+  python3 factory.py earshot --probe | --mix-cues <cues.json> --out <wav> | --mux-video <mp4> --audio <wav> --out <mp4> | --qa <wav>
+  python3 factory.py flow-ingest ingest <src_dir> --episode <json> [--despill]
+  python3 factory.py depth-prep <image> --out-dir <dir>
+  python3 factory.py ui-sfx --probe | <cues.json> <out.wav>
+  python3 factory.py mocap list | info <clip> | path <clip> | convert <in.bvh> <out.json>
+  python3 factory.py motion-recreate probe | measure | observe | register [args]
+  python3 factory.py open-edits list | study [args] | scaffold [args]
+  python3 factory.py snapcn probe | anti-patterns | analyze-music [args]
 """
 
 from __future__ import annotations
@@ -46,6 +56,21 @@ def _py(script: str, args: list[str]) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    passthrough = {
+        "yt-agent": ("yt_agent_bridge.py", ["--probe"]),
+        "ffmpeg-skill": ("ffmpeg_skill_bridge.py", ["--probe"]),
+        "earshot": ("earshot_bridge.py", ["--probe"]),
+        "flow-ingest": ("flow_manifest.py", ["--help"]),
+        "depth-prep": ("cutout_depth_prep.py", ["--help"]),
+    }
+    if raw_argv and raw_argv[0] in passthrough:
+        script, default_args = passthrough[raw_argv[0]]
+        return _py(script, raw_argv[1:] or default_args)
+    vendor_passthrough = {"ui-sfx", "mocap", "motion-recreate", "open-edits", "snapcn"}
+    if raw_argv and raw_argv[0] in vendor_passthrough:
+        return _py("vendor_tools_bridge.py", raw_argv)
+
     ap = argparse.ArgumentParser(prog="factory.py", description="Unified doc-engine-v9 YouTube Factory CLI")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -213,6 +238,36 @@ def main(argv: list[str] | None = None) -> int:
 
     p_sk = sub.add_parser("skillry", help="20 deduplicated MIT Skillry Motion HyperFrames/GSAP shots (16 themes, 9:16/16:9, offline)")
     p_sk.add_argument("args", nargs=argparse.REMAINDER)
+
+    p_yta = sub.add_parser("yt-agent", help="6 pure-Python YouTube channel tools (hookscore|title|deadair|retention|chapters|swipe)")
+    p_yta.add_argument("args", nargs=argparse.REMAINDER)
+
+    p_ffs = sub.add_parser("ffmpeg-skill", help="21 non-overlapping FFmpeg skill tools with Android TMPDIR & phone heavy-op guard")
+    p_ffs.add_argument("args", nargs=argparse.REMAINDER)
+
+    p_es = sub.add_parser("earshot", help="Earshot + real-sound + asetpts audio bridge (probe|mix-cues|mux-video|qa|sfx)")
+    p_es.add_argument("args", nargs=argparse.REMAINDER)
+
+    p_fi = sub.add_parser("flow-ingest", help="Ingest Flow/Nano Banana assets + cutout gate into episode workspace")
+    p_fi.add_argument("args", nargs=argparse.REMAINDER)
+
+    p_dp = sub.add_parser("depth-prep", help="2.5D DA2S depth map, disocclusion mask & 3 static DOF mips")
+    p_dp.add_argument("args", nargs=argparse.REMAINDER)
+
+    p_usfx = sub.add_parser("ui-sfx", help="Zero-dep procedural Node.js UI/score WAV synthesizer (openmotion_growth_score)")
+    p_usfx.add_argument("args", nargs=argparse.REMAINDER)
+
+    p_mc = sub.add_parser("mocap", help="12 CMU 2D character mocap JSON clips + BVH converter")
+    p_mc.add_argument("args", nargs=argparse.REMAINDER)
+
+    p_mr = sub.add_parser("motion-recreate", help="OpenMotion optical-flow/homography motion measurement (Cloud x64 cv2)")
+    p_mr.add_argument("args", nargs=argparse.REMAINDER)
+
+    p_oe = sub.add_parser("open-edits", help="MIT open-edits reverse-engineer study/scaffold & PIL templates")
+    p_oe.add_argument("args", nargs=argparse.REMAINDER)
+
+    p_sn = sub.add_parser("snapcn", help="MIT snapcn motion-check, anti-patterns & music analyzer")
+    p_sn.add_argument("args", nargs=argparse.REMAINDER)
 
     ns = ap.parse_args(argv)
     if ns.cmd == "status":
@@ -519,6 +574,24 @@ def main(argv: list[str] | None = None) -> int:
 
     if ns.cmd == "skillry":
         return _py("skillry_motion_bridge.py", list(ns.args or ["probe"]))
+
+    if ns.cmd == "yt-agent":
+        return _py("yt_agent_bridge.py", list(ns.args or ["--probe"]))
+
+    if ns.cmd == "ffmpeg-skill":
+        return _py("ffmpeg_skill_bridge.py", list(ns.args or ["--probe"]))
+
+    if ns.cmd == "earshot":
+        return _py("earshot_bridge.py", list(ns.args or ["--probe"]))
+
+    if ns.cmd == "flow-ingest":
+        return _py("flow_manifest.py", list(ns.args or ["--help"]))
+
+    if ns.cmd == "depth-prep":
+        return _py("cutout_depth_prep.py", list(ns.args or ["--help"]))
+
+    if ns.cmd in {"ui-sfx", "mocap", "motion-recreate", "open-edits", "snapcn"}:
+        return _py("vendor_tools_bridge.py", [ns.cmd, *list(ns.args or [])])
 
     return 1
 

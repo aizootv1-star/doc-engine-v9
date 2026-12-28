@@ -829,6 +829,17 @@
       "checkType": "code_note",
       "target": "config/ENGINE_DEPARTMENTS.json",
       "requiredPattern": "skillryStandaloneBlocks"
+    },
+    {
+      "id": "L078",
+      "date": "2026-12-29",
+      "severity": "MEDIUM",
+      "title": "Zero orphan bridges: wire all 10 prior unwired pipeline/vendor tools into factory.py, doctor_v9 & FACTORY_BIBLE",
+      "rootCause": "Audit revealed 5 orphan pipeline scripts (yt_agent_bridge, ffmpeg_skill_bridge, earshot_bridge, flow_manifest, cutout_depth_prep) and 5 unwired executable vendor packs (openmotion_growth_score, cmu_mocap, openmotion_recreate, open_edits, snapcn_mit) missing from factory.py CLI, doctor_v9, and stale FACTORY_BIBLE (stuck at L060 / 1038 styles / 374 skills).",
+      "fix": "Added pipeline/vendor_tools_bridge.py, wired all 10 commands into factory.py (yt-agent, ffmpeg-skill, earshot, flow-ingest, depth-prep, ui-sfx, mocap, motion-recreate, open-edits, snapcn) with 0 added pin_tokens, added live doctor_v9 probes, updated config/vendor_additions_2026.json and FACTORY_BIBLE.md to L078 / 1087 styles / 383 vault skills / 41 vendor packs.",
+      "checkType": "code_note",
+      "target": "pipeline/vendor_tools_bridge.py",
+      "requiredPattern": "cmd_motion_recreate"
     }
   ]
 }
