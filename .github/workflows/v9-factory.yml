@@ -772,7 +772,7 @@ jobs:
     needs: [precheck-and-audio, pre-render-cpu-engines, stitch-prisma-shots]
     if: always() && inputs.stills_only != true && needs.precheck-and-audio.result == 'success' && (needs.pre-render-cpu-engines.result == 'success' || needs.pre-render-cpu-engines.result == 'skipped') && (needs.stitch-prisma-shots.result == 'success' || needs.stitch-prisma-shots.result == 'skipped')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 22
     strategy:
       fail-fast: true
       matrix:
@@ -883,6 +883,14 @@ jobs:
           rig = json.load(open(rig_p)) if rig_p.exists() else None
           pathlib.Path("tmp_props.json").write_text(json.dumps({"episode": ep, "voRig": rig}))
           PY
+          CONC=$(python3 - << 'PY'
+          import json, os, pathlib
+          ep = json.load(open("episodes/${{ inputs.episode_slug }}/episode.v9.json"))
+          heavy_glb = any((b.get("visualData") or {}).get("heroShapePreset") == "glb_showcase" for b in ep.get("beats", []))
+          print("2" if heavy_glb else str(os.cpu_count() or 4))
+          PY
+          )
+          echo "Using Remotion concurrency=$CONC (heavy_glb-aware)"
           REMOTION_V9_REALISM_PROFILE="${{ inputs.realism_profile }}" V9_REALISM_PROFILE="${{ inputs.realism_profile }}" npx remotion render src/index.ts "${{ inputs.composition_id }}" \
             "shard_${{ matrix.shard.idx }}.mp4" \
             --props=tmp_props.json \
@@ -891,7 +899,8 @@ jobs:
             --crf=14 \
             --x264-preset=fast \
             --gl=swangle \
-            --concurrency="$(nproc || echo 4)"
+            --timeout=120000 \
+            --concurrency="$CONC"
 
       - uses: actions/upload-artifact@v4
         with:

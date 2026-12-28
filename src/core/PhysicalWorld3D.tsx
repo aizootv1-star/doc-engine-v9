@@ -661,7 +661,7 @@ export const PhysicalWorld3D: React.FC<PhysicalWorld3DProps> = ({
 
   useEffect(() => {
     if (!hdriPath || _hdriCache.has(hdriPath)) return;
-    const handle = delayRender(`HDRI preload: ${hdriPath}`);
+    const handle = delayRender(`HDRI preload: ${hdriPath}`, { timeoutInMilliseconds: 120000 });
     handleRef.current = handle;
     return () => {
       if (handleRef.current !== null) {

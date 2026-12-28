@@ -5,6 +5,7 @@ import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { createGltfLoader } from "../../core/gltfLoaderFactory";
 
 const _showcaseGlbCache = new Map<string, { scene: THREE.Group; animations: THREE.AnimationClip[] }>();
+const _showcaseGlbInflight = new Map<string, Promise<{ scene: THREE.Group; animations: THREE.AnimationClip[] } | null>>();
 const _pbrTexCache = new Map<string, THREE.Texture>();
 
 function useOptionalPbrTexture(relPath: string | undefined, isColor: boolean, repeat = 10): THREE.Texture | null {
@@ -20,7 +21,8 @@ function useOptionalPbrTexture(relPath: string | undefined, isColor: boolean, re
       setTex(cached);
       return;
     }
-    const handle = delayRender(`PBR 2K load: ${relPath}`);
+    let cancelled = false;
+    const handle = delayRender(`PBR 2K load: ${relPath}`, { timeoutInMilliseconds: 120000 });
     const loader = new THREE.TextureLoader();
     loader.load(
       staticFile(relPath),
@@ -32,12 +34,19 @@ function useOptionalPbrTexture(relPath: string | undefined, isColor: boolean, re
         loaded.anisotropy = 4;
         loaded.needsUpdate = true;
         _pbrTexCache.set(relPath, loaded);
-        setTex(loaded);
+        if (!cancelled) setTex(loaded);
         continueRender(handle);
       },
       undefined,
-      () => continueRender(handle),
+      (err) => {
+        console.error(`[GlbShowcase3D] Failed to load PBR texture ${relPath}`, err);
+        continueRender(handle);
+      },
     );
+    return () => {
+      cancelled = true;
+      continueRender(handle);
+    };
   }, [relPath, isColor, repeat]);
 
   return tex;
@@ -207,19 +216,36 @@ export const GlbShowcase3D: React.FC<GlbShowcase3DProps> = ({
       setLoaded(cached);
       return;
     }
-    const handle = delayRender(`GLB showcase load: ${glbPath}`);
-    const loader = createGltfLoader();
-    loader.load(
-      staticFile(glbPath),
-      (gltf) => {
-        const entry = { scene: gltf.scene, animations: gltf.animations || [] };
-        _showcaseGlbCache.set(glbPath, entry);
-        setLoaded(entry);
-        continueRender(handle);
-      },
-      undefined,
-      () => continueRender(handle),
-    );
+    let cancelled = false;
+    const handle = delayRender(`GLB showcase load: ${glbPath}`, { timeoutInMilliseconds: 120000 });
+    let pending = _showcaseGlbInflight.get(glbPath);
+    if (!pending) {
+      pending = new Promise((resolve) => {
+        const loader = createGltfLoader();
+        loader.load(
+          staticFile(glbPath),
+          (gltf) => {
+            const entry = { scene: gltf.scene, animations: gltf.animations || [] };
+            _showcaseGlbCache.set(glbPath, entry);
+            resolve(entry);
+          },
+          undefined,
+          (err) => {
+            console.error(`[GlbShowcase3D] Failed to load GLB ${glbPath}`, err);
+            resolve(null);
+          },
+        );
+      });
+      _showcaseGlbInflight.set(glbPath, pending);
+    }
+    pending.then((entry) => {
+      if (!cancelled && entry) setLoaded(entry);
+      continueRender(handle);
+    });
+    return () => {
+      cancelled = true;
+      continueRender(handle);
+    };
   }, [glbPath]);
 
   const diffMap = useOptionalPbrTexture(groundPbrDir ? `${groundPbrDir}/mars_ground_diff_2k.jpg` : undefined, true, 12);
