@@ -178,6 +178,7 @@ export interface VisualDataSpec {
   items?: Array<{ label: string; value: string; highlight?: boolean }>;
   routeCities?: string[];
   cutoutPath?: string;
+  mediaDir?: string;
   bgImagePath?: string;
   bgCorkboardPath?: string;
   stampText?: string;

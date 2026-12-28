@@ -190,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     p_gp.add_argument("--topic", required=True)
     p_gp.add_argument("--skin", default="abyss_teal_prism")
     p_gp.add_argument("--mode", choices=["9x16", "16x9"], default="9x16")
-    p_gp.add_argument("--audio-mode", choices=["vo", "silent"], default="silent")
+    p_gp.add_argument("--audio-mode", choices=["vo", "silent"], default="vo", help="Default 'vo' (locked Enceladus narrator); use 'silent' strictly for visual testing")
     p_gp.add_argument("--out", type=Path, default=None)
 
     ns = ap.parse_args(argv)

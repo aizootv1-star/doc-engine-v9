@@ -11,7 +11,12 @@ import {
 import { evaluateSpringAtTime } from "../core/liquidWaveTransition";
 import type { SceneModuleProps } from "./sceneTypes";
 
-const MEDIA_BASE = "episodes/quantum-colder-than-space/media";
+function resolveMediaRoot(visualData?: { mediaDir?: string; photoPath?: string; cutoutPath?: string }): string {
+  if (visualData?.mediaDir) return visualData.mediaDir.replace(/\/+$/, "");
+  const sample = visualData?.photoPath || visualData?.cutoutPath || "";
+  if (sample.includes("/")) return sample.replace(/\/[^/]+$/, "");
+  return "";
+}
 
 // Exact pixel-verified blank black OLED pill screen box [x, y, w, h] measured on plate_04.png (1080x1920).
 const OLED_BOX_P4 = [0.4272, 0.4926, 0.131, 0.2046] as const;
@@ -44,10 +49,10 @@ const CryoOledOverlay: React.FC<{
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        gap: 10,
+        gap: 8,
         pointerEvents: "none",
         boxSizing: "border-box",
-        padding: "14% 8%",
+        padding: "12% 6%",
         background: "radial-gradient(ellipse at 50% 45%, rgba(6,24,28,0.45) 0%, rgba(0,0,0,0.2) 72%, transparent 100%)",
       }}
     >
@@ -59,11 +64,13 @@ const CryoOledOverlay: React.FC<{
           letterSpacing: "0.14em",
           color: `${tintHex}C8`,
           lineHeight: 1,
+          whiteSpace: "nowrap",
+          flexShrink: 0,
         }}
       >
         {isCryo ? "LOCKED" : "CRYO"}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, flexShrink: 0 }}>
         <div
           style={{
             fontFamily: "V9Mono, JetBrains Mono, monospace",
@@ -73,6 +80,7 @@ const CryoOledOverlay: React.FC<{
             lineHeight: 1,
             letterSpacing: "-0.04em",
             color: tintHex,
+            whiteSpace: "nowrap",
             textShadow: isCryo
               ? "0 0 14px #34FFD2, 0 0 30px rgba(16,185,129,0.85)"
               : `0 0 12px ${tintHex}CC`,
@@ -88,16 +96,18 @@ const CryoOledOverlay: React.FC<{
             lineHeight: 1,
             color: `${tintHex}D8`,
             letterSpacing: "0.02em",
+            whiteSpace: "nowrap",
           }}
         >
           {unitVal}
         </div>
       </div>
-      {/* Vertical liquid cryo mercury gauge */}
+      {/* Vertical liquid cryo mercury gauge (flexShrink: 0 prevents squash!) */}
       <div
         style={{
-          width: 16,
-          height: 112,
+          width: 18,
+          height: 92,
+          flexShrink: 0,
           borderRadius: 999,
           border: `1.8px solid ${tintHex}AA`,
           backgroundColor: "rgba(2,12,16,0.85)",
@@ -128,6 +138,8 @@ const CryoOledOverlay: React.FC<{
           fontSize: 15,
           color: `${tintHex}CC`,
           lineHeight: 1,
+          whiteSpace: "nowrap",
+          flexShrink: 0,
         }}
       >
         {subLabel}
@@ -253,6 +265,7 @@ export const QuantumShowcaseReel: React.FC<SceneModuleProps> = ({ beat }) => {
   const dur = Math.max(1, beat.durationSec);
   const prog = Math.min(1, t / dur);
   const preset = beat.visualData?.gsapPreset || "glass_v01_quantum_chandelier";
+  const mediaBase = resolveMediaRoot(beat.visualData);
 
   // SHOT 1: Gold/Copper Cryostat Chandelier + PlushGlassTorusRing + `-273°C` pill + "Space se bhi / zyada thanda?"
   if (preset === "glass_v01_quantum_chandelier") {
@@ -309,7 +322,7 @@ export const QuantumShowcaseReel: React.FC<SceneModuleProps> = ({ beat }) => {
             transformOrigin: "50% 48%",
           }}
         >
-          <Img src={staticFile(`${MEDIA_BASE}/plate_01.png`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <Img src={staticFile(`${mediaBase}/plate_01.png`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         </AbsoluteFill>
         {/* Floating obsidian temperature badge (top-right inside safe zone) */}
         <div
@@ -395,7 +408,7 @@ export const QuantumShowcaseReel: React.FC<SceneModuleProps> = ({ beat }) => {
             transformOrigin: "30% 48%",
           }}
         >
-          <Img src={staticFile(`${MEDIA_BASE}/plate_02_left.png`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <Img src={staticFile(`${mediaBase}/plate_02_left.png`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         </AbsoluteFill>
         <AbsoluteFill
           style={{
@@ -403,7 +416,7 @@ export const QuantumShowcaseReel: React.FC<SceneModuleProps> = ({ beat }) => {
             transformOrigin: "70% 48%",
           }}
         >
-          <Img src={staticFile(`${MEDIA_BASE}/plate_02_right.png`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <Img src={staticFile(`${mediaBase}/plate_02_right.png`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         </AbsoluteFill>
         {/* Crisp quantum superposition caption */}
         <div
@@ -472,7 +485,7 @@ export const QuantumShowcaseReel: React.FC<SceneModuleProps> = ({ beat }) => {
             transformOrigin: "50% 48%",
           }}
         >
-          <Img src={staticFile(`${MEDIA_BASE}/plate_03.png`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <Img src={staticFile(`${mediaBase}/plate_03.png`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         </AbsoluteFill>
         <div
           style={{
@@ -579,7 +592,7 @@ export const QuantumShowcaseReel: React.FC<SceneModuleProps> = ({ beat }) => {
             transformOrigin: "50% 50%",
           }}
         >
-          <Img src={staticFile(`${MEDIA_BASE}/plate_04.png`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <Img src={staticFile(`${mediaBase}/plate_04.png`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           <CryoOledOverlay box={OLED_BOX_P4} tempC={tempC} progress={coolProg} />
         </AbsoluteFill>
         {/* FRONT ARC of swirling cryo ribbon wrapping cleanly in front of lower capsule collar for true 3D occlusion */}
@@ -753,7 +766,7 @@ export const QuantumShowcaseReel: React.FC<SceneModuleProps> = ({ beat }) => {
           transformOrigin: "28% 52%",
         }}
       >
-        <Img src={staticFile(`${MEDIA_BASE}/plate_05_left.png`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <Img src={staticFile(`${mediaBase}/plate_05_left.png`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </AbsoluteFill>
       <AbsoluteFill
         style={{
@@ -761,7 +774,7 @@ export const QuantumShowcaseReel: React.FC<SceneModuleProps> = ({ beat }) => {
           transformOrigin: "72% 52%",
         }}
       >
-        <Img src={staticFile(`${MEDIA_BASE}/plate_05_right.png`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <Img src={staticFile(`${mediaBase}/plate_05_right.png`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </AbsoluteFill>
       {/* Crisp side-by-side comparison obsidian liquid-glass pills */}
       <div

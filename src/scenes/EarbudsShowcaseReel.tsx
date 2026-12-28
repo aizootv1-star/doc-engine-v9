@@ -11,11 +11,16 @@ import {
 import { evaluateSpringAtTime } from "../core/liquidWaveTransition";
 import type { SceneModuleProps } from "./sceneTypes";
 
-const MEDIA_BASE = "episodes/earbuds-v01-showcase/media";
+function resolveMediaRoot(visualData?: { mediaDir?: string; photoPath?: string; cutoutPath?: string }): string {
+  if (visualData?.mediaDir) return visualData.mediaDir.replace(/\/+$/, "");
+  const sample = visualData?.photoPath || visualData?.cutoutPath || "";
+  if (sample.includes("/")) return sample.replace(/\/[^/]+$/, "");
+  return "";
+}
 
 // Exact pixel-verified OLED pill window boxes [x, y, w, h] measured from generated cutouts.
 const OLED_BOXES = {
-  p1: [0.3439, 0.5595, 0.119, 0.1421] as const,
+  p1: [0.334, 0.5595, 0.119, 0.1421] as const,
   p4: [0.422, 0.5134, 0.1548, 0.16] as const,
   p5_lav: [0.3095, 0.6183, 0.0569, 0.0655] as const,
   p5_mint: [0.6323, 0.6183, 0.0569, 0.0655] as const,
@@ -55,9 +60,11 @@ const OledDisplayOverlay: React.FC<{
           fontFamily: "V9Mono, JetBrains Mono, monospace",
           fontWeight: 700,
           fontVariantNumeric: "tabular-nums",
-          fontSize: compact ? 22 : 44,
+          fontSize: compact ? 22 : 42,
           lineHeight: 1,
           letterSpacing: "-0.04em",
+          whiteSpace: "nowrap",
+          flexShrink: 0,
           color: charging && clamped >= 99 ? "#5EFFCC" : tintHex,
           textShadow: charging && clamped >= 99 ? "0 0 14px #34FFD2, 0 0 28px #10B981" : `0 0 10px ${tintHex}CC`,
         }}
@@ -65,7 +72,7 @@ const OledDisplayOverlay: React.FC<{
         {clamped}
       </div>
       {/* Twin L / R earbud mini charge bars */}
-      <div style={{ display: "flex", gap: compact ? 4 : 10, alignItems: "flex-end" }}>
+      <div style={{ display: "flex", gap: compact ? 4 : 10, alignItems: "flex-end", flexShrink: 0 }}>
         {["L", "R"].map((side) => (
           <div key={side} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: compact ? 2 : 4 }}>
             <div
@@ -159,7 +166,7 @@ export const EarbudsShowcaseReel: React.FC<SceneModuleProps> = ({ beat }) => {
   const dur = Math.max(1, beat.durationSec);
   const prog = Math.min(1, t / dur);
   const preset = beat.visualData?.gsapPreset || "glass_v01_earbuds_open_case";
-  const mediaRoot = MEDIA_BASE;
+  const mediaRoot = resolveMediaRoot(beat.visualData);
 
   // SHOT 1: Open Lavender Case + Smoked Lid + Emerald Torus + OLED 76 + "Sound jo sabko rok de"
   if (preset === "glass_v01_earbuds_open_case") {

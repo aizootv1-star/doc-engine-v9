@@ -80,51 +80,55 @@ float lgSquircleBox(vec2 p, vec2 b, float r) {
   return d * min(b.x, b.y);
 }
 
-// Concave 4-point astroid/crystal glass star SDF (sharp tips, curved waist)
+// Smooth C1 rounded-tip concave 4-point crystal star SDF (ZERO pow(0.56) diagonal seam!)
 float lgGlassStar(vec2 p, float r, float rotRad) {
   float c = cos(rotRad), s = sin(rotRad);
   vec2 q = abs(mat2(c, -s, s, c) * p);
-  float d = pow(max(q.x, 1e-6), 0.56) + pow(max(q.y, 1e-6), 0.56) - pow(max(r, 1e-4), 0.56);
-  return d * r * 1.45;
+  float rr = max(r, 1e-4);
+  vec2 hole = vec2(rr * 0.86, rr * 0.86);
+  float dOuter = length(q) - rr;
+  float dPinch = rr * 0.72 - length(q - hole);
+  // Polynomial smooth-max rounds all 4 crystal tips seamlessly with zero sharp kinks.
+  float k = rr * 0.14;
+  float h = clamp(0.5 + 0.5 * (dPinch - dOuter) / k, 0.0, 1.0);
+  return mix(dOuter, dPinch, h) + k * h * (1.0 - h) - rr * 0.025;
 }
 
-// Rich domain-warped liquid emerald/teal/sapphire background fluid
+// Silky V03 ocean-teal gradient backdrop (ZERO fungus FBM veins; rayOriginX > 0 enables curtain rays for Shot 2 only!)
 vec3 emeraldFluidCore(vec2 p, float t, float rayOriginX, float rayAngle) {
-  vec2 q = p * 1.25;
-  float w1 = cgFbm(q + vec2(t * 0.09, -t * 0.06));
-  float w2 = cgFbm(q * 1.35 + vec2(w1 * 1.5 - t * 0.07, w1 * 1.1 + t * 0.08));
-  vec3 deepObsidian = vec3(0.004, 0.018, 0.022);
-  vec3 darkTeal = vec3(0.012, 0.14, 0.15);
-  vec3 emerald = vec3(0.04, 0.58, 0.42);
-  vec3 royalBlue = vec3(0.06, 0.18, 0.52);
-  vec3 mintCaustic = vec3(0.28, 1.0, 0.84);
+  vec3 deepObsidian = vec3(0.008, 0.071, 0.078); // #021214 (B >= G!)
+  vec3 midTeal = vec3(0.016, 0.133, 0.141);      // #042224
+  vec3 emeraldGlow = vec3(0.075, 0.72, 0.55);
+  vec3 royalBlue = vec3(0.04, 0.16, 0.42);
 
-  vec3 col = mix(deepObsidian, darkTeal, smoothstep(0.18, 0.72, w1));
-  col = mix(col, emerald, smoothstep(0.38, 0.88, w2) * 0.68);
-  // Subtle royal blue depth pocket in lower-left / right corner
-  float bluePocket = smoothstep(0.95, 0.15, length(p - vec2(0.55 * sign(rayAngle + 0.01), -0.35)));
-  col += royalBlue * bluePocket * (0.28 + 0.18 * w1);
+  float vertGrad = smoothstep(-1.05, 0.95, p.y);
+  vec3 col = mix(deepObsidian, midTeal, 0.35 + 0.65 * vertGrad);
 
-  // Flowing bright caustic ribbon veins (gives real underwater/liquid sheen)
-  float ridge = pow(max(1.0 - abs(sin(w2 * 6.283 + p.x * 2.1 - t * 0.35)), 0.0), 6.0);
-  col += mintCaustic * ridge * 0.22;
+  // Smooth breathing radial ambient blobs (zero mottled FBM veins!)
+  vec2 g1 = vec2(sin(t * 0.22) * 0.08 + 0.10 * sign(rayAngle + 0.01), 0.14);
+  float blobEmerald = exp(-dot(p - g1, p - g1) * 1.65);
+  col += emeraldGlow * blobEmerald * 0.38;
 
-  // Wide angled soft volumetric god-rays (distinct angle/origin per scene!)
-  vec2 rp = p - vec2(rayOriginX, 0.92);
-  float c = cos(rayAngle), s = sin(rayAngle);
-  rp = mat2(c, -s, s, c) * rp;
-  float fan = atan(rp.x, max(-rp.y, 0.05));
-  float rays = pow(max(0.5 + 0.5 * cos(fan * 7.5 + sin(t * 0.5) * 0.35), 0.0), 3.2);
-  rays *= 0.6 + 0.4 * sin(fan * 15.0 - t * 0.3);
-  float rayFall = exp(-length(rp) * 1.45) * smoothstep(0.1, -0.08, rp.y);
-  float cone = smoothstep(0.95, 0.15, abs(fan));
-  col += vec3(0.10, 0.98, 0.68) * rays * cone * rayFall * 0.54;
-  // Soft top-source glow bloom
-  col += vec3(0.24, 1.0, 0.80) * exp(-length(rp) * 3.6) * 0.42;
+  vec2 g2 = vec2(-0.42 * sign(rayAngle + 0.01), -0.34 + cos(t * 0.18) * 0.06);
+  float blobBlue = exp(-dot(p - g2, p - g2) * 1.45);
+  col += royalBlue * blobBlue * 0.34;
 
-  // Vignette toward rich deep obsidian corners (keeps high dynamic contrast)
-  float vig = smoothstep(1.35, 0.28, length(p * vec2(1.08, 0.86)));
-  col *= mix(0.22, 1.0, vig);
+  // Soft wide angled volumetric curtain god-rays ONLY when rayOriginX > 0.25 (Shot 2 emerald_orbit only!)
+  if (rayOriginX > 0.25) {
+    vec2 rp = p - vec2(rayOriginX * 0.25, 0.98);
+    float c = cos(rayAngle * 0.45), s = sin(rayAngle * 0.45);
+    rp = mat2(c, -s, s, c) * rp;
+    float fan = atan(rp.x, max(-rp.y, 0.06));
+    float rays = pow(max(0.5 + 0.5 * cos(fan * 7.0 + sin(t * 0.35) * 0.22), 0.0), 3.0);
+    float rayFall = exp(-length(rp) * 1.38) * smoothstep(0.08, -0.08, rp.y);
+    float cone = smoothstep(0.92, 0.14, abs(fan));
+    col += vec3(0.10, 0.94, 0.72) * rays * cone * rayFall * 0.46;
+    col += vec3(0.22, 1.0, 0.84) * exp(-length(rp) * 3.8) * 0.30;
+  }
+
+  // Gentle vignette toward deep ocean-teal corners
+  float vig = smoothstep(1.42, 0.30, length(p * vec2(1.06, 0.86)));
+  col *= mix(0.42, 1.0, vig);
   return col;
 }
 

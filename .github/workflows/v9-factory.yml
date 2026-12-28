@@ -62,6 +62,7 @@ concurrency:
 jobs:
   precheck-and-audio:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     outputs:
       total_frames: ${{ steps.meta.outputs.total_frames }}
       duration_sec: ${{ steps.meta.outputs.duration_sec }}
@@ -88,8 +89,13 @@ jobs:
 
       - name: Install FFmpeg & Noto Devanagari + Verify QA-WGL-01
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-extra fontconfig libegl1 libgl1 libgbm1 libxkbcommon0
+          for attempt in 1 2 3; do
+            timeout 180 sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 update -qq \
+              && timeout 180 sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y -qq ffmpeg fonts-noto-core fonts-noto-extra fontconfig libegl1 libgl1 libgbm1 libxkbcommon0 \
+              && break
+            echo "apt-get retry $attempt failed; waiting..."
+            sleep 5
+          done
           fc-cache -f
           fc-list :lang=hi | grep -qi Noto
 
@@ -766,6 +772,7 @@ jobs:
     needs: [precheck-and-audio, pre-render-cpu-engines, stitch-prisma-shots]
     if: always() && inputs.stills_only != true && needs.precheck-and-audio.result == 'success' && (needs.pre-render-cpu-engines.result == 'success' || needs.pre-render-cpu-engines.result == 'skipped') && (needs.stitch-prisma-shots.result == 'success' || needs.stitch-prisma-shots.result == 'skipped')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: true
       matrix:
@@ -802,8 +809,13 @@ jobs:
 
       - name: Install Playwright/Chromium system libs
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-extra fontconfig libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libgbm1 libasound2t64 || true
+          for attempt in 1 2 3; do
+            timeout 180 sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 update -qq \
+              && timeout 180 sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y -qq ffmpeg fonts-noto-core fonts-noto-extra fontconfig libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libgbm1 libasound2t64 \
+              && break
+            echo "apt-get retry $attempt failed; waiting..."
+            sleep 5
+          done || true
           fc-cache -f || true
           [ -f assets/3d/soldier_rigged.glb ] || python3 pipeline/asset_harvester_v9.py --sync-core || true
           pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true || pnpm install --no-frozen-lockfile
@@ -890,6 +902,7 @@ jobs:
     needs: [precheck-and-audio, render-shard]
     if: always() && needs.precheck-and-audio.result == 'success' && needs.render-shard.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -909,8 +922,13 @@ jobs:
 
       - name: Install FFmpeg & deps (incl. cv2 for WALL-05/WALL-10)
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
+          for attempt in 1 2 3; do
+            timeout 180 sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 update -qq \
+              && timeout 180 sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y -qq ffmpeg \
+              && break
+            echo "apt-get retry $attempt failed; waiting..."
+            sleep 5
+          done
           python3 -m pip install -q numpy pillow scipy opencv-python-headless
 
       - uses: actions/download-artifact@v4
@@ -1009,7 +1027,7 @@ jobs:
 
   cleanup-stage-branch:
     needs: [preview-stills, stitch-and-conform]
-    if: always() && startsWith(inputs.stage_ref, 'stage-') && inputs.stills_only != true
+    if: always() && !cancelled() && startsWith(inputs.stage_ref, 'stage-') && inputs.stills_only != true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

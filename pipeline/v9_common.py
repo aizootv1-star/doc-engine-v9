@@ -203,6 +203,11 @@ FOLEY_CUES = (
     "radar_ping",
     "coin_clink",
     "sub_pulse_tight",
+    "whoosh",
+    "click",
+    "pop",
+    "riser",
+    "sub_drop",
 )
 
 PLACEHOLDER_PATTERNS = (

@@ -4587,6 +4587,49 @@ class V9UltimateSuiteTests(unittest.TestCase):
             loaded = load_json(out_ep)
             self.assertEqual(loaded["width"], 1920)
             self.assertEqual(loaded["height"], 1080)
+            self.assertEqual(loaded["audioMode"], "vo_explainer")
+            self.assertEqual(loaded["ttsSpec"]["voice"], "Enceladus")
+
+    def test_89_quantum_showcase_and_hardening_l070_l073(self) -> None:
+        """Verify L070-L073: silky shader, C1 star SDF, OLED flex lock, CI race guard, FOLEY parity & VO-first default."""
+        from v9_common import FOLEY_CUES  # type: ignore
+        from glass_reel_planner import build_glass_reel_episode  # type: ignore
+        import lessons_ledger as ll  # type: ignore
+
+        # L070: silky backdrop & seam-free smooth-max star SDF in LiquidGlassShaderStage.tsx
+        shader_src = (ROOT_DIR / "src/core/LiquidGlassShaderStage.tsx").read_text(encoding="utf-8")
+        self.assertIn("Silky V03 ocean-teal gradient", shader_src)
+        star_fn = shader_src.split("float lgGlassStar(")[1].split("}")[0]
+        self.assertNotIn("0.56", star_fn)
+        self.assertIn("PlushGlassTorusRing", (ROOT_DIR / "src/core/LiquidGlassKit.tsx").read_text(encoding="utf-8"))
+
+        # L071: OLED flexShrink/nowrap locks
+        q_src = (ROOT_DIR / "src/scenes/QuantumShowcaseReel.tsx").read_text(encoding="utf-8")
+        self.assertIn("flexShrink: 0", q_src)
+        self.assertIn('whiteSpace: "nowrap"', q_src)
+        eb_src = (ROOT_DIR / "src/scenes/EarbudsShowcaseReel.tsx").read_text(encoding="utf-8")
+        self.assertIn('whiteSpace: "nowrap"', eb_src)
+
+        # L072: CI apt-get retry/timeout + !cancelled() cleanup race guard + mode-aware WALL-05/09
+        wf_src = (ROOT_DIR / ".github/workflows/v9-factory.yml").read_text(encoding="utf-8")
+        self.assertIn("!cancelled()", wf_src)
+        self.assertGreaterEqual(wf_src.count("timeout 180 sudo apt-get"), 3)
+        self.assertIn("timeout-minutes: 12", wf_src)
+        wall_src = (ROOT_DIR / "pipeline/qa_wall_v9.py").read_text(encoding="utf-8")
+        self.assertIn("is_silent_showcase", wall_src)
+        self.assertIn("4.2 if is_silent_showcase else None", wall_src)
+
+        # L073: VO-first default (Enceladus locked!) + FOLEY_CUES parity with MIT_SFX_MAP
+        ep_vo = build_glass_reel_episode(slug="l073-vo", topic="Quantum Cooling Test", mode="9x16")
+        self.assertEqual(ep_vo["audioMode"], "vo_explainer")
+        self.assertTrue(ep_vo["ttsSpec"]["enabled"])
+        self.assertEqual(ep_vo["ttsSpec"]["voice"], "Enceladus")
+        for alias in ("whoosh", "click", "pop", "riser", "sub_drop"):
+            self.assertIn(alias, FOLEY_CUES)
+
+        lrep = ll.run_lessons_checks(ROOT_DIR)
+        self.assertTrue(lrep["ok"], [r for r in lrep["results"] if not r["pass"]])
+        self.assertGreaterEqual(len(lrep["results"]), 73)
 
 
 if __name__ == "__main__":

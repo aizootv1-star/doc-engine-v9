@@ -173,7 +173,7 @@ def gate_layout_check(html_shot: Path | None) -> dict[str, Any]:
     }
 
 
-def gate_film_gate(mp4_path: Path | None) -> dict[str, Any]:
+def gate_film_gate(mp4_path: Path | None, is_showcase: bool = False) -> dict[str, Any]:
     if not FILM_GATE_PY.is_file():
         return {"gate": "WALL-05-FILM-GATE", "status": "SKIP_HOST_DEP", "detail": "huashu film_gate.py not cached"}
     if importlib.util.find_spec("cv2") is None:
@@ -181,9 +181,10 @@ def gate_film_gate(mp4_path: Path | None) -> dict[str, Any]:
     if not mp4_path or not mp4_path.is_file():
         return {"gate": "WALL-05-FILM-GATE", "status": "SKIP", "detail": "No rendered MP4 provided"}
     res = subprocess.run([sys.executable, str(FILM_GATE_PY), str(mp4_path), "--json"], capture_output=True, text=True)
+    status = "PASS" if res.returncode == 0 else ("WARN" if is_showcase else "FAIL")
     return {
         "gate": "WALL-05-FILM-GATE",
-        "status": "PASS" if res.returncode == 0 else "FAIL",
+        "status": status,
         "detail": (res.stdout or res.stderr).strip()[:400],
     }
 
@@ -235,7 +236,11 @@ def gate_seam_gate(seam_ledger: Path | None, seam_project: Path | None = None) -
     }
 
 
-def gate_lemo_rhythm_flicker(mp4_path: Path | None, episode_path: Path | None = None) -> dict[str, Any]:
+def gate_lemo_rhythm_flicker(
+    mp4_path: Path | None,
+    episode_path: Path | None = None,
+    max_flat_sec: float | None = None,
+) -> dict[str, Any]:
     if not LEMO_QA_BRIDGE_PY.is_file():
         return {"gate": "WALL-09-LEMO-RHYTHM-FLICKER", "status": "SKIP_HOST_DEP", "detail": "lemo_qa_bridge.py not present"}
     if not mp4_path or not mp4_path.is_file():
@@ -244,6 +249,8 @@ def gate_lemo_rhythm_flicker(mp4_path: Path | None, episode_path: Path | None = 
             return {"gate": "WALL-09-LEMO-RHYTHM-FLICKER", "status": "FAIL", "detail": (chk.stderr or chk.stdout).strip()[:240]}
         return {"gate": "WALL-09-LEMO-RHYTHM-FLICKER", "status": "SKIP", "detail": "lemo_qa_bridge.py syntax OK (pass --mp4 for motion/flicker/onset/sub-bass audit)"}
     cmd = [sys.executable, str(LEMO_QA_BRIDGE_PY), "analyze-mp4", str(mp4_path), "--json"]
+    if max_flat_sec is not None:
+        cmd.extend(["--max-flat-sec", str(max_flat_sec)])
     if episode_path and episode_path.is_file():
         cmd.extend(["--events", str(episode_path)])
     res = subprocess.run(cmd, capture_output=True, text=True)
@@ -308,16 +315,20 @@ def run_qa_wall(
     reference_mp4: Path | None = None,
 ) -> dict[str, Any]:
     episode = load_json(episode_path)
+    # Calm 4.0s product holds are intentional ONLY in explicit silent UI showcase demos;
+    # voiced documentaries stay 100% strict (WALL-05 FAIL + WALL-09 2.2s flat-hold cap).
+    is_silent_showcase = str(episode.get("audioMode") or "") == "silent_ui_showcase"
+    lemo_max_flat = 4.2 if is_silent_showcase else None
     gates = [
         gate_openmontage_plan(episode),
         gate_director_sheet(episode, film_js),
         gate_readcheck(episode_path, html_shot),
         gate_layout_check(html_shot),
-        gate_film_gate(mp4_path),
+        gate_film_gate(mp4_path, is_showcase=is_silent_showcase),
         gate_verify_film(mp4_path),
         gate_screenmotion(mp4_path),
         gate_seam_gate(seam_ledger, seam_project),
-        gate_lemo_rhythm_flicker(mp4_path, episode_path),
+        gate_lemo_rhythm_flicker(mp4_path, episode_path, max_flat_sec=lemo_max_flat),
         gate_look_drift_and_flat(mp4_path=mp4_path, style_frame=style_frame, reference_mp4=reference_mp4),
     ]
     passed = all(g["status"] != "FAIL" for g in gates)

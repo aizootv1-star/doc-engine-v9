@@ -741,6 +741,50 @@
       "checkType": "code_note",
       "target": "src/core/LiquidGlassKit.tsx",
       "requiredPattern": "LiquidGlassSurface"
+    },
+    {
+      "id": "L070",
+      "date": "2026-12-28",
+      "severity": "HIGH",
+      "title": "Eliminate FBM fungus-vein blotches & pow(0.56) star SDF seams across LiquidGlassShaderStage + lock PlushGlassTorusRing/SilkyV03Backdrop",
+      "rootCause": "Domain-warped FBM veins in LiquidGlassShaderStage produced mottled blotches (blotch=3.73) vs silky V03 ocean-teal gradient (0.57-1.47); pow(max(q.x,1e-6),0.56) astroid SDF created diagonal cut seams and sharp kinks.",
+      "fix": "Replace FBM veins in LiquidGlassShaderStage.tsx with silky #021214->#042224 ocean-teal gradient + radial light blobs + Shot-2-only curtain rays, and replace pow(0.56) with C1 smooth-max rounded-tip crystal star SDF; preserve reusable SilkyV03Backdrop, LiquidCrystalStar3D & PlushGlassTorusRing.",
+      "checkType": "code_note",
+      "target": "src/core/LiquidGlassShaderStage.tsx",
+      "requiredPattern": "Silky V03 ocean-teal gradient"
+    },
+    {
+      "id": "L071",
+      "date": "2026-12-28",
+      "severity": "HIGH",
+      "title": "Product-cutout OLED overlays require flexShrink:0 + whiteSpace:nowrap to prevent gauge squash & unit wrapping",
+      "rootCause": "Quantum S4 zoomed OLED audit caught the vertical mercury bar shrinking from 112px to ~8px oval without flexShrink:0 and '0.015 K'/'52 K' wrapping onto two lines without whiteSpace:nowrap; Earbuds S1 OLED clipped slightly right on angled case.",
+      "fix": "Lock flexShrink:0, height:92, gap:8, padding:'12% 6%' and whiteSpace:'nowrap' on CryoOledOverlay in QuantumShowcaseReel.tsx, plus whiteSpace:'nowrap', flexShrink:0 and shifted p1 centering in EarbudsShowcaseReel.tsx.",
+      "checkType": "code_note",
+      "target": "src/scenes/QuantumShowcaseReel.tsx",
+      "requiredPattern": "flexShrink: 0"
+    },
+    {
+      "id": "L072",
+      "date": "2026-12-28",
+      "severity": "HIGH",
+      "title": "GitHub Actions apt-get timeout/retry + !cancelled() stage-branch cleanup race guard + mode-aware WALL-05/09 showcase pacing",
+      "rootCause": "Run 52231757465 hung >7m on Ubuntu apt-get without timeout/retry; cancelling it triggered cleanup-stage-branch if:always() which deleted origin/stage-quantum-q01 while redispatch 52232827514 checked it out; WALL-05/09 applied VO-doc 2.2s cut-hold caps to intentional 4.0s silent_ui_showcase demos.",
+      "fix": "Add timeout-minutes caps and 3-attempt timeout 180 apt-get retries across precheck-and-audio, render-shard & stitch-and-conform, guard cleanup-stage-branch with !cancelled(), and make WALL-05 WARN + WALL-09 max_flat_sec=4.2 strictly for audioMode=='silent_ui_showcase' (voiced documentaries remain 100% strict 2.2s/FAIL).",
+      "checkType": "code_note",
+      "target": ".github/workflows/v9-factory.yml",
+      "requiredPattern": "!cancelled()"
+    },
+    {
+      "id": "L073",
+      "date": "2026-12-28",
+      "severity": "HIGH",
+      "title": "Voice-first production default (Enceladus TTS) + FOLEY_CUES/MIT_SFX_MAP parity + bgm_groove low-sub-bass warning",
+      "rootCause": "glass_reel_planner.py defaulted to audio_mode='silent' even though silent mode was strictly for visual benchmarking; FOLEY_CUES omitted whoosh/click/pop/riser/sub_drop despite MIT_SFX_MAP already mapping them; bgm_groove.mp3 mapped to docu-pluck.mp3 (2.5% sub-bass vs tech-pulse.mp3 68.6%).",
+      "fix": "Flip glass_reel_planner.py default to audio_mode='vo' (vo_explainer + locked Enceladus ttsSpec, silent strictly opt-in), sync FOLEY_CUES in v9_common.py with MIT_SFX_MAP aliases, and annotate MIT_BGM_MAP sub-bass profiles in audio_master_v9.py.",
+      "checkType": "code_note",
+      "target": "pipeline/glass_reel_planner.py",
+      "requiredPattern": "audio_mode: str = \"vo\""
     }
   ]
 }

@@ -31,9 +31,9 @@ from sfx_synth_v9 import is_supported_synth_cue, normalize_synth_cue, synth_sfx_
 
 MIT_AUDIO_DIR = PROJECT_ROOT / "assets" / "audio_mit"
 MIT_BGM_MAP: dict[str, str] = {
-    "bgm_tension.mp3": "cinematic-min.mp3",
-    "bgm_groove.mp3": "docu-pluck.mp3",
-    "bgm_ticking.mp3": "tech-pulse.mp3",
+    "bgm_tension.mp3": "cinematic-min.mp3",   # ~54.2% sub-bass (25-110Hz) moody bed
+    "bgm_groove.mp3": "docu-pluck.mp3",       # WARNING: ~2.5% sub-bass playful plucks (use bgm_ticking.mp3 for deep bass!)
+    "bgm_ticking.mp3": "tech-pulse.mp3",      # ~68.6% sub-bass modern tech pulse (layer w/ bgm_tension for ~78% V01 sub!)
     "bgm_calm.mp3": "ambient-pad.mp3",
     "bgm.mp3": "lofi-warm.mp3",
 }

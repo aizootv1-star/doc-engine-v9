@@ -2,8 +2,11 @@
 """Universal Liquid & Frosted Glass 20s Reel Planner (`pipeline/glass_reel_planner.py`).
 
 Generates a schema-valid editable `episode.v9.json` wired to the 6-beat 20s blueprint
-from `config/LIQUID_GLASS_SYSTEM.json` (L069), with dark_liquid_glass polarity & optional
-VO / silent UI-showcase audio modes.
+from `config/LIQUID_GLASS_SYSTEM.json` (L069), with dark_liquid_glass polarity.
+
+Production default is **voiced** (`audio_mode="vo"`, locked `gemini-3.8-flash-tts`
+voice `Enceladus` at 48 kHz / `-14.2 LUFS`); pass `--audio-mode silent` strictly
+for visual-only benchmark testing.
 """
 
 from __future__ import annotations
@@ -40,7 +43,7 @@ def build_glass_reel_episode(
     topic: str,
     skin: str = "abyss_teal_prism",
     mode: str = "9x16",
-    audio_mode: str = "silent",
+    audio_mode: str = "vo",
 ) -> dict[str, Any]:
     sys_cfg = load_json(SYSTEM_CFG_PATH)
     skins = sys_cfg.get("colorSkins") or {}
@@ -154,6 +157,15 @@ def build_glass_reel_episode(
         "formatMode": "saas_glass_reel",
         "lookProfile": "dark_liquid_glass",
         "audioMode": "vo_explainer" if audio_mode == "vo" else "silent_ui_showcase",
+        "ttsSpec": {
+            "enabled": audio_mode == "vo",
+            "model": "gemini-3.8-flash-tts",
+            "endpoint": "/v1beta/interactions",
+            "voice": "Enceladus",
+            "sampleRateHz": 48000,
+            "targetLufs": -14.2,
+            "deNoise": False,
+        },
         "channelPalette": {
             "bg": skin_cfg["bgDeep"],
             "sheet": skin_cfg["cardCavity"],
@@ -184,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--topic", required=True)
     ap.add_argument("--skin", default="abyss_teal_prism")
     ap.add_argument("--mode", choices=["9x16", "16x9"], default="9x16")
-    ap.add_argument("--audio-mode", choices=["vo", "silent"], default="silent")
+    ap.add_argument("--audio-mode", choices=["vo", "silent"], default="vo", help="Default 'vo' (locked Enceladus narrator); use 'silent' strictly for visual testing")
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args(argv)
 
