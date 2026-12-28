@@ -300,7 +300,12 @@ export interface VisualDataSpec {
     | "glass_v01_earbuds_dual_float"
     | "glass_v01_earbuds_macro_bass"
     | "glass_v01_earbuds_charge_case"
-    | "glass_v01_earbuds_dual_variants";
+    | "glass_v01_earbuds_dual_variants"
+    | "glass_v01_quantum_chandelier"
+    | "glass_v01_quantum_dual_chips"
+    | "glass_v01_quantum_macro_chip"
+    | "glass_v01_quantum_cryo_capsule"
+    | "glass_v01_quantum_space_vs_core";
   lookStyle3d?: "lit" | "clay" | "paper" | "blueprint" | "toon" | "voxel" | "thermal" | "synth" | "chrome" | "neon";
   moveWeight?: "stretch" | "squish" | "jump" | "apart";
   worldEnv?: "studio" | "nature_day" | "nature_golden" | "night_neon";

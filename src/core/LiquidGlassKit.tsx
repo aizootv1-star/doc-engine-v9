@@ -1486,3 +1486,68 @@ export const LiquidCrystalStar3D: React.FC<{
     </div>
   );
 };
+
+/**
+ * Thick plush 3D glowing translucent glass torus ring (`V01` Shot 1/2/5 hero ring).
+ * Strictly hollow inside (ZERO interior oval fill!) with outer ambient bloom, thick
+ * translucent colored tube wall, dark inner refraction belly, and razor white specular arcs.
+ */
+export const PlushGlassTorusRing: React.FC<{
+  sizePx: number;
+  angleDeg: number;
+  idSuffix: string;
+  thicknessPx?: number;
+  colors?: [string, string, string];
+  opacity?: number;
+}> = ({
+  sizePx,
+  angleDeg,
+  idSuffix,
+  thicknessPx = 42,
+  colors = ["#0B8C70", "#38FFD6", "#0EA5E9"],
+  opacity = 0.94,
+}) => {
+  const r = sizePx * 0.40;
+  const cx = sizePx / 2;
+  const cy = sizePx / 2;
+  const rad = (angleDeg * Math.PI) / 180;
+  const x1 = cx + Math.cos(rad) * r;
+  const y1 = cy + Math.sin(rad) * r;
+  const x2 = cx - Math.cos(rad) * r;
+  const y2 = cy - Math.sin(rad) * r;
+  const circ = 2 * Math.PI * r;
+  return (
+    <svg width={sizePx} height={sizePx} viewBox={`0 0 ${sizePx} ${sizePx}`} style={{ overflow: "visible", pointerEvents: "none", opacity }}>
+      <defs>
+        <linearGradient id={`pgt-${idSuffix}`} x1={x1} y1={y1} x2={x2} y2={y2} gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={colors[0]} />
+          <stop offset="48%" stopColor={colors[1]} />
+          <stop offset="100%" stopColor={colors[2]} />
+        </linearGradient>
+      </defs>
+      {/* Layer 1: Wide plush ambient halo */}
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke={`url(#pgt-${idSuffix})`} strokeWidth={thicknessPx * 2.1} opacity={0.34} style={{ filter: "blur(28px)" }} />
+      {/* Layer 2: Thick molded glass torus wall */}
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke={`url(#pgt-${idSuffix})`} strokeWidth={thicknessPx} opacity={0.78} style={{ filter: "blur(5px)" }} />
+      {/* Layer 3: Subtle dark internal glass valley giving real donut depth */}
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="rgba(2,22,20,0.46)" strokeWidth={thicknessPx * 0.56} style={{ filter: "blur(3px)" }} />
+      {/* Layer 4: Outer & inner crisp specular rim lines */}
+      <circle cx={cx} cy={cy} r={r + thicknessPx * 0.44} fill="none" stroke="#E0FFF8" strokeWidth={2.4} opacity={0.62} />
+      <circle cx={cx} cy={cy} r={r - thicknessPx * 0.44} fill="none" stroke={colors[1]} strokeWidth={2.0} opacity={0.48} />
+      {/* Layer 5: Rotating razor white-hot curved specular glint arcs */}
+      <circle
+        cx={cx}
+        cy={cy}
+        r={r + thicknessPx * 0.16}
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth={Math.max(4.5, thicknessPx * 0.18)}
+        strokeLinecap="round"
+        strokeDasharray={`${(circ * 0.18).toFixed(1)} ${(circ * 0.32).toFixed(1)} ${(circ * 0.11).toFixed(1)} ${(circ * 0.39).toFixed(1)}`}
+        strokeDashoffset={(-angleDeg * circ / 360).toFixed(1)}
+        style={{ filter: "blur(1.2px) drop-shadow(0 0 12px #FFFFFF)" }}
+        opacity={0.92}
+      />
+    </svg>
+  );
+};

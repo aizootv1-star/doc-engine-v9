@@ -28,6 +28,7 @@ import { LiquidGlassShaderStage } from "../core/LiquidGlassShaderStage";
 import { GLASS_SETTLE, HOVER_X, HOVER_Y, evaluateSpringAtTime, pressedLens } from "../core/liquidWaveTransition";
 import { mixOklch } from "../core/oklchColor";
 import { EarbudsShowcaseReel } from "./EarbudsShowcaseReel";
+import { QuantumShowcaseReel } from "./QuantumShowcaseReel";
 import type { SceneModuleProps } from "./sceneTypes";
 
 export const GLASS_PRESET_IDS = [
@@ -52,6 +53,11 @@ export const GLASS_PRESET_IDS = [
   "glass_v01_earbuds_macro_bass",
   "glass_v01_earbuds_charge_case",
   "glass_v01_earbuds_dual_variants",
+  "glass_v01_quantum_chandelier",
+  "glass_v01_quantum_dual_chips",
+  "glass_v01_quantum_macro_chip",
+  "glass_v01_quantum_cryo_capsule",
+  "glass_v01_quantum_space_vs_core",
 ] as const;
 
 export type GlassPresetId = (typeof GLASS_PRESET_IDS)[number];
@@ -90,6 +96,9 @@ export const LiquidGlassReel: React.FC<SceneModuleProps> = (props) => {
   const { beat } = props;
   if (beat.visualData?.gsapPreset?.startsWith("glass_v01_earbuds_")) {
     return <EarbudsShowcaseReel {...props} />;
+  }
+  if (beat.visualData?.gsapPreset?.startsWith("glass_v01_quantum_")) {
+    return <QuantumShowcaseReel {...props} />;
   }
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
