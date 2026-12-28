@@ -205,6 +205,8 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
             "format_router_v9": (PROJECT_ROOT / "pipeline" / "format_router_v9.py").is_file(),
             "real_media_stage_ready": (PROJECT_ROOT / "src" / "scenes" / "RealMediaDocStage.tsx").is_file(),
             "yt_agent_ready": (Path.home() / ".cache" / "skills_hub" / "Jakeschincariol" / "youtube-agent-skill" / "skills" / "yt-script" / "hookscore.py").is_file(),
+            "last30days_ready": (Path.home() / ".cache" / "skills_hub" / "mvanhorn" / "last30days-skill" / "skills" / "last30days" / "scripts" / "last30days.py").is_file(),
+            "yt_dlp_ready": bool(shutil.which("yt-dlp")),
             "voice_md_ready": (CONFIG_DIR / "voice.md").is_file(),
             "byox_cached": (Path.home() / ".cache" / "skills_hub" / "codecrafters-io" / "build-your-own-x" / "README.md").is_file(),
             "byox_topic_bank_ready": (CONFIG_DIR / "byox_topic_bank.json").is_file(),

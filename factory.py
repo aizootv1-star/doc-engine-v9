@@ -23,6 +23,7 @@ Commands:
   python3 factory.py hf-scaffold --episode <json> --beat b003 [--block <id>] [--vars-json <json>]
   python3 factory.py loop-qa <mp4> [--require-loop] [--json]
   python3 factory.py glass-plan --slug <slug> --topic "<topic>" [--skin abyss_teal_prism] [--mode 9x16|16x9] [--audio-mode vo|silent] [--out <json>]
+  python3 factory.py research --probe | "<topic>" [--days 30] [--depth quick|default|deep] [--sources youtube,hackernews,polymarket,github] [--emit json|md|brief] [--out <path>]
 """
 
 from __future__ import annotations
@@ -192,6 +193,16 @@ def main(argv: list[str] | None = None) -> int:
     p_gp.add_argument("--mode", choices=["9x16", "16x9"], default="9x16")
     p_gp.add_argument("--audio-mode", choices=["vo", "silent"], default="vo", help="Default 'vo' (locked Enceladus narrator); use 'silent' strictly for visual testing")
     p_gp.add_argument("--out", type=Path, default=None)
+
+    p_rs = sub.add_parser("research", help="Live 30-day trend & community research via safe last30days bridge (yt-dlp + HN + Polymarket + GitHub; 0 pinned tokens)")
+    p_rs.add_argument("topic", nargs="?", default=None)
+    p_rs.add_argument("--probe", action="store_true")
+    p_rs.add_argument("--days", type=int, default=30)
+    p_rs.add_argument("--depth", choices=["quick", "default", "deep"], default="quick")
+    p_rs.add_argument("--sources", default="youtube,hackernews,polymarket,github")
+    p_rs.add_argument("--emit", choices=["json", "md", "brief", "compact"], default="json")
+    p_rs.add_argument("--out", type=Path, default=None)
+    p_rs.add_argument("--timeout", type=int, default=180)
 
     ns = ap.parse_args(argv)
     if ns.cmd == "status":
@@ -454,6 +465,25 @@ def main(argv: list[str] | None = None) -> int:
         if ns.out is not None:
             gp_args.extend(["--out", str(ns.out)])
         return _py("glass_reel_planner.py", gp_args)
+
+    if ns.cmd == "research":
+        rs_args: list[str] = []
+        if ns.probe:
+            rs_args.append("--probe")
+        else:
+            if not ns.topic:
+                ap.error("research requires a topic or --probe")
+            rs_args.extend([
+                "--days", str(ns.days),
+                "--depth", ns.depth,
+                "--sources", ns.sources,
+                "--emit", ns.emit,
+                "--timeout", str(ns.timeout),
+            ])
+            if ns.out is not None:
+                rs_args.extend(["--out", str(ns.out)])
+            rs_args.extend(["--", ns.topic])
+        return _py("trend_research_bridge.py", rs_args)
 
     return 1
 

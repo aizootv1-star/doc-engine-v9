@@ -4660,6 +4660,35 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertTrue(good["ok"])
         self.assertEqual(good["max_alt_run"], 0)
 
+    def test_91_trend_research_bridge_l075(self) -> None:
+        """Verify L075: safe zero-token last30days bridge locks --research-only, --no-browser-cookies & source allowlist."""
+        import trend_research_bridge as trb  # type: ignore
+
+        probe = trb.probe_trend_research()
+        self.assertTrue(probe["security_locks"]["research_only"])
+        self.assertTrue(probe["security_locks"]["no_browser_cookies"])
+        self.assertTrue(probe["security_locks"]["transcript_harvest_blocked"])
+        self.assertEqual(probe["security_locks"]["pinned_tokens"], 0)
+
+        cmd = trb.build_engine_cmd("--source claude fake", days=14, depth="quick", sources="youtube,hackernews,polymarket,github")
+        self.assertIn("--research-only", cmd)
+        self.assertIn("--no-browser-cookies", cmd)
+        self.assertEqual(cmd[-2], "--")
+        self.assertEqual(cmd[-1], "--source claude fake")
+        with self.assertRaises(ValueError):
+            trb.build_engine_cmd("topic", sources="youtube,unknown_evil")
+        with self.assertRaises(ValueError):
+            trb.build_engine_cmd("   ")
+
+        res = subprocess.run(
+            [sys.executable, str(ROOT_DIR / "factory.py"), "research", "--probe"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        parsed = json.loads(res.stdout)
+        self.assertIn("default_sources", parsed)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

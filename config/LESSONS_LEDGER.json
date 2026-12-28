@@ -796,6 +796,17 @@
       "checkType": "code_note",
       "target": "pipeline/lemo_qa_bridge.py",
       "requiredPattern": "detect_alternating_strobe"
+    },
+    {
+      "id": "L075",
+      "date": "2026-12-28",
+      "severity": "MEDIUM",
+      "title": "Safe zero-token last30days-skill live research bridge (yt-dlp + HN + Polymarket + GitHub)",
+      "rootCause": "doc-engine-v9 had scripting/title/retention tools (yt_agent_bridge.py) but no live 30-day trend/community research CLI; raw skill install would add pinned token bloat, 14M unused assets, and expose transcript_harvest.py scanning ~/.gemini/~/.claude transcripts.",
+      "fix": "Wire cached last30days-skill v5.1.2 behind pipeline/trend_research_bridge.py + factory.py research with unconditional --research-only, --no-browser-cookies, '--' topic separator, source allowlist (default youtube,hackernews,polymarket,github verified live on Termux with yt-dlp 2026.12.12; keyless reddit opt-in due to mobile-IP 403), and zero transcript_harvest access.",
+      "checkType": "code_note",
+      "target": "pipeline/trend_research_bridge.py",
+      "requiredPattern": "--no-browser-cookies"
     }
   ]
 }
