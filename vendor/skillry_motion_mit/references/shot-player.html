@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion</title><style>
+:root{color-scheme:dark;--focus:#c5ff41}
+*{box-sizing:border-box}body{margin:0;color:#f7f7f5;background:#0c0d0f;font:15px/1.4 -apple-system,system-ui,sans-serif}
+main{margin:auto;padding:20px clamp(12px,3vw,60px);display:grid;height:100dvh;min-height:420px;grid-template-rows:auto 1fr auto;gap:16px}
+header,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+b{margin-right:auto;font-size:18px;letter-spacing:-.5px}b::before{content:"";display:inline-block;width:12px;height:13px;border-inline:4px solid var(--focus);transform:skewX(-21deg);margin-right:12px;background:var(--focus);background-clip:content-box;padding-inline:4px}
+section{display:grid;min-height:1px;position:relative;place-items:center}#shot{position:relative;overflow:hidden;cursor:pointer}
+button,select{font:inherit;padding:7px 13px;border:1px solid #35363b;border-radius:7px;background:#1b1c1f;color:inherit;cursor:pointer;max-width:100%}button:focus-visible,select:focus-visible{outline:2px solid var(--focus)}
+#play{color:#121514;background:var(--focus);font-weight:670;min-width:76px}input{flex:1;min-width:60px;accent-color:var(--focus)}
+output{font:13px ui-monospace,monospace}#issue{position:absolute;inset:auto 0 12px;pointer-events:none;text-align:center;color:var(--focus)}
+</style><main>
+<header><b>Motion</b><select aria-label="Style" id="look"></select><select aria-label="Aspect" id="shape"></select></header>
+<section><div id="shot"></div><div id="issue" role="status"></div></section>
+<nav><button id="play">Pause</button><button id="reset" aria-label="Replay">&#8634;</button>
+<input type="range" min="0" max="10000" value="0" id="time" aria-label="Position"><output id="stamp"></output></nav>
+</main>
+<script>
+const Film=(()=>{
+ const tick=()=>new Promise(done=>requestAnimationFrame(done));
+ const until=(fn,max=9000)=>new Promise((resolve,reject)=>{
+  const start=performance.now();
+  function next(){const v=fn();if(v)return resolve(v);if(performance.now()-start>max)return reject(Error('Scene timed out'));setTimeout(next,18)}
+  next();
+ });
+ async function unpack(b64) {
+  const bin=typeof b64==='string'?(Uint8Array.fromBase64?Uint8Array.fromBase64(b64):Uint8Array.from(atob(b64),x=>x.charCodeAt(0))):b64;
+  const stream=new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return JSON.parse(await new Response(stream).text());
+ }
+ const rx=/\b(?:assets|vendor)\/[\w.-]+(?:\/[\w.-]+)*\.[\w]+/g;
+ function doc(pack,j,{quality='preview',staticMedia=false,asset=k=>window.FilmAsset?.(k)??k,guard=true}={}){
+  let html=pack.docs[j].map(i=>pack.lines[i]).join('\n');
+  const links=pack.links;
+  html=html.replace(rx,k=>{
+   let path=links[k];
+   if(!path)return k;
+   return asset(path);
+  });
+  if(html.includes('${')&&html.includes('assets/')){
+   const dyn={};for(const k in links)if(/\.(?:svg|png|jpe?g|webp|mp4)$/i.test(k))dyn[k]=asset(links[k]);
+   const tag='<script>window.__pickAsset=p=>('+JSON.stringify(dyn).replace(/</g,'\\u003c')+')[p]||p;<\/script>';
+   html=html.replace(/assets\/[\w.-]*\$\{[^}]+\}(?:\.(?:webp|svg|png|jpg|mp4))?/g,s=>'${window.__pickAsset(`'+s+'`)}');
+   html=html.replace(/<head\b[^>]*>/i,m=>m+tag);
+  }
+  const insert='<script>window.__filmFaults=[];window.addEventListener("error",function(e){if(e.message)window.__filmFaults.push(e.message);else if(e.target&&e.target.src)window.__filmFaults.push(e.target.src.slice(-96))},true);window.addEventListener("unhandledrejection",function(e){window.__filmFaults.push(String(e.reason).slice(-120))});<\/script>';
+  if(guard)html=html.replace(/<head\b[^>]*>/i,m=>m+insert);
+  return html;
+ }
+ const nodes=(root,selector)=>Array.from(root.querySelectorAll(selector));
+ async function mount(host,pack,j,opts={}){
+  const {w,h}=pack;
+  const frame=document.createElement('iframe');
+  frame.title=pack.slug;
+  frame.setAttribute('aria-label',pack.slug);
+  frame.setAttribute('tabindex','-1');
+  frame.setAttribute('allow','autoplay');
+  frame.style.cssText='display:block;border:0;position:absolute;inset:0 auto auto 0;transform-origin:top left;pointer-events:none;overflow:hidden;width:'+w+'px;height:'+h+'px';
+  const resize=()=>{frame.style.transform='scale('+(host.getBoundingClientRect().width/w)+')'};
+  resize();
+  const loading=new Promise(r=>{frame.onload=r});
+  frame.srcdoc=doc(pack,j,opts);
+  host.replaceChildren(frame);
+  await loading;
+  const win=frame.contentWindow;if(!win)throw Error('Detached');
+  const d=win.document;
+  const timelines=()=>Object.values(win.__timelines||{}).filter(t=>t?.duration);
+  const errors=()=>win.__filmFaults||[];
+  await Promise.all([d.fonts.ready,Promise.resolve(win.__bsReady),Promise.resolve(win.__motionReady)]);
+  await until(()=>timelines().length||errors().length||!frame.isConnected,opts.wait??16000);
+  if(!frame.isConnected)throw Error('Detached');
+  const tl=win.__bsMotion?.duration&&win.__timelines?.[pack.slug]||win.__timelines?.[pack.slug]||win.__timelines?.main||timelines().at(-1);
+  if(!tl)throw Error('Missing timeline '+pack.slug+' '+JSON.stringify(errors()));
+  const videos=nodes(d,'video'),images=nodes(d,'img'),dur=pack.durations[j]||tl.duration();
+  if(!opts.relaxed){
+   await Promise.all([d.fonts.ready,...images.map(i=>i.decode().catch(()=>{})),...videos.map(v=>{
+    v.muted=true;v.preload='auto';v.playsInline=true;
+    return until(()=>v.readyState>=2||v.error||!frame.isConnected,40000);
+   })]);
+  }
+  const vt=(v,s)=>{
+   const offset=Number(v.dataset.start||0),value=Math.max(0,s-offset)+Number(v.dataset.mediaStart||0);
+   return !Number.isFinite(v.duration)||v.duration<.02?0:v.loop?value%v.duration:Math.min(v.duration-.022,value);
+  };
+  const paint=(time)=>{
+   if(!frame.isConnected)return;
+   const t=Math.min(dur,Math.max(0,time));
+   if(win.__bsMotion?.seek)win.__bsMotion.seek(t);
+   else tl.time(t,false);
+   win.__motionShow?.(t);
+  };
+  function seek(s,playing=false,speed=1){
+   for(const v of videos){
+    const time=vt(v,s);
+    if(Number.isFinite(time)&&Math.abs(v.currentTime-time)>(playing?.13:.009))v.currentTime=time;
+    if(playing&&v.paused&&s>=+(v.dataset.start||0)&&!v.ended){v.playbackRate=speed;v.play().catch(()=>{})}
+    if(!playing&&!v.paused)v.pause();
+   }
+   paint(s);
+  }
+  let paintStamp=0;
+  async function settle(s){
+   const job=++paintStamp;
+   seek(s);
+   if(videos.length){
+    await Promise.all(videos.map(v=>until(()=>!v.seeking||v.error||!frame.isConnected,35000)));
+    if(job===paintStamp)paint(s);
+   }
+   // A later caption can introduce a font that the opening frame never used.
+   if(job===paintStamp&&frame.isConnected&&d.fonts.status==='loading'){
+    await d.fonts.ready;
+    if(job===paintStamp&&frame.isConnected){
+     paint(s);
+     await d.fonts.ready;
+    }
+   }
+  }
+  function release(){videos.forEach(v=>v.pause());frame.remove()}
+  return {frame,win,d,tl,w,h,dur,paint,seek,settle,resize,release,videos,images,errors,pack,j};
+ }
+ return {mount,doc,unpack,tick,until};
+})();
+
+const item=/*PACK*/null;
+const $=q=>document.getElementById(q),stage=$('shot'),urls={};
+const asset=k=>{
+ if(!item.files[k])return k;
+ if(urls[k])return urls[k];
+ const [type,b64]=item.files[k];
+ const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(b64):Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+ urls[k]=URL.createObjectURL(new Blob([bytes],{type}));
+ return urls[k];
+};
+let moving=true,position=0,view,previous=0,token=0;
+document.title='Motion / '+item.slug;
+for(const s of item.choices)$('look').add(new Option(s.num+'  '+s.name,s.id));
+for(const r of item.formats)$('shape').add(new Option(r,r));
+$('look').value=item.first;$('shape').value=item.ratio;
+function measure(){
+ const r=view?view.w/view.h:Number($('shape').value.split(':')[0]) / Number($('shape').value.split(':')[1]);
+ const w=Math.min(stage.parentNode.clientWidth,stage.parentNode.clientHeight*r);
+ stage.style.width=w+'px';stage.style.height=w/r+'px';view?.resize();
+}
+function paint(){
+ if(!view)return;
+ view.seek(position*view.dur,moving);
+ $('time').value=Math.round(position*10000);
+ $('stamp').value=(position*view.dur).toFixed(2)+' / '+view.dur.toFixed(2)+' s';
+}
+function run(active){
+ moving=active;previous=performance.now();$('play').textContent=active?'Pause':'Play';paint();
+}
+async function change(){
+ const n=++token;
+ view?.release();view=null;stage.style.opacity=0;measure();
+ $('issue').textContent='Loading';
+ try{
+  const pack=await Film.unpack(item.packs[$('shape').value]);if(n!==token)return;
+  const fresh=await Film.mount(stage,pack,$('look').selectedIndex,{asset,quality:'original'});
+  if(n!==token){fresh.release();return}
+  view=fresh;measure();await fresh.settle(position*fresh.dur);
+  if(n!==token)return;
+  if(fresh.errors().length)throw Error(fresh.errors()[0]);
+  $('issue').textContent='';stage.style.opacity=1;run(moving);
+ }catch(e){if(n===token)$('issue').textContent=e.message}
+}
+function page(t){
+ if(moving&&view){
+  position=(position+Math.max(0,Math.min(.12,(t-previous)/1000))/view.dur)%1;paint();
+ }
+ previous=t;requestAnimationFrame(page);
+}
+$('time').oninput=()=>{position=+$('time').value/10000;run(false)};
+$('reset').onclick=()=>{position=0;run(true)};
+stage.onclick=$('play').onclick=()=>run(!moving);
+$('look').onchange=$('shape').onchange=change;
+document.onkeydown=e=>{
+ if(e.target.matches('button,select,input'))return;
+ if(e.code==='Space'){e.preventDefault();run(!moving)}
+ if(/^Arrow(Left|Right)$/.test(e.code)&&view){
+  e.preventDefault();position=Math.max(0,Math.min(1,position+(e.code==='ArrowLeft'?-1:1)/30/view.dur));run(false);
+ }
+};
+new ResizeObserver(measure).observe(stage.parentNode);change();requestAnimationFrame(page);
+</script></html>
+

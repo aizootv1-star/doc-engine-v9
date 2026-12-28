@@ -4689,6 +4689,34 @@ class V9UltimateSuiteTests(unittest.TestCase):
         parsed = json.loads(res.stdout)
         self.assertIn("default_sources", parsed)
 
+    def test_92_skillry_motion_mit_bridge_l076(self) -> None:
+        """Verify L076: 20 deduplicated MIT Skillry Motion HyperFrames shots, offline assets & 16:9 build."""
+        import skillry_motion_bridge as smb  # type: ignore
+
+        probe = smb.probe_skillry()
+        self.assertTrue(probe["available"])
+        self.assertEqual(probe["license"], "MIT")
+        self.assertEqual(probe["shots_count"], 20)
+        self.assertLessEqual(probe["size_mb"], 4.0)
+        self.assertEqual(probe["pinned_tokens"], 0)
+        self.assertTrue(probe["offline_assets"]["gsap"])
+        self.assertTrue(probe["offline_assets"]["inter_font"])
+
+        with tempfile.TemporaryDirectory() as td:
+            out_dir = Path(td) / "kpi_shot"
+            res = subprocess.run(
+                [sys.executable, str(ROOT_DIR / "factory.py"), "skillry", "build", "bs-motion-clean-kpi-quad-strip", "--aspect", "9:16", "--resolution", "1080p", "--style", "pitch-neon-lime", "--out", str(out_dir)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            self.assertTrue((out_dir / "index.html").is_file())
+            self.assertTrue((out_dir / "hyperframes.json").is_file())
+            html_txt = (out_dir / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn("https://", html_txt)
+            meta = json.loads(res.stdout)
+            self.assertEqual((meta["width"], meta["height"]), (1080, 1920))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

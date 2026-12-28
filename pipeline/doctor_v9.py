@@ -245,6 +245,7 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
             "hyperframes_runner": (PROJECT_ROOT / "cloud" / "hyperframes_runner.mjs").is_file() and bool(bins["node"]),
             "hyperframes_cli": bool(shutil.which("hyperframes")),
             "hyperframes_blocks_count": len([p for p in (PROJECT_ROOT / "vendor" / "hyperframes_motion" / "blocks").iterdir() if p.is_dir()]) if (PROJECT_ROOT / "vendor" / "hyperframes_motion" / "blocks").is_dir() else 0,
+            "skillry_motion_shots": len(list((PROJECT_ROOT / "vendor" / "skillry_motion_mit" / "scripts" / "effects").glob("bs-*.mjs"))) if (PROJECT_ROOT / "vendor" / "skillry_motion_mit" / "scripts" / "effects").is_dir() else 0,
             "hyperframes_local_gsap": (PROJECT_ROOT / "vendor" / "hyperframes_motion" / "lib" / "gsap-3.14.2.min.js").is_file(),
             "engine_departments_ready": (CONFIG_DIR / "ENGINE_DEPARTMENTS.json").is_file(),
             "lemo_extras_ready": (PROJECT_ROOT / "vendor" / "lemo_extras" / "PROVENANCE.txt").is_file(),

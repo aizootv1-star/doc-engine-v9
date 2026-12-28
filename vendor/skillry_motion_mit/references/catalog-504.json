@@ -1,0 +1,2682 @@
+[
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "hd": 1,
+      "needs_presenter": 1,
+      "broll_fit": {
+        "B": 1
+      }
+    },
+    "categories": {
+      "transition": "Transitions"
+    },
+    "items": [
+      {
+        "index": 498,
+        "slug": "bs-heading-smash-title",
+        "source_type": "hd",
+        "family": "Heading",
+        "name": "Smash Title",
+        "cat": "transition",
+        "layer": "overlay",
+        "desc": "Slide a glowing title over the presenter with motion blur, then smash to black where it multiplies and recenters.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": true,
+        "merged_from": [
+          "bs-heading-shout-title",
+          "bs-creatormotion-type-burst-statement",
+          "bs-creatormotion-type-title-takeover"
+        ],
+        "origin_style": "dark-yellow-grid",
+        "beats": [
+          "presenter",
+          "chapter-title"
+        ],
+        "render": "local",
+        "broll_fit": "B",
+        "fit_note": "Bring down the actual title on the strongest beat. Keep the supporting caption readable after the impact has passed.",
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "shape": {
+          "duration": 4.5,
+          "imageSlots": [],
+          "needsSource": false,
+          "requires": [
+            "title",
+            "caption"
+          ],
+          "optionalCopy": [],
+          "uses": "presenter",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {},
+          "params": [],
+          "exact": false,
+          "items": 0,
+          "nums": 0,
+          "textKeys": 2
+        },
+        "direction": {
+          "id": 498,
+          "terms": [
+            "smash title",
+            "impact title"
+          ],
+          "role": "lower-third",
+          "frame": "face",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "presenter",
+          "move": "Hurl the title across the speaker with real blur, let it drift, then run it at the lens. Cut to black on contact and stand the title there three times, out of register, before the outer two slam into the middle one. The second line has no motion: each word is simply there on its beat.",
+          "sync": "Match the impact to the spoken emphasis. Keep the following hold sharp enough to read the complete title.",
+          "light": {
+            "wide": "b",
+            "tall": "b",
+            "cue": 0.5,
+            "span": 3.8,
+            "action": "headline hits its hold"
+          },
+          "settings": [
+            "grid",
+            "plain",
+            "draft",
+            "plain",
+            "draft",
+            "dots",
+            "rules",
+            "stage",
+            "plain",
+            "linen",
+            "plain",
+            "paper",
+            "print",
+            "metal",
+            "contour",
+            "grid"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-heading-smash-title"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "new": 1,
+      "needs_presenter": 0,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "transition": "Transitions"
+    },
+    "items": [
+      {
+        "index": 160,
+        "slug": "bs-motion-aerial-year-pill-stamp",
+        "source_type": "new",
+        "family": "Motion",
+        "name": "Year Pill Era Ruler",
+        "cat": "transition",
+        "layer": "overlay",
+        "desc": "A black pill counts up to a year over full-frame footage, with an era ruler, for documentary time stamps.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": false,
+        "merged_from": [],
+        "origin_style": "walnut-studio-cyan",
+        "beats": [
+          "timeline"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Travel between two specified years. Keep tick labels and the moving year synchronized even when the sequence runs backwards.",
+        "shape": {
+          "items": 0,
+          "nums": 5,
+          "textKeys": 3,
+          "imageSlots": [],
+          "duration": 6,
+          "longestText": 20,
+          "totalText": 51,
+          "needsSource": false,
+          "requires": [
+            "startYear",
+            "targetYear",
+            "coordTag",
+            "archiveTag",
+            "spanStart",
+            "spanEnd",
+            "caption"
+          ],
+          "optionalCopy": [],
+          "uses": "take",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {},
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 160,
+          "terms": [
+            "year by year",
+            "over the years"
+          ],
+          "role": "sequence",
+          "frame": "rail",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "native",
+          "move": "Set the year across the whole sky and roll it with one value that also drives the ruler. Brake both hard under the fixed mark, then draw the ruler back until the full era is in frame. The caption stays quiet: no strike, only a slow arrival.",
+          "sync": "Match every displayed year to its tick. Pause on the target date even when moving backward in time.",
+          "light": {
+            "wide": "e",
+            "tall": "e",
+            "cue": 0.58,
+            "span": 4.86,
+            "action": "target year reaches the notch"
+          },
+          "settings": [
+            "grid",
+            "plain",
+            "draft",
+            "plain",
+            "draft",
+            "dots",
+            "rules",
+            "stage",
+            "plain",
+            "linen",
+            "plain",
+            "paper",
+            "print",
+            "metal",
+            "contour",
+            "grid"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-aerial-year-pill-stamp"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "new": 1,
+      "needs_presenter": 1,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "overlay": "Talking-head animations"
+    },
+    "items": [
+      {
+        "index": 154,
+        "slug": "bs-motion-angled-speaker-lower-third",
+        "source_type": "new",
+        "family": "Motion",
+        "name": "Angled Nameplate Lower Third",
+        "cat": "overlay",
+        "layer": "overlay",
+        "desc": "A slanted two-tone nameplate cuts in over the presenter to introduce a speaker's name and role.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": true,
+        "merged_from": [],
+        "origin_style": "walnut-studio-cyan",
+        "beats": [
+          "presenter"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Identify the speaker with the exact name and role. Fit the nameplate beside the face without changing the spelling.",
+        "shape": {
+          "items": 0,
+          "nums": 0,
+          "textKeys": 4,
+          "imageSlots": [],
+          "duration": 6.2,
+          "longestText": 19,
+          "totalText": 50,
+          "needsSource": false,
+          "requires": [
+            "orgTitle",
+            "speakerName",
+            "roleSub",
+            "locationTag"
+          ],
+          "optionalCopy": [],
+          "uses": "presenter",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {},
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 154,
+          "terms": [
+            "speaker name",
+            "lower third"
+          ],
+          "role": "sequence",
+          "frame": "rail",
+          "background": "grid",
+          "alternate": "grid",
+          "portrait": "native",
+          "move": "Hold on the speaker alone for the first half second. A rail runs ahead of the plates, the color plate leads and the name plate overtakes it, leaving a narrow cap. Once the name has been read, fold the plate to a small strip on the safe line and let the take lean in, so the face owns the last third of the shot.",
+          "sync": "Bring the name in along the portrait’s cut edge. Allow the viewer to match the identity to the face.",
+          "light": {
+            "wide": "d",
+            "tall": "d",
+            "cue": 0.5,
+            "span": 5.02,
+            "action": "new portrait crosses the cut"
+          },
+          "settings": [
+            "grid",
+            "plain",
+            "grid",
+            "grid",
+            "grid",
+            "grid",
+            "plain",
+            "grid",
+            "grid",
+            "plain",
+            "grid",
+            "plain",
+            "grid",
+            "grid",
+            "grid",
+            "grid"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-angled-speaker-lower-third"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "new": 1,
+      "needs_presenter": 1,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "overlay": "Talking-head animations"
+    },
+    "items": [
+      {
+        "index": 118,
+        "slug": "bs-motion-aroll-grid-dock-dual-bars",
+        "source_type": "new",
+        "family": "Motion",
+        "name": "Presenter Grid Dock Bars",
+        "cat": "overlay",
+        "layer": "overlay",
+        "desc": "A gridded dock slides up under the presenter while two bars compare a pair of numbers.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": true,
+        "merged_from": [],
+        "origin_style": "studio-silver-noir",
+        "beats": [
+          "presenter",
+          "chart"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Bring measured bars into a speaker shot. Reframe the face inside the remaining video above the rising chart.",
+        "shape": {
+          "items": 2,
+          "nums": 5,
+          "textKeys": 1,
+          "imageSlots": [],
+          "duration": 6.2,
+          "longestText": 21,
+          "totalText": 71,
+          "needsSource": false,
+          "requires": [
+            "kicker",
+            "deltaBadge",
+            "bars"
+          ],
+          "optionalCopy": [],
+          "uses": "presenter",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {
+            "bars": [
+              1,
+              2
+            ]
+          },
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 118,
+          "terms": [
+            "chart below the speaker",
+            "chart under"
+          ],
+          "role": "sequence",
+          "frame": "rail",
+          "background": "grid",
+          "alternate": "grid",
+          "portrait": "native",
+          "move": "Two tracks cross the frame in front of the speaker's chest and race on one shared scale. Both run together, the smaller value stops, the larger keeps going and the scale stretches with it. The figure rides the front end of its bar. Stamp the supplied difference into the gap last. Never give the shorter bar a false minimum.",
+          "sync": "Let the chart rise as the speaker yields space. Keep the face and the relevant value visible together.",
+          "light": {
+            "wide": "e",
+            "tall": "s",
+            "cue": 0.62,
+            "span": 5.02,
+            "action": "speaker makes space for the comparison"
+          },
+          "settings": [
+            "grid",
+            "grid",
+            "grid",
+            "grid",
+            "grid",
+            "grid",
+            "grid",
+            "grid",
+            "grid",
+            "grid",
+            "grid",
+            "grid",
+            "grid",
+            "grid",
+            "grid",
+            "grid"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-aroll-grid-dock-dual-bars"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "cm": 1,
+      "needs_presenter": 0,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "cards": "Lists and cards"
+    },
+    "items": [
+      {
+        "index": 249,
+        "slug": "bs-motion-cards-folder-grid",
+        "source_type": "cm",
+        "family": "CreatorMotion",
+        "name": "Folder Grid Filing",
+        "cat": "cards",
+        "layer": "full",
+        "desc": "Loose papers drop one by one into a fixed grid of labelled folders, each folder ticking as it fills.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": false,
+        "merged_from": [
+          "bs-launchmotion-flow-files-organize-themselves",
+          "bs-launchmotion-grid-upload-existing-footage"
+        ],
+        "origin_style": "frosted-white",
+        "beats": [
+          "list",
+          "product-ui",
+          "steps"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Pair the content preview and tab for each folder. Show completion only after the item reaches its actual destination.",
+        "shape": {
+          "items": 6,
+          "nums": 1,
+          "textKeys": 1,
+          "imageSlots": [
+            "f0",
+            "f1",
+            "f2",
+            "f3",
+            "f4",
+            "f5"
+          ],
+          "duration": 7,
+          "longestText": 21,
+          "totalText": 98,
+          "needsSource": false,
+          "requires": [
+            "title",
+            "folders"
+          ],
+          "optionalCopy": [],
+          "uses": "none",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {
+            "folders": [
+              1,
+              6
+            ]
+          },
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 249,
+          "terms": [
+            "filing system",
+            "organize into folders"
+          ],
+          "role": "contact",
+          "frame": "gallery",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "native",
+          "move": "Look straight down at a table of open folders. Start close, with a print already falling past the lens. Each one flutters, touches down, squares up under the flap and gets a pencil tick. Pull back when the first few are filed, let the rest rain in, and bring the title in with the wide view. Draw the last tick by itself.",
+          "sync": "Read the folder tabs before the images move. Let each check follow the corresponding image settling into its slot.",
+          "light": {
+            "wide": "d",
+            "tall": "d",
+            "cue": 0.55,
+            "span": 5.67,
+            "action": "last item lands in the archive"
+          },
+          "settings": [
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-cards-folder-grid"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "cm": 1,
+      "needs_presenter": 0,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "transition": "Transitions"
+    },
+    "items": [
+      {
+        "index": 264,
+        "slug": "bs-motion-chapter-label-stack",
+        "source_type": "cm",
+        "family": "CreatorMotion",
+        "name": "Chapter Label Stack",
+        "cat": "transition",
+        "layer": "full",
+        "desc": "A chapter pill, a big headline and a short subtitle stack in the center to open a new section.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": false,
+        "merged_from": [
+          "bs-heading-chapter-card-dark",
+          "bs-heading-chapter-card-ghost",
+          "bs-heading-chapter-card-paper",
+          "bs-creatormotion-chapter-title-stamp"
+        ],
+        "origin_style": "paper-ink-orange",
+        "beats": [
+          "chapter-title"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Stack the section label, main point and supporting line in their original reading order. Preserve the final line break.",
+        "shape": {
+          "items": 0,
+          "nums": 1,
+          "textKeys": 2,
+          "imageSlots": [],
+          "duration": 6.8,
+          "longestText": 28,
+          "totalText": 57,
+          "needsSource": false,
+          "requires": [
+            "chapter",
+            "title",
+            "subtitle"
+          ],
+          "optionalCopy": [],
+          "uses": "none",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {},
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 264,
+          "terms": [
+            "chapter subtitle",
+            "section heading"
+          ],
+          "role": "type",
+          "frame": "type",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "native",
+          "move": "The words act out two speeds. Fire the first half in and let it land crooked, then set the second half letter by letter into its outline without any bounce. A steel rule carries the line and fills the foot of the frame. The chapter plate overshoots along its edge and returns at the pace of the letters. The last letter pulls the whole line straight, and only then does the subtitle rise on the face of the rule.",
+          "sync": "Use the chapter mark for orientation. Let the headline land before the supporting line adds scope.",
+          "light": {
+            "wide": "s",
+            "tall": "s",
+            "cue": 0.6,
+            "span": 5.51,
+            "action": "subheading clears the chapter mark"
+          },
+          "settings": [
+            "grid",
+            "plain",
+            "draft",
+            "plain",
+            "draft",
+            "dots",
+            "rules",
+            "stage",
+            "plain",
+            "linen",
+            "plain",
+            "paper",
+            "print",
+            "metal",
+            "contour",
+            "grid"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-chapter-label-stack"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "new": 1,
+      "needs_presenter": 0,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "data": "Data and charts"
+    },
+    "items": [
+      {
+        "index": 9,
+        "slug": "bs-motion-clean-kpi-quad-strip",
+        "source_type": "new",
+        "family": "Motion",
+        "name": "KPI Quad Strip",
+        "cat": "data",
+        "layer": "full",
+        "desc": "Four big numbers count up side by side, then one stacked bar shows the mix behind them.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": false,
+        "merged_from": [],
+        "origin_style": "ice-blue-lab",
+        "beats": [
+          "number",
+          "chart"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Four independent measures sit above a separate distribution. Check which numbers form the whole before using the bottom strip.",
+        "shape": {
+          "items": 4,
+          "nums": 11,
+          "textKeys": 2,
+          "imageSlots": [],
+          "duration": 6.6,
+          "longestText": 15,
+          "totalText": 154,
+          "needsSource": false,
+          "requires": [
+            "titleLine1",
+            "titleLine2",
+            "kpis",
+            "sectionTitle",
+            "segments"
+          ],
+          "optionalCopy": [],
+          "uses": "none",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {
+            "kpis": [
+              1,
+              4
+            ],
+            "segments": [
+              1,
+              5
+            ]
+          },
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 9,
+          "terms": [
+            "four metrics",
+            "four indicators"
+          ],
+          "role": "readout",
+          "frame": "rail",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "native",
+          "move": "Give the first number the whole frame. Bring the title down on it like a press so it is flattened into one full-width band, then cut the band in true proportion. Every other number stands up on its own slab, as large as its share allows, and the slab gives under it.",
+          "sync": "Establish each reading before discussing the split. Match the spoken category to its segment in the lower bar.",
+          "light": {
+            "wide": "i",
+            "tall": "i",
+            "cue": 0.6,
+            "span": 5.35,
+            "action": "readings reconcile with the whole"
+          },
+          "settings": [
+            "grid",
+            "plain",
+            "draft",
+            "plain",
+            "draft",
+            "dots",
+            "rules",
+            "stage",
+            "plain",
+            "linen",
+            "plain",
+            "paper",
+            "print",
+            "metal",
+            "contour",
+            "grid"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-clean-kpi-quad-strip"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "cm": 1,
+      "needs_presenter": 0,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "comparison": "Comparison"
+    },
+    "items": [
+      {
+        "index": 273,
+        "slug": "bs-motion-comparison-calculation-roi",
+        "source_type": "cm",
+        "family": "CreatorMotion",
+        "name": "Calculation to Return",
+        "cat": "comparison",
+        "layer": "full",
+        "desc": "A quick multiplication counts up to a total, then cost and value bars resolve into a return multiple.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": false,
+        "merged_from": [],
+        "origin_style": "frosted-white",
+        "beats": [
+          "number",
+          "contrast"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Show the arithmetic before comparing cost and value. Preserve refunds, negative returns, decimal amounts and a zero investment edge case.",
+        "shape": {
+          "items": 3,
+          "nums": 3,
+          "textKeys": 3,
+          "imageSlots": [],
+          "duration": 9,
+          "longestText": 15,
+          "totalText": 63,
+          "needsSource": false,
+          "requires": [
+            "unitAmount",
+            "quantity",
+            "investment",
+            "currency",
+            "labels",
+            "compareLabels",
+            "multipleLabel",
+            "conclusion"
+          ],
+          "optionalCopy": [],
+          "uses": "none",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {},
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 273,
+          "terms": [
+            "return on investment",
+            "return multiple"
+          ],
+          "role": "proportion",
+          "frame": "open",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "native",
+          "move": "Show the arithmetic with objects. One amount is a disc that copies itself as often as the factor says, and the stack melts into a single column with the total. The cost stands beside it on the same scale and copies itself until both are level, so the number of copies is the return. Display a dash for an undefined multiple and never carry the sample conclusion into a changed calculation.",
+          "sync": "Explain the cost calculation before comparing the outcome on a common zero. State the observed relationship without assuming a gain.",
+          "light": {
+            "wide": "e",
+            "tall": "s",
+            "cue": 0.6,
+            "span": 6.2,
+            "action": "return overtakes cost"
+          },
+          "settings": [
+            "grid",
+            "plain",
+            "draft",
+            "plain",
+            "draft",
+            "dots",
+            "rules",
+            "stage",
+            "plain",
+            "linen",
+            "plain",
+            "paper",
+            "print",
+            "metal",
+            "contour",
+            "grid"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-comparison-calculation-roi"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "cm": 1,
+      "needs_presenter": 0,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "comparison": "Comparison"
+    },
+    "items": [
+      {
+        "index": 281,
+        "slug": "bs-motion-comparison-feature-matrix",
+        "source_type": "cm",
+        "family": "CreatorMotion",
+        "name": "Feature Matrix Reveal",
+        "cat": "comparison",
+        "layer": "full",
+        "desc": "Two options side by side; each row names a dimension, then both values land on one line.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": false,
+        "merged_from": [],
+        "origin_style": "frosted-white",
+        "beats": [
+          "contrast",
+          "list",
+          "product-ui"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Compare equivalent fields across actual options. Keep prices, seats and setup durations in separate rows and choose emphasis from the script.",
+        "shape": {
+          "items": 3,
+          "nums": 5,
+          "textKeys": 0,
+          "imageSlots": [],
+          "duration": 8,
+          "longestText": 9,
+          "totalText": 71,
+          "needsSource": false,
+          "requires": [
+            "options",
+            "rows"
+          ],
+          "optionalCopy": [],
+          "uses": "none",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {},
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 281,
+          "terms": [
+            "compare plans",
+            "feature matrix"
+          ],
+          "role": "readout",
+          "frame": "rail",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "native",
+          "move": "Two walls slam together under the option names, then split into rows with the dimensions standing between them. In every row both values rush in, crush the word and bounce back, and the side set by accentOption ends further forward each time before it shoves the whole front. Use accentOption 0 or 1 to follow the brief, or -1 for a neutral matrix with an even front.",
+          "sync": "Compare one feature across the options before moving down. Name the choice after the deciding row is clear.",
+          "light": {
+            "wide": "i",
+            "tall": "i",
+            "cue": 0.54,
+            "span": 6.2,
+            "action": "selected feature remains"
+          },
+          "settings": [
+            "grid",
+            "plain",
+            "draft",
+            "plain",
+            "draft",
+            "dots",
+            "rules",
+            "stage",
+            "plain",
+            "linen",
+            "plain",
+            "paper",
+            "print",
+            "metal",
+            "contour",
+            "grid"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-comparison-feature-matrix"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "lm": 1,
+      "needs_presenter": 0,
+      "broll_fit": {
+        "C": 1
+      }
+    },
+    "categories": {
+      "cta": "Calls to action"
+    },
+    "items": [
+      {
+        "index": 350,
+        "slug": "bs-motion-cta-hardware-key-pro",
+        "source_type": "lm",
+        "family": "LaunchMotion",
+        "name": "Living Wordmark",
+        "cat": "cta",
+        "layer": "full",
+        "desc": "A hardware device rises onto a reflective floor in front of a giant word whose letters are windows onto moving textures, and two light sweeps swap the texture and finish before a tagline lands.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": false,
+        "merged_from": [],
+        "origin_style": "frosted-white",
+        "beats": [
+          "imagery"
+        ],
+        "render": "local",
+        "broll_fit": "C",
+        "fit_note": "Use the correct product name and actual available finishes. Reveal material changes within the word shape without altering its letters.",
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "shape": {
+          "duration": 7.4,
+          "imageSlots": [
+            "device",
+            "texture-cloud",
+            "texture-storm",
+            "texture-strata"
+          ],
+          "needsSource": false,
+          "requires": [
+            "big-word",
+            "product-name",
+            "finish-1",
+            "finish-2",
+            "finish-3",
+            "tagline",
+            "chip-1",
+            "chip-2"
+          ],
+          "optionalCopy": [
+            "chip-3"
+          ],
+          "uses": "none",
+          "requiredImages": [
+            "device",
+            "texture-cloud",
+            "texture-cloud",
+            "texture-storm",
+            "texture-storm",
+            "texture-strata",
+            "texture-strata"
+          ],
+          "optionalImages": [],
+          "limits": {},
+          "params": [],
+          "exact": false,
+          "items": 3,
+          "nums": 0,
+          "textKeys": 8
+        },
+        "direction": {
+          "id": 350,
+          "terms": [
+            "material wordmark",
+            "finish options"
+          ],
+          "role": "signoff",
+          "frame": "mark",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "centered",
+          "move": "The word is a row of standing slabs whose faces look into moving material. The slabs climb out of a wet floor, the device pushes up between them and wedges the two halves apart. Two passes of light change the material, and each slab hops as the light reaches it. The promise is laid on the wet floor last.",
+          "sync": "Follow the reflection over the device and lettering. Keep the full name still after the last edge catches light.",
+          "light": {
+            "wide": "h",
+            "tall": "h",
+            "cue": 0.57,
+            "span": 5.99,
+            "action": "reflection reveals the last edge"
+          },
+          "settings": [
+            "grid",
+            "plain",
+            "draft",
+            "plain",
+            "draft",
+            "dots",
+            "rules",
+            "stage",
+            "plain",
+            "linen",
+            "plain",
+            "paper",
+            "print",
+            "metal",
+            "contour",
+            "grid"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-cta-hardware-key-pro"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "cm": 1,
+      "needs_presenter": 0,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "diagram": "Diagrams"
+    },
+    "items": [
+      {
+        "index": 302,
+        "slug": "bs-motion-diagram-branch-reveal",
+        "source_type": "cm",
+        "family": "CreatorMotion",
+        "name": "Branch by Branch",
+        "cat": "diagram",
+        "layer": "full",
+        "desc": "One root splits into branches that draw and land one at a time. Use it for breakdowns or repurposing.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": false,
+        "merged_from": [],
+        "origin_style": "ice-blue-lab",
+        "beats": [
+          "concept",
+          "steps"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Use one parent for the actual alternatives. Give each result its own path and distinguish optional branches explicitly.",
+        "shape": {
+          "items": 4,
+          "nums": 0,
+          "textKeys": 0,
+          "imageSlots": [],
+          "duration": 7,
+          "longestText": 13,
+          "totalText": 51,
+          "needsSource": false,
+          "requires": [
+            "roots",
+            "branches"
+          ],
+          "optionalCopy": [],
+          "uses": "none",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {
+            "branches": [
+              1,
+              5
+            ]
+          },
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 302,
+          "terms": [
+            "branching outcomes",
+            "branch by branch"
+          ],
+          "role": "plan",
+          "frame": "diagram",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "native",
+          "move": "Start close on the source line while a tapering limb grows under it, then pull back with the tip. Each word opens from its own twig and the twig bends under the weight, so nothing lands on a dead line. Keep the last shoot late. Set verified to false on a branch to omit its check, connectorStyle to dashed for planned branches, rootShift to false for a fixed frame.",
+          "sync": "Start from the parent. Name an outcome only as its branch reaches the endpoint.",
+          "light": {
+            "wide": "r",
+            "tall": "r",
+            "cue": 0.62,
+            "span": 5.67,
+            "action": "branch tips become visible"
+          },
+          "settings": [
+            "grid",
+            "plain",
+            "draft",
+            "plain",
+            "draft",
+            "dots",
+            "rules",
+            "stage",
+            "plain",
+            "linen",
+            "plain",
+            "paper",
+            "print",
+            "metal",
+            "contour",
+            "grid"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-diagram-branch-reveal"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "new": 1,
+      "needs_presenter": 0,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "ui": "Product UI"
+    },
+    "items": [
+      {
+        "index": 21,
+        "slug": "bs-motion-five-phone-coverflow-fan",
+        "source_type": "new",
+        "family": "Motion",
+        "name": "Five Phone Fan",
+        "cat": "ui",
+        "layer": "full",
+        "desc": "Five phones fan out from a hero screen, each ticking off its own job; shows parallel work.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": false,
+        "merged_from": [],
+        "origin_style": "craft-green-mat",
+        "beats": [
+          "imagery",
+          "product-ui",
+          "contrast"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Five device views open from a central phone. Choose the leading view first and preserve all five screen identities.",
+        "shape": {
+          "items": 5,
+          "nums": 2,
+          "textKeys": 1,
+          "imageSlots": [],
+          "duration": 6.8,
+          "longestText": 29,
+          "totalText": 131,
+          "needsSource": false,
+          "requires": [
+            "headline1",
+            "headline2",
+            "centerTimer",
+            "phones"
+          ],
+          "optionalCopy": [],
+          "uses": "none",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {
+            "phones": [
+              1,
+              5
+            ]
+          },
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 21,
+          "terms": [
+            "five phones",
+            "device fan"
+          ],
+          "role": "object",
+          "frame": "object",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "native",
+          "move": "Start close to one phone with a running clock. The hand moves back and four more phones flick open behind it like a fan, all turning around one far pivot and cropped by the lower edge. A light runs through them from left to right, every screen it reaches wakes and reports its job. The clock and the voice line never stop. The second half of the headline lands after the last report.",
+          "sync": "Let the center device establish the task. Introduce the other uses as their screens clear its edges.",
+          "light": {
+            "wide": "r",
+            "tall": "r",
+            "cue": 0.4,
+            "span": 5.51,
+            "action": "outside devices come to rest"
+          },
+          "settings": [
+            "grid",
+            "plain",
+            "draft",
+            "plain",
+            "draft",
+            "dots",
+            "rules",
+            "stage",
+            "plain",
+            "linen",
+            "plain",
+            "paper",
+            "print",
+            "metal",
+            "contour",
+            "grid"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-five-phone-coverflow-fan"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "new": 1,
+      "needs_presenter": 1,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "overlay": "Talking-head animations"
+    },
+    "items": [
+      {
+        "index": 117,
+        "slug": "bs-motion-lower-third-glass-trio-cards",
+        "source_type": "new",
+        "family": "Motion",
+        "name": "Glass Lower Third Trio",
+        "cat": "overlay",
+        "layer": "overlay",
+        "desc": "Three frosted cards rise under the presenter, each icon drawing itself; use to preview three points.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": true,
+        "merged_from": [],
+        "origin_style": "studio-silver-noir",
+        "beats": [
+          "presenter",
+          "list"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Sequence three short captions under the speaker. Choose the emphasized line from the speech and keep the face area clear.",
+        "shape": {
+          "items": 3,
+          "nums": 2,
+          "textKeys": 0,
+          "imageSlots": [],
+          "duration": 6.2,
+          "longestText": 15,
+          "totalText": 95,
+          "needsSource": false,
+          "requires": [
+            "cards"
+          ],
+          "optionalCopy": [],
+          "uses": "presenter",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {},
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 117,
+          "terms": [
+            "lower thirds",
+            "three captions"
+          ],
+          "role": "caption",
+          "frame": "face",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "native",
+          "move": "One glass ribbon grows with the speaker's points instead of three separate boxes. A single color plate travels to the point being said, leading edge first, and finishes on emphasis. The take reframes slightly upward so hands and face stay clear. Leave missing subtitles empty.",
+          "sync": "Time the three lower lines to the spoken clauses. Leave the strongest clause up through its pause.",
+          "light": {
+            "wide": "e",
+            "tall": "e",
+            "cue": 0.5,
+            "span": 5.02,
+            "action": "closing clause lands"
+          },
+          "settings": [
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-lower-third-glass-trio-cards"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "new": 1,
+      "needs_presenter": 1,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "overlay": "Talking-head animations"
+    },
+    "items": [
+      {
+        "index": 64,
+        "slug": "bs-motion-numbered-logo-leaderboard-card",
+        "source_type": "new",
+        "family": "Motion",
+        "name": "Top Five Logo Leaderboard",
+        "cat": "overlay",
+        "layer": "split",
+        "desc": "Presenter beside a ranked top-five list with logo marks and value bars; the leader gets highlighted.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": true,
+        "merged_from": [],
+        "origin_style": "sandbox-mint-stack",
+        "beats": [
+          "chart",
+          "number"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Rank five entries in compatible units. Keep each logo with its entry and preserve the original display precision.",
+        "shape": {
+          "items": 5,
+          "nums": 11,
+          "textKeys": 1,
+          "imageSlots": [],
+          "duration": 6.8,
+          "longestText": 19,
+          "totalText": 110,
+          "needsSource": false,
+          "requires": [
+            "title",
+            "items"
+          ],
+          "optionalCopy": [],
+          "uses": "presenter",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {},
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 64,
+          "terms": [
+            "top five",
+            "top 5"
+          ],
+          "role": "readout",
+          "frame": "rail",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "native",
+          "move": "Count down from last place. Every new lane takes the top slot and drives the older ones down one step. Draw all bars from the frame edge on one scale, normalised for thousand, million, billion and trillion. Only the leader gets the accent, and its bar has to hit the speaker's picture and push it aside. Keep the supplied order, logos and amounts.",
+          "sync": "Keep units comparable across the ranking. Read the leading entry only after its bar and value agree.",
+          "light": {
+            "wide": "n",
+            "tall": "n",
+            "cue": 0.62,
+            "span": 5.51,
+            "action": "winner holds while labels settle"
+          },
+          "settings": [
+            "grid",
+            "plain",
+            "grid",
+            "plain",
+            "grid",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "grid"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-numbered-logo-leaderboard-card"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "new": 1,
+      "needs_presenter": 1,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "overlay": "Talking-head animations"
+    },
+    "items": [
+      {
+        "index": 72,
+        "slug": "bs-motion-numbered-step-pill-callout",
+        "source_type": "new",
+        "family": "Motion",
+        "name": "Numbered Step Pill",
+        "cat": "overlay",
+        "layer": "overlay",
+        "desc": "A numbered step pill lands at lower left over the presenter and advances to the next step.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": true,
+        "merged_from": [],
+        "origin_style": "pure-bw",
+        "beats": [
+          "steps",
+          "chapter-title"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Introduce the current step within a known sequence. Use the actual step index and total to set progress.",
+        "shape": {
+          "items": 0,
+          "nums": 2,
+          "textKeys": 2,
+          "imageSlots": [],
+          "duration": 6.4,
+          "longestText": 18,
+          "totalText": 29,
+          "needsSource": false,
+          "requires": [
+            "stepNum",
+            "calloutText",
+            "subTag",
+            "totalSteps"
+          ],
+          "optionalCopy": [],
+          "uses": "presenter",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {},
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 72,
+          "terms": [
+            "step number",
+            "step two"
+          ],
+          "role": "sequence",
+          "frame": "rail",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "native",
+          "move": "The number is the event. It stands on the progress rule at nearly full frame height, rolls over along the slant of the lettering, and the take cuts closer on the frame it lands. The rule moves with the roll and stops on the true fraction. Then the line rises out of the rule and lifts the number into its final seat. The first step has no earlier number, so it arrives once and does not roll. Above twenty-four steps the fraction is left out.",
+          "sync": "Name the current task as its number arrives and its progress segment fills. Leave the overall count visible.",
+          "light": {
+            "wide": "e",
+            "tall": "s",
+            "cue": 0.32,
+            "span": 5.18,
+            "action": "progress reaches the checked step"
+          },
+          "settings": [
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-numbered-step-pill-callout"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "new": 1,
+      "needs_presenter": 0,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "data": "Data and charts"
+    },
+    "items": [
+      {
+        "index": 37,
+        "slug": "bs-motion-stacked-column-share-shift",
+        "source_type": "new",
+        "family": "Motion",
+        "name": "Share Shift Stacked Columns",
+        "cat": "data",
+        "layer": "full",
+        "desc": "Stacked 100% columns show how shares move between a few groups over time.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": false,
+        "merged_from": [],
+        "origin_style": "sandbox-mint-stack",
+        "beats": [
+          "chart",
+          "timeline"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Use the same category ordering in every period. The end label belongs to the final column and the named series.",
+        "shape": {
+          "items": 8,
+          "nums": 37,
+          "textKeys": 1,
+          "imageSlots": [],
+          "duration": 7,
+          "longestText": 27,
+          "totalText": 109,
+          "needsSource": false,
+          "requires": [
+            "title",
+            "series",
+            "years",
+            "callout"
+          ],
+          "optionalCopy": [],
+          "uses": "none",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {
+            "series": [
+              1,
+              4
+            ],
+            "years": [
+              1,
+              8
+            ]
+          },
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 37,
+          "terms": [
+            "share shift",
+            "market share over time"
+          ],
+          "role": "plot",
+          "frame": "open",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "native",
+          "move": "Stand the columns edge to edge and put the winning series on the floor of each one, so its shares read as a flight of stairs. The camera climbs one landing per period. When the last column is reached it pushes the others aside and carries its figure as the largest thing in the frame. All heights are true shares of one hundred percent. The other series stay in quiet tones and are named once, where they had the most room.",
+          "sync": "Keep series identities stable across years. Speak the closing shares only after the last columns settle.",
+          "light": {
+            "wide": "e",
+            "tall": "s",
+            "cue": 0.6,
+            "span": 5.67,
+            "action": "shares change sides"
+          },
+          "settings": [
+            "grid",
+            "plain",
+            "draft",
+            "plain",
+            "draft",
+            "dots",
+            "rules",
+            "stage",
+            "plain",
+            "linen",
+            "plain",
+            "paper",
+            "print",
+            "metal",
+            "contour",
+            "grid"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-stacked-column-share-shift"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "new": 1,
+      "needs_presenter": 0,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "evidence": "Evidence and clippings"
+    },
+    "items": [
+      {
+        "index": 98,
+        "slug": "bs-motion-two-column-comment-montage",
+        "source_type": "new",
+        "family": "Motion",
+        "name": "Two-Column Comment Wall",
+        "cat": "evidence",
+        "layer": "full",
+        "desc": "Short viewer comments stack into two offset columns while the total comment count climbs above them.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": false,
+        "merged_from": [],
+        "origin_style": "dark-yellow-grid",
+        "beats": [
+          "quote",
+          "list"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Keep each response, account and reaction count together. Preserve reading order when the two columns collapse.",
+        "shape": {
+          "items": 6,
+          "nums": 7,
+          "textKeys": 0,
+          "imageSlots": [
+            "av0",
+            "av4",
+            "av1",
+            "av2",
+            "av3",
+            "av5",
+            "av6",
+            "av7",
+            "av8",
+            "av9",
+            "av10",
+            "av11"
+          ],
+          "duration": 6.6,
+          "longestText": 20,
+          "totalText": 177,
+          "needsSource": false,
+          "requires": [
+            "badge",
+            "comments"
+          ],
+          "optionalCopy": [],
+          "uses": "none",
+          "requiredImages": [],
+          "optionalImages": [
+            "av0",
+            "av4",
+            "av1",
+            "av2",
+            "av3",
+            "av5",
+            "av6",
+            "av7",
+            "av8",
+            "av9",
+            "av10",
+            "av11"
+          ],
+          "limits": {
+            "comments": [
+              1,
+              6
+            ]
+          },
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 98,
+          "terms": [
+            "comment wall",
+            "comment section"
+          ],
+          "role": "dialogue",
+          "frame": "window",
+          "background": "glass",
+          "alternate": "glass",
+          "portrait": "native",
+          "move": "Open on the wall in motion: two columns run past each other at an angle while the total rolls in front. When the columns brake, the wall turns to face the camera and every supplied comment can be read. The featured comments then step out of their own places in the wall and grow, with real faces.",
+          "sync": "Follow the alternating comments in reading order. Carry that sequence into a single column on a narrow screen.",
+          "light": {
+            "wide": "p",
+            "tall": "p",
+            "cue": 0.6,
+            "span": 5.35,
+            "action": "both columns become legible"
+          },
+          "settings": [
+            "plain",
+            "plain",
+            "plain",
+            "glass",
+            "plain",
+            "glass",
+            "plain",
+            "glass",
+            "glass",
+            "glass",
+            "plain",
+            "plain",
+            "plain",
+            "glass",
+            "plain",
+            "plain"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-two-column-comment-montage"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "cm": 1,
+      "needs_presenter": 1,
+      "broll_fit": {
+        "B": 1
+      }
+    },
+    "categories": {
+      "overlay": "Talking-head animations"
+    },
+    "items": [
+      {
+        "index": 337,
+        "slug": "bs-motion-type-behind-subject",
+        "source_type": "cm",
+        "family": "CreatorMotion",
+        "name": "Title Behind Subject",
+        "cat": "overlay",
+        "layer": "full",
+        "desc": "A huge title punches out from behind the presenter's head; use it to stamp one short phrase.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": true,
+        "merged_from": [],
+        "origin_style": "frosted-white",
+        "beats": [
+          "presenter",
+          "chapter-title"
+        ],
+        "render": "local",
+        "broll_fit": "B",
+        "shape": {
+          "items": 0,
+          "nums": 0,
+          "textKeys": 1,
+          "imageSlots": [],
+          "duration": 6.8,
+          "longestText": 13,
+          "totalText": 13,
+          "needsSource": false,
+          "requires": [
+            "title"
+          ],
+          "optionalCopy": [],
+          "uses": "presenter",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {},
+          "params": [],
+          "exact": false
+        },
+        "fit_note": "Use matching footage and alpha. Preserve manually chosen line breaks and keep a single product name intact on one side.",
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 337,
+          "terms": [
+            "behind the subject",
+            "masked title"
+          ],
+          "role": "caption",
+          "frame": "face",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "native",
+          "move": "Build the title as a wall behind the speaker. Heave the letters up from below the shoulders one at a time and let each fall onto its line. The last line comes up on a full-width slab, and its impact makes the earlier letters jump. Lean the take in after that, with the wall moving less than the body. Honor a manual line break or breakAfter, and check the cutout edge during the push.",
+          "sync": "Establish the presenter before revealing the title behind them. Keep the product name legible as a single unit.",
+          "light": {
+            "wide": "h",
+            "tall": "h",
+            "cue": 0.6,
+            "span": 5.51,
+            "action": "title clears the silhouette"
+          },
+          "settings": [
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-type-behind-subject"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "cm": 1,
+      "needs_presenter": 0,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "type": "Typography"
+    },
+    "items": [
+      {
+        "index": 338,
+        "slug": "bs-motion-type-copy-correction",
+        "source_type": "cm",
+        "family": "CreatorMotion",
+        "name": "Copy Card Correction",
+        "cat": "type",
+        "layer": "full",
+        "desc": "A weak phrase is struck out and shrinks away while a stronger rewrite lands on a fresh card.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": false,
+        "merged_from": [
+          "bs-creatormotion-type-definition-reframe",
+          "bs-launchmotion-prompt-waiting-guessing-forgetting"
+        ],
+        "origin_style": "black-grid-white",
+        "beats": [
+          "contrast",
+          "quote"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Use the exact original and approved replacement. Strike every original line and leave the revision readable by itself.",
+        "shape": {
+          "items": 0,
+          "nums": 0,
+          "textKeys": 2,
+          "imageSlots": [],
+          "duration": 6.8,
+          "longestText": 24,
+          "totalText": 32,
+          "needsSource": false,
+          "requires": [
+            "before",
+            "after"
+          ],
+          "optionalCopy": [],
+          "uses": "none",
+          "requiredImages": [],
+          "optionalImages": [],
+          "limits": {},
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 338,
+          "terms": [
+            "correct the sentence",
+            "original wording"
+          ],
+          "role": "archive",
+          "frame": "sheet",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "native",
+          "move": "The weak phrase lies on a sheet, very large. A red pen strikes it, the sheet is crumpled into a ball with the words still on it and flung out of the frame. A fresh, heavier card is laid on the empty place and the pen underlines the last row. Set revisionLabel to the actual editorial note, or leave it out.",
+          "sync": "Finish crossing each original line before reducing it to a revision note. Give the corrected wording a clean read.",
+          "light": {
+            "wide": "e",
+            "tall": "e",
+            "cue": 0.58,
+            "span": 5.51,
+            "action": "correction covers the old phrase"
+          },
+          "settings": [
+            "grid",
+            "plain",
+            "draft",
+            "plain",
+            "draft",
+            "dots",
+            "rules",
+            "stage",
+            "plain",
+            "linen",
+            "plain",
+            "paper",
+            "print",
+            "metal",
+            "contour",
+            "grid"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-type-copy-correction"
+  },
+  {
+    "version": "4.2.0",
+    "total": 1,
+    "counts": {
+      "cm": 1,
+      "needs_presenter": 1,
+      "broll_fit": {
+        "A": 1
+      }
+    },
+    "categories": {
+      "overlay": "Talking-head animations"
+    },
+    "items": [
+      {
+        "index": 342,
+        "slug": "bs-motion-type-wall-checklist",
+        "source_type": "cm",
+        "family": "CreatorMotion",
+        "name": "Checklist on the Wall",
+        "cat": "overlay",
+        "layer": "full",
+        "desc": "The camera pulls back to an open wall beside the presenter, where a short checklist writes and ticks off.",
+        "default_style": "pitch-neon-lime",
+        "needs_presenter": true,
+        "merged_from": [],
+        "origin_style": "ice-blue-lab",
+        "beats": [
+          "presenter",
+          "list"
+        ],
+        "render": "local",
+        "broll_fit": "A",
+        "fit_note": "Place the creator's list in the empty area of the real wall. Supply distinct regions for the speaker and the wall in both orientations.",
+        "shape": {
+          "items": 4,
+          "nums": 6,
+          "textKeys": 1,
+          "imageSlots": [
+            "wall-plate",
+            "wallPlate"
+          ],
+          "duration": 6.8,
+          "longestText": 17,
+          "totalText": 64,
+          "needsSource": false,
+          "requires": [
+            "title",
+            "items"
+          ],
+          "optionalCopy": [],
+          "uses": "presenter",
+          "requiredImages": [],
+          "optionalImages": [
+            "wall-plate",
+            "wallPlate"
+          ],
+          "limits": {
+            "items": [
+              1,
+              5
+            ]
+          },
+          "params": [],
+          "exact": false
+        },
+        "mode": "parametric",
+        "aspects": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "direction": {
+          "id": 342,
+          "terms": [
+            "wall checklist",
+            "list on the wall"
+          ],
+          "role": "sequence",
+          "frame": "rail",
+          "background": "plain",
+          "alternate": "plain",
+          "portrait": "native",
+          "move": "The checklist is paint on the wall, so it keeps the wall's light, grain and perspective. Open close on the first word, travel down the list and tick every line with one brush stroke, then pull back in one move to find the speaker standing in front of it. Use wallRegionTall and presenterRegionTall in 1080 by 1920 coordinates for an independent portrait crop. Supply checked as boolean entries for a partly finished list; open lines get a painted ring.",
+          "sync": "Pull away from the presenter to reveal the wall list. Align each check with its spoken preparation step.",
+          "light": {
+            "wide": "s",
+            "tall": "s",
+            "cue": 0.62,
+            "span": 5.51,
+            "action": "wall list reaches last check"
+          },
+          "settings": [
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain",
+            "plain"
+          ]
+        }
+      }
+    ],
+    "styles": {
+      "default": "pitch-neon-lime",
+      "light": "frosted-white",
+      "choices": [
+        "black-grid-white",
+        "pure-bw",
+        "dark-yellow-grid",
+        "frosted-white",
+        "craft-green-mat",
+        "ice-blue-lab",
+        "wallstreet-crimson-gold",
+        "sandbox-mint-stack",
+        "pitch-neon-lime",
+        "walnut-studio-cyan",
+        "noir-crimson-spec",
+        "paper-ink-orange",
+        "grunge-vintage-sand",
+        "studio-silver-noir",
+        "cobalt-course",
+        "terracotta-desk-grid"
+      ]
+    },
+    "id": "bs-motion-type-wall-checklist"
+  }
+]

@@ -24,6 +24,7 @@ Commands:
   python3 factory.py loop-qa <mp4> [--require-loop] [--json]
   python3 factory.py glass-plan --slug <slug> --topic "<topic>" [--skin abyss_teal_prism] [--mode 9x16|16x9] [--audio-mode vo|silent] [--out <json>]
   python3 factory.py research --probe | "<topic>" [--days 30] [--depth quick|default|deep] [--sources youtube,hackernews,polymarket,github] [--emit json|md|brief] [--out <path>]
+  python3 factory.py skillry probe | list | schema <slug> | build <slug> --out <dir> [--aspect 16:9|9:16] [--style <id>] [--data <json>]
 """
 
 from __future__ import annotations
@@ -203,6 +204,9 @@ def main(argv: list[str] | None = None) -> int:
     p_rs.add_argument("--emit", choices=["json", "md", "brief", "compact"], default="json")
     p_rs.add_argument("--out", type=Path, default=None)
     p_rs.add_argument("--timeout", type=int, default=180)
+
+    p_sk = sub.add_parser("skillry", help="20 deduplicated MIT Skillry Motion HyperFrames/GSAP shots (16 themes, 9:16/16:9, offline)")
+    p_sk.add_argument("args", nargs=argparse.REMAINDER)
 
     ns = ap.parse_args(argv)
     if ns.cmd == "status":
@@ -484,6 +488,9 @@ def main(argv: list[str] | None = None) -> int:
                 rs_args.extend(["--out", str(ns.out)])
             rs_args.extend(["--", ns.topic])
         return _py("trend_research_bridge.py", rs_args)
+
+    if ns.cmd == "skillry":
+        return _py("skillry_motion_bridge.py", list(ns.args or ["probe"]))
 
     return 1
 

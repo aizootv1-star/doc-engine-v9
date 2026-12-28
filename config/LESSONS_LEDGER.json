@@ -807,6 +807,17 @@
       "checkType": "code_note",
       "target": "pipeline/trend_research_bridge.py",
       "requiredPattern": "--no-browser-cookies"
+    },
+    {
+      "id": "L076",
+      "date": "2026-12-28",
+      "severity": "MEDIUM",
+      "title": "Deduplicated 20 MIT Skillry Motion HyperFrames/GSAP shots (2.72 MB offline, zero paid APIs)",
+      "rootCause": "awesome-opus5-5-videos held prompts only, while its companion MIT repo yihui-dev/skillry-skills had 20 pure-code responsive HyperFrames/GSAP shots duplicated across ~42 MB; bs-paper-cutout-story-video/bs-plush-crew-launch-video required paid Skillry/FAL keys and bs-live2d-stage lacked a LICENSE file.",
+      "fix": "Vendor only the 20 pure-code MIT shots deduplicated into vendor/skillry_motion_mit/ (2.72 MB shared fonts/GSAP/grain/65+ brand SVGs/16 themes, zero paid APIs, zero external CDNs), wire via pipeline/skillry_motion_bridge.py + factory.py skillry, skip paid story skills, and keep unlicensed bs-live2d-stage strictly local outside public git.",
+      "checkType": "code_note",
+      "target": "pipeline/skillry_motion_bridge.py",
+      "requiredPattern": "vendor\" / \"skillry_motion_mit"
     }
   ]
 }
