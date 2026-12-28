@@ -7,6 +7,7 @@ import { getProceduralPbrMaps } from "../../core/proceduralPbrKit";
 import { apartExplodeK, getCurveProgress, gravityJumpCurve, lockImpactShake, squishWeightK, stretchWeightK } from "../../core/motionCurves.v9";
 import type { SceneModuleProps } from "../sceneTypes";
 import { GlbBallisticsStage } from "./GlbBallisticsStage";
+import { GlbShowcase3D } from "./GlbShowcase3D";
 import { RealisticStage3D } from "./RealisticStage3D";
 
 const StudioProductInner: React.FC<{
@@ -216,6 +217,7 @@ export const StudioHero3D: React.FC<SceneModuleProps> = ({ beat, palette }) => {
   const shapePreset = beat.visualData?.heroShapePreset || "prism";
   const ballisticsShot = beat.visualData?.ballisticsShot;
   const isGlbBallistics = shapePreset === "glb_ballistics" || Boolean(ballisticsShot);
+  const isGlbShowcase = shapePreset === "glb_showcase" && Boolean(beat.visualData?.glbPropPath);
   const stamp = beat.visualData?.stampText || `STUDIO 3D // ${shapePreset.toUpperCase()}`;
   const headline = beat.typography?.headline || beat.visualData?.statValue || "PRECISION CORE";
 
@@ -223,14 +225,28 @@ export const StudioHero3D: React.FC<SceneModuleProps> = ({ beat, palette }) => {
     <AbsoluteFill style={{ backgroundColor: palette.carbonBg, overflow: "hidden" }}>
       <PhysicalWorld3D
         preset={beat.visualData?.worldPreset || (isGlbBallistics ? "stratosphere-noon" : "noir-maquette")}
-        cameraPos={isGlbBallistics ? [0.65, 1.85, 5.4] : [0, 0.9, 5.4]}
-        fov={34}
+        cameraPos={
+          isGlbShowcase
+            ? isVertical
+              ? beat.visualData?.glbHoverHeight
+                ? [0.95, 2.0, 7.4]
+                : [1.15, 2.25, 7.2]
+              : beat.visualData?.glbHoverHeight
+                ? [0.8, 1.85, 5.2]
+                : [0.95, 1.95, 5.0]
+            : isGlbBallistics
+              ? [0.65, 1.85, 5.4]
+              : [0, 0.9, 5.4]
+        }
+        fov={isGlbShowcase ? (isVertical ? 38 : 35) : 34}
         lensCombo={beat.visualData?.lensCombo}
-        showFloor={!isGlbBallistics}
+        showFloor={!isGlbBallistics && !isGlbShowcase}
         cyclorama={isGlbBallistics}
         hdriPath={beat.visualData?.hdriPath || (isGlbBallistics ? "assets/textures/hdri/studio_small_09_1k.hdr" : undefined)}
         splatPath={beat.visualData?.splatPath}
         realismProfile={beat.visualData?.realismProfile}
+        lookProfile={beat.visualData?.lookProfile}
+        environmentClass={beat.visualData?.environmentClass}
         toneMapping={beat.visualData?.toneMapping}
         enablePostFx={beat.visualData?.enablePostFx}
         enableN8ao={beat.visualData?.enableN8ao}
@@ -239,7 +255,18 @@ export const StudioHero3D: React.FC<SceneModuleProps> = ({ beat, palette }) => {
         {beat.visualData?.worldEnv === "nature_day" || beat.visualData?.worldEnv === "nature_golden" ? (
           <StylizedNatureBackdrop golden={beat.visualData.worldEnv === "nature_golden"} />
         ) : null}
-        {isGlbBallistics ? (
+        {isGlbShowcase && beat.visualData?.glbPropPath ? (
+          <GlbShowcase3D
+            glbPath={beat.visualData.glbPropPath}
+            targetSize={beat.visualData.glbTargetSize ?? 2.8}
+            hoverHeight={beat.visualData.glbHoverHeight ?? 0}
+            startYawDeg={beat.visualData.glbStartYawDeg ?? -34}
+            orbitDeg={beat.visualData.glbOrbitDeg ?? 48}
+            groundPbrDir={beat.visualData.groundPbrDir}
+            beatFrames={beatFrames}
+            fps={fps}
+          />
+        ) : isGlbBallistics ? (
           <GlbBallisticsStage
             ballisticsShot={ballisticsShot || "slowmo_flatten"}
             glbPropPath={beat.visualData?.glbPropPath}

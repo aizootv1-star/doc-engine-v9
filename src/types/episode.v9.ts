@@ -210,6 +210,11 @@ export interface VisualDataSpec {
   glbPropPath?: string;
   humanGlbPath?: string;
   hdriPath?: string;
+  groundPbrDir?: string;
+  glbTargetSize?: number;
+  glbHoverHeight?: number;
+  glbStartYawDeg?: number;
+  glbOrbitDeg?: number;
   ballisticsShot?:
     | "pistol_shatter"
     | "thick_fail"
@@ -263,7 +268,7 @@ export interface VisualDataSpec {
   useRaymarchShader?: boolean;
   lottieJsonPath?: string;
   useRealisticStage?: boolean;
-  heroShapePreset?: "prism" | "monolith" | "wafer" | "orb" | "chassis" | "glb_ballistics";
+  heroShapePreset?: "prism" | "monolith" | "wafer" | "orb" | "chassis" | "glb_ballistics" | "glb_showcase";
   terrainPeaks?: number[];
   svgPathData?: string;
   sourceClipPath?: string;
