@@ -1057,8 +1057,8 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
   let heroY = 0;
 
   if (shot === "mars_wheels") {
-    camPos = [3.35 - eased * 0.55, 0.64 - eased * 0.06, 4.95 - eased * 0.25];
-    camTarget = [0.02, 0.58, 0.0];
+    camPos = [3.6 - eased * 0.5, 0.66 - eased * 0.06, 5.45 - eased * 0.25];
+    camTarget = [-0.08, 0.6, 0.0];
     camFov = isVertical ? 46 : 38;
     heroRot = [0, THREE.MathUtils.degToRad(-28 + eased * 18), 0];
   } else if (shot === "mars_ingenuity") {
