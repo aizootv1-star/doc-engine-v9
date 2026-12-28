@@ -140,6 +140,7 @@
       "pairedEcosystem": [
         "hyperframes@0.10.74 CLI (Cloud x64) + Playwright window.__timelines",
         "vendor/hyperframes_motion/lib/gsap-3.14.2.min.js (shared local GSAP)",
+        "vendor/skillry_motion_mit/ (20 deduplicated MIT Skillry Motion shots, 2.72 MB offline, 11 auto-routable)",
         "vendor/hyperframes_motion/skills/motion-doctrine",
         "vendor/hyperframes_motion/skills/cut-the-curve",
         "vendor/hyperframes_motion/skills/seam-craft",
@@ -150,30 +151,69 @@
       ],
       "slotCatalog": {
         "hook_device_ui": {
-          "keywords": ["phone", "iphone", "smartphone", "app", "screen", "ui", "mobile", "pocket", "reel", "notification"],
-          "blocks": ["vfx-iphone-device", "ui-3d-reveal", "orbit-card", "ios26-liquid-glass", "liquid-glass-notification"]
+          "keywords": ["phone", "iphone", "smartphone", "app", "screen", "ui", "mobile", "pocket", "reel", "notification", "coverflow", "devices", "phones"],
+          "blocks": ["vfx-iphone-device", "ui-3d-reveal", "orbit-card", "ios26-liquid-glass", "liquid-glass-notification", "bs-motion-five-phone-coverflow-fan"]
         },
         "dolly_vertigo_camera": {
           "keywords": ["zoom", "vertigo", "depth", "parallax", "trench", "gehrai", "distance", "hallway", "closer", "perspective"],
           "blocks": ["camera-dolly-zoom", "vfx-portal"]
         },
         "data_ticker_scale": {
-          "keywords": ["chart", "race", "rank", "growth", "gdp", "billion", "trillion", "crore", "lakh", "market", "line", "graph", "flow", "pipeline", "world", "map", "route", "global", "ticker", "news", "headline", "count", "number"],
-          "blocks": ["bar-chart-race", "mk-line-graph", "split-flap-board", "flowchart", "world-map", "news-ticker", "apple-money-count"]
+          "keywords": ["chart", "race", "rank", "growth", "gdp", "billion", "trillion", "crore", "lakh", "market", "line", "graph", "flow", "pipeline", "world", "map", "route", "global", "ticker", "news", "headline", "count", "number", "kpi", "metrics", "share"],
+          "blocks": ["bar-chart-race", "mk-line-graph", "split-flap-board", "flowchart", "world-map", "news-ticker", "apple-money-count", "bs-motion-clean-kpi-quad-strip", "bs-motion-stacked-column-share-shift"]
+        },
+        "timeline_era_ruler": {
+          "keywords": ["year", "era", "timeline", "decade", "century", "history", "saal", "1990", "2000", "2010", "2020", "2025", "2026"],
+          "blocks": ["bs-motion-aerial-year-pill-stamp"]
+        },
+        "comparison_roi_matrix": {
+          "keywords": ["roi", "matrix", "compare", "comparison", "pricing", "plan", "multiple", "return", "vs", "versus", "feature", "folder", "folders", "organize"],
+          "blocks": ["bs-motion-comparison-calculation-roi", "bs-motion-comparison-feature-matrix", "bs-motion-cards-folder-grid"]
+        },
+        "evidence_quote_branch": {
+          "keywords": ["branch", "branches", "outcome", "comment", "comments", "quote", "correction", "misconception", "myth", "actually"],
+          "blocks": ["bs-motion-diagram-branch-reveal", "bs-motion-two-column-comment-montage", "bs-motion-type-copy-correction"]
         },
         "code_terminal_tech": {
           "keywords": ["code", "terminal", "cli", "python", "rust", "api", "chip", "silicon", "algorithm", "software", "github", "docker", "token", "ai", "llm"],
           "blocks": ["code-3d-extrude", "code-particle-assemble", "code-snippet-apple-terminal-pro", "code-slice-hero"]
         },
         "title_climax_freeze": {
-          "keywords": ["twist", "freeze", "shock", "secret", "revealed", "portal", "logo", "title", "climax", "wireframe", "prism"],
-          "blocks": ["beat-freeze-cut", "wireframe-portal-title", "yt-prism-title", "extruded-logo", "transitions-3d", "glass-shard-title"]
+          "keywords": ["twist", "freeze", "shock", "secret", "revealed", "portal", "logo", "title", "climax", "wireframe", "prism", "chapter", "section"],
+          "blocks": ["beat-freeze-cut", "wireframe-portal-title", "yt-prism-title", "extruded-logo", "transitions-3d", "glass-shard-title", "bs-motion-chapter-label-stack"]
         },
         "payoff_loop_cut": {
           "keywords": ["loop", "again", "agli baar", "callback", "match", "glass", "payoff", "ending"],
           "blocks": ["avatar-match-cut", "vfx-liquid-glass"]
         }
       },
+      "skillryStandaloneBlocks": [
+        "bs-motion-aerial-year-pill-stamp",
+        "bs-motion-cards-folder-grid",
+        "bs-motion-chapter-label-stack",
+        "bs-motion-clean-kpi-quad-strip",
+        "bs-motion-comparison-calculation-roi",
+        "bs-motion-comparison-feature-matrix",
+        "bs-motion-diagram-branch-reveal",
+        "bs-motion-five-phone-coverflow-fan",
+        "bs-motion-stacked-column-share-shift",
+        "bs-motion-two-column-comment-montage",
+        "bs-motion-type-copy-correction"
+      ],
+      "skillryPresenterBlocks": [
+        "bs-heading-smash-title",
+        "bs-motion-angled-speaker-lower-third",
+        "bs-motion-aroll-grid-dock-dual-bars",
+        "bs-motion-lower-third-glass-trio-cards",
+        "bs-motion-numbered-logo-leaderboard-card",
+        "bs-motion-numbered-step-pill-callout",
+        "bs-motion-type-behind-subject",
+        "bs-motion-type-wall-checklist"
+      ],
+      "skillryImageRequiredBlocks": [
+        "bs-motion-cta-hardware-key-pro"
+      ],
+      "skillryRoutingNote": "11/20 deduplicated MIT Skillry Motion shots are standalone offline fit=A (needsPresenter=false, requiredImages=[]) and auto-routable via slotCatalog + factory.py hf-scaffold. 8 presenter shots require --media <speaker.mp4> and 1 shot (bs-motion-cta-hardware-key-pro) requires 7 images; both groups are excluded from default CPU auto-routing.",
       "webGpuBlocks": ["frost-sequence-camera-orbit", "heatmap", "liquid-metal"],
       "webGpuNote": "All 29/29 vendored blocks have complete offline assets. frost-sequence-camera-orbit has window.__timelines + data-requires-webgpu; heatmap and liquid-metal declare data-requires-webgpu + data-no-timeline (shader-only, opt-in via --cli-mode/WebGPU ICD or google/vrooom, excluded from default CPU routing).",
       "incompleteBlocks": {}

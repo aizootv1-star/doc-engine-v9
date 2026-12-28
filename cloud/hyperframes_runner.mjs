@@ -24,6 +24,9 @@ const PROJECT_ROOT = path.resolve(__dirname, "..");
 const HF_VENDOR = path.join(PROJECT_ROOT, "vendor", "hyperframes_motion");
 const BLOCKS_DIR = path.join(HF_VENDOR, "blocks");
 const LOCAL_GSAP = path.join(HF_VENDOR, "lib", "gsap-3.14.2.min.js");
+const SKILLRY_VENDOR = path.join(PROJECT_ROOT, "vendor", "skillry_motion_mit");
+const SKILLRY_CREATE_MJS = path.join(SKILLRY_VENDOR, "scripts", "create.mjs");
+const SKILLRY_CATALOG_JSON = path.join(SKILLRY_VENDOR, "references", "catalog-20.json");
 const DEPT_CFG_PATH = path.join(PROJECT_ROOT, "config", "ENGINE_DEPARTMENTS.json");
 const PINNED_CLI = "hyperframes@0.10.74";
 
@@ -122,6 +125,7 @@ export function listVendoredBlocks(blocksDir = BLOCKS_DIR) {
     rows.push({
       id: name,
       title,
+      source: "hyperframes-apache2",
       slot: slotMap[name] || "general",
       hasTimeline,
       requiresWebGpu,
@@ -135,6 +139,45 @@ export function listVendoredBlocks(blocksDir = BLOCKS_DIR) {
     });
   }
   return rows;
+}
+
+export function listSkillryBlocks() {
+  if (!fs.existsSync(SKILLRY_CATALOG_JSON) || !fs.existsSync(SKILLRY_CREATE_MJS)) return [];
+  const deptCfg = loadDepartments();
+  const slotMap = buildBlockToSlotMap(deptCfg);
+  const raw = JSON.parse(fs.readFileSync(SKILLRY_CATALOG_JSON, "utf-8"));
+  const rows = [];
+  for (const entry of Array.isArray(raw) ? raw : []) {
+    const it = (entry.items || [])[0];
+    if (!it || !it.slug) continue;
+    const shape = it.shape || {};
+    const needsPresenter = Boolean(it.needs_presenter);
+    const requiredImages = Array.isArray(shape.requiredImages) ? shape.requiredImages : [];
+    const standaloneReady = !needsPresenter && requiredImages.length === 0;
+    const effectFile = path.join(SKILLRY_VENDOR, "scripts", "effects", `${it.slug}.mjs`);
+    rows.push({
+      id: it.slug,
+      title: it.name || it.slug,
+      source: "skillry-mit",
+      slot: slotMap[it.slug] || it.cat || "general",
+      hasTimeline: true,
+      requiresWebGpu: false,
+      noTimeline: false,
+      usesWebGpuShader: false,
+      needsPresenter,
+      requiredImages,
+      manualOnly: !standaloneReady,
+      requiresCustomData: true,
+      missingAssets: fs.existsSync(effectFile) ? [] : [`scripts/effects/${it.slug}.mjs`],
+      ready: fs.existsSync(effectFile) && standaloneReady,
+      formatSupport: ["shorts_9x16", "long_16x9"],
+      description: String(it.desc || "").slice(0, 140),
+      defaultStyle: it.default_style || "pitch-neon-lime",
+      beats: it.beats || [],
+      requires: shape.requires || [],
+    });
+  }
+  return rows.sort((a, b) => a.id.localeCompare(b.id));
 }
 
 export function buildThemeStyleTag(themeObj = {}) {
@@ -294,6 +337,11 @@ function probeHyperFrames() {
   const blocks = listVendoredBlocks();
   const readyBlocks = blocks.filter((b) => b.ready);
   const webGpuBlocks = blocks.filter((b) => b.requiresWebGpu);
+  const skillryBlocks = listSkillryBlocks();
+  const skillryStandalone = skillryBlocks.filter((b) => b.ready);
+  const skillryPresenter = skillryBlocks.filter((b) => b.needsPresenter);
+  const skillryImageReq = skillryBlocks.filter((b) => !b.needsPresenter && b.requiredImages.length > 0);
+  const cpuHfReady = readyBlocks.filter((b) => !b.requiresWebGpu).length;
   return {
     mode: "hyperframes-html-engine",
     pinnedCli: PINNED_CLI,
@@ -308,17 +356,116 @@ function probeHyperFrames() {
     incompleteBlocksCount: blocks.length - readyBlocks.length,
     webGpuBlocksCount: webGpuBlocks.length,
     webGpuBlocks: webGpuBlocks.map((b) => b.id),
+    skillryShotsCount: skillryBlocks.length,
+    skillryStandaloneReadyCount: skillryStandalone.length,
+    skillryPresenterCount: skillryPresenter.length,
+    skillryImageRequiredCount: skillryImageReq.length,
+    totalCatalogBlocks: blocks.length + skillryBlocks.length,
+    totalAutoRoutableBlocks: cpuHfReady + skillryStandalone.length,
     formatSupport: ["shorts_9x16", "long_16x9"],
     requiresCustomSource: true,
     available: cliInPath || (Boolean(chromePath) && ffmpegOk),
   };
 }
 
-function scaffoldBlock(blockId, outFile, varsObj, durationSec, themeObj) {
+function scaffoldSkillryBlock(blockId, outFile, varsObj, durationSec, themeObj, opts = {}) {
+  const skillry = listSkillryBlocks();
+  const hit = skillry.find((b) => b.id === blockId);
+  if (!hit) return null;
+  if (hit.needsPresenter && !opts.media) {
+    throw new Error(`Skillry block '${blockId}' requires presenter footage (--media <speaker.mp4>). Zero silent blank presenter fallback.`);
+  }
+  if (hit.requiredImages.length > 0 && !opts.imagesJson) {
+    throw new Error(`Skillry block '${blockId}' requires image slots (${hit.requiredImages.join(", ")}) via --images-json <file.json>. Zero silent missing image fallback.`);
+  }
+  const absOutFile = path.resolve(outFile);
+  const outDir = absOutFile.endsWith(".html") ? path.dirname(absOutFile) : absOutFile;
+  const targetHtml = absOutFile.endsWith(".html") ? absOutFile : path.join(outDir, "index.html");
+  const w = Number(themeObj?.width || 1080);
+  const h = Number(themeObj?.height || 1920);
+  const aspect = opts.aspect || (w >= h ? "16:9" : "9:16");
+  const resolution = opts.resolution || (Math.max(w, h) >= 2560 ? "4k" : "1080p");
+  const style = opts.style || hit.defaultStyle || "pitch-neon-lime";
+
+  const cliArgs = [
+    SKILLRY_CREATE_MJS,
+    "--skill", blockId,
+    "--out", outDir,
+    "--aspect", aspect,
+    "--resolution", resolution,
+    "--style", style,
+  ];
+  if (durationSec != null && Number.isFinite(durationSec) && durationSec > 0) {
+    cliArgs.push("--duration", String(Number(durationSec).toFixed(2)));
+  }
+  let tmpDataPath = null;
+  try {
+    const hasCustomData = Boolean(opts.dataJson) || Boolean(varsObj && Object.keys(varsObj).length > 0);
+    if (opts.dataJson) {
+      if (fs.existsSync(String(opts.dataJson))) {
+        cliArgs.push("--data", path.resolve(String(opts.dataJson)));
+      } else {
+        tmpDataPath = path.join(os.tmpdir(), `sk_data_${process.pid}_${Date.now()}.json`);
+        fs.writeFileSync(tmpDataPath, String(opts.dataJson), "utf-8");
+        cliArgs.push("--data", tmpDataPath);
+      }
+    } else if (varsObj && Object.keys(varsObj).length > 0) {
+      tmpDataPath = path.join(os.tmpdir(), `sk_vars_${process.pid}_${Date.now()}.json`);
+      fs.writeFileSync(tmpDataPath, JSON.stringify(varsObj), "utf-8");
+      cliArgs.push("--data", tmpDataPath);
+    }
+    if (opts.imagesJson) cliArgs.push("--images", path.resolve(String(opts.imagesJson)));
+    if (opts.media) cliArgs.push("--media", path.resolve(String(opts.media)));
+    if (opts.authored) cliArgs.push("--authored");
+    const res = spawnSync("node", cliArgs, { encoding: "utf-8" });
+    if (res.status !== 0) {
+      throw new Error(`Skillry scaffold failed for '${blockId}': ${(res.stderr || res.stdout || "").trim()}`);
+    }
+    const builtHtml = path.join(outDir, "index.html");
+    if (!fs.existsSync(builtHtml)) {
+      throw new Error(`Skillry scaffold did not produce ${builtHtml}`);
+    }
+    let html = fs.readFileSync(builtHtml, "utf-8");
+    const headInjects = [];
+    if (themeObj && Object.keys(themeObj).length > 0) {
+      headInjects.push(buildThemeStyleTag(themeObj));
+    }
+    if (headInjects.length > 0 && !html.includes('id="v9-shared-theme"')) {
+      html = html.includes("</head>") ? html.replace("</head>", `${headInjects.join("\n")}\n</head>`) : `${headInjects.join("\n")}\n${html}`;
+    }
+    fs.writeFileSync(targetHtml, html, "utf-8");
+    return {
+      ok: true,
+      blockId,
+      source: "skillry-mit",
+      slot: hit.slot,
+      out: targetHtml,
+      aspect,
+      resolution,
+      style,
+      localGsapLinked: fs.existsSync(path.join(outDir, "assets", "gsap.min.js")),
+      requiresWebGpu: false,
+      usesWebGpuShader: false,
+      needsPresenter: hit.needsPresenter,
+      demoDataWarning: !hasCustomData,
+      requiredFields: hit.requires,
+      varsApplied: Object.keys(varsObj || {}),
+      themeApplied: Boolean(themeObj && Object.keys(themeObj).length > 0),
+    };
+  } finally {
+    if (tmpDataPath && fs.existsSync(tmpDataPath)) fs.unlinkSync(tmpDataPath);
+  }
+}
+
+function scaffoldBlock(blockId, outFile, varsObj, durationSec, themeObj, opts = {}) {
+  if (String(blockId).startsWith("bs-")) {
+    const skRes = scaffoldSkillryBlock(blockId, outFile, varsObj, durationSec, themeObj, opts);
+    if (skRes) return skRes;
+  }
   const blocks = listVendoredBlocks();
   const hit = blocks.find((b) => b.id === blockId);
   if (!hit || !hit.htmlPath) {
-    throw new Error(`Unknown vendored HyperFrames block '${blockId}'. Run --list-blocks to see ${blocks.length} options.`);
+    throw new Error(`Unknown vendored HyperFrames block '${blockId}'. Run --list-blocks --include-skillry to see ${blocks.length + listSkillryBlocks().length} options.`);
   }
   if (!hit.ready) {
     throw new Error(`HyperFrames block '${blockId}' is incomplete (hasTimeline=${hit.hasTimeline}, usesWebGpuShader=${hit.usesWebGpuShader}, missing=${hit.missingAssets.join(", ")}). Use --list-blocks --ready-only.`);
@@ -591,7 +738,7 @@ async function main() {
     return;
   }
   if (args["list-blocks"]) {
-    const blocks = listVendoredBlocks();
+    const blocks = args["include-skillry"] ? [...listVendoredBlocks(), ...listSkillryBlocks()] : listVendoredBlocks();
     console.log(JSON.stringify(args["ready-only"] ? blocks.filter((b) => b.ready) : blocks, null, 2));
     return;
   }
@@ -613,6 +760,15 @@ async function main() {
       varsObj,
       args.duration ? Number(args.duration) : null,
       themeObj,
+      {
+        aspect: args.aspect ? String(args.aspect) : null,
+        resolution: args.resolution ? String(args.resolution) : null,
+        style: args.style ? String(args.style) : null,
+        dataJson: args["data-json"] ? String(args["data-json"]) : null,
+        imagesJson: args["images-json"] ? String(args["images-json"]) : null,
+        media: args.media ? String(args.media) : null,
+        authored: Boolean(args.authored),
+      },
     );
     console.log(JSON.stringify(res, null, 2));
     return;

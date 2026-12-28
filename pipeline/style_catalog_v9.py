@@ -209,6 +209,72 @@ def build_catalog() -> dict[str, Any]:
                 "source": "vendor/img2threejs/docs/materials/material-reference.json",
             })
 
+    # 8. Apache-2.0 HeyGen HyperFrames vendored blocks (29!)
+    hf_blocks_dir = PROJECT_ROOT / "vendor" / "hyperframes_motion" / "blocks"
+    dept_cfg_p = CONFIG_DIR / "ENGINE_DEPARTMENTS.json"
+    dept_hf = ((json.loads(dept_cfg_p.read_text(encoding="utf-8")).get("departments") or {}).get("hyperframes") or {}) if dept_cfg_p.is_file() else {}
+    webgpu_set = set(dept_hf.get("webGpuBlocks") or [])
+    hf_slot_kws: dict[str, tuple[str, list[str]]] = {}
+    for sname, sinfo in (dept_hf.get("slotCatalog") or {}).items():
+        for bid in sinfo.get("blocks") or []:
+            hf_slot_kws[bid] = (sname, list(sinfo.get("keywords") or []))
+    if hf_blocks_dir.is_dir():
+        for d in sorted(hf_blocks_dir.iterdir()):
+            if not d.is_dir():
+                continue
+            meta_p = d / "registry-item.json"
+            title, desc = d.name, ""
+            if meta_p.is_file():
+                try:
+                    meta = json.loads(meta_p.read_text(encoding="utf-8", errors="replace"))
+                    title = str(meta.get("title") or meta.get("name") or d.name)
+                    desc = str(meta.get("description") or "")[:300]
+                except Exception:
+                    pass
+            slot_name, skws = hf_slot_kws.get(d.name, ("general", []))
+            entries.append({
+                "id": d.name,
+                "engine": "hyperframes",
+                "title": title,
+                "slot": slot_name,
+                "requiresWebGpu": d.name in webgpu_set,
+                "keywords": _tokenize(f"{d.name.replace('-', ' ')} {title} {desc} {slot_name.replace('_', ' ')} {' '.join(skws)}"),
+                "source": f"vendor/hyperframes_motion/blocks/{d.name}",
+            })
+
+    # 9. MIT Skillry Motion deduplicated offline shots (20: 11 standalone auto-routable, 8 presenter, 1 image-required!)
+    sk_cat_p = PROJECT_ROOT / "vendor" / "skillry_motion_mit" / "references" / "catalog-20.json"
+    if sk_cat_p.is_file():
+        for entry in json.loads(sk_cat_p.read_text(encoding="utf-8")):
+            it = (entry.get("items") or [None])[0]
+            if not isinstance(it, dict) or not it.get("slug"):
+                continue
+            slug = str(it["slug"])
+            sh = it.get("shape") or {}
+            dr = it.get("direction") or {}
+            req_imgs = list(sh.get("requiredImages") or [])
+            needs_pres = bool(it.get("needs_presenter"))
+            slot_name, skws = hf_slot_kws.get(slug, (str(it.get("cat") or "general"), []))
+            blob = " ".join([
+                slug.replace("-", " "),
+                str(it.get("name") or ""),
+                str(it.get("desc") or ""),
+                " ".join(it.get("beats") or []),
+                " ".join(dr.get("terms") or []),
+                " ".join(skws),
+            ])
+            entries.append({
+                "id": slug,
+                "engine": "skillry-motion",
+                "title": str(it.get("name") or slug),
+                "slot": slot_name,
+                "needsPresenter": needs_pres,
+                "requiredImages": req_imgs,
+                "autoRoutable": (not needs_pres and len(req_imgs) == 0),
+                "keywords": _tokenize(blob),
+                "source": f"vendor/skillry_motion_mit/scripts/effects/{slug}.mjs",
+            })
+
     counts = dict(Counter(e["engine"] for e in entries))
     return {
         "schemaVersion": "style_catalog.v1",

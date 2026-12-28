@@ -4717,6 +4717,111 @@ class V9UltimateSuiteTests(unittest.TestCase):
             meta = json.loads(res.stdout)
             self.assertEqual((meta["width"], meta["height"]), (1080, 1920))
 
+    def test_93_skillry_hyperframes_autorouting_l077(self) -> None:
+        """Verify L077: 11 standalone MIT Skillry shots wired into HyperFrames auto-routing, presenter/image guards & catalog."""
+        import json as _json
+        import re as _re
+        import factory_director as fd  # type: ignore
+        import factory_gate as fg  # type: ignore
+        import style_catalog_v9 as sc  # type: ignore
+        from doctor_v9 import run_doctor  # type: ignore
+
+        subprocess.run(["node", "--check", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs")], check=True)
+        probe = _json.loads(subprocess.check_output(["node", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs"), "--probe"], text=True))
+        self.assertEqual(probe["blocksCount"], 29)
+        self.assertEqual(probe["readyBlocksCount"], 29)
+        self.assertEqual(probe["skillryShotsCount"], 20)
+        self.assertEqual(probe["skillryStandaloneReadyCount"], 11)
+        self.assertEqual(probe["skillryPresenterCount"], 8)
+        self.assertEqual(probe["skillryImageRequiredCount"], 1)
+        self.assertEqual(probe["totalCatalogBlocks"], 49)
+        self.assertEqual(probe["totalAutoRoutableBlocks"], 37)
+
+        rows_default = _json.loads(subprocess.check_output(["node", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs"), "--list-blocks"], text=True))
+        rows_all = _json.loads(subprocess.check_output(["node", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs"), "--list-blocks", "--include-skillry"], text=True))
+        self.assertEqual(len(rows_default), 29)
+        self.assertEqual(len(rows_all), 49)
+
+        dept_cfg = load_json(ROOT_DIR / "config" / "ENGINE_DEPARTMENTS.json")
+        hf_cfg = dept_cfg["departments"]["hyperframes"]
+        self.assertEqual(len(hf_cfg["skillryStandaloneBlocks"]), 11)
+        self.assertEqual(len(hf_cfg["skillryPresenterBlocks"]), 8)
+        self.assertEqual(len(hf_cfg["skillryImageRequiredBlocks"]), 1)
+
+        # Auto-routing picks standalone Skillry shots for ROI/comparison, era timeline & branch beats
+        d_roi = fd._assign_department("Compare plan feature matrix and return ROI multiple versus rival", "GsapMotionStage", "ACT3_LOOP", False, False, 10, 0, set(), dept_cfg)
+        self.assertEqual(d_roi[0], "hyperframes")
+        self.assertIn(d_roi[2], hf_cfg["skillryStandaloneBlocks"])
+        d_era = fd._assign_department("Year 1990 to 2026 history era timeline", "GsapMotionStage", "ACT2_SETUP", False, False, 10, 0, set(), dept_cfg)
+        self.assertEqual(d_era, ("hyperframes", "timeline_era_ruler", "bs-motion-aerial-year-pill-stamp"))
+        d_br = fd._assign_department("Every branch outcome correction myth actually", "GsapMotionStage", "ACT3_LOOP", False, False, 10, 0, set(), dept_cfg)
+        self.assertEqual(d_br[0], "hyperframes")
+        self.assertIn(d_br[2], hf_cfg["skillryStandaloneBlocks"])
+
+        # Hard guards: presenter shot without --media & image-required shot without --images-json MUST fail loudly
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            r_pres = subprocess.run(
+                ["node", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs"), "--scaffold", "bs-motion-lower-third-glass-trio-cards", "--out", str(td_p / "p" / "index.html")],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(r_pres.returncode, 0)
+            self.assertIn("--media", r_pres.stderr + r_pres.stdout)
+
+            r_img = subprocess.run(
+                ["node", str(ROOT_DIR / "cloud" / "hyperframes_runner.mjs"), "--scaffold", "bs-motion-cta-hardware-key-pro", "--out", str(td_p / "i" / "index.html")],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(r_img.returncode, 0)
+            self.assertIn("--images-json", r_img.stderr + r_img.stdout)
+
+            # End-to-end factory.py hf-scaffold with isolated engine_shots/<beat>/index.html
+            (td_p / "plan").mkdir(parents=True, exist_ok=True)
+            (td_p / "plan" / "hf_theme_vars.json").write_text(_json.dumps({"width": 1080, "height": 1920, "accent": "#FACC15"}), encoding="utf-8")
+            ep_p = td_p / "episode.v9.json"
+            ep_p.write_text(_json.dumps({
+                "schemaVersion": "v9.0",
+                "slug": "sk-auto",
+                "niche": "main",
+                "mode": "shorts-9x16",
+                "fps": 30,
+                "beats": [
+                    {"id": "b001", "durationSec": 4.0, "narration": "Compare ROI matrix multiple", "visualModule": "GsapMotionStage", "visualData": {"recommendedHyperFramesBlock": "bs-motion-comparison-calculation-roi"}}
+                ],
+            }), encoding="utf-8")
+            scaf = subprocess.run(
+                [sys.executable, str(ROOT_DIR / "factory.py"), "hf-scaffold", "--episode", str(ep_p), "--beat", "b001"],
+                check=True, capture_output=True, text=True,
+            )
+            self.assertIn("WARN:", scaf.stderr)
+            ep2 = load_json(ep_p)
+            src_file = Path(ep2["beats"][0]["visualData"]["sourceFile"])
+            self.assertEqual(src_file.name, "index.html")
+            self.assertEqual(src_file.parent.name, "b001")
+            html_txt = src_file.read_text(encoding="utf-8")
+            self.assertIn("v9-shared-theme", html_txt)
+            self.assertIn("__timelines", html_txt)
+            self.assertNotIn("https://", html_txt)
+            for ref in set(_re.findall(r'(?:src|href)="(assets/[^"?#]+)"', html_txt) + _re.findall(r'url\(["\']?(assets/[^"\')?#]+)["\']?\)', html_txt)):
+                self.assertTrue((src_file.parent / ref).is_file(), f"Missing asset {ref}")
+            rp2 = load_json(td_p / "render_plan.json")
+            self.assertEqual(rp2["engine_counts"].get("hyperframes"), 1)
+            gate = fg.run_factory_gate(episode_path=ep_p)
+            g3c = next(c for c in gate["checks"] if c["gate"] == "GATE-03C-NO-TEMPLATE-DEMO")
+            self.assertTrue(g3c["ok"], g3c)
+
+        # Catalog index includes both hyperframes (29) & skillry-motion (20)
+        cat = load_json(ROOT_DIR / "config" / "style_catalog_index.json")
+        self.assertGreaterEqual(cat["countsByEngine"].get("hyperframes", 0), 29)
+        self.assertEqual(cat["countsByEngine"].get("skillry-motion", 0), 20)
+        self.assertGreaterEqual(cat["totalEntries"], 1087)
+        hits = sc.match_styles("roi comparison matrix", engine="skillry-motion", catalog=cat)
+        self.assertTrue(hits and hits[0]["id"] == "bs-motion-comparison-calculation-roi", hits[:3])
+
+        doc = run_doctor()
+        self.assertEqual(doc["engines"]["skillry_motion_shots"], 20)
+        self.assertEqual(doc["engines"]["skillry_standalone_ready"], 11)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

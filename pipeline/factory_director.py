@@ -69,7 +69,12 @@ def _assign_department(
     low = text.lower()
     hf_cfg = (dept_cfg.get("departments") or {}).get("hyperframes") or {}
     slots = hf_cfg.get("slotCatalog") or {}
-    excluded = set((hf_cfg.get("incompleteBlocks") or {}).keys()) | set(hf_cfg.get("webGpuBlocks") or [])
+    excluded = (
+        set((hf_cfg.get("incompleteBlocks") or {}).keys())
+        | set(hf_cfg.get("webGpuBlocks") or [])
+        | set(hf_cfg.get("skillryPresenterBlocks") or [])
+        | set(hf_cfg.get("skillryImageRequiredBlocks") or [])
+    )
     best_slot, best_score, best_block = "", 0, ""
     for slot_name, info in slots.items():
         kws = [k.lower() for k in info.get("keywords") or []]

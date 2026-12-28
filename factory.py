@@ -121,11 +121,17 @@ def main(argv: list[str] | None = None) -> int:
     p_enr.add_argument("--dry-run", action="store_true")
     p_enr.add_argument("--force", action="store_true")
 
-    p_hf = sub.add_parser("hf-scaffold", help="Scaffold a ready HyperFrames block into an episode beat using shared theme tokens")
+    p_hf = sub.add_parser("hf-scaffold", help="Scaffold a ready HyperFrames or MIT Skillry Motion block into an episode beat using shared theme tokens")
     p_hf.add_argument("--episode", type=Path, required=True)
     p_hf.add_argument("--beat", required=True)
     p_hf.add_argument("--block", default=None, help="Override recommendedHyperFramesBlock")
-    p_hf.add_argument("--vars-json", default=None, help="Optional JSON string or path for data-composition-variables")
+    p_hf.add_argument("--vars-json", default=None, help="Optional JSON string or path for data-composition-variables / Skillry data")
+    p_hf.add_argument("--data-json", default=None, help="Optional Skillry content JSON file or string")
+    p_hf.add_argument("--images-json", default=None, help="Optional Skillry slot image map JSON file")
+    p_hf.add_argument("--media", default=None, help="Optional presenter MP4 for presenter Skillry shots")
+    p_hf.add_argument("--style", default=None, help="Optional Skillry theme ID (default pitch-neon-lime)")
+    p_hf.add_argument("--resolution", default=None, choices=["720p", "1080p", "4k"])
+    p_hf.add_argument("--authored", action="store_true")
 
     p_cp = sub.add_parser("codepawl", help="Browse/search/fetch legal huggingface.co/codepawl GLBs + attribution sidecar")
     p_cp.add_argument("--list", action="store_true")
@@ -344,7 +350,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR: Beat '{ns.beat}' has no recommendedHyperFramesBlock; pass --block <id>", file=sys.stderr)
             return 2
         ep_dir = ep_p.parent
-        out_html = ep_dir / "engine_shots" / f"{ns.beat}.html"
+        is_skillry = str(block_id).startswith("bs-")
+        out_html = ep_dir / "engine_shots" / ns.beat / "index.html" if is_skillry else ep_dir / "engine_shots" / f"{ns.beat}.html"
         cmd = [
             "node", str(ROOT / "cloud" / "hyperframes_runner.mjs"),
             "--scaffold", str(block_id),
@@ -354,11 +361,32 @@ def main(argv: list[str] | None = None) -> int:
         theme_p = ep_dir / "plan" / "hf_theme_vars.json"
         if theme_p.is_file():
             cmd.extend(["--theme-json", str(theme_p)])
+        elif is_skillry:
+            ep_mode = str(ep.get("mode") or "")
+            cmd.extend(["--aspect", "9:16" if "9x16" in ep_mode or "short" in ep_mode else "16:9"])
         if ns.vars_json:
             cmd.extend(["--vars-json", str(ns.vars_json)])
+        if ns.data_json:
+            cmd.extend(["--data-json", str(ns.data_json)])
+        if ns.images_json:
+            cmd.extend(["--images-json", str(ns.images_json)])
+        if ns.media:
+            cmd.extend(["--media", str(ns.media)])
+        if ns.style:
+            cmd.extend(["--style", str(ns.style)])
+        if ns.resolution:
+            cmd.extend(["--resolution", str(ns.resolution)])
+        if ns.authored:
+            cmd.append("--authored")
         rc = subprocess.run(cmd, cwd=str(ROOT)).returncode
         if rc != 0:
             return rc
+        if is_skillry and not (ns.data_json or ns.vars_json):
+            print(
+                f"WARN: Skillry shot '{block_id}' scaffolded without --data-json/--vars-json. "
+                "Replace upstream demo copy before Cloud render (GATE-03C).",
+                file=sys.stderr,
+            )
         rel_html = str(out_html.relative_to(ROOT)) if ROOT in out_html.parents else str(out_html)
         vd["department"] = "hyperframes"
         vd["renderEngine"] = "hyperframes"

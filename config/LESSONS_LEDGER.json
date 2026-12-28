@@ -818,6 +818,17 @@
       "checkType": "code_note",
       "target": "pipeline/skillry_motion_bridge.py",
       "requiredPattern": "vendor\" / \"skillry_motion_mit"
+    },
+    {
+      "id": "L077",
+      "date": "2026-12-29",
+      "severity": "MEDIUM",
+      "title": "Cross-verified Skillry MIT <-> HyperFrames auto-routing (11 standalone vs 8 presenter vs 1 image-req; 11 OG skills skipped)",
+      "rootCause": "The 20 vendored MIT Skillry Motion shots were isolated behind factory.py skillry and invisible to ENGINE_DEPARTMENTS.json, factory_director.py, cloud/hyperframes_runner.mjs, factory.py hf-scaffold, and style_catalog_index.json; meanwhile blindly adding all 20 would have broken test_70 (blocksCount==29) and routed presenter/image shots without --media/images.",
+      "fix": "Verified all 11 Skillry OG/campaign skills require paid SKILLRY_API_KEY/FAL_KEY with zero offline HTML/SVG (skipped). Verified all 11 standalone fit=A Skillry shots emit window.__timelines, exact playbackRate duration, 0 external URLs, and 12/12 local assets. Wired ENGINE_DEPARTMENTS.json (skillryStandaloneBlocks=11, skillryPresenterBlocks=8, skillryImageRequiredBlocks=1 + 3 new slots), factory_director.py exclusion guard, hyperframes_runner.mjs (keeps blocksCount=29 intact; adds Skillry probe stats, --include-skillry, and isolated bs-* scaffold with presenter/image/demo-data guards), factory.py hf-scaffold subdir output, and style_catalog_v9.py (1038 -> 1087 styles).",
+      "checkType": "code_note",
+      "target": "config/ENGINE_DEPARTMENTS.json",
+      "requiredPattern": "skillryStandaloneBlocks"
     }
   ]
 }
