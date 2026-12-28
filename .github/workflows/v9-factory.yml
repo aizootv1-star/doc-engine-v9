@@ -886,7 +886,7 @@ jobs:
           CONC=$(python3 - << 'PY'
           import json, os, pathlib
           ep = json.load(open("episodes/${{ inputs.episode_slug }}/episode.v9.json"))
-          heavy_glb = any((b.get("visualData") or {}).get("heroShapePreset") == "glb_showcase" for b in ep.get("beats", []))
+          heavy_glb = any((b.get("visualData") or {}).get("heroShapePreset") in ("glb_showcase", "space_cinema") for b in ep.get("beats", []))
           print("2" if heavy_glb else str(os.cpu_count() or 4))
           PY
           )

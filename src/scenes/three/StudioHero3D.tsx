@@ -230,14 +230,95 @@ const SpaceCinemaWrapper: React.FC<{
       state.gl.shadowMap.type = THREE.PCFShadowMap;
 
       const mood = shot === "earth_limb" || shot === "jwst_deepfield" ? "studio_dark" : "sky_golden";
+      const isMars = shot === "mars_rover" || shot === "mars_wheels" || shot === "mars_ingenuity";
+
+      // Custom directional studio-void PMREM for JWST so 24K gold hex mirrors blaze warm gold against obsidian space
+      const buildSpaceGoldPmrem = () => {
+        const pmrem = new THREE.PMREMGenerator(state.gl);
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color("#02030A");
+        const addPanel = (pos: [number, number, number], size: [number, number], col: string, mult: number) => {
+          const m = new THREE.Mesh(
+            new THREE.PlaneGeometry(size[0], size[1]),
+            new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(mult), side: THREE.DoubleSide }),
+          );
+          m.position.set(pos[0], pos[1], pos[2]);
+          m.lookAt(0, 0, 0);
+          envScene.add(m);
+        };
+        addPanel([6, 8, 10], [10, 8], "#FFE0A3", 2.4);
+        addPanel([-8, 5, 9], [8, 7], "#FFBD55", 1.8);
+        addPanel([2, -5, 8], [12, 5], "#D89A48", 0.9);
+        addPanel([-9, -2, -6], [10, 8], "#6B9CFF", 0.95);
+        addPanel([9, 3, -7], [8, 6], "#FFD27D", 1.2);
+        const rt = pmrem.fromScene(envScene, 0.04);
+        pmrem.dispose();
+        return rt.texture;
+      };
+
+      // Mars warm ochre environment bounce so titanium wheels & chassis never reflect icy blue sky
+      const buildMarsPmrem = () => {
+        const pmrem = new THREE.PMREMGenerator(state.gl);
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color("#8B5335");
+        const addDomeBand = (y: number, radius: number, h: number, col: string, mult: number) => {
+          const m = new THREE.Mesh(
+            new THREE.CylinderGeometry(radius, radius, h, 24, 1, true),
+            new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(mult), side: THREE.BackSide }),
+          );
+          m.position.y = y;
+          envScene.add(m);
+        };
+        addDomeBand(6, 14, 10, "#B87A50", 1.0);
+        addDomeBand(0, 14, 4, "#DF9B6E", 1.15);
+        addDomeBand(-6, 14, 10, "#5C2A17", 0.8);
+        const sun = new THREE.Mesh(
+          new THREE.PlaneGeometry(5, 5),
+          new THREE.MeshBasicMaterial({ color: new THREE.Color("#FFE4B8").multiplyScalar(3.2), side: THREE.DoubleSide }),
+        );
+        sun.position.set(10, 6, 8);
+        sun.lookAt(0, 0, 0);
+        envScene.add(sun);
+        const rt = pmrem.fromScene(envScene, 0.05);
+        pmrem.dispose();
+        return rt.texture;
+      };
+
+      const finishHdri = () => {
+        if (hdriHandleRef.current !== null) {
+          continueRender(hdriHandleRef.current);
+          hdriHandleRef.current = null;
+        }
+      };
+
+      if (shot === "jwst_deepfield") {
+        state.scene.environment = buildSpaceGoldPmrem();
+        state.scene.environmentIntensity = 1.25;
+        finishHdri();
+        return;
+      }
+      if (shot === "earth_limb") {
+        // Custom GLSL Earth shader computes exact analytical sunlight/ocean glint/terminator — no washed-out env needed!
+        state.scene.environment = null;
+        finishHdri();
+        return;
+      }
+      if (isMars) {
+        state.scene.environment = buildMarsPmrem();
+        state.scene.environmentIntensity = 0.42;
+        finishHdri();
+        return;
+      }
       if (!hdriPath) {
         const proc = getOrBuildProceduralPmrem(state.gl, mood);
         if (proc) state.scene.environment = proc;
+        finishHdri();
         return;
       }
       const cached = _scHdriCache.get(hdriPath);
       if (cached) {
         state.scene.environment = cached;
+        finishHdri();
         return;
       }
       new HDRLoader().load(
@@ -255,20 +336,14 @@ const SpaceCinemaWrapper: React.FC<{
             const proc = getOrBuildProceduralPmrem(state.gl, mood);
             if (proc) state.scene.environment = proc;
           } finally {
-            if (hdriHandleRef.current !== null) {
-              continueRender(hdriHandleRef.current);
-              hdriHandleRef.current = null;
-            }
+            finishHdri();
           }
         },
         undefined,
         () => {
           const proc = getOrBuildProceduralPmrem(state.gl, mood);
           if (proc) state.scene.environment = proc;
-          if (hdriHandleRef.current !== null) {
-            continueRender(hdriHandleRef.current);
-            hdriHandleRef.current = null;
-          }
+          finishHdri();
         },
       );
     },

@@ -122,13 +122,33 @@ function useCachedGlb(glbPath: string | undefined): { scene: THREE.Group; animat
   return loaded;
 }
 
-/** Deterministic PRNG for multi-temperature starfields & rocky height jitter. */
+/** Deterministic PRNG for multi-temperature starfields & rocky Martian scatter. */
 function hash1(n: number): number {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
   return x - Math.floor(x);
 }
 
-/** Exact deterministic camera rig — overrides any R3F default or lensCombo telephoto zoom! */
+/** Build a smooth circular optical star sprite texture so points NEVER render as white squares. */
+function makeStarSpriteTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0.0, "rgba(255,255,255,1.0)");
+  g.addColorStop(0.18, "rgba(255,255,255,0.92)");
+  g.addColorStop(0.42, "rgba(220,235,255,0.28)");
+  g.addColorStop(1.0, "rgba(0,0,0,0.0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.needsUpdate = true;
+  return t;
+}
+
+/** Exact deterministic camera rig — overrides any R3F default or lensCombo zoom! */
 const CinemaCameraRig: React.FC<{
   camera: THREE.Camera | null;
   pos: [number, number, number];
@@ -143,17 +163,28 @@ const CinemaCameraRig: React.FC<{
       camera.updateProjectionMatrix();
     }
     camera.near = 0.08;
-    camera.far = 600;
+    camera.far = 700;
   }
   camera.lookAt(target[0], target[1], target[2]);
   camera.updateMatrixWorld(true);
   return null;
 };
 
-/** Restore physical metals & strip SwANGLE-unsafe transmission on NASA CAD/GLB models. */
-function polishNasaMaterials(root: THREE.Object3D): { rotor1: THREE.Object3D | null; rotor2: THREE.Object3D | null } {
+/** Restore physical metals, warm Martian balance & molten 24K beryllium-gold JWST mirrors. */
+function polishNasaMaterials(
+  root: THREE.Object3D,
+  isMars: boolean,
+): { rotor1: THREE.Object3D | null; rotor2: THREE.Object3D | null; mirrorYawRad: number | null } {
   let rotor1: THREE.Object3D | null = null;
   let rotor2: THREE.Object3D | null = null;
+  const mirrorBox = new THREE.Box3();
+  const omniBox = new THREE.Box3();
+  let hasMirror = false;
+  let hasOmni = false;
+  const tmpBox = new THREE.Box3();
+
+  root.updateMatrixWorld(true);
+
   root.traverse((obj) => {
     const nm = (obj.name || "").toLowerCase();
     if (nm === "rotors_01") rotor1 = obj;
@@ -167,6 +198,67 @@ function polishNasaMaterials(root: THREE.Object3D): { rotor1: THREE.Object3D | n
       if (!raw) return raw;
       const m = raw as THREE.MeshPhysicalMaterial;
       const mn = (m.name || "").toLowerCase();
+
+      // Track primary 18-hex mirror vs floating secondary mirror so forward vector = (omni - primary) 100% unambiguously!
+      if (mn.includes("mirror_blinn") && !mn.includes("omni")) {
+        tmpBox.setFromObject(mesh);
+        mirrorBox.union(tmpBox);
+        hasMirror = true;
+        return new THREE.MeshPhysicalMaterial({
+          name: m.name,
+          color: new THREE.Color("#FFBF24"),
+          emissive: new THREE.Color("#6B3B00"),
+          emissiveIntensity: 0.24,
+          metalness: 1.0,
+          roughness: 0.11,
+          clearcoat: 0.8,
+          clearcoatRoughness: 0.06,
+          envMapIntensity: 2.6,
+          side: THREE.DoubleSide,
+        });
+      }
+      if (mn.includes("omnimirror")) {
+        tmpBox.setFromObject(mesh);
+        omniBox.union(tmpBox);
+        hasOmni = true;
+        return new THREE.MeshPhysicalMaterial({
+          name: m.name,
+          color: new THREE.Color("#E2C675"),
+          metalness: 1.0,
+          roughness: 0.14,
+          envMapIntensity: 2.0,
+          side: THREE.DoubleSide,
+        });
+      }
+      if (mn.includes("shld_silv") || mn.includes("silver_mli") || mn.includes("smli")) {
+        return new THREE.MeshPhysicalMaterial({
+          name: m.name,
+          color: new THREE.Color("#C7C5D8"),
+          metalness: 1.0,
+          roughness: 0.24,
+          envMapIntensity: 1.25,
+          side: THREE.DoubleSide,
+        });
+      }
+      if (mn.includes("pinkmli")) {
+        return new THREE.MeshPhysicalMaterial({
+          name: m.name,
+          color: new THREE.Color("#C989A6"),
+          metalness: 1.0,
+          roughness: 0.26,
+          envMapIntensity: 1.3,
+          side: THREE.DoubleSide,
+        });
+      }
+      if (mn.includes("edge_gold") || mn.includes("bronze")) {
+        return new THREE.MeshPhysicalMaterial({
+          name: m.name,
+          color: m.color && m.color.getHex() > 0x202020 ? m.color.clone() : new THREE.Color("#D8A64A"),
+          metalness: 1.0,
+          roughness: 0.22,
+          envMapIntensity: isMars ? 0.55 : 1.55,
+        });
+      }
       if (typeof m.transmission === "number" && m.transmission > 0.05) {
         return new THREE.MeshPhysicalMaterial({
           name: m.name,
@@ -177,84 +269,49 @@ function polishNasaMaterials(root: THREE.Object3D): { rotor1: THREE.Object3D | n
           metalness: 0.0,
           clearcoat: 1.0,
           clearcoatRoughness: 0.05,
-          envMapIntensity: 1.6,
+          envMapIntensity: isMars ? 0.55 : 1.4,
           side: THREE.DoubleSide,
-        });
-      }
-      if (mn.includes("mirror_blinn") && !mn.includes("omni")) {
-        return new THREE.MeshPhysicalMaterial({
-          name: m.name,
-          color: new THREE.Color("#F5BF2E"),
-          metalness: 1.0,
-          roughness: 0.06,
-          clearcoat: 0.65,
-          clearcoatRoughness: 0.05,
-          envMapIntensity: 2.75,
-          side: THREE.DoubleSide,
-        });
-      }
-      if (mn.includes("omnimirror")) {
-        return new THREE.MeshPhysicalMaterial({
-          name: m.name,
-          color: new THREE.Color("#E2E8F0"),
-          metalness: 1.0,
-          roughness: 0.09,
-          envMapIntensity: 2.3,
-          side: THREE.DoubleSide,
-        });
-      }
-      if (mn.includes("shld_silv") || mn.includes("silver_mli") || mn.includes("smli")) {
-        return new THREE.MeshPhysicalMaterial({
-          name: m.name,
-          color: new THREE.Color("#C0C4D4"),
-          metalness: 1.0,
-          roughness: 0.22,
-          envMapIntensity: 1.65,
-          side: THREE.DoubleSide,
-        });
-      }
-      if (mn.includes("pinkmli")) {
-        return new THREE.MeshPhysicalMaterial({
-          name: m.name,
-          color: new THREE.Color("#C58CA5"),
-          metalness: 1.0,
-          roughness: 0.24,
-          envMapIntensity: 1.55,
-          side: THREE.DoubleSide,
-        });
-      }
-      if (mn.includes("edge_gold") || mn.includes("bronze")) {
-        return new THREE.MeshPhysicalMaterial({
-          name: m.name,
-          color: m.color && m.color.getHex() > 0x202020 ? m.color.clone() : new THREE.Color("#D8A64A"),
-          metalness: 1.0,
-          roughness: 0.2,
-          envMapIntensity: 1.75,
         });
       }
       if (mn.includes("prop_alum") || mn.includes("mboom_alu") || mn.includes("aluminum")) {
         return new THREE.MeshPhysicalMaterial({
           name: m.name,
-          color: new THREE.Color("#CED8E3"),
-          metalness: 1.0,
-          roughness: 0.22,
-          envMapIntensity: 1.6,
+          color: isMars ? new THREE.Color("#CFC4B8") : new THREE.Color("#CED8E3"),
+          metalness: isMars ? 0.85 : 1.0,
+          roughness: isMars ? 0.34 : 0.22,
+          envMapIntensity: isMars ? 0.55 : 1.4,
         });
       }
       if (mn.includes("gunmetal")) {
         return new THREE.MeshPhysicalMaterial({
           name: m.name,
           color: m.color ? m.color.clone() : new THREE.Color("#525B69"),
-          metalness: 1.0,
-          roughness: 0.34,
-          envMapIntensity: 1.35,
+          metalness: isMars ? 0.8 : 1.0,
+          roughness: 0.36,
+          envMapIntensity: isMars ? 0.48 : 1.2,
         });
+      }
+      if (isMars && "envMapIntensity" in m) {
+        m.envMapIntensity = 0.35;
       }
       return raw;
     });
     mesh.material = Array.isArray(mesh.material) ? out : out[0];
   });
-  return { rotor1, rotor2 };
+
+  // Compute exact yaw so JWST's 18-hex primary mirror faces straight toward +Z camera!
+  let mirrorYawRad: number | null = null;
+  if (hasMirror && hasOmni) {
+    const mc = new THREE.Vector3();
+    const oc = new THREE.Vector3();
+    mirrorBox.getCenter(mc);
+    omniBox.getCenter(oc);
+    const fwd = oc.sub(mc);
+    if (fwd.x * fwd.x + fwd.z * fwd.z > 1e-4) {
+      mirrorYawRad = -Math.atan2(fwd.x, fwd.z);
+    }
+  }
+  return { rotor1, rotor2, mirrorYawRad };
 }
 
 /** Authentic hazy dusty butterscotch Martian sky dome shader (GLSL ES 1.00, SwANGLE-safe). */
@@ -281,38 +338,31 @@ float vnoise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
-  float a = h21(i);
-  float b = h21(i + vec2(1.0, 0.0));
-  float c = h21(i + vec2(0.0, 1.0));
-  float d = h21(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
 void main() {
   vec3 d = normalize(vDir);
-  float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
   float up = clamp(d.y, 0.0, 1.0);
 
-  vec3 zenith = vec3(0.32, 0.20, 0.14);      // dusty ochre-brown Martian upper sky
-  vec3 midSky = vec3(0.68, 0.45, 0.30);      // warm butterscotch
-  vec3 horizon = vec3(0.89, 0.67, 0.48);     // hazy sunlit apricot horizon
-  vec3 groundCol = vec3(0.42, 0.21, 0.13);   // iron-oxide ground fill
+  vec3 zenith = vec3(0.42, 0.24, 0.14);      // warm dusty burnt-ochre upper Martian sky
+  vec3 midSky = vec3(0.76, 0.49, 0.30);      // golden butterscotch
+  vec3 horizon = vec3(0.95, 0.72, 0.50);     // blazing sunlit apricot horizon
+  vec3 groundCol = vec3(0.40, 0.18, 0.10);   // iron-oxide ground fill
 
-  vec3 col = mix(midSky, zenith, pow(up, 0.58));
-  col = mix(horizon, col, smoothstep(0.0, 0.28, up));
+  vec3 col = mix(midSky, zenith, pow(up, 0.62));
+  col = mix(horizon, col, smoothstep(0.0, 0.30, up));
   if (d.y < 0.0) {
-    col = mix(horizon, groundCol, smoothstep(0.0, 0.18, -d.y));
+    col = mix(horizon, groundCol, smoothstep(0.0, 0.16, -d.y));
   }
 
-  // Subtle horizontal atmospheric dust streaks
   float strata = vnoise(vec2(d.x * 3.8 + uTime * 0.02, d.y * 18.0));
-  col += vec3(0.11, 0.07, 0.04) * strata * (1.0 - smoothstep(0.0, 0.35, abs(d.y)));
+  col += vec3(0.10, 0.06, 0.03) * strata * (1.0 - smoothstep(0.0, 0.35, abs(d.y)));
 
-  // Mie dust forward scatter + blazing hazy Martian solar disc
   float mu = max(dot(d, normalize(uSunDir)), 0.0);
-  col += vec3(1.0, 0.79, 0.55) * pow(mu, 6.0) * 0.42;
-  col += vec3(1.0, 0.90, 0.72) * pow(mu, 64.0) * 0.68;
-  col += vec3(1.0, 0.96, 0.88) * smoothstep(0.9985, 0.9996, mu) * 1.35;
+  col += vec3(1.0, 0.78, 0.52) * pow(mu, 5.0) * 0.45;
+  col += vec3(1.0, 0.90, 0.70) * pow(mu, 52.0) * 0.72;
+  col += vec3(1.0, 0.97, 0.90) * smoothstep(0.9983, 0.9995, mu) * 1.45;
 
   gl_FragColor = vec4(col, 1.0);
 }
@@ -327,7 +377,7 @@ const MarsAtmosphereSky: React.FC<{ tSec: number }> = ({ tSec }) => {
         side: THREE.BackSide,
         depthWrite: false,
         uniforms: {
-          uSunDir: { value: new THREE.Vector3(0.42, 0.22, -0.88).normalize() },
+          uSunDir: { value: new THREE.Vector3(0.38, 0.24, -0.89).normalize() },
           uTime: { value: 0 },
         },
       }),
@@ -337,12 +387,20 @@ const MarsAtmosphereSky: React.FC<{ tSec: number }> = ({ tSec }) => {
   mat.uniforms.uTime.value = tSec;
   return (
     <mesh material={mat} frustumCulled={false}>
-      <sphereGeometry args={[180, 48, 32]} />
+      <sphereGeometry args={[260, 48, 32]} />
     </mesh>
   );
 };
 
 /** Layered drifting warm dust plume veil across Martian crater canyon ridges. */
+const DUST_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
 const DUST_FRAG = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
@@ -360,19 +418,11 @@ float n2(vec2 p) {
   return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 void main() {
-  vec2 p = vUv * vec2(3.6, 1.8) + vec2(uTime * 0.08, 0.0);
+  vec2 p = vUv * vec2(3.8, 1.9) + vec2(uTime * 0.08, 0.0);
   float f = n2(p) * 0.55 + n2(p * 2.1 + vec2(1.7, 3.2)) * 0.30 + n2(p * 4.3 - vec2(uTime * 0.05, 0.8)) * 0.15;
-  float edge = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x) * smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.38, vUv.y);
-  float a = smoothstep(0.32, 0.78, f) * edge * uOpacity;
-  gl_FragColor = vec4(vec3(0.84, 0.58, 0.38), a);
-}
-`;
-
-const DUST_VERT = /* glsl */ `
-varying vec2 vUv;
-void main() {
-  vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  float edge = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x) * smoothstep(0.0, 0.32, vUv.y) * smoothstep(1.0, 0.36, vUv.y);
+  float a = smoothstep(0.32, 0.76, f) * edge * uOpacity;
+  gl_FragColor = vec4(vec3(0.86, 0.56, 0.35), a);
 }
 `;
 
@@ -407,7 +457,142 @@ const MarsDustPlume: React.FC<{ z: number; y: number; w: number; h: number; tSec
   );
 };
 
-/** Photoreal Fresnel Rayleigh blue atmosphere limb shell for 3D Earth. */
+/** Scatter deterministic jagged Martian basalt & iron-oxide rocks flush into soil outside rover clearance. */
+const MarsRocksScatter: React.FC<{ diffMap: THREE.Texture | null; norMap: THREE.Texture | null }> = ({ diffMap, norMap }) => {
+  const rocks = useMemo(() => {
+    const items: Array<{ pos: [number, number, number]; rot: [number, number, number]; scale: [number, number, number]; dark: boolean; geoIdx: number }> = [];
+    for (let i = 0; i < 36; i++) {
+      const ang = hash1(i * 13.7 + 2.1) * Math.PI * 2;
+      const dist = 2.6 + hash1(i * 7.3 + 4.4) * 18.0;
+      const x = Math.cos(ang) * dist;
+      const z = Math.sin(ang) * dist - 3.5;
+      // Keep direct camera lane clear right in front of lens
+      if (z > 2.2 && Math.abs(x) < 3.2) continue;
+      const sz = 0.08 + Math.pow(hash1(i * 19.1 + 1.3), 1.9) * 0.62;
+      items.push({
+        pos: [x, sz * 0.24, z],
+        rot: [hash1(i * 3.3) * 0.5, hash1(i * 5.7) * Math.PI * 2, hash1(i * 9.1) * 0.5],
+        scale: [sz * (0.9 + hash1(i * 2.1) * 0.8), sz * (0.45 + hash1(i * 4.3) * 0.45), sz * (0.85 + hash1(i * 6.9) * 0.7)],
+        dark: hash1(i * 11.3) > 0.72,
+        geoIdx: i % 3,
+      });
+    }
+    return items;
+  }, []);
+
+  const geos = useMemo(() => {
+    return [0, 1, 2].map((seed) => {
+      const g = new THREE.DodecahedronGeometry(1, 1);
+      const pos = g.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i);
+        const vz = pos.getZ(i);
+        const k = 0.72 + hash1(Math.round((vx + 2) * 17) + Math.round((vy + 2) * 31) + Math.round((vz + 2) * 53) + seed * 97) * 0.52;
+        pos.setXYZ(i, vx * k, vy * (vy < 0 ? 0.55 * k : k), vz * k);
+      }
+      g.computeVertexNormals();
+      return g;
+    });
+  }, []);
+  useEffect(() => () => geos.forEach((g) => g.dispose()), [geos]);
+
+  return (
+    <group>
+      {rocks.map((r, idx) => (
+        <mesh key={idx} geometry={geos[r.geoIdx]} position={r.pos} rotation={r.rot} scale={r.scale} castShadow receiveShadow>
+          <meshStandardMaterial
+            color={r.dark ? "#5A382C" : "#B8663D"}
+            map={diffMap || undefined}
+            normalMap={norMap || undefined}
+            roughness={0.95}
+            metalness={0.0}
+            envMapIntensity={0.14}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
+/** Photoreal custom GLSL Earth sphere (exact sapphire oceans, continents, clouds, ocean sun-glint, night cities, Rayleigh rim). */
+const EARTH_SURF_VERT = /* glsl */ `
+varying vec2 vUv;
+varying vec3 vNormalW;
+varying vec3 vViewDir;
+void main() {
+  vUv = uv;
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vNormalW = normalize(mat3(modelMatrix) * normal);
+  vViewDir = normalize(cameraPosition - wp.xyz);
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`;
+
+const EARTH_SURF_FRAG = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+varying vec3 vNormalW;
+varying vec3 vViewDir;
+uniform sampler2D uDayMap;
+uniform sampler2D uSpecMap;
+uniform sampler2D uLightsMap;
+uniform sampler2D uCloudMap;
+uniform vec3 uSunDir;
+uniform float uCloudShift;
+uniform float uHasDay;
+uniform float uHasSpec;
+uniform float uHasLights;
+uniform float uHasClouds;
+
+void main() {
+  vec3 N = normalize(vNormalW);
+  vec3 V = normalize(vViewDir);
+  vec3 L = normalize(uSunDir);
+  float ndl = dot(N, L);
+  float day = smoothstep(-0.14, 0.24, ndl);
+  float lit = max(ndl, 0.0);
+
+  vec3 dayCol = uHasDay > 0.5 ? texture2D(uDayMap, vUv).rgb : vec3(0.05, 0.20, 0.45);
+  // Subtle deep sapphire enhancement on blue oceans so Blue Marble pops cleanly under AgX
+  float oceanMask = uHasSpec > 0.5 ? texture2D(uSpecMap, vUv).r : 0.6;
+  vec3 oceanDeep = vec3(0.03, 0.14, 0.34);
+  dayCol = mix(dayCol * 1.15, mix(oceanDeep, dayCol * vec3(0.82, 1.08, 1.48), 0.72), oceanMask * 0.65);
+
+  // Swirling clouds rotated slightly relative to surface (earth_clouds_1k.png stores exact alpha mask in .a)
+  float cloud = 0.0;
+  if (uHasClouds > 0.5) {
+    vec2 cUv = vec2(fract(vUv.x + uCloudShift), vUv.y);
+    cloud = clamp(texture2D(uCloudMap, cUv).a * 1.15, 0.0, 1.0);
+  }
+  vec3 litSurface = dayCol * (0.04 + 1.45 * lit);
+  // Sun-glint Blinn-Phong specular strictly on open oceans (NOT continents or thick clouds)
+  vec3 H = normalize(L + V);
+  float spec = pow(max(dot(N, H), 0.0), 42.0) * oceanMask * (1.0 - cloud * 0.85) * day;
+  litSurface += vec3(0.88, 0.94, 1.0) * spec * 0.82;
+
+  // Clouds brightly sunlit on day side, faint blue twilight near terminator
+  vec3 cloudCol = vec3(0.95, 0.97, 1.0) * (0.03 + 1.38 * lit);
+  vec3 surfWithClouds = mix(litSurface, cloudCol, cloud * 0.82 * smoothstep(-0.22, 0.15, ndl));
+
+  // Crisp night-side warm golden city lights (threshold kills purple background completely!)
+  vec3 nightCities = vec3(0.0);
+  if (uHasLights > 0.5) {
+    vec3 lc = texture2D(uLightsMap, vUv).rgb;
+    float lum = max(lc.r, max(lc.g, lc.b));
+    float mask = smoothstep(0.18, 0.62, lum);
+    nightCities = vec3(1.0, 0.78, 0.42) * mask * (1.0 - smoothstep(-0.18, 0.08, ndl)) * (1.0 - cloud * 0.45) * 0.95;
+  }
+
+  // Tight inner Fresnel Rayleigh blue scattering across curved limb
+  float fres = pow(1.0 - max(dot(N, V), 0.0), 3.6);
+  vec3 rimCol = mix(vec3(0.10, 0.40, 0.96), vec3(0.50, 0.84, 1.0), fres);
+  vec3 finalCol = surfWithClouds + nightCities + rimCol * fres * (0.14 + 0.92 * smoothstep(-0.25, 0.45, ndl));
+
+  gl_FragColor = vec4(finalCol, 1.0);
+}
+`;
+
 const ATMOS_VERT = /* glsl */ `
 varying vec3 vNormalW;
 varying vec3 vViewDir;
@@ -425,19 +610,22 @@ varying vec3 vNormalW;
 varying vec3 vViewDir;
 uniform vec3 uSunDir;
 void main() {
-  float rim = pow(clamp(0.72 - dot(normalize(vNormalW), normalize(vViewDir)), 0.0, 1.0), 3.4);
-  float day = smoothstep(-0.35, 0.55, dot(normalize(vNormalW), normalize(uSunDir)));
-  vec3 col = mix(vec3(0.08, 0.34, 0.92), vec3(0.42, 0.85, 1.0), rim);
-  gl_FragColor = vec4(col * rim * (0.35 + 1.45 * day), rim * (0.28 + 0.85 * day));
+  float rim = pow(clamp(0.64 - dot(normalize(vNormalW), normalize(vViewDir)), 0.0, 1.0), 4.8);
+  float day = smoothstep(-0.28, 0.45, dot(normalize(vNormalW), normalize(uSunDir)));
+  vec3 col = mix(vec3(0.08, 0.36, 0.96), vec3(0.52, 0.88, 1.0), rim);
+  gl_FragColor = vec4(col * rim * (0.18 + 1.55 * day), rim * (0.20 + 0.88 * day));
 }
 `;
 
-/** Multi-temperature pinpoint starfield (`2,800` stars: blue O-type, white, warm amber K-type). */
+/** Multi-temperature circular optical pinpoint starfield (ZERO square pixels!). */
 const MultiTempStarfield: React.FC<{ count?: number; radius?: number; brightMode?: boolean }> = ({
-  count = 2800,
+  count = 2600,
   radius = 95,
   brightMode = false,
 }) => {
+  const starTex = useMemo(() => makeStarSpriteTexture(), []);
+  useEffect(() => () => starTex?.dispose(), [starTex]);
+
   const geo = useMemo(() => {
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
@@ -446,25 +634,25 @@ const MultiTempStarfield: React.FC<{ count?: number; radius?: number; brightMode
       const v = hash1(i * 7.3 + 2);
       const theta = 2 * Math.PI * u;
       const phi = Math.acos(2 * v - 1);
-      const r = radius + hash1(i * 11.7) * 45;
+      const r = radius + hash1(i * 11.7) * 55;
       pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       pos[i * 3 + 1] = r * Math.cos(phi);
       pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
 
       const temp = hash1(i * 19.3 + 5);
-      const lum = (brightMode ? 0.52 : 0.32) + Math.pow(hash1(i * 23.1), 2.8) * 0.95;
-      if (temp < 0.25) {
+      const lum = (brightMode ? 0.45 : 0.28) + Math.pow(hash1(i * 23.1), 3.4) * 0.95;
+      if (temp < 0.26) {
         col[i * 3] = 0.72 * lum;
-        col[i * 3 + 1] = 0.84 * lum;
+        col[i * 3 + 1] = 0.85 * lum;
         col[i * 3 + 2] = 1.0 * lum;
       } else if (temp < 0.78) {
         col[i * 3] = 0.98 * lum;
         col[i * 3 + 1] = 0.97 * lum;
-        col[i * 3 + 2] = 0.96 * lum;
+        col[i * 3 + 2] = 0.95 * lum;
       } else {
         col[i * 3] = 1.0 * lum;
-        col[i * 3 + 1] = 0.82 * lum;
-        col[i * 3 + 2] = 0.62 * lum;
+        col[i * 3 + 1] = 0.80 * lum;
+        col[i * 3 + 2] = 0.58 * lum;
       }
     }
     const g = new THREE.BufferGeometry();
@@ -475,12 +663,44 @@ const MultiTempStarfield: React.FC<{ count?: number; radius?: number; brightMode
   useEffect(() => () => geo.dispose(), [geo]);
   return (
     <points geometry={geo} frustumCulled={false}>
-      <pointsMaterial size={0.45} vertexColors transparent opacity={0.95} depthWrite={false} sizeAttenuation />
+      <pointsMaterial
+        size={brightMode ? 1.15 : 0.88}
+        map={starTex || undefined}
+        vertexColors
+        transparent
+        opacity={0.95}
+        alphaTest={0.01}
+        blending={THREE.AdditiveBlending}
+        depthWrite={false}
+        sizeAttenuation
+      />
     </points>
   );
 };
 
-/** Deep-space volumetric golden-amber & violet cosmic nebula + distant glowing galaxies dome. */
+/** Subtle fading delicate L2 trajectory arc shader (zero hard grey stick!). */
+const ARC_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const ARC_FRAG = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+uniform float uProgress;
+void main() {
+  float fadeEnds = smoothstep(0.0, 0.16, vUv.x) * smoothstep(1.0, 0.72, vUv.x);
+  float head = smoothstep(uProgress + 0.04, uProgress - 0.02, vUv.x);
+  float dash = smoothstep(0.35, 0.55, fract(vUv.x * 22.0));
+  float a = fadeEnds * head * (0.28 + 0.72 * dash) * 0.62;
+  gl_FragColor = vec4(0.68, 0.88, 1.0, a);
+}
+`;
+
+/** Deep-space volumetric golden-amber & violet cosmic nebula dome + softened Webb's First Deep Field. */
 const NEBULA_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vDir;
@@ -518,40 +738,22 @@ float fbm3(vec3 p) {
 
 void main() {
   vec3 d = normalize(vDir);
-  vec3 col = vec3(0.008, 0.009, 0.016); // deep cosmic obsidian
+  vec3 col = vec3(0.005, 0.006, 0.012);
 
-  float band = exp(-pow((d.y + d.x * 0.42) * 3.1, 2.0));
-  float f1 = fbm3(d * 3.2 + vec3(uTime * 0.006, 0.0, 0.0));
-  float f2 = fbm3(d * 6.5 + vec3(f1 * 1.4, -uTime * 0.004, f1 * 0.9));
+  float band = exp(-pow((d.y + d.x * 0.42) * 3.0, 2.0));
+  float f1 = fbm3(d * 3.0 + vec3(uTime * 0.006, 0.0, 0.0));
+  float f2 = fbm3(d * 6.2 + vec3(f1 * 1.4, -uTime * 0.004, f1 * 0.9));
   float dust = smoothstep(0.32, 0.80, f1) * smoothstep(0.28, 0.82, f2);
 
-  vec3 goldNeb = vec3(0.76, 0.46, 0.16);
-  vec3 amberCore = vec3(1.0, 0.72, 0.36);
-  vec3 violetNeb = vec3(0.24, 0.14, 0.42);
-  vec3 indigoNeb = vec3(0.08, 0.16, 0.36);
+  vec3 goldNeb = vec3(0.72, 0.42, 0.14);
+  vec3 amberCore = vec3(0.95, 0.66, 0.30);
+  vec3 violetNeb = vec3(0.20, 0.12, 0.36);
+  vec3 indigoNeb = vec3(0.05, 0.11, 0.26);
 
   vec3 nebCol = mix(mix(indigoNeb, violetNeb, f1), mix(goldNeb, amberCore, f2), uWarmMix);
-  col += nebCol * dust * (0.28 + 0.72 * band) * uIntensity;
-  // Subtle filament glow ridges
+  col += nebCol * dust * (0.25 + 0.75 * band) * uIntensity;
   float ridge = pow(max(1.0 - abs(sin(f2 * 6.2831)), 0.0), 5.0) * smoothstep(0.42, 0.85, f1);
-  col += mix(violetNeb * 1.4, amberCore, uWarmMix) * ridge * 0.24 * uIntensity;
-
-  // Sparse glowing distant spiral galaxies / warm star clusters across the dome
-  vec2 gUv = vec2(atan(d.z, d.x) / 6.28318 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.14159 + 0.5) * vec2(26.0, 13.0);
-  vec2 gId = floor(gUv);
-  vec2 gF = fract(gUv) - 0.5;
-  float rSeed = h31(vec3(gId, 7.1));
-  if (rSeed > 0.72 && uWarmMix > 0.25) {
-    vec2 off = (vec2(h31(vec3(gId, 1.3)), h31(vec3(gId, 9.7))) - 0.5) * 0.52;
-    vec2 q = gF - off;
-    float ang = h31(vec3(gId, 4.4)) * 3.1415;
-    vec2 rq = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * q;
-    float elong = 1.0 + h31(vec3(gId, 2.2)) * 2.2;
-    float gd = length(vec2(rq.x, rq.y * elong));
-    float gGlow = exp(-gd * 38.0) * (0.45 + 0.75 * h31(vec3(gId, 5.5)));
-    vec3 gCol = mix(vec3(1.0, 0.72, 0.42), vec3(0.68, 0.80, 1.0), h31(vec3(gId, 8.9)));
-    col += gCol * gGlow * 0.78 * uIntensity;
-  }
+  col += mix(violetNeb * 1.3, amberCore, uWarmMix) * ridge * 0.22 * uIntensity;
 
   gl_FragColor = vec4(col, 1.0);
 }
@@ -584,16 +786,16 @@ const DeepSpaceNebulaDome: React.FC<{ tSec: number; warmMix: number; intensity: 
   return (
     <group>
       <mesh material={mat} frustumCulled={false}>
-        <sphereGeometry args={[180, 48, 32]} />
+        <sphereGeometry args={[260, 48, 32]} />
       </mesh>
-      {/* Authentic public-domain NASA/ESA/CSA/STScI Webb's First Deep Field backdrop plane behind stars */}
+      {/* Authentic NASA/ESA/CSA/STScI Webb's First Deep Field — framed softly so the giant diffraction star stays off hero! */}
       {dfTex && warmMix > 0.3 ? (
-        <mesh position={[0, 0, -48]}>
-          <planeGeometry args={[76, 98]} />
-          <meshBasicMaterial map={dfTex} transparent opacity={0.78} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <mesh position={[12, -16, -68]}>
+          <planeGeometry args={[126, 132]} />
+          <meshBasicMaterial map={dfTex} color="#E6C9A8" transparent opacity={0.54} depthWrite={false} />
         </mesh>
       ) : null}
-      <MultiTempStarfield count={2800} radius={95} brightMode={warmMix > 0.3} />
+      <MultiTempStarfield count={2600} radius={95} brightMode={warmMix > 0.3} />
     </group>
   );
 };
@@ -608,10 +810,6 @@ export interface SpaceCinema3DProps {
 
 /**
  * Pure-3D, Zero-Clutter Space & Mars Cinema Engine (`heroShapePreset: "space_cinema"`).
- * - Mars shots use real NASA HiRISE Jezero Crater 3D `.glb` + `2K` red laterite PBR + custom GLSL Martian sky & dust plumes.
- * - Earth shot uses real `2K` Earth day/normal/spec/lights + clouds + GLSL Fresnel blue Rayleigh atmosphere halo.
- * - JWST shot uses custom GLSL volumetric golden/violet deep-field nebula + 2,800 multi-temp stars + 474K-tri gold mirrors.
- * - Direct camera `lookAt` + wide FOV (ZERO telephoto crop, ZERO wireframe globe, ZERO filler cards).
  */
 export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, beatFrames, fps, camera }) => {
   const frame = useCurrentFrame();
@@ -642,7 +840,6 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
 
   // 2K Earth photoreal maps
   const eDay = useCachedTexture(shot === "earth_limb" ? `${mediaBase}/space/earth_day_2k.jpg` : undefined, true, 1);
-  const eNor = useCachedTexture(shot === "earth_limb" ? `${mediaBase}/space/earth_normal_2k.jpg` : undefined, false, 1);
   const eSpec = useCachedTexture(shot === "earth_limb" ? `${mediaBase}/space/earth_spec_2k.jpg` : undefined, false, 1);
   const eClouds = useCachedTexture(shot === "earth_limb" ? `${mediaBase}/space/earth_clouds_1k.png` : undefined, true, 1);
   const eLights = useCachedTexture(shot === "earth_limb" ? `${mediaBase}/space/earth_lights_2k.png` : undefined, true, 1);
@@ -650,14 +847,14 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
   const heroBuilt = useMemo(() => {
     if (!heroLoaded) return null;
     const cloned = SkeletonUtils.clone(heroLoaded.scene) as THREE.Group;
-    const { rotor1, rotor2 } = polishNasaMaterials(cloned);
+    const { rotor1, rotor2, mirrorYawRad } = polishNasaMaterials(cloned, isMars);
     const box = new THREE.Box3().setFromObject(cloned);
     const sz = new THREE.Vector3();
     const ctr = new THREE.Vector3();
     box.getSize(sz);
     box.getCenter(ctr);
     const maxDim = Math.max(sz.x, sz.y, sz.z, 0.01);
-    const targetSize = shot === "mars_ingenuity" ? 2.1 : shot === "jwst_deepfield" ? 2.6 : 2.55;
+    const targetSize = shot === "mars_ingenuity" ? 2.15 : shot === "jwst_deepfield" ? 3.05 : 2.75;
     const s = targetSize / maxDim;
     cloned.scale.setScalar(s);
     cloned.position.set(-ctr.x * s, shot === "jwst_deepfield" ? -ctr.y * s : -box.min.y * s, -ctr.z * s);
@@ -669,9 +866,10 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
         mixer.clipAction(clip).play();
       }
     }
-    return { clone: cloned, mixer, rotor1, rotor2 };
+    return { clone: cloned, mixer, rotor1, rotor2, mirrorYawRad };
   }, [heroLoaded, shot, isMars]);
 
+  // Push grayscale HiRISE Jezero Crater FAR behind rover (z=-84, edge at z=-24) & tint warm Martian red-orange!
   const jezeroClone = useMemo(() => {
     if (!jezeroLoaded) return null;
     const c = jezeroLoaded.scene.clone(true);
@@ -680,14 +878,25 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
     const ctr = new THREE.Vector3();
     box.getSize(sz);
     box.getCenter(ctr);
-    const s = 68 / Math.max(sz.x, sz.z, 0.01);
-    c.scale.set(s, s * 2.1, s);
-    c.position.set(-ctr.x * s, -box.min.y * s * 2.1 - 1.35, -ctr.z * s - 22);
+    const targetSpan = 124;
+    const sXZ = targetSpan / Math.max(sz.x, sz.z, 0.01);
+    const sY = 14.5 / Math.max(sz.y, 0.01); // commanding canyon mesa ridge without burying rover!
+    c.scale.set(sXZ, sY, sXZ);
+    c.position.set(-ctr.x * sXZ, -box.min.y * sY - 2.6, -ctr.z * sXZ - 88);
     c.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) {
         const m = o as THREE.Mesh;
         m.receiveShadow = true;
         m.castShadow = false;
+        const old = Array.isArray(m.material) ? m.material[0] : m.material;
+        const map = (old as THREE.MeshStandardMaterial)?.map ?? null;
+        m.material = new THREE.MeshStandardMaterial({
+          color: new THREE.Color("#C66A3A"), // warm iron-oxide tint over grayscale NASA HiRISE orthoimage!
+          map: map || undefined,
+          roughness: 0.96,
+          metalness: 0.0,
+          envMapIntensity: 0.14,
+        });
       }
     });
     return c;
@@ -695,14 +904,14 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
 
   // Foreground displaced undulating rocky Mars soil plane (flat center y=0 so wheels ground flush!)
   const marsGroundGeo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(54, 54, 72, 72);
+    const g = new THREE.PlaneGeometry(80, 80, 72, 72);
     const pos = g.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const y = pos.getY(i);
       const dist = Math.hypot(x, y);
-      const pad = Math.min(1, Math.max(0, (dist - 3.6) / 6.0));
-      const bump = (Math.sin(x * 0.24) * Math.cos(y * 0.21) * 0.95 + Math.sin(x * 0.63 + y * 0.44) * 0.28) * pad;
+      const pad = Math.min(1, Math.max(0, (dist - 4.5) / 8.0));
+      const bump = (Math.sin(x * 0.22) * Math.cos(y * 0.19) * 0.85 + Math.sin(x * 0.58 + y * 0.42) * 0.24) * pad;
       pos.setZ(i, bump);
     }
     g.computeVertexNormals();
@@ -710,17 +919,37 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
   }, []);
   useEffect(() => () => marsGroundGeo.dispose(), [marsGroundGeo]);
 
-  // Delicate L2 trajectory curve emerging from Earth's curved upper limb
-  const l2CurveGeo = useMemo(() => {
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.35, 1.35, 0.2),
-      new THREE.Vector3(0.45, 2.35, -0.5),
-      new THREE.Vector3(1.55, 3.65, -1.8),
-      new THREE.Vector3(2.85, 5.2, -3.5),
-    ]);
-    return new THREE.TubeGeometry(curve, 48, 0.014, 8, false);
-  }, []);
-  useEffect(() => () => l2CurveGeo.dispose(), [l2CurveGeo]);
+  // Custom Earth GLSL surface shader (guarantees sapphire oceans & zero beige washout!)
+  const earthMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: EARTH_SURF_VERT,
+        fragmentShader: EARTH_SURF_FRAG,
+        uniforms: {
+          uDayMap: { value: null },
+          uSpecMap: { value: null },
+          uLightsMap: { value: null },
+          uCloudMap: { value: null },
+          uSunDir: { value: new THREE.Vector3(0.62, 0.52, 0.58).normalize() },
+          uCloudShift: { value: 0 },
+          uHasDay: { value: 0 },
+          uHasSpec: { value: 0 },
+          uHasLights: { value: 0 },
+          uHasClouds: { value: 0 },
+        },
+      }),
+    [],
+  );
+  useEffect(() => () => earthMat.dispose(), [earthMat]);
+  earthMat.uniforms.uDayMap.value = eDay;
+  earthMat.uniforms.uSpecMap.value = eSpec;
+  earthMat.uniforms.uLightsMap.value = eLights;
+  earthMat.uniforms.uCloudMap.value = eClouds;
+  earthMat.uniforms.uHasDay.value = eDay ? 1 : 0;
+  earthMat.uniforms.uHasSpec.value = eSpec ? 1 : 0;
+  earthMat.uniforms.uHasLights.value = eLights ? 1 : 0;
+  earthMat.uniforms.uHasClouds.value = eClouds ? 1 : 0;
+  earthMat.uniforms.uCloudShift.value = tSec * 0.008;
 
   const atmosMat = useMemo(
     () =>
@@ -732,45 +961,73 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         uniforms: {
-          uSunDir: { value: new THREE.Vector3(0.68, 0.56, 0.46).normalize() },
+          uSunDir: { value: new THREE.Vector3(0.62, 0.52, 0.58).normalize() },
         },
       }),
     [],
   );
   useEffect(() => () => atmosMat.dispose(), [atmosMat]);
 
+  // Delicate tapering dashed L2 trajectory arc emerging smoothly off Earth's bright curved limb
+  const l2CurveGeo = useMemo(() => {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.32, 1.38, 0.35),
+      new THREE.Vector3(0.42, 2.35, -0.25),
+      new THREE.Vector3(1.38, 3.62, -1.2),
+      new THREE.Vector3(2.45, 5.15, -2.5),
+    ]);
+    return new THREE.TubeGeometry(curve, 56, 0.009, 6, false);
+  }, []);
+  useEffect(() => () => l2CurveGeo.dispose(), [l2CurveGeo]);
+
+  const l2ArcMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: ARC_VERT,
+        fragmentShader: ARC_FRAG,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: { uProgress: { value: 0 } },
+      }),
+    [],
+  );
+  useEffect(() => () => l2ArcMat.dispose(), [l2ArcMat]);
+  l2ArcMat.uniforms.uProgress.value = Math.min(1, eased * 1.15);
+
   if (heroBuilt?.mixer) heroBuilt.mixer.setTime(tSec);
   if (heroBuilt?.rotor1) heroBuilt.rotor1.rotation.y = tSec * 30.0;
   if (heroBuilt?.rotor2) heroBuilt.rotor2.rotation.y = -tSec * 30.0;
 
-  // Shot-exact camera framing (ZERO clipping, 9:16 & 16:9 aware!)
-  let camPos: [number, number, number] = [2.2, 1.35, 6.2];
-  let camTarget: [number, number, number] = [0.0, 0.85, 0.0];
-  let camFov = isVertical ? 44 : 36;
-  let heroRot: [number, number, number] = [0, THREE.MathUtils.degToRad(-38 + eased * 32), 0];
+  // Shot-exact camera framing (ZERO clipping, uncropped heroes!)
+  let camPos: [number, number, number] = [2.9, 1.36, 6.7];
+  let camTarget: [number, number, number] = [0.0, 0.96, 0.0];
+  let camFov = isVertical ? 46 : 38;
+  let heroRot: [number, number, number] = [0, THREE.MathUtils.degToRad(-34 + eased * 28), 0];
   let heroY = 0;
 
   if (shot === "mars_wheels") {
-    camPos = [2.15 - eased * 0.65, 0.52 - eased * 0.08, 3.3 - eased * 0.25];
-    camTarget = [0.0, 0.46, 0.0];
-    camFov = isVertical ? 42 : 34;
+    camPos = [2.75 - eased * 0.55, 0.58 - eased * 0.06, 4.15 - eased * 0.25];
+    camTarget = [0.1, 0.52, 0.0];
+    camFov = isVertical ? 44 : 36;
     heroRot = [0, THREE.MathUtils.degToRad(-28 + eased * 18), 0];
   } else if (shot === "mars_ingenuity") {
-    camPos = [1.4 - eased * 1.9, 1.68 - eased * 0.14, isVertical ? 6.6 : 4.8];
-    camTarget = [0.0, 1.25, 0.0];
-    camFov = isVertical ? 44 : 36;
-    heroY = 0.88 + Math.sin(tSec * 2.1) * 0.06;
-    heroRot = [Math.sin(tSec * 1.3) * 0.04, THREE.MathUtils.degToRad(-26 + eased * 54), Math.cos(tSec * 1.1) * 0.04];
+    camPos = [1.85 - eased * 1.8, 1.56 - eased * 0.14, isVertical ? 6.4 : 4.9];
+    camTarget = [0.0, 1.15, 0.0];
+    camFov = isVertical ? 46 : 38;
+    heroY = 0.72 + Math.sin(tSec * 2.1) * 0.06;
+    heroRot = [Math.sin(tSec * 1.3) * 0.04, THREE.MathUtils.degToRad(-24 + eased * 48), Math.cos(tSec * 1.1) * 0.04];
   } else if (shot === "earth_limb") {
-    camPos = [0.0 + eased * 0.28, 0.15 + eased * 0.2, isVertical ? 9.4 : 7.6];
+    camPos = [0.0 + eased * 0.22, 0.18 + eased * 0.16, isVertical ? 9.8 : 7.8];
     camTarget = [0.0, 0.0, 0.0];
     camFov = isVertical ? 42 : 36;
   } else if (shot === "jwst_deepfield") {
-    camPos = [eased * 0.9 - 0.45, 0.65 + Math.sin(tSec * 0.45) * 0.12, isVertical ? 8.2 : 5.6];
-    camTarget = [0.0, 0.08, 0.0];
+    camPos = [eased * 0.7 - 0.35, 0.65 + Math.sin(tSec * 0.45) * 0.1, isVertical ? 8.0 : 5.6];
+    camTarget = [0.0, 0.12, 0.0];
     camFov = isVertical ? 46 : 38;
-    // Slight forward tilt so ALL 18 gleaming 24K gold hexagonal mirrors + diamond sunshield face camera!
-    heroRot = [THREE.MathUtils.degToRad(26), THREE.MathUtils.degToRad(-22 + eased * 44), THREE.MathUtils.degToRad(-8)];
+    // Dynamically aim JWST's computed (secondary - primary) forward axis directly toward +Z camera!
+    const baseYaw = heroBuilt?.mirrorYawRad ?? THREE.MathUtils.degToRad(-112);
+    heroRot = [THREE.MathUtils.degToRad(-8), baseYaw + THREE.MathUtils.degToRad(-18 + eased * 36), THREE.MathUtils.degToRad(-4)];
     heroY = Math.sin(tSec * 0.85) * 0.08;
   }
 
@@ -782,47 +1039,64 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
       {isMars ? (
         <>
           <MarsAtmosphereSky tSec={tSec} />
-          <fog attach="fog" args={["#C88B60", 9, 58]} />
-          <ambientLight color="#B87A56" intensity={0.28} />
-          <hemisphereLight args={["#E8BC96", "#6D3A24", 0.95]} />
+          <fog attach="fog" args={["#CC7E50", 16, 118]} />
+          <ambientLight color="#B36B44" intensity={0.34} />
+          <hemisphereLight args={["#F0BA8E", "#6E331A", 0.92]} />
           <directionalLight
-            position={[9, 7, 5]}
-            intensity={3.05}
-            color="#FFE4BE"
+            position={[9, 6.2, 5.5]}
+            intensity={3.55}
+            color="#FFD5A3"
             castShadow
             shadow-mapSize-width={2048}
             shadow-mapSize-height={2048}
-            shadow-camera-left={-6}
-            shadow-camera-right={6}
-            shadow-camera-top={6}
-            shadow-camera-bottom={-6}
+            shadow-camera-left={-7}
+            shadow-camera-right={7}
+            shadow-camera-top={7}
+            shadow-camera-bottom={-7}
             shadow-camera-near={0.5}
-            shadow-camera-far={28}
+            shadow-camera-far={30}
             shadow-bias={-0.0005}
             shadow-normalBias={0.025}
           />
-          <directionalLight position={[-7, 3, -8]} intensity={0.95} color="#FFD2A6" />
+          <directionalLight position={[-7, 3, -8]} intensity={1.05} color="#FFC28E" />
 
           {/* Foreground 2K red laterite Martian ground */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} geometry={marsGroundGeo} receiveShadow>
             <meshPhysicalMaterial
-              color={mDiff ? "#E5AE8A" : "#B56A45"}
+              color={mDiff ? "#DB8A5E" : "#B56A45"}
               map={mDiff || undefined}
               roughnessMap={mRough || undefined}
               normalMap={mNor || undefined}
-              normalScale={mNor ? new THREE.Vector2(1.5, 1.5) : undefined}
-              roughness={0.94}
+              normalScale={mNor ? new THREE.Vector2(2.2, 2.2) : undefined}
+              roughness={0.95}
               metalness={0.0}
-              envMapIntensity={0.4}
+              envMapIntensity={0.14}
             />
           </mesh>
 
-          {/* Real NASA HiRISE Jezero Crater 3D satellite elevation ridges */}
+          {/* Subtle rover wheel tread ruts leading behind Perseverance */}
+          {shot === "mars_rover" || shot === "mars_wheels" ? (
+            <group position={[0, 0.006, 0]} rotation={[0, heroRot[1], 0]}>
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.78, 0, -2.5]}>
+                <planeGeometry args={[0.38, 4.4]} />
+                <meshBasicMaterial color="#5E2D18" transparent opacity={0.34} depthWrite={false} />
+              </mesh>
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.78, 0, -2.5]}>
+                <planeGeometry args={[0.38, 4.4]} />
+                <meshBasicMaterial color="#5E2D18" transparent opacity={0.34} depthWrite={false} />
+              </mesh>
+            </group>
+          ) : null}
+
+          {/* Scattered deterministic basalt/iron-oxide Martian rocks */}
+          <MarsRocksScatter diffMap={mDiff} norMap={mNor} />
+
+          {/* Real NASA HiRISE Jezero Crater 3D satellite canyon ridge (pushed back z=-88, red-oxide tinted!) */}
           {jezeroClone ? <primitive object={jezeroClone} /> : null}
 
-          {/* Drifting warm Martian dust plumes across crater ridge */}
-          <MarsDustPlume z={-11} y={2.4} w={34} h={7} tSec={tSec} opacity={0.32} />
-          <MarsDustPlume z={-20} y={3.8} w={48} h={10} tSec={tSec * 0.7 + 4.2} opacity={0.28} />
+          {/* Drifting warm Martian dust plumes across crater canyon base */}
+          <MarsDustPlume z={-18} y={2.4} w={42} h={7} tSec={tSec} opacity={0.28} />
+          <MarsDustPlume z={-36} y={4.2} w={74} h={12} tSec={tSec * 0.7 + 4.2} opacity={0.26} />
 
           {heroBuilt ? (
             <group position={[0, heroY, 0]} rotation={heroRot}>
@@ -835,43 +1109,18 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
       {/* ===== PHOTOREAL 3D EARTH LIMB: Shot 4 ===== */}
       {shot === "earth_limb" ? (
         <>
-          <DeepSpaceNebulaDome tSec={tSec} warmMix={0.08} intensity={0.42} />
-          <ambientLight color="#1B2A4A" intensity={0.14} />
-          <directionalLight position={[11, 9, 8]} intensity={3.2} color="#FFF8EC" />
-          <group position={[isVertical ? -1.85 : -2.6, isVertical ? -2.95 : -2.55, 0.0]} rotation={[0.24, THREE.MathUtils.degToRad(-118 + eased * 14), -0.18]}>
-            {/* Earth surface (2K continents + normal + specular ocean glint + night city lights) */}
-            <mesh>
+          <DeepSpaceNebulaDome tSec={tSec} warmMix={0.04} intensity={0.26} />
+          {/* Oriented straight at mid-latitude North America / Gulf / Atlantic sapphire ocean! */}
+          <group position={[isVertical ? -1.95 : -2.6, isVertical ? -2.9 : -2.55, 0.0]} rotation={[0.42, THREE.MathUtils.degToRad(-2 + eased * 14), -0.14]}>
+            <mesh material={earthMat}>
               <sphereGeometry args={[4.4, 96, 96]} />
-              <meshPhysicalMaterial
-                color={eDay ? "#FFFFFF" : "#1E5B9A"}
-                map={eDay || undefined}
-                normalMap={eNor || undefined}
-                normalScale={new THREE.Vector2(0.85, 0.85)}
-                roughnessMap={eSpec || undefined}
-                roughness={0.62}
-                metalness={0.0}
-                emissiveMap={eLights || undefined}
-                emissive={new THREE.Color("#FFD080")}
-                emissiveIntensity={0.45}
-                envMapIntensity={0.35}
-              />
             </mesh>
-            {/* Spinning translucent cloud layer */}
-            {eClouds ? (
-              <mesh rotation={[0, tSec * 0.015, 0]}>
-                <sphereGeometry args={[4.455, 72, 72]} />
-                <meshStandardMaterial map={eClouds} transparent opacity={0.86} depthWrite={false} roughness={0.95} metalness={0.0} />
-              </mesh>
-            ) : null}
-            {/* Glowing curved Rayleigh blue atmospheric rim halo */}
+            {/* Tight razor-crisp curved Rayleigh blue atmosphere limb halo */}
             <mesh material={atmosMat}>
-              <sphereGeometry args={[4.76, 72, 72]} />
+              <sphereGeometry args={[4.58, 72, 72]} />
             </mesh>
           </group>
-          {/* Razor-thin delicate glowing L2 arc curving off Earth into deep space */}
-          <mesh geometry={l2CurveGeo}>
-            <meshBasicMaterial color="#CBEAFE" transparent opacity={0.58} />
-          </mesh>
+          <mesh geometry={l2CurveGeo} material={l2ArcMat} />
         </>
       ) : null}
 
@@ -881,13 +1130,15 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
           <DeepSpaceNebulaDome
             tSec={tSec}
             warmMix={0.78}
-            intensity={1.15}
+            intensity={1.08}
             deepFieldPath={`${mediaBase}/space/jwst_deepfield.jpg`}
           />
-          <ambientLight color="#382A48" intensity={0.28} />
-          <directionalLight position={[6, 8, 9]} intensity={3.1} color="#FFF1D4" />
-          <directionalLight position={[-7, -3, 5]} intensity={1.15} color="#A7C5FF" />
-          <directionalLight position={[0, 4, -8]} intensity={1.45} color="#FFBE6B" />
+          <ambientLight color="#382430" intensity={0.26} />
+          <directionalLight position={[6, 8, 9]} intensity={3.4} color="#FFE5A8" />
+          <directionalLight position={[0, 1.5, 10]} intensity={2.6} color="#FFE094" />
+          <directionalLight position={[-7, 2, 7]} intensity={1.8} color="#FFC96B" />
+          <directionalLight position={[0, -4, 6]} intensity={0.95} color="#A7C5FF" />
+          <directionalLight position={[0, 5, -8]} intensity={1.45} color="#FFBE6B" />
           {heroBuilt ? (
             <group position={[0, heroY, 0]} rotation={heroRot}>
               <primitive object={heroBuilt.clone} />
