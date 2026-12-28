@@ -214,14 +214,14 @@ function polishNasaMaterials(
         hasMirror = true;
         return new THREE.MeshPhysicalMaterial({
           name: m.name,
-          color: new THREE.Color("#FFBF24"),
-          emissive: new THREE.Color("#6B3B00"),
-          emissiveIntensity: 0.24,
-          metalness: 1.0,
-          roughness: 0.11,
-          clearcoat: 0.8,
-          clearcoatRoughness: 0.06,
-          envMapIntensity: 2.6,
+          color: new THREE.Color("#FFD54A"),
+          emissive: new THREE.Color("#B87600"),
+          emissiveIntensity: 0.52,
+          metalness: 0.92,
+          roughness: 0.24,
+          clearcoat: 0.75,
+          clearcoatRoughness: 0.1,
+          envMapIntensity: 2.3,
           side: THREE.DoubleSide,
         });
       }
@@ -462,6 +462,76 @@ const MarsDustPlume: React.FC<{ z: number; y: number; w: number; h: number; tSec
     <mesh position={[0, y, z]} material={mat}>
       <planeGeometry args={[w, h]} />
     </mesh>
+  );
+};
+
+/** Grounded curved distant Martian Jezero Crater canyon mesa range (zero floating edges, zero cave ceiling!). */
+const MarsCanyonHorizon: React.FC<{ diffMap: THREE.Texture | null; norMap: THREE.Texture | null }> = ({ diffMap, norMap }) => {
+  const { nearGeo, farGeo } = useMemo(() => {
+    const buildRidge = (radius: number, baseH: number, amp: number, seed: number, segs: number) => {
+      const g = new THREE.PlaneGeometry(radius * 2.35, 36, segs, 14);
+      const pos = g.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const t = x / (radius * 1.175); // -1 .. +1
+        const ang = t * 1.12;
+        const cx = Math.sin(ang) * radius;
+        const cz = -Math.cos(ang) * radius;
+        const row01 = (y + 18) / 36; // 0 = buried bottom, 1 = ridge crest
+        const ridgeProfile =
+          Math.sin(t * 4.3 + seed) * 0.42 +
+          Math.sin(t * 9.7 - seed * 1.4) * 0.28 +
+          Math.cos(t * 17.3 + seed * 0.7) * 0.16 +
+          Math.sin(t * 29.1 + seed * 2.1) * 0.08;
+        // Flat-topped desert mesa plateau clamping
+        const mesa = Math.max(-0.55, Math.min(0.68, ridgeProfile));
+        const crestY = baseH + (mesa + 0.55) * amp;
+        const finalY = -6.0 + row01 * (crestY + 6.0);
+        // Slight outward slope from base -> crest for natural canyon wall shading
+        const slopePush = (1 - row01) * 14.0;
+        pos.setXYZ(i, cx - Math.sin(ang) * slopePush, finalY, cz + Math.cos(ang) * slopePush);
+      }
+      g.computeVertexNormals();
+      return g;
+    };
+    return {
+      nearGeo: buildRidge(68, 7.5, 11.5, 0.8, 96),
+      farGeo: buildRidge(108, 12.5, 17.0, 2.7, 96),
+    };
+  }, []);
+  useEffect(() => () => {
+    nearGeo.dispose();
+    farGeo.dispose();
+  }, [nearGeo, farGeo]);
+
+  const k = diffMap ? "cz-tex" : "cz-flat";
+  return (
+    <group>
+      <mesh geometry={nearGeo} receiveShadow>
+        <meshStandardMaterial
+          key={`near-${k}`}
+          color="#BA633A"
+          map={diffMap || undefined}
+          normalMap={norMap || undefined}
+          roughness={0.96}
+          metalness={0.0}
+          envMapIntensity={0.14}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+      <mesh geometry={farGeo}>
+        <meshStandardMaterial
+          key={`far-${k}`}
+          color="#A65532"
+          map={diffMap || undefined}
+          roughness={0.98}
+          metalness={0.0}
+          envMapIntensity={0.1}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+    </group>
   );
 };
 
@@ -841,9 +911,7 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
           ? undefined
           : `${mediaBase}/models/nasa-3d-glb/mars-2020-perseverance-rover.glb`;
 
-  const jezeroPath = isMars ? `${mediaBase}/models/mars-hirise-terrain/jezero-delta_r0c0.glb` : undefined;
   const heroLoaded = useCachedGlb(heroGlbPath);
-  const jezeroLoaded = useCachedGlb(jezeroPath);
 
   // 2K Martian PBR foreground terrain (repeat=38 keeps pebbles crisp across 260m plain)
   const mDiff = useCachedTexture(isMars ? `${mediaBase}/pbr/mars_ground_diff_2k.jpg` : undefined, true, 38);
@@ -883,41 +951,7 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
     return { clone: cloned, mixer, rotor1, rotor2, r1BaseQ, r2BaseQ, mirrorYawRad };
   }, [heroLoaded, shot, isMars]);
 
-  // Push grayscale HiRISE Jezero Crater FAR behind rover, rotated 180° so high rim faces away and skirt sinks underground!
-  const jezeroClone = useMemo(() => {
-    if (!jezeroLoaded) return null;
-    const c = jezeroLoaded.scene.clone(true);
-    const box = new THREE.Box3().setFromObject(c);
-    const sz = new THREE.Vector3();
-    const ctr = new THREE.Vector3();
-    box.getSize(sz);
-    box.getCenter(ctr);
-    const targetSpan = 210;
-    const sXZ = targetSpan / Math.max(sz.x, sz.z, 0.01);
-    const sY = 21.0 / Math.max(sz.y, 0.01);
-    c.scale.set(sXZ, sY, sXZ);
-    c.rotation.y = Math.PI;
-    // Pin top crater peaks at +14m so entire base & skirt sink deep below the 260m Martian plain!
-    c.position.set(ctr.x * sXZ, 14.0 - box.max.y * sY, ctr.z * sXZ - 118);
-    c.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) {
-        const m = o as THREE.Mesh;
-        m.receiveShadow = true;
-        m.castShadow = false;
-        const old = Array.isArray(m.material) ? m.material[0] : m.material;
-        const map = (old as THREE.MeshStandardMaterial)?.map ?? null;
-        m.material = new THREE.MeshStandardMaterial({
-          color: new THREE.Color("#C66A3A"),
-          map: map || undefined,
-          roughness: 0.96,
-          metalness: 0.0,
-          envMapIntensity: 0.14,
-          side: THREE.DoubleSide,
-        });
-      }
-    });
-    return c;
-  }, [jezeroLoaded]);
+  // Distant Mars canyon mesas are rendered by MarsCanyonHorizon (zero inverted skirt / floating roof!)
 
   // Wide 260x260m displaced undulating rocky Mars soil plane (reaches past horizon — zero sky gap!)
   const marsGroundGeo = useMemo(() => {
@@ -1023,8 +1057,8 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
   let heroY = 0;
 
   if (shot === "mars_wheels") {
-    camPos = [3.15 - eased * 0.55, 0.62 - eased * 0.06, 4.45 - eased * 0.25];
-    camTarget = [-0.05, 0.56, 0.0];
+    camPos = [3.35 - eased * 0.55, 0.64 - eased * 0.06, 4.95 - eased * 0.25];
+    camTarget = [0.02, 0.58, 0.0];
     camFov = isVertical ? 46 : 38;
     heroRot = [0, THREE.MathUtils.degToRad(-28 + eased * 18), 0];
   } else if (shot === "mars_ingenuity") {
@@ -1042,7 +1076,7 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
     camTarget = [0.0, 0.12, 0.0];
     // +Math.PI flips from the aft solar backplane straight onto ALL 18 gleaming 24K gold hexagonal mirrors!
     const baseYaw = (heroBuilt?.mirrorYawRad ?? THREE.MathUtils.degToRad(-112)) + Math.PI;
-    heroRot = [THREE.MathUtils.degToRad(14), baseYaw + THREE.MathUtils.degToRad(-18 + eased * 36), THREE.MathUtils.degToRad(-4)];
+    heroRot = [THREE.MathUtils.degToRad(14), baseYaw + THREE.MathUtils.degToRad(10 + eased * 24), THREE.MathUtils.degToRad(-4)];
     camFov = isVertical ? 46 : 38;
     heroY = Math.sin(tSec * 0.85) * 0.08;
   }
@@ -1108,8 +1142,8 @@ export const SpaceCinema3D: React.FC<SpaceCinema3DProps> = ({ shot, mediaBase, b
           {/* Scattered deterministic basalt/iron-oxide Martian rocks */}
           <MarsRocksScatter diffMap={mDiff} norMap={mNor} />
 
-          {/* Real NASA HiRISE Jezero Crater 3D satellite canyon ridge (pushed back z=-88, red-oxide tinted!) */}
-          {jezeroClone ? <primitive object={jezeroClone} /> : null}
+          {/* Grounded dual-layer Martian Jezero Crater canyon mesa range */}
+          <MarsCanyonHorizon diffMap={mDiff} norMap={mNor} />
 
           {/* Drifting warm Martian dust plumes across crater canyon base */}
           <MarsDustPlume z={-18} y={2.4} w={42} h={7} tSec={tSec} opacity={0.28} />

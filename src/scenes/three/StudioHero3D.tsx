@@ -232,11 +232,11 @@ const SpaceCinemaWrapper: React.FC<{
       const mood = shot === "earth_limb" || shot === "jwst_deepfield" ? "studio_dark" : "sky_golden";
       const isMars = shot === "mars_rover" || shot === "mars_wheels" || shot === "mars_ingenuity";
 
-      // Custom directional studio-void PMREM for JWST so 24K gold hex mirrors blaze warm gold against obsidian space
+      // Custom bright warm-gold softbox PMREM for JWST so all 18 24K gold hex mirrors blaze unmistakably against obsidian space
       const buildSpaceGoldPmrem = () => {
         const pmrem = new THREE.PMREMGenerator(state.gl);
         const envScene = new THREE.Scene();
-        envScene.background = new THREE.Color("#02030A");
+        envScene.background = new THREE.Color("#422D14");
         const addPanel = (pos: [number, number, number], size: [number, number], col: string, mult: number) => {
           const m = new THREE.Mesh(
             new THREE.PlaneGeometry(size[0], size[1]),
@@ -246,11 +246,12 @@ const SpaceCinemaWrapper: React.FC<{
           m.lookAt(0, 0, 0);
           envScene.add(m);
         };
-        addPanel([6, 8, 10], [10, 8], "#FFE0A3", 2.4);
-        addPanel([-8, 5, 9], [8, 7], "#FFBD55", 1.8);
-        addPanel([2, -5, 8], [12, 5], "#D89A48", 0.9);
-        addPanel([-9, -2, -6], [10, 8], "#6B9CFF", 0.95);
-        addPanel([9, 3, -7], [8, 6], "#FFD27D", 1.2);
+        addPanel([0, 2, 10], [18, 14], "#FFE7A3", 2.8);
+        addPanel([7, 7, 8], [12, 10], "#FFD56B", 2.4);
+        addPanel([-8, 5, 8], [10, 9], "#FFBF47", 2.1);
+        addPanel([2, -5, 9], [14, 7], "#E5A038", 1.5);
+        addPanel([-9, -2, -6], [10, 8], "#6B9CFF", 1.0);
+        addPanel([9, 3, -7], [8, 6], "#FFD27D", 1.4);
         const rt = pmrem.fromScene(envScene, 0.04);
         pmrem.dispose();
         return rt.texture;
