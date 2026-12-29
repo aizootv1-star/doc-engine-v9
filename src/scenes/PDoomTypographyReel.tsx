@@ -686,9 +686,10 @@ const OscilloscopeScene: React.FC<{
 
   // Warped individual glyph characters riding the sine wave with restrained readable tilt
   const phrase = "we had a –";
+  const revealEnd = Math.round(sceneTotal * 0.36);
   const revealChars = Math.max(
     1,
-    Math.min(phrase.length, Math.floor(interpolate(sceneFrame, [8, 92], [1, phrase.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }))),
+    Math.min(phrase.length, Math.floor(interpolate(sceneFrame, [6, Math.max(24, revealEnd)], [1, phrase.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }))),
   );
   // Hand-tuned spacing so words "we" / "had" / "a" / "–" group naturally along the wave
   const charOffsets: Array<{ ch: string; uPos: number }> = [
@@ -916,7 +917,8 @@ const OmegaPointScene: React.FC<{
   });
 
   const lineWords = ["The", "Omega", "Point's", "coming"];
-  const textP = easeOutQuart(interpolate(sceneFrame, [10, 88], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
+  const kT = sceneTotal <= 180 ? 0.58 : 1.0;
+  const textP = easeOutQuart(interpolate(sceneFrame, [Math.round(10 * kT), Math.round(88 * kT)], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
   const tracking = interpolate(textP, [0, 1], [0.16, 0.015]);
   const flareSize = 36 + easeInOutCubic(p) * 140 + pulse * 30;
 
@@ -1009,7 +1011,7 @@ const OmegaPointScene: React.FC<{
       >
         {lineWords.map((word, idx) => {
           const wp = easeOutQuart(
-            interpolate(sceneFrame, [10 + idx * 14, 34 + idx * 14], [0, 1], {
+            interpolate(sceneFrame, [Math.round((10 + idx * 14) * kT), Math.round((34 + idx * 14) * kT)], [0, 1], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
             }),
@@ -1075,9 +1077,10 @@ const TerminalGatoScene: React.FC<{
   const tSec = sceneFrame / Math.max(1, fps);
   const pulse = beatPulse(tSec);
 
+  const gK = sceneTotal <= 180 ? 0.56 : 1.0;
   const promptText = "Gato, please";
   const typedCount = Math.floor(
-    interpolate(sceneFrame, [10, 62], [0, promptText.length], {
+    interpolate(sceneFrame, [Math.round(10 * gK), Math.round(62 * gK)], [0, promptText.length], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     }),
@@ -1086,7 +1089,7 @@ const TerminalGatoScene: React.FC<{
   const cursorOn = Math.floor(tSec * 2.5) % 2 === 0 || typedCount < promptText.length;
 
   const dropP = easeOutQuart(
-    interpolate(sceneFrame, [66, 98], [0, 1], {
+    interpolate(sceneFrame, [Math.round(66 * gK), Math.round(98 * gK)], [0, 1], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     }),
@@ -1233,7 +1236,7 @@ const TerminalGatoScene: React.FC<{
                 const isSel = idx === selectedIdx;
                 const displayProb = normProbs[idx];
                 const barAnim = easeOutQuart(
-                  interpolate(sceneFrame, [74 + idx * 7, 114 + idx * 7], [0, 1], {
+                  interpolate(sceneFrame, [Math.round((74 + idx * 7) * gK), Math.round((114 + idx * 7) * gK)], [0, 1], {
                     extrapolateLeft: "clamp",
                     extrapolateRight: "clamp",
                   }),
@@ -1363,7 +1366,8 @@ const BreakingThroughScene: React.FC<{
   const line2 = "THROUGH".split("");
 
   // Cohesive high-impact kinetic slide: stays legible first, then shears cleanly off-frame in second half
-  const slideRaw = interpolate(sceneFrame, [72, sceneTotal - 16], [0, 1], {
+  const slideStart = Math.round(sceneTotal * 0.24);
+  const slideRaw = interpolate(sceneFrame, [slideStart, sceneTotal - 10], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
