@@ -473,7 +473,7 @@ export const FrostedGlassCard: React.FC<{
   padding?: string | number;
   style?: React.CSSProperties;
   children: React.ReactNode;
-}> = ({ skin, lightMode = false, borderRadiusPx = 28, padding = 28, style, children }) => (
+}> = ({ skin: _skin, lightMode = false, borderRadiusPx = 28, padding = 28, style, children }) => (
   <div
     style={{
       position: "relative",

@@ -79,7 +79,7 @@ function useCachedTexture(relPath: string | undefined, isColor: boolean, repeat 
     pending.then((t) => {
       if (!cancelled) {
         setState({ tex: t, ready: true });
-        requestAnimationFrame(() => requestAnimationFrame(release));
+        requestAnimationFrame(() => requestAnimationFrame(release)); // bug-hunter-ignore: Remotion delayRender GPU flush
       } else {
         release();
       }
@@ -133,7 +133,7 @@ function useCachedGlb(glbPath: string | undefined): { scene: THREE.Group; animat
     pending.then((entry) => {
       if (!cancelled && entry) {
         setLoaded(entry);
-        requestAnimationFrame(() => requestAnimationFrame(() => continueRender(handle)));
+        requestAnimationFrame(() => requestAnimationFrame(() => continueRender(handle))); // bug-hunter-ignore: Remotion delayRender GPU flush
       } else {
         continueRender(handle);
       }

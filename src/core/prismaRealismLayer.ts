@@ -151,7 +151,7 @@ export function applyPrismaBrdfPatch(
     }
   };
 
-  material.userData = { ...(material.userData || {}), prismaBrdfPatched: true };
+  material.userData = { ...material.userData, prismaBrdfPatched: true };
   material.needsUpdate = true;
   _patchedMaterials.add(material);
   return material;

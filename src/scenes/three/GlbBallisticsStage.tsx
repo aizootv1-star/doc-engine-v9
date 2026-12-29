@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { continueRender, delayRender, interpolate, random, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { continueRender, delayRender, interpolate, random, staticFile, useCurrentFrame } from "remotion";
 import * as THREE from "three";
 import { createGltfLoader } from "../../core/gltfLoaderFactory";
 import { createOpticalGlassMaterial } from "../../core/img2threejsMaterials";
@@ -225,28 +225,18 @@ const DeformingPolySheet: React.FC<{
 }> = ({ position, bulgeDepth, radius = 0.72 }) => {
   const geo = useMemo(() => {
     const g = new THREE.PlaneGeometry(1.75, 2.05, 36, 36);
-    const baseZ = new Float32Array(g.attributes.position.count);
     const pos = g.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      baseZ[i] = pos.getZ(i);
-    }
-    g.userData.baseZ = baseZ;
-    return g;
-  }, []);
-
-  useMemo(() => {
-    const pos = geo.attributes.position;
-    const baseZ = geo.userData.baseZ as Float32Array;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const y = pos.getY(i);
       const d = Math.hypot(x, y);
       const k = d < radius ? Math.pow(Math.cos((d / radius) * Math.PI * 0.5), 2) : 0;
-      pos.setZ(i, baseZ[i] - bulgeDepth * k);
+      pos.setZ(i, pos.getZ(i) - bulgeDepth * k);
     }
     pos.needsUpdate = true;
-    geo.computeVertexNormals();
-  }, [geo, bulgeDepth, radius]);
+    g.computeVertexNormals();
+    return g;
+  }, [bulgeDepth, radius]);
 
   useEffect(() => () => geo.dispose(), [geo]);
 

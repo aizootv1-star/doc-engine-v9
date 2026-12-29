@@ -19,7 +19,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -90,8 +89,7 @@ STAKES_TERMS = {
     "danger", "trap", "scam", "fraud", "waste", "wasted", "stop", "never", "wrong",
     "mistake", "cut", "freeze", "slow", "leak", "loss", "hack", "steal", "timeout",
     "paisa", "paise", "rupaya", "rupaye", "kharcha", "nuksan", "galti", "mar", "ruk",
-    "band", "fail", "atke", "atka", "kat", "khatra", "chori", "jhoot", "sach", "bill",
-    "खतरा", "नुकसान", "पैसा", "पैसे", "रुपये", "रुपया", "गलती", "बंद", "मर", "रुक",
+    "band", "atke", "atka", "kat", "khatra", "chori", "jhoot", "sach", "खतरा", "नुकसान", "पैसा", "पैसे", "रुपये", "रुपया", "गलती", "बंद", "मर", "रुक",
     "अटक", "चोरी", "झूठ", "सच", "बिल", "खर्चा", "धोखा", "बर्बाद", "खो", "फेल",
 }
 

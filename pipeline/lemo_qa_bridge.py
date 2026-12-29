@@ -22,7 +22,6 @@ import fractions
 import json
 import math
 import subprocess
-import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any

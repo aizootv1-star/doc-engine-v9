@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "bug_hunter_rules.v1",
+  "description": "Living global anti-regression rules auto-expanded by `python3 factory.py learn`. Every rule scans ALL matching files in the repo before any render.",
+  "rules": [
+    {
+      "id": "BH-001",
+      "lessonId": "L013",
+      "severity": "BLOCKER",
+      "globs": ["src/scenes/**/*.tsx", "src/scenes/**/*.ts"],
+      "pattern": "PCFSoftShadowMap",
+      "isRegex": false,
+      "exclude": [],
+      "fixHint": "Use THREE.PCFShadowMap (PCFSoftShadowMap is deprecated/banned on Three.js r187)."
+    },
+    {
+      "id": "BH-002",
+      "lessonId": "L035",
+      "severity": "BLOCKER",
+      "globs": ["src/scenes/three/GlbBallisticsStage.tsx", "src/scenes/three/RealisticStage3D.tsx"],
+      "pattern": "transmission:",
+      "isRegex": false,
+      "exclude": [],
+      "fixHint": "Use createOpticalGlassMaterial() / backend-aware glass (MeshPhysicalMaterial.transmission fogs opaque grey on SwANGLE)."
+    },
+    {
+      "id": "BH-003",
+      "lessonId": "L082",
+      "severity": "HIGH",
+      "globs": ["src/scenes/**/*.tsx"],
+      "pattern": "translateY(-102px)",
+      "isRegex": false,
+      "exclude": [],
+      "fixHint": "Never hardcode 2D CSS offsets over projected 3D objects; render labels from exact proj3(...) corners."
+    },
+    {
+      "id": "BH-004",
+      "lessonId": "L082",
+      "severity": "HIGH",
+      "globs": ["src/scenes/PDoom*.tsx"],
+      "pattern": "\\bs\\s*\\+=\\s*2\\b",
+      "isRegex": true,
+      "exclude": [],
+      "fixHint": "Never skip vertices with s += 2 inside SDF/tentacle loops; use continuous tapered segment-capsule SDF."
+    },
+    {
+      "id": "BH-005",
+      "lessonId": "L003",
+      "severity": "BLOCKER",
+      "globs": ["src/scenes/**/*.tsx", "src/core/**/*.ts", "src/core/**/*.tsx"],
+      "pattern": "\\bMath\\.random\\s*\\(",
+      "isRegex": true,
+      "exclude": [],
+      "fixHint": "Use deterministic remotion random(seed) or hash(seed); Math.random() causes flickering across parallel shards."
+    },
+    {
+      "id": "BH-006",
+      "lessonId": "L003",
+      "severity": "BLOCKER",
+      "globs": ["src/scenes/**/*.tsx", "src/core/**/*.ts", "src/core/**/*.tsx"],
+      "pattern": "\\bDate\\.now\\s*\\(",
+      "isRegex": true,
+      "exclude": [],
+      "fixHint": "Never drive animation or keys from Date.now(); use frame / fps deterministically."
+    },
+    {
+      "id": "BH-007",
+      "lessonId": "L003",
+      "severity": "BLOCKER",
+      "globs": ["src/scenes/**/*.tsx"],
+      "pattern": "\\brequestAnimationFrame\\s*\\(",
+      "isRegex": true,
+      "exclude": [],
+      "fixHint": "Never call requestAnimationFrame inside Remotion scenes; derive state strictly from useCurrentFrame()."
+    },
+    {
+      "id": "BH-008",
+      "lessonId": "L004",
+      "severity": "HIGH",
+      "globs": ["src/**/*.tsx", "src/**/*.ts"],
+      "pattern": "https?://(cdn\\.jsdelivr\\.net|unpkg\\.com|fonts\\.googleapis\\.com|cdnjs\\.cloudflare\\.com)",
+      "isRegex": true,
+      "exclude": [],
+      "fixHint": "Zero external CDNs allowed in offline headless renders; bundle assets/fonts in public/assets/."
+    },
+    {
+      "id": "BH-009",
+      "lessonId": "L081",
+      "severity": "CRITICAL",
+      "globs": [".github/workflows/v9-factory.yml"],
+      "pattern": "--require-stills-receipt",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "v9-factory.yml must keep --require-stills-receipt active on full MP4 renders (GATE-06)."
+    },
+    {
+      "id": "BH-010",
+      "lessonId": "L024",
+      "severity": "HIGH",
+      "globs": ["src/scenes/**/*.tsx"],
+      "pattern": "console\\.log\\(",
+      "isRegex": true,
+      "exclude": [],
+      "fixHint": "Remove stray console.log() noise from production scene modules."
+    }
+  ]
+}

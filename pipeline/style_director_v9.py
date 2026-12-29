@@ -9,7 +9,6 @@ scene module, camera choreography, lighting preset, Foley cues, and Valet-safe M
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import re
 import sys
 from pathlib import Path
@@ -316,7 +315,7 @@ def _extract_stat_and_headline(text: str, fallback_idx: int) -> tuple[str, str]:
     stop_tail = {
         "bina", "se", "ke", "ka", "ki", "ko", "aur", "par", "mein", "me", "jo", "to",
         "hai", "hain", "tha", "the", "thi", "bhi", "kya", "ek", "ye", "wo", "har", "per",
-        "and", "or", "of", "in", "on", "to", "for", "with", "from", "by", "at", "a", "an",
+        "and", "or", "of", "in", "on", "for", "with", "from", "by", "at", "a", "an",
     }
     picked = words[:4]
     while len(picked) > 2 and picked[-1].lower() in stop_tail:
@@ -583,7 +582,6 @@ def build_from_raw_script(
     chunks = _chunk_script_beats(script_text, max_words_per_beat=14)
     claims = list((ledger or {}).get("claims") or [])
     if not claims:
-        today = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
         claims = [
             {
                 "id": "C01",

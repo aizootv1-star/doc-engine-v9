@@ -73,7 +73,7 @@ export const MasterCameraWorld: React.FC<MasterCameraWorldProps> = ({
   enterFrames,
   beatDurationFrames,
   darkPolarity = false,
-  bgColor,
+  bgColor: _bgColor,
   carbonColor = "#0E0F12",
   whipGhostActive = false,
   cameraMode = "static_drift",

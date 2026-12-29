@@ -217,7 +217,6 @@ export const SplitEvidencePresenter: React.FC<SceneModuleProps> = ({ beat, palet
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
   });
-  const handleOffsetY = Math.round((1 - stampDrop) * -280);
   const impactShake = stampDrop > 0.7 && stampDrop < 0.96 ? Math.sin(frame * 2.4) * 5 : 0;
 
   const bgPlate = beat.visualData?.bgImagePath;

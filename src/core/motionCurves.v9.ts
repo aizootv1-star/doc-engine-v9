@@ -378,7 +378,6 @@ export function anticipationProgress(
       ? (v * u * u * u) / (3 * a * a)
       : Math.min(1, (v * a) / 3 + (1 - (v * a) / 3) * (1 - Math.pow(1 - (u - a) / (1 - a), n)));
   return -pullRatio + (1 + pullRatio) * launch;
-  void fps;
 }
 
 /**

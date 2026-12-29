@@ -18,7 +18,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -364,9 +363,6 @@ def build_unified_plan(
             prev_engines=prev_engines,
         )
         rem_matches = match_styles(text, engine="remotion-v9", top_k=5)
-        exp_matches = match_styles(text, engine="explainer-video", top_k=3)
-        cpp_matches = match_styles(text, engine="cpp-3d", top_k=3)
-        look_matches = match_styles(text, engine="3d-animator-look", top_k=2)
 
         chosen_mod = decision["candidates"]["remotion"][0] if decision["candidates"]["remotion"] else (rem_matches[0]["id"] if rem_matches else "StudioHero3D")
         if chosen_mod in {"Smartphone3D", "TitanicWreck3D"}:

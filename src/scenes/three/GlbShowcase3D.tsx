@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { continueRender, delayRender, staticFile, useCurrentFrame } from "remotion";
 import * as THREE from "three";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { createGltfLoader } from "../../core/gltfLoaderFactory";

@@ -11,7 +11,7 @@ import type { SceneModuleProps } from "./sceneTypes";
  * - Opens a sleek dark stitched leather bill folder resting over Red Sea bathymetric chart table.
  * - Crisp white receipt shows green exponential surge chart + yellow glowing pill `257 LINES`!
  */
-export const ThermalReceiptPrinter: React.FC<SceneModuleProps> = ({ beat, palette }) => {
+export const ThermalReceiptPrinter: React.FC<SceneModuleProps> = ({ beat, palette: _palette }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));

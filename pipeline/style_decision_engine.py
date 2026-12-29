@@ -19,7 +19,6 @@ import argparse
 import json
 import re
 from collections import Counter
-from pathlib import Path
 from typing import Any
 
 from v9_common import CONFIG_DIR, load_json
@@ -57,7 +56,7 @@ STOP_TOKENS = frozenset({
     "fixed", "example", "shows", "original", "tall", "empty", "between", "becomes",
     "makes", "made", "explained", "thumbnail", "puts", "condensed", "yellow", "art",
     "color", "colour", "shot", "shots", "buy", "smaller", "separate", "cinematic",
-    "baat", "baar", "karke", "kiya", "hota", "itna", "tarah", "duniya", "sabko",
+    "baat", "baar", "karke", "kiya", "itna", "tarah", "duniya", "sabko",
     "laga", "bilkul", "saath", "pehle", "pehla", "andar", "upar", "neeche", "paas",
     "baithe", "jaise", "jaisa", "jaane", "wala", "wali", "mein", "nahin", "kuchh",
 })

@@ -41,7 +41,7 @@ function buildOhlcSeries(seedStr: string, count: number, bearish: boolean): Cand
  * Animated Bar Chart Race / Data Comparison Stage (inspired by MIT iart-ai/motion-skills & video-shotcraft):
  * - Deterministic value interpolation per bar/card (`tabular-nums`, crisp 2px borders, zero blur).
  */
-export const ChartDataRaceStage: React.FC<SceneModuleProps> = ({ beat, palette }) => {
+export const ChartDataRaceStage: React.FC<SceneModuleProps> = ({ beat, palette: _palette }) => {
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
   const isVertical = height > width;

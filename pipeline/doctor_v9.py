@@ -279,6 +279,11 @@ def run_doctor(episode_path: Path | None = None, strict_claims: bool = False) ->
                 len(list((CONFIG_DIR / "channels").glob("*.json"))) == 12
                 and all("prisma-cpu" in (load_json(p).get("allowedEngines") or []) for p in (CONFIG_DIR / "channels").glob("*.json"))
             ),
+            "bug_hunter_ready": (PROJECT_ROOT / "pipeline" / "bug_hunter_v9.py").is_file() and (CONFIG_DIR / "BUG_HUNTER_RULES.json").is_file(),
+            "learn_loop_ready": (PROJECT_ROOT / "pipeline" / "learn_v9.py").is_file(),
+            "ruff_installed": bool(shutil.which("ruff")),
+            "oxlint_installed": (PROJECT_ROOT / "node_modules" / ".bin" / "oxlint").is_file() or bool(shutil.which("oxlint")),
+            "bug_hunter_rules_count": len(load_json(CONFIG_DIR / "BUG_HUNTER_RULES.json").get("rules") or []) if (CONFIG_DIR / "BUG_HUNTER_RULES.json").is_file() else 0,
         },
         "cloud_auth": {"kaggle_configured": kaggle_auth, "gh_cli": bins["gh"]},
         "episode": ep_status,

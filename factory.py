@@ -31,6 +31,8 @@ Commands:
   python3 factory.py flow-ingest ingest <src_dir> --episode <json> [--despill]
   python3 factory.py depth-prep <image> --out-dir <dir>
   python3 factory.py ref-audit --ref <ref.mp4> [--our <our.mp4>] [--start 6 --dur 30] [--out <dir>] [--json]
+  python3 factory.py bug-hunt [--strict] [--json] [--skip-ruff] [--skip-oxlint]
+  python3 factory.py learn --history | --title "..." --root-cause "..." --fix "..." --pattern "..." --glob "src/scenes/**/*.tsx"
   python3 factory.py ui-sfx --probe | <cues.json> <out.wav>
   python3 factory.py mocap list | info <clip> | path <clip> | convert <in.bvh> <out.json>
   python3 factory.py motion-recreate probe | measure | observe | register [args]
@@ -65,6 +67,8 @@ def main(argv: list[str] | None = None) -> int:
         "flow-ingest": ("flow_manifest.py", ["--help"]),
         "depth-prep": ("cutout_depth_prep.py", ["--help"]),
         "ref-audit": ("ref_audit_v9.py", ["--help"]),
+        "bug-hunt": ("bug_hunter_v9.py", []),
+        "learn": ("learn_v9.py", ["--history"]),
     }
     if raw_argv and raw_argv[0] in passthrough:
         script, default_args = passthrough[raw_argv[0]]

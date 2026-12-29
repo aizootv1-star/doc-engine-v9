@@ -1,5 +1,5 @@
 import { ThreeCanvas } from "@remotion/three";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AbsoluteFill,
   Audio,
@@ -178,10 +178,12 @@ const SmoothSignalArc: React.FC<{
   color: string;
   opacity?: number;
 }> = ({ points, radius = 0.016, color, opacity = 0.86 }) => {
+  const pointsKey = JSON.stringify(points);
   const geo = useMemo(() => {
-    const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+    const parsed = JSON.parse(pointsKey) as Array<[number, number, number]>;
+    const curve = new THREE.CatmullRomCurve3(parsed.map((p) => new THREE.Vector3(...p)));
     return new THREE.TubeGeometry(curve, 64, radius, 10, false);
-  }, [JSON.stringify(points), radius]);
+  }, [pointsKey, radius]);
   useEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo}>

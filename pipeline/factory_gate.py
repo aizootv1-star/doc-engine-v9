@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from director_4pass_v9 import evaluate_director_4pass
+from bug_hunter_v9 import run_bug_hunt
 from lessons_ledger import run_lessons_checks
 from qa_wall_v9 import run_qa_wall
 from v9_common import PROJECT_ROOT, load_json
@@ -237,6 +238,21 @@ def run_factory_gate(
         "gate": "GATE-08-REALISM-CONSTITUTION",
         "ok": rc_chk["ok"],
         "detail": rc_chk["detail"],
+    })
+
+    # 2c. Closed-Loop Static Bug Hunter (living BUG_HUNTER_RULES.json + ruff + oxlint)
+    bh = run_bug_hunt(PROJECT_ROOT, include_ruff=True, include_oxlint=True)
+    bh_detail = (
+        f"rules={bh['rules']['rulesChecked']}({len(bh['rules']['findings'])}) "
+        f"ruff={bh['ruff']['status']} oxlint={bh['oxlint']['status']}"
+    )
+    if not bh["ok"] and bh["rules"]["findings"]:
+        top_ids = sorted({str(f.get("id")) for f in bh["rules"]["findings"]})[:5]
+        bh_detail += f" hits={top_ids}"
+    checks.append({
+        "gate": "GATE-09-BUG-HUNTER",
+        "ok": bool(bh["ok"]),
+        "detail": bh_detail,
     })
 
     # 3. Episode-level gates (when episode provided)

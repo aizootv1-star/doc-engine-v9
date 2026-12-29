@@ -10,7 +10,7 @@ import type { SceneModuleProps } from "../sceneTypes";
  * - Beat 00 (`phone_to_petrol`): Silent character scrolling glowing phone + floating 3D Split-Flap Port Board & Glossy Pill!
  * - Beat 01 (`petrol_to_port`): Petrol pump fueling + glowing ₹ dispenser readout + 3D extruded 95% TRADE VOLUME + Green Pill!
  */
-export const PhoneToPetrolHook: React.FC<SceneModuleProps> = ({ beat, palette }) => {
+export const PhoneToPetrolHook: React.FC<SceneModuleProps> = ({ beat, palette: _palette }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const beatFrames = Math.max(15, Math.round(beat.durationSec * fps));

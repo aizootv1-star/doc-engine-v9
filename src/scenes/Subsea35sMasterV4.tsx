@@ -410,10 +410,6 @@ const Da2sReliefScene: React.FC<{
   );
 };
 
-function depthMapOrFallback(p: string): string {
-  return p;
-}
-
 /** B02: Fixed 3D Gerstner Ocean Surface + Underwater Caustics + Seabed Fiber Cable (camera looks DOWN cleanly!). */
 const OceanWavesScene: React.FC<{ localF: number; durF: number; fps: number; fx: CodeBible3dToggles }> = ({
   localF,
@@ -683,7 +679,7 @@ const Titanic3DScene: React.FC<{ localF: number; durF: number; fps: number; fx: 
 };
 
 export const Subsea35sMasterV4: React.FC<Subsea35sMasterV4Props> = ({ showEngineHud = false, effects }) => {
-  const fx: CodeBible3dToggles = { ...DEFAULT_3D_TOGGLES, ...(effects || {}) };
+  const fx: CodeBible3dToggles = { ...DEFAULT_3D_TOGGLES, ...effects };
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
   const t = frame / fps;

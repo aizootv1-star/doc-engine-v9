@@ -25,7 +25,6 @@ import argparse
 import copy
 import datetime as dt
 import json
-import math
 import re
 import sys
 from collections import Counter
@@ -36,12 +35,10 @@ from ad_safety_gate import validate_midroll_breaks
 from director_4pass_v9 import evaluate_director_4pass
 from ffmpeg_grade_presets import FFMPEG_GRADE_PRESETS
 from storyboard_planner_v9 import audit_anti_slop, render_storyboard_sheet
-from style_decision_engine import get_channel_lut_and_grade, get_channel_primary_transition
 from v9_common import (
     BGM_STEMS,
     CAMERA_MODES,
     CINE_LENS_COMBOS,
-    DARK_POLARITY_MODULES,
     FOLEY_CUES,
     LIGHTING_MODES,
     MOTION_CURVES,

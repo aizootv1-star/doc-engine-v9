@@ -894,6 +894,17 @@
       "fix": "Added offline Termux+Cloud pipeline/ref_audit_v9.py (wired via factory.py ref-audit) measuring BPM, exact cuts, mean luma, edge detail_ratio, motion energy & side-by-side boards; hardened QA-STR-01 with localized 6Hz p99.5 motion verification (real stuck frames p99.5 < 4.0 still FAIL).",
       "checkType": "file_exists",
       "target": "pipeline/ref_audit_v9.py"
+    },
+    {
+      "id": "L084",
+      "date": "2026-12-29",
+      "severity": "HIGH",
+      "title": "Closed-loop self-learning bug hunter (bug_hunter_v9 + learn_v9 + oxlint + ruff + GATE-09)",
+      "rootCause": "One-off bug fixes were only checked on single files and Python/TS static bugs (dead code, duplicate set entries, unused imports, side-effect useMemo, unreachable code) lacked an automated pre-render blocking gate, allowing recurring defects across videos.",
+      "fix": "Added living global rulebook config/BUG_HUNTER_RULES.json (10 BH-001..BH-010 rules), 3-layer pre-render scanner pipeline/bug_hunter_v9.py (rules + ruff + oxlint@1.100.0 MIT), append-only mistake-to-rule recorder pipeline/learn_v9.py, GATE-09-BUG-HUNTER in factory_gate.py, factory.py bug-hunt/learn CLI, doctor_v9 probes, and Cloud CI enforcement (after fixing 22 ruff + 15 oxlint issues to 0/0 clean baseline).",
+      "checkType": "code_note",
+      "target": "pipeline/factory_gate.py",
+      "requiredPattern": "GATE-09-BUG-HUNTER"
     }
   ]
 }

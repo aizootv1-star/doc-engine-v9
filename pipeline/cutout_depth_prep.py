@@ -82,9 +82,11 @@ def estimate_depth_map(
                 (orig_w, orig_h), Image.Resampling.BICUBIC
             )
             return _postprocess_depth(np.asarray(depth_img, dtype=np.float32) / 255.0, edge_fatten_size=5)
-        except ImportError:
+        except ImportError as err:
             if strict:
-                raise RuntimeError("onnxruntime is required for strict DA2S depth inference (zero silent fallback).")
+                raise RuntimeError(
+                    "onnxruntime is required for strict DA2S depth inference (zero silent fallback)."
+                ) from err
     elif strict:
         raise RuntimeError(f"DA2S ONNX model missing at {depth_onnx} (zero silent fallback).")
 

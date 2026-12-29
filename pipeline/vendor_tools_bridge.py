@@ -116,7 +116,7 @@ def cmd_motion_recreate(args: list[str]) -> int:
         "register": "register_motion.py",
     }
     if action not in script_map:
-        print(f"Usage: factory.py motion-recreate probe | measure | observe | register [args]", file=sys.stderr)
+        print("Usage: factory.py motion-recreate probe | measure | observe | register [args]", file=sys.stderr)
         return 2
     target = RECREATE_DIR / script_map[action]
     if not target.is_file():

@@ -650,7 +650,7 @@ export const WaterCaustics3D: React.FC<WaterCaustics3DProps> = ({
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
     scene.add(quad);
     glStateRef.current = { renderer, scene, camera, mat, ready: true };
-    requestAnimationFrame(() => continueRender(handle));
+    requestAnimationFrame(() => continueRender(handle)); // bug-hunter-ignore: Remotion delayRender GPU flush
 
     return () => {
       quad.geometry.dispose();

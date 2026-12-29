@@ -4928,6 +4928,75 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn("def _has_localized_motion", qa_txt)
         self.assertIn("max_p995 >= 4.0", qa_txt)
 
+    def test_97_closed_loop_bug_hunter_and_learn_l084(self) -> None:
+        """Verify L084: bug_hunter_v9 rules/ruff/oxlint clean, learn_v9 append+dedup, GATE-09, factory.py, doctor_v9 & CI."""
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import bug_hunter_v9 as bh  # type: ignore
+        import doctor_v9 as d9  # type: ignore
+        import learn_v9 as lv  # type: ignore
+
+        # 1. Rule scanner passes cleanly across real repo
+        rrep = bh.run_rule_scanner(ROOT_DIR)
+        self.assertTrue(rrep["ok"], rrep["findings"])
+        self.assertGreaterEqual(rrep["rulesChecked"], 10)
+
+        # 2. learn_v9 dry-run + isolated temp-dir write + duplicate detection
+        dry = lv.record_learning(
+            title="Test dry-run",
+            root_cause="Unit test",
+            fix="Never use fooBarBaz()",
+            pattern="fooBarBaz(",
+            globs=["src/scenes/**/*.tsx"],
+            dry_run=True,
+        )
+        self.assertEqual(dry["status"], "dry_run")
+        self.assertTrue(dry["lessonId"].startswith("L"))
+        self.assertTrue(dry["ruleId"].startswith("BH-"))
+
+        with tempfile.TemporaryDirectory() as td:
+            tr = Path(td)
+            (tr / "config").mkdir(parents=True)
+            (tr / "config" / "LESSONS_LEDGER.json").write_text('{"lessons":[]}', encoding="utf-8")
+            (tr / "config" / "BUG_HUNTER_RULES.json").write_text('{"rules":[]}', encoding="utf-8")
+            w1 = lv.record_learning(
+                title="Sample bug",
+                root_cause="Sample cause",
+                fix="Sample fix",
+                pattern="badCall(",
+                globs=["src/**/*.ts"],
+                repo_root=tr,
+            )
+            self.assertEqual(w1["status"], "recorded")
+            w2 = lv.record_learning(
+                title="Sample bug dup",
+                root_cause="Sample cause",
+                fix="Sample fix",
+                pattern="badCall(",
+                globs=["src/**/*.ts"],
+                repo_root=tr,
+            )
+            self.assertEqual(w2["status"], "duplicate_skipped")
+            self.assertEqual(len(lv.show_history(tr)), 1)
+
+        # 3. Wiring verified in factory.py, factory_gate.py, ci-verify.yml & doctor_v9
+        cli_txt = (ROOT_DIR / "factory.py").read_text(encoding="utf-8")
+        self.assertIn('"bug-hunt": ("bug_hunter_v9.py"', cli_txt)
+        self.assertIn('"learn": ("learn_v9.py"', cli_txt)
+
+        gate_txt = (ROOT_DIR / "pipeline" / "factory_gate.py").read_text(encoding="utf-8")
+        self.assertIn("GATE-09-BUG-HUNTER", gate_txt)
+
+        ci_txt = (ROOT_DIR / ".github" / "workflows" / "ci-verify.yml").read_text(encoding="utf-8")
+        self.assertIn(" ruff", ci_txt)
+        self.assertIn("python3 factory.py bug-hunt --strict", ci_txt)
+
+        doc = d9.run_doctor()
+        for k in ("bug_hunter_ready", "learn_loop_ready", "oxlint_installed"):
+            self.assertTrue(doc["engines"][k], k)
+        self.assertGreaterEqual(doc["engines"]["bug_hunter_rules_count"], 10)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
