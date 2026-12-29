@@ -147,18 +147,25 @@ vec3 evalWater(vec2 xz, float t, float detailFade) {
   return vec3(h, grad);
 }
 
-// High-detail capillary normal perturbation for crisp sun glints (periodic in uLoopSec)
+// High-detail isotropic rotated capillary perturbation (zero grid-like blotches!)
 vec2 capillaryGrad(vec2 xz, float t) {
-  float w1 = waveCycle(3.6);
-  float w2 = waveCycle(4.9);
-  float w3 = waveCycle(6.2);
+  float w1 = waveCycle(2.8);
+  float w2 = waveCycle(3.9);
+  float w3 = waveCycle(5.1);
+  float w4 = waveCycle(6.4);
   vec2 g = vec2(0.0);
-  vec2 q1 = xz * 11.5 + vec2(0.45, -0.32) * (t * w1);
-  vec2 q2 = xz * 18.0 + vec2(-0.61, 0.27) * (t * w2);
-  vec2 q3 = xz * 26.5 + vec2(0.18, 0.54) * (t * w3);
-  g += 0.022 * vec2(cos(q1.x + sin(q1.y * 0.7)), cos(q1.y - sin(q1.x * 0.8)));
-  g += 0.015 * vec2(cos(q2.x - q2.y * 0.6), sin(q2.y + q2.x * 0.5));
-  g += 0.009 * vec2(sin(q3.x + q3.y * 0.9), cos(q3.x * 0.4 - q3.y));
+  // Irrational rotation matrices break all axis-aligned square/checker symmetry
+  const mat2 r1 = mat2( 0.80, -0.60,  0.60,  0.80);
+  const mat2 r2 = mat2(-0.42, -0.91,  0.91, -0.42);
+  const mat2 r3 = mat2( 0.31,  0.95, -0.95,  0.31);
+  vec2 p1 = r1 * xz * 10.7 + vec2(0.51, -0.37) * (t * w1);
+  vec2 p2 = r2 * xz * 17.3 + vec2(-0.44, 0.62) * (t * w2);
+  vec2 p3 = r3 * xz * 29.1 + vec2(0.39, 0.28) * (t * w3);
+  vec2 p4 = (r1 * r2) * xz * 43.0 + vec2(-0.22, -0.49) * (t * w4);
+  g += 0.018 * r1 * vec2(cos(p1.x + sin(p1.y * 0.7)), cos(p1.y + cos(p1.x * 0.6)));
+  g += 0.013 * r2 * vec2(sin(p2.x - sin(p2.y * 0.8)), cos(p2.y - sin(p2.x * 0.5)));
+  g += 0.009 * r3 * vec2(cos(p3.x + cos(p3.y * 0.9)), sin(p3.y + sin(p3.x * 0.7)));
+  g += 0.006 * (r1 * r2) * vec2(sin(p4.x), cos(p4.y));
   return g;
 }
 
@@ -213,26 +220,27 @@ float pebbleLayer(vec2 uv, float scale, float seed, out vec3 localNormal, out ve
   nxz += vec2(micro, -micro * 0.7);
   localNormal = normalize(vec3(nxz.x, 1.0, nxz.y));
 
-  // Rich natural coastal pebble palette harmonized with #1A2A28 & sea teal
+  // Rich dark wet coastal pebble palette anchored against #1A2A28 shadows
   float tint = hash21(bestCell + seed * 2.13);
-  float val  = 0.70 + 0.42 * hash21(bestCell * 2.91 + seed);
-  vec3 cSlate     = srgbToLin(vec3(0.24, 0.31, 0.30));
-  vec3 cSandStone = srgbToLin(vec3(0.60, 0.54, 0.45));
-  vec3 cSeaGrey   = srgbToLin(vec3(0.39, 0.47, 0.46));
-  vec3 cTerra     = srgbToLin(vec3(0.50, 0.40, 0.34));
-  vec3 cPale      = srgbToLin(vec3(0.67, 0.72, 0.69));
-  vec3 base = tint < 0.24 ? cSlate : (tint < 0.46 ? cSandStone : (tint < 0.68 ? cSeaGrey : (tint < 0.84 ? cTerra : cPale)));
-  // Subtle mineral mottling on stone surface
-  float mottle = 0.84 + 0.30 * vnoise(uv * scale * 6.5 + bestCell * 3.1);
-  stoneCol = base * val * mottle;
-  aoMask = smoothstep(0.0, 0.17, edgeGap) * mix(0.28, 1.0, smoothstep(0.0, 0.48, dome));
+  float val  = 0.42 + 0.56 * hash21(bestCell * 2.91 + seed);
+  vec3 cCharcoal  = srgbToLin(vec3(0.09, 0.13, 0.13)); // Dark wet basalt
+  vec3 cSlate     = srgbToLin(vec3(0.17, 0.25, 0.24)); // Deep sea slate
+  vec3 cOchre     = srgbToLin(vec3(0.44, 0.35, 0.24)); // Warm submerged amber stone
+  vec3 cMoss      = srgbToLin(vec3(0.22, 0.31, 0.26)); // Olive pebble
+  vec3 cLimestone = srgbToLin(vec3(0.50, 0.53, 0.48)); // Pale quartz accent
+  vec3 base = tint < 0.22 ? cCharcoal : (tint < 0.46 ? cSlate : (tint < 0.66 ? cOchre : (tint < 0.84 ? cMoss : cLimestone)));
+  // Mineral speckling & wet micro-grain on stones
+  float mottle = 0.72 + 0.48 * vnoise(uv * scale * 8.5 + bestCell * 3.1);
+  float speck  = 0.88 + 0.24 * vnoise(uv * scale * 24.0 + bestCell * 9.7);
+  stoneCol = base * val * mottle * speck;
+  aoMask = smoothstep(0.0, 0.20, edgeGap) * mix(0.14, 1.0, smoothstep(0.0, 0.52, dome));
   return hStone;
 }
 
 // Seabed shading: 3-scale pebble bed + fine coastal sand
 void evalSeabed(vec2 xz, out vec3 albedo, out vec3 normal, out float ao, out float bedDepth) {
-  float gentleUndulation = 0.08 * (vnoise(xz * 0.42) - 0.5) + 0.04 * (vnoise(xz * 1.15 + 4.0) - 0.5);
-  bedDepth = 0.82 + gentleUndulation; // ~0.76 - 0.88m crystal shallow sea!
+  float gentleUndulation = 0.09 * (vnoise(xz * 0.42) - 0.5) + 0.04 * (vnoise(xz * 1.15 + 4.0) - 0.5);
+  bedDepth = 0.84 + gentleUndulation; // ~0.78 - 0.90m crystal shallow sea!
 
   vec3 n1, c1, n2, c2, n3, c3;
   float ao1, ao2, ao3;
@@ -240,9 +248,9 @@ void evalSeabed(vec2 xz, out vec3 albedo, out vec3 normal, out float ao, out flo
   float h2 = pebbleLayer(xz, 5.10, 37.2, n2, c2, ao2); // Smooth sea pebbles
   float h3 = pebbleLayer(xz, 10.6, 71.8, n3, c3, ao3); // Fine gravel
 
-  // Sandy rippled substrate between stones
+  // Darker wet sandy substrate between stones so stones & caustics pop!
   float sandRip = 0.5 + 0.5 * sin(xz.x * 4.2 + xz.y * 1.9 + vnoise(xz * 2.1) * 2.5);
-  vec3 sandBase = mix(srgbToLin(vec3(0.41, 0.47, 0.43)), srgbToLin(vec3(0.57, 0.58, 0.51)), sandRip * 0.65);
+  vec3 sandBase = mix(srgbToLin(vec3(0.12, 0.19, 0.18)), srgbToLin(vec3(0.24, 0.30, 0.27)), sandRip * 0.65);
 
   // Layer pebbles cleanly over sand (depth-sorted)
   float cov1 = smoothstep(0.14, 0.34, h1);
@@ -251,24 +259,24 @@ void evalSeabed(vec2 xz, out vec3 albedo, out vec3 normal, out float ao, out flo
 
   albedo = sandBase;
   normal = normalize(vec3(0.06 * cos(xz.x * 4.2 + xz.y * 1.9), 1.0, 0.03 * cos(xz.x * 4.2 + xz.y * 1.9)));
-  ao = 0.82;
+  ao = 0.62;
 
-  albedo = mix(albedo, c3, cov3 * 0.88);
-  normal = normalize(mix(normal, n3, cov3 * 0.75));
-  ao = mix(ao, ao3, cov3 * 0.55);
+  albedo = mix(albedo, c3, cov3 * 0.90);
+  normal = normalize(mix(normal, n3, cov3 * 0.78));
+  ao = mix(ao, ao3, cov3 * 0.65);
 
   albedo = mix(albedo, c2, cov2 * 0.96);
   normal = normalize(mix(normal, n2, cov2 * 0.92));
-  ao = mix(ao, ao2, cov2 * 0.85);
+  ao = mix(ao, ao2, cov2 * 0.88);
 
   albedo = mix(albedo, c1, cov1);
   normal = normalize(mix(normal, n1, cov1 * 0.96));
-  ao = mix(ao, ao1, cov1 * 0.95);
+  ao = mix(ao, ao1, cov1 * 0.96);
 
-  // Deep crevice contact shadow tinted toward #1A2A28
-  float crevice = smoothstep(0.0, 0.25, max(h1, max(h2 * 0.85, h3 * 0.6)));
-  ao *= mix(0.48, 1.0, crevice);
-  bedDepth -= 0.06 * max(h1, h2 * 0.7);
+  // Deep crevice contact shadow anchored to #1A2A28
+  float crevice = smoothstep(0.0, 0.28, max(h1, max(h2 * 0.85, h3 * 0.6)));
+  ao *= mix(0.22, 1.0, crevice);
+  bedDepth -= 0.07 * max(h1, h2 * 0.7);
 }
 
 // Crisp cellular Voronoi ridge caustic (gives iconic interconnected mint light-web net!)
@@ -290,9 +298,9 @@ float voronoiCaustic(vec2 p, float t) {
     }
   }
   float ridge = sqrt(d2) - sqrt(d1);
-  // Sharp luminous focusing web, soft outer falloff
-  float fine = exp(-ridge * 16.5);
-  float broad = exp(-ridge * 5.2) * 0.24;
+  // Crisp luminous focusing web, soft outer falloff (zero milky fill between lines!)
+  float fine = exp(-ridge * 22.0);
+  float broad = exp(-ridge * 7.5) * 0.14;
   return fine + broad;
 }
 
@@ -424,60 +432,59 @@ void main() {
     bedXZ = hitP.xz + refrDir.xz * pathT;
     evalSeabed(bedXZ, bedAlbedo, bedN, bedAO, bedDepth);
 
-    // Underwater lighting on pebbled seabed
+    // Underwater lighting on pebbled seabed — deep rich #1A2A28 shadows + crisp sun!
     vec3 sunUnder = normalize(refract(-sunDir, vec3(0.0, 1.0, 0.0), 1.0 / 1.333));
     float ndl = max(dot(bedN, -sunUnder), 0.0);
-    // Crisp ambient ocean bounce + dark #1A2A28 pebble crevice occlusion
-    vec3 ambientFloor = mix(pebbleSh * 1.3, seaGreen * 0.52, bedAO);
-    vec3 diffuseFloor = bedAlbedo * (ambientFloor + vec3(1.02, 1.04, 0.98) * ndl * bedAO * 0.95);
+    vec3 ambientFloor = mix(pebbleSh * 0.42, deepTeal * 0.48, bedAO);
+    vec3 diffuseFloor = bedAlbedo * (ambientFloor + vec3(0.88, 0.95, 0.90) * ndl * bedAO * 1.15);
 
-    // Iconic mint Voronoi caustic net projected down along sun angle
-    float causticFade = exp(-bedDepth * 0.42) * smoothstep(28.0, 3.0, tHit);
-    vec3 caustics = evalCausticsRGB(bedXZ, uTime, causticFade) * (0.42 + 0.88 * ndl) * mix(0.35, 1.0, bedAO);
-    vec3 litBed = diffuseFloor + caustics * (0.48 + 0.52 * bedAlbedo) * 1.28;
+    // Iconic luminous #BFE8D8 mint caustic web popping sharply over darker pebbles!
+    float causticFade = exp(-bedDepth * 0.38) * smoothstep(28.0, 2.5, tHit);
+    vec3 caustics = evalCausticsRGB(bedXZ, uTime, causticFade) * (0.38 + 0.95 * ndl) * mix(0.18, 1.0, bedAO);
+    vec3 litBed = diffuseFloor + caustics * (0.42 + 0.65 * bedAlbedo) * 1.48;
 
-    // Beer-Lambert RGB attenuation (red absorbs fast -> sea green -> deep teal!)
-    vec3 ext = vec3(1.52, 0.50, 0.42);
-    vec3 trans = beerTransmittance(ext, pathT * 0.85);
-    vec3 inScatter = mix(seaGreen, deepTeal, clamp(pathT * 0.34, 0.0, 1.0));
-    vec3 refractedCol = mix(inScatter * 0.92, litBed, trans);
+    // Beer-Lambert RGB attenuation (red absorbs fast -> sea green #3F7F74 -> deep teal #1E4A4A!)
+    vec3 ext = vec3(1.65, 0.56, 0.48);
+    vec3 trans = beerTransmittance(ext, pathT * 0.88);
+    vec3 inScatter = mix(seaGreen * 0.46, deepTeal * 0.52, clamp(pathT * 0.36, 0.0, 1.0));
+    vec3 refractedCol = mix(inScatter, litBed, trans);
 
-    // 3. Crisp sky reflection + GGX sun specular sparkle glints
+    // 3. Crisp sky reflection + razor-sharp pinprick diamond sun glints (ZERO fat white blobs!)
     vec3 reflDir = reflect(rd, N);
-    reflDir.y = max(reflDir.y, 0.01);
-    vec3 skyRefl = evalSky(reflDir, sunDir);
+    reflDir.y = max(reflDir.y, 0.02);
+    vec3 skyRefl = evalSky(reflDir, sunDir) * 0.62;
 
     vec3 H = normalize(sunDir + V);
     float ndh = max(dot(N, H), 0.0);
-    float specSharp = pow(ndh, 620.0) * 16.0;
-    float specMid   = pow(ndh, 110.0) * 0.92;
-    // Sparkling capillary micro-glints on wave crests
-    vec3 Nglint = normalize(vec3(-(waterInfo.y * 1.2 + cap.x * 2.4), 1.0, -(waterInfo.z * 1.2 + cap.y * 2.4)));
+    float specPin = pow(ndh, 1450.0) * 3.4;
+    float specSheen = pow(ndh, 240.0) * 0.28;
+    // Ultra-fine non-grid capillary diamond sparkles
+    vec3 Nglint = normalize(vec3(-(waterInfo.y * 1.1 + cap.x * 2.1), 1.0, -(waterInfo.z * 1.1 + cap.y * 2.1)));
     float glintDot = max(dot(Nglint, H), 0.0);
-    float sparkle = pow(glintDot, 980.0) * 28.0 * detailFade;
-    // Delicate horizontal anamorphic streak right across hottest sparkles
-    vec2 streakNdc = ndc - vec2(0.0, 0.0);
-    float anam = exp(-abs(streakNdc.y) * 14.0) * pow(glintDot, 220.0) * 0.42 * farFade;
-    vec3 sunGlints = vec3(1.0, 0.99, 0.95) * (specSharp + specMid + sparkle + anam);
+    float sparkle = pow(glintDot, 2900.0) * 9.5 * detailFade;
+    // Delicate thin horizontal anamorphic streak ONLY on tightest sparkles
+    float anam = exp(-abs(ndc.y + 0.10) * 28.0) * pow(glintDot, 680.0) * 0.55 * farFade;
+    vec3 sunGlints = vec3(1.0, 0.99, 0.96) * (specPin + specSheen + sparkle + anam);
 
-    col = mix(refractedCol, skyRefl, reflW) + sunGlints;
+    col = mix(refractedCol, skyRefl, reflW * 0.78) + sunGlints;
 
-    // 4. Subtle aerial perspective ONLY near the distant horizon (#9FB3B5)
-    float distHaze = smoothstep(10.0, 58.0, tHit);
-    col = mix(col, mix(deepTeal, horizonH, 0.72), distHaze * 0.76);
+    // 4. Subtle aerial perspective ONLY near the very distant horizon (#9FB3B5)
+    float distHaze = smoothstep(14.0, 56.0, tHit);
+    col = mix(col, mix(deepTeal * 0.78, horizonH * 0.85, 0.76), distHaze * 0.82);
   }
 
-  // Subtle wide bloom glow around bright sun glints (single-pass analytic flare)
-  vec3 bloomExcess = max(col - vec3(1.15), vec3(0.0));
-  col += bloomExcess * vec3(0.28, 0.30, 0.29);
+  // Gentle soft highlight bloom (no white washout!)
+  vec3 bloomExcess = max(col - vec3(1.35), vec3(0.0));
+  col += bloomExcess * vec3(0.18, 0.20, 0.19);
 
-  // AgX-punchy tone mapping + gentle edge vignette (keeps center razor-sharp & bright)
+  // AgX-punchy polynomial outputs display-encoded sRGB directly — DO NOT apply a second pow(1/2.2)!
+  // (Double-gamma was the exact cause of wc02's milky pastel wash.)
+  col *= 1.05;
   col = agxPunchy(col);
-  float vig = 1.0 - 0.16 * dot(vUv - 0.5, vUv - 0.5);
+  float vig = 1.0 - 0.18 * dot(vUv - 0.5, vUv - 0.5);
   col *= vig;
 
-  // sRGB encode + +/-0.5/255 TPDF dither (zero 8-bit banding in deep teal!)
-  col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));
+  // +/-0.5/255 TPDF dither directly on display sRGB (zero 8-bit banding in deep teal!)
   float dither = (hash21(gl_FragCoord.xy + fract(uTime * 17.3)) + hash21(gl_FragCoord.xy + 19.7) - 1.0) / 255.0;
   col = clamp(col + dither, 0.0, 1.0);
   gl_FragColor = vec4(col, 1.0);
@@ -508,21 +515,21 @@ function sampleCameraAndCursor(tNorm: number): {
 } {
   const t = tNorm * 27.0;
 
-  // Elevation pitch (radians from horizontal; 1.46 rad ~= 84° straight down!)
-  let pitch = 0.56; // ~32 deg oblique opening
+  // Elevation pitch (radians from horizontal; 1.46 rad ~= 84° straight down; 0.14 rad reveals #9FB3B5 hazy horizon!)
+  let pitch = 0.58; // ~33 deg oblique opening
   if (t < 6.2) {
-    pitch = 0.56 + 0.08 * smoothstep(0.0, 6.2, t);
+    pitch = 0.58 + 0.08 * smoothstep(0.0, 6.2, t);
   } else if (t < 12.4) {
     const u = smoothstep(6.2, 12.4, t);
-    pitch = 0.64 + (1.46 - 0.64) * u;
+    pitch = 0.66 + (1.46 - 0.66) * u;
   } else if (t < 17.4) {
     pitch = 1.46 - 0.04 * smoothstep(12.4, 17.4, t);
-  } else if (t < 23.0) {
-    const u = smoothstep(17.4, 23.0, t);
-    pitch = 1.42 + (0.28 - 1.42) * u; // low oblique -> reveals #9FB3B5 horizon & sun streak!
+  } else if (t < 22.8) {
+    const u = smoothstep(17.4, 20.4, t);
+    pitch = 1.42 + (0.14 - 1.42) * u; // low oblique -> clearly shows soft hazy #9FB3B5 horizon & sun glints!
   } else {
-    const u = smoothstep(23.0, 27.0, t);
-    pitch = 0.28 + (0.56 - 0.28) * u; // exact loop match with t=0!
+    const u = smoothstep(22.8, 27.0, t);
+    pitch = 0.14 + (0.58 - 0.14) * u; // exact loop match with t=0!
   }
 
   // Smooth continuous 1-full-turn orbit (cos/sin loop exact at tNorm=0 & 1!)
