@@ -8,8 +8,10 @@ export const V9_FONTS = {
   editorial: "V9Playfair",
   hand: "V9Kalam",
   grotesk: "V9Grotesk",
+  wide: "V9Montserrat",
   stackSans: "V9Inter, V9Deva, sans-serif",
   stackDisplay: "V9Anton, V9Deva, sans-serif",
+  stackWide: "V9Montserrat, V9Inter, sans-serif",
   stackEditorial: "V9Playfair, V9Deva, serif",
   stackMono: "V9Mono, monospace",
 } as const;
@@ -40,6 +42,8 @@ export function ensureV9Fonts(): Promise<void> {
     [V9_FONTS.hand, "assets/fonts/Kalam-Bold.ttf", "700"],
     [V9_FONTS.grotesk, "assets/fonts/SpaceGrotesk-600.ttf", "600"],
     [V9_FONTS.grotesk, "assets/fonts/SpaceGrotesk-700.ttf", "700"],
+    [V9_FONTS.wide, "assets/fonts/Montserrat-Bold.ttf", "700"],
+    [V9_FONTS.wide, "assets/fonts/Montserrat-ExtraBold.ttf", "800"],
   ];
 
   fontsPromise = Promise.all(
