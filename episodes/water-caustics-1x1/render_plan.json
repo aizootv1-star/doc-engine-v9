@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "v9.0",
+  "slug": "water-caustics-1x1",
+  "niche": "main",
+  "mode": "off",
+  "aspect": "1:1",
+  "width": 1080,
+  "height": 1080,
+  "fps": 30,
+  "requires_gpu_barrier": false,
+  "engine_counts": {
+    "remotion-v9": 6
+  },
+  "department_counts": {
+    "remotion": 6,
+    "hyperframes": 0,
+    "prisma_hero_cpu": 0,
+    "colab_gpu_raytrace": 0
+  },
+  "workloads": {
+    "github_cpu_shots": [],
+    "prisma_shots": [],
+    "prisma_matrix": [],
+    "colab_vork_or_overflow_shots": []
+  },
+  "beats": [
+    {
+      "beat_id": "b001",
+      "durationSec": 4.5,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "WaterCaustics3D",
+      "compute_target": "remotion_composite",
+      "presentation": "native"
+    },
+    {
+      "beat_id": "b002",
+      "durationSec": 4.5,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "WaterCaustics3D",
+      "compute_target": "remotion_composite",
+      "presentation": "native"
+    },
+    {
+      "beat_id": "b003",
+      "durationSec": 4.5,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "WaterCaustics3D",
+      "compute_target": "remotion_composite",
+      "presentation": "native"
+    },
+    {
+      "beat_id": "b004",
+      "durationSec": 4.5,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "WaterCaustics3D",
+      "compute_target": "remotion_composite",
+      "presentation": "native"
+    },
+    {
+      "beat_id": "b005",
+      "durationSec": 4.5,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "WaterCaustics3D",
+      "compute_target": "remotion_composite",
+      "presentation": "native"
+    },
+    {
+      "beat_id": "b006",
+      "durationSec": 4.5,
+      "render_engine": "remotion-v9",
+      "engine_style_id": "WaterCaustics3D",
+      "compute_target": "remotion_composite",
+      "presentation": "native"
+    }
+  ]
+}
