@@ -92,7 +92,17 @@ def gate_openmontage_plan(episode: dict[str, Any]) -> dict[str, Any]:
         vd = b.get("visualData") or {}
         raw_mod = str(b.get("visualModule") or "unknown")
         gp_id = str(vd.get("gsapPreset") or "")
-        scene_type = f"{raw_mod}:{gp_id}" if (raw_mod == "GsapMotionStage" and gp_id.startswith("glass_")) else raw_mod
+        sc_id = str(vd.get("spaceCinemaShot") or "")
+        wc_id = str(vd.get("waterShotTag") or "")
+        scene_type = (
+            f"{raw_mod}:{gp_id}"
+            if (raw_mod == "GsapMotionStage" and gp_id.startswith("glass_"))
+            else f"{raw_mod}:{sc_id}"
+            if (raw_mod == "StudioHero3D" and sc_id)
+            else f"{raw_mod}:{wc_id}"
+            if (raw_mod == "StudioHero3D" and wc_id)
+            else raw_mod
+        )
         scenes.append({
             "type": scene_type,
             "duration_seconds": float(b.get("durationSec") or 3.5),

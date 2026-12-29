@@ -113,11 +113,14 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
         vd_obj = beat.get("visualData") or {}
         gp_id = str(vd_obj.get("gsapPreset") or "")
         sc_id = str(vd_obj.get("spaceCinemaShot") or "")
+        wc_id = str(vd_obj.get("waterShotTag") or "")
         variety_key = (
             f"{vmod}:{gp_id}"
             if (vmod == "GsapMotionStage" and gp_id.startswith("glass_"))
             else f"{vmod}:{sc_id}"
             if (vmod == "StudioHero3D" and sc_id)
+            else f"{vmod}:{wc_id}"
+            if (vmod == "StudioHero3D" and wc_id)
             else vmod
         )
         if len(prev_modules) >= 2 and prev_modules[-1] == variety_key and prev_modules[-2] == variety_key:

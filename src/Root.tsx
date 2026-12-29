@@ -70,6 +70,23 @@ export const RemotionRoot: React.FC = () => {
         }}
       />
 
+      <Composition
+        id="SquareV9-1x1"
+        component={MainV9 as unknown as React.ComponentType<Record<string, unknown>>}
+        width={1080}
+        height={1080}
+        fps={DEFAULT_EPISODE_V9.fps}
+        durationInFrames={totalFramesOf(DEFAULT_EPISODE_V9)}
+        defaultProps={defaultProps as unknown as Record<string, unknown>}
+        calculateMetadata={({ props }) => {
+          const ep = (props.episode as MainV9Props["episode"]) || DEFAULT_EPISODE_V9;
+          return {
+            fps: ep.fps || 30,
+            durationInFrames: totalFramesOf(ep),
+          };
+        }}
+      />
+
       <Still
         id="ThumbV9-Still"
         component={ThumbnailStudioV9 as unknown as React.ComponentType<Record<string, unknown>>}

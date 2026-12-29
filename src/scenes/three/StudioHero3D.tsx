@@ -13,6 +13,7 @@ import { GlbBallisticsStage } from "./GlbBallisticsStage";
 import { GlbShowcase3D } from "./GlbShowcase3D";
 import { RealisticStage3D } from "./RealisticStage3D";
 import { SpaceCinema3D, type SpaceCinemaShotId } from "./SpaceCinema3D";
+import { WaterCaustics3D } from "./WaterCaustics3D";
 
 const StudioProductInner: React.FC<{
   shapePreset: string;
@@ -369,6 +370,19 @@ const SpaceCinemaWrapper: React.FC<{
 
 export const StudioHero3D: React.FC<SceneModuleProps> = ({ beat, palette }) => {
   const { width, height, fps } = useVideoConfig();
+  if (beat.visualData?.heroShapePreset === "water_caustics") {
+    return (
+      <WaterCaustics3D
+        uiLabel={beat.visualData.waterUiLabel || "Shallow Sea"}
+        uiSublabel={beat.visualData.waterUiSublabel || "Interactive 3D · Caustics"}
+        totalFrames={beat.visualData.waterTotalFrames || Math.max(30, Math.round(beat.durationSec * fps))}
+        startFrame={beat.visualData.waterStartFrame || 0}
+        width={width}
+        height={height}
+        fps={fps}
+      />
+    );
+  }
   if (beat.visualData?.heroShapePreset === "space_cinema" && beat.visualData?.spaceCinemaShot && beat.visualData?.mediaDir) {
     return (
       <SpaceCinemaWrapper

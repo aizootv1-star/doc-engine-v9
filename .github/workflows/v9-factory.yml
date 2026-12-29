@@ -737,21 +737,34 @@ jobs:
           fps = int(ep.get("fps", 30))
           cursor = 0
           out_pngs = []
-          for b in ep.get("beats", []):
-              dur_f = max(15, int(round(float(b["durationSec"]) * fps)))
-              mid_f = cursor + int(dur_f * 0.58)
-              out_png = pathlib.Path(f"preview_stills/{b['id']}.png")
-              subprocess.run([
-                  "npx", "remotion", "still", "src/index.ts", "${{ inputs.composition_id }}",
-                  str(out_png), f"--frame={mid_f}", f"--props={props_p}", "--gl=swangle", "--timeout=120000"
-              ], check=True)
-              out_pngs.append((b["id"], out_png))
-              cursor += dur_f
+          preview_frames = ep.get("previewFrames") or []
+          if preview_frames:
+              for idx_pf, pf in enumerate(preview_frames):
+                  pf_f = max(0, int(pf))
+                  tag = f"f{pf_f:04d}"
+                  out_png = pathlib.Path(f"preview_stills/{idx_pf+1:02d}_{tag}.png")
+                  subprocess.run([
+                      "npx", "remotion", "still", "src/index.ts", "${{ inputs.composition_id }}",
+                      str(out_png), f"--frame={pf_f}", f"--props={props_p}", "--gl=swangle", "--timeout=120000"
+                  ], check=True)
+                  out_pngs.append((tag, out_png))
+          else:
+              for b in ep.get("beats", []):
+                  dur_f = max(15, int(round(float(b["durationSec"]) * fps)))
+                  mid_f = cursor + int(dur_f * 0.58)
+                  out_png = pathlib.Path(f"preview_stills/{b['id']}.png")
+                  subprocess.run([
+                      "npx", "remotion", "still", "src/index.ts", "${{ inputs.composition_id }}",
+                      str(out_png), f"--frame={mid_f}", f"--props={props_p}", "--gl=swangle", "--timeout=120000"
+                  ], check=True)
+                  out_pngs.append((b["id"], out_png))
+                  cursor += dur_f
           from PIL import Image, ImageDraw
-          cols = 4
+          cols = min(4, max(1, len(out_pngs)))
           rows = (len(out_pngs) + cols - 1) // cols
           is_landscape = "${{ inputs.composition_id }}" == "MasterV9-16x9"
-          tw, th = (640, 360) if is_landscape else (360, 640)
+          is_square = "${{ inputs.composition_id }}" == "SquareV9-1x1"
+          tw, th = (640, 360) if is_landscape else ((480, 480) if is_square else (360, 640))
           sheet = Image.new("RGB", (cols * tw, rows * th), (10, 12, 16))
           dr = ImageDraw.Draw(sheet)
           for i, (bid, p) in enumerate(out_pngs):
@@ -973,6 +986,10 @@ jobs:
           if [ "${{ inputs.composition_id }}" = "ShortsV9-9x16" ]; then
             CONF_W=1080
             CONF_H=1920
+          fi
+          if [ "${{ inputs.composition_id }}" = "SquareV9-1x1" ]; then
+            CONF_W=1080
+            CONF_H=1080
           fi
           LUT_ARGS=$(python3 - << 'PY'
           import json, pathlib

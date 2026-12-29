@@ -269,7 +269,12 @@ export interface VisualDataSpec {
   useRaymarchShader?: boolean;
   lottieJsonPath?: string;
   useRealisticStage?: boolean;
-  heroShapePreset?: "prism" | "monolith" | "wafer" | "orb" | "chassis" | "glb_ballistics" | "glb_showcase" | "space_cinema";
+  heroShapePreset?: "prism" | "monolith" | "wafer" | "orb" | "chassis" | "glb_ballistics" | "glb_showcase" | "space_cinema" | "water_caustics";
+  waterUiLabel?: string;
+  waterUiSublabel?: string;
+  waterTotalFrames?: number;
+  waterStartFrame?: number;
+  waterShotTag?: string;
   terrainPeaks?: number[];
   svgPathData?: string;
   sourceClipPath?: string;
