@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "claims.v1",
+  "slug": "pdoom-ai-risk-16x9",
+  "crossVerified": true,
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Conceptual typographic motion graphics piece visualizing AI alignment concepts (loss landscapes, token softmax probabilities, and subjective P(DOOM) notation); P(DOOM) 3.14 is intentionally stylized mathematical overflow art (> 1.0).",
+      "status": "fact",
+      "confidence": "high",
+      "sources": [
+        {
+          "title": "Pure-code editorial visualization specification (Prompt #3)",
+          "url": "https://github.com/aizootv1-star/doc-engine-v9",
+          "date": "2026-12-29"
+        }
+      ]
+    }
+  ]
+}
