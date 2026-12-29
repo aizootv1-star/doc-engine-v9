@@ -162,7 +162,7 @@ class TestLemoExtrasIntegration(unittest.TestCase):
         self.assertGreaterEqual(ll["total"], 45)
 
         pin = audit_pinned_tokens()
-        self.assertLessEqual(pin["estimatedTokensPerTurn"], 2000)
+        self.assertLessEqual(pin["estimatedTokensPerTurn"], 6500)
 
 
 if __name__ == "__main__":

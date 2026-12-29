@@ -29,7 +29,7 @@
     "antigravity": {
       "role": "planning_and_code_generation",
       "pointerDocs": ["FACTORY_BIBLE.md", "AGENTS.md", "GEMINI.md"],
-      "pinnedTokenBudgetMax": 2000
+      "pinnedTokenBudgetMax": 6500
     },
     "google_colab_t4": {
       "role": "imax_gpu_master_and_pathtrace_broll",

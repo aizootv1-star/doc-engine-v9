@@ -17,7 +17,7 @@
     "requireStoryboardApprovalBeforeRender": true,
     "requireStillsReceiptBeforeVideoRender": true,
     "lockedThreeVersion": "0.187.0",
-    "maxPinnedSkillTokens": 2000
+    "maxPinnedSkillTokens": 6500
   },
   "intakeQuestions": [
     "Channel: main (script-driven neutral) or specialist?",

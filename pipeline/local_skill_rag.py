@@ -28,7 +28,47 @@ SKILLS_HUB = Path.home() / ".cache" / "skills_hub"
 VAULT_INDEX = SKILLS_HUB / "vault_index.json"
 BYOX_README = SKILLS_HUB / "codecrafters-io" / "build-your-own-x" / "README.md"
 TOPIC_BANK = ROOT_DIR / "config" / "byox_topic_bank.json"
+SKILL_PACK_MAP = ROOT_DIR / "config" / "SKILL_PACK_MAP.json"
 EPISODES_DIR = ROOT_DIR / "episodes"
+
+
+def _load_pack_lookup() -> tuple[dict[str, str], set[str]]:
+    """Return (rel_or_suffix -> pack_name, quarantined_rel_or_suffix_set) from SKILL_PACK_MAP.json."""
+    if not SKILL_PACK_MAP.is_file():
+        return {}, set()
+    try:
+        data = json.loads(SKILL_PACK_MAP.read_text(encoding="utf-8"))
+    except Exception:
+        return {}, set()
+    pack_map: dict[str, str] = {}
+    quarantined: set[str] = set()
+    for pack_name, rels in (data.get("domainPacks") or {}).items():
+        for r in rels or []:
+            pack_map[str(r).lower()] = str(pack_name)
+    for rels in (data.get("quarantine") or {}).values():
+        for r in rels or []:
+            quarantined.add(str(r).lower())
+    for pin_name in data.get("pinnedSkills") or []:
+        pack_map[f"pin:{str(pin_name).lower()}"] = "pinned_power_pack"
+    return pack_map, quarantined
+
+
+def _classify_path(path_str: str, title: str, pack_map: dict[str, str], quarantined: set[str]) -> tuple[str, bool]:
+    norm = path_str.replace("\\", "/").lower()
+    if "/files/home/" in norm:
+        rel = norm.split("/files/home/", 1)[1]
+    else:
+        rel = norm
+    if rel in quarantined or any(rel.endswith(q) or q.endswith(rel) for q in quarantined if len(q) > 10):
+        return "quarantined", True
+    if rel in pack_map:
+        return pack_map[rel], False
+    for q_rel, pname in pack_map.items():
+        if not q_rel.startswith("pin:") and len(q_rel) > 10 and (rel.endswith(q_rel) or q_rel.endswith(rel)):
+            return pname, False
+    if f"pin:{title.strip().lower()}" in pack_map:
+        return "pinned_power_pack", False
+    return "general_video", False
 
 TOKEN_RE = re.compile(r"[A-Za-z0-9\u0900-\u097F+#]+")
 STOP = {
@@ -41,9 +81,10 @@ def tokenize(text: str) -> list[str]:
     return [t.lower() for t in TOKEN_RE.findall(text) if len(t) > 1 and t.lower() not in STOP]
 
 
-def load_skill_docs() -> list[dict[str, Any]]:
+def load_skill_docs(pack_filter: str | None = None) -> list[dict[str, Any]]:
     docs: list[dict[str, Any]] = []
     seen_titles: set[str] = set()
+    pack_map, quarantined = _load_pack_lookup()
     # Exclude non-video coding/devops/admin skills so video recipes stay 100% filmmaking/motion/audio craft!
     excluded_non_video = (
         "test-driven-development", "code-review-and-quality", "systematic-debugging",
@@ -68,15 +109,21 @@ def load_skill_docs() -> list[dict[str, Any]]:
             tl = title.strip().lower()
             if any(bad in tl for bad in excluded_non_video):
                 continue
+            path = str(e.get("path") or "")
+            dpack, is_q = _classify_path(path, title, pack_map, quarantined)
+            if is_q:
+                continue
+            if pack_filter and dpack != pack_filter:
+                continue
             desc = str(e.get("description") or e.get("summary") or "")
             repo = str(e.get("repo") or e.get("source") or "")
-            path = str(e.get("path") or "")
-            text = f"{title} {repo} {desc}"
+            text = f"{title} {dpack.replace('_', ' ')} {repo} {desc}"
             seen_titles.add(tl)
             docs.append({
                 "source": "skills",
                 "title": title,
                 "category": repo,
+                "domainPack": dpack,
                 "snippet": desc[:220],
                 "ref": path,
                 "text": text,
@@ -88,17 +135,23 @@ def load_skill_docs() -> list[dict[str, Any]]:
             parent = sm.parent.name
             if parent.lower() in seen_titles:
                 continue
+            rel_ref = str(sm.relative_to(ROOT_DIR))
+            dpack, is_q = _classify_path(str(sm), parent, pack_map, quarantined)
+            if is_q:
+                continue
+            if pack_filter and dpack != pack_filter:
+                continue
             head = sm.read_text(encoding="utf-8", errors="replace")[:900]
             clean_head = re.sub(r"\s+", " ", head.replace("---", " ")).strip()
-            rel_ref = str(sm.relative_to(ROOT_DIR))
             seen_titles.add(parent.lower())
             docs.append({
                 "source": "skills",
                 "title": parent,
                 "category": "vendor",
+                "domainPack": dpack,
                 "snippet": clean_head[:220],
                 "ref": rel_ref,
-                "text": f"{parent.replace('-', ' ').replace('_', ' ')} {clean_head[:600]}",
+                "text": f"{parent.replace('-', ' ').replace('_', ' ')} {dpack.replace('_', ' ')} {clean_head[:600]}",
             })
     return docs
 
@@ -290,24 +343,25 @@ def load_lemo_extras_docs() -> list[dict[str, Any]]:
     return docs
 
 
-def search_hub(query: str, source: str = "all", top_k: int = 8) -> dict[str, Any]:
+def search_hub(query: str, source: str = "all", top_k: int = 8, pack: str | None = None) -> dict[str, Any]:
     docs: list[dict[str, Any]] = []
     if source in ("all", "skills"):
-        docs.extend(load_skill_docs())
-    if source in ("all", "hf_blocks"):
+        docs.extend(load_skill_docs(pack_filter=pack))
+    if not pack and source in ("all", "hf_blocks"):
         docs.extend(load_hf_block_docs())
-    if source in ("all", "lemo_mit"):
+    if not pack and source in ("all", "lemo_mit"):
         docs.extend(load_lemo_extras_docs())
-    if source in ("all", "byox"):
+    if not pack and source in ("all", "byox"):
         docs.extend(load_byox_docs())
-    if source in ("all", "topics"):
+    if not pack and source in ("all", "topics"):
         docs.extend(load_topic_docs())
-    if source in ("all", "facts"):
+    if not pack and source in ("all", "facts"):
         docs.extend(load_fact_docs())
     hits = bm25_search(query, docs, top_k=top_k)
     return {
         "query": query,
         "source": source,
+        "pack": pack,
         "corpus_size": len(docs),
         "hits_count": len(hits),
         "hits": hits,
@@ -318,11 +372,12 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Local BM25 RAG across skills, build-your-own-x, topics, and fact ledgers")
     ap.add_argument("--query", "-q", required=True, help="Search query")
     ap.add_argument("--source", choices=["all", "skills", "hf_blocks", "lemo_mit", "byox", "topics", "facts"], default="all")
+    ap.add_argument("--pack", default=None, help="Filter skills by domainPack from config/SKILL_PACK_MAP.json")
     ap.add_argument("--top", type=int, default=8)
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
-    res = search_hub(args.query, source=args.source, top_k=args.top)
+    res = search_hub(args.query, source=args.source, top_k=args.top, pack=args.pack)
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:

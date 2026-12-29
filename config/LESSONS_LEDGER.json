@@ -147,9 +147,9 @@
       "id": "L014",
       "date": "2026-12-24",
       "severity": "MEDIUM",
-      "title": "Keep three pinned exact at 0.187.0 for postprocessing 6.39.6 & pin_tokens <= 2000",
-      "rootCause": "postprocessing 6.39.6 requires three < 0.188.0; bloated frontmatter drains every turn's token budget.",
-      "fix": "Pin \"three\": \"0.187.0\" exact in package.json and keep active pinned skills <= 2000 tokens.",
+      "title": "Keep three pinned exact at 0.187.0 for postprocessing 6.39.6 & pin_tokens <= 6500 (Option A Power Pack)",
+      "rootCause": "postprocessing 6.39.6 requires three < 0.188.0; uncontrolled 41k-50k skill dumps dilute attention and break context budgets.",
+      "fix": "Pin \"three\": \"0.187.0\" exact in package.json and cap active pinned skills <= 6500 tokens (Option A curated 42-pin Power Pack at ~5608 tok).",
       "checkType": "three_pin",
       "target": "package.json"
     },
@@ -840,6 +840,17 @@
       "checkType": "code_note",
       "target": "pipeline/vendor_tools_bridge.py",
       "requiredPattern": "cmd_motion_recreate"
+    },
+    {
+      "id": "L079",
+      "date": "2026-12-29",
+      "severity": "MEDIUM",
+      "title": "Option A organized 42-pin Power Pack (~5608/6500 tok) + 8-pack SKILL_PACK_MAP.json router + 78-skill quarantine",
+      "rootCause": "Dumping all 383 lazy vault skills blindly (~50,720 tok/turn) causes 3 name collisions, 34 non-video coding skills, 14 Blender/paid-API conflicts, 5 mobile UI skills, 5 Chinese opera skills, 17 three.js r188 mismatches, and severe attention dilution.",
+      "fix": "Pinned 27 curated zero-clash video/3D/UI/story/audio/YT skills (42 total, 5608 tok/turn, last30days kept lazy behind factory.py research), created config/SKILL_PACK_MAP.json (8 domain packs = 249 safe lazy skills + 78 quarantined skills), wired quarantine enforcement & domainPack tagging into pipeline/local_skill_rag.py, and updated maxPinnedSkillTokens ceiling cleanly to 6500.",
+      "checkType": "code_note",
+      "target": "config/SKILL_PACK_MAP.json",
+      "requiredPattern": "OPTION_A_ORGANIZED_POWER_PACK"
     }
   ]
 }

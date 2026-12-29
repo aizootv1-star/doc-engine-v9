@@ -1609,7 +1609,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
             hits = route_skills("candlestick stock market", limit=5)
             self.assertTrue(any("nullmotion-10-candlestick" == h["id"] for h in hits), hits)
         pins = audit_pinned_tokens()
-        self.assertLessEqual(pins["estimatedTokensPerTurn"], 2000)
+        self.assertLessEqual(pins["estimatedTokensPerTurn"], 6500)
 
         # 2. Candlestick chartVariant wiring on ChartDataRaceStage & video reference Design DNA
         ep_res = omni_direct_episode(
@@ -1649,7 +1649,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertIn("custom-3d-animator", ids)
         if (Path.home() / ".cache" / "skills_hub" / "custom" / "master-animated-shorts" / "SKILL.md").is_file():
             self.assertIn("custom-master-animated-shorts", ids)
-        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 6500)
 
         # 2. Verify physical weight curves & lookStyle3d wired into Remotion & omni_director_v9
         curves_tsx = (ROOT_DIR / "src" / "core" / "motionCurves.v9.ts").read_text(encoding="utf-8")
@@ -1725,7 +1725,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertIn("custom-realistic-3d-explainers", ids)
         if (Path.home() / ".cache" / "skills_hub" / "custom" / "motion-design" / "SKILL.md").is_file():
             self.assertIn("custom-motion-design", ids)
-        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 6500)
 
         # 2. Advisory TTS plain-text hygiene warnings in preflight_v9 (never false-fails [CLAIM:C01])
         syn_ep = {
@@ -2919,13 +2919,13 @@ class V9UltimateSuiteTests(unittest.TestCase):
         d_out = _postprocess_depth(d_in, edge_fatten_size=5)
         self.assertGreater(float(d_out.sum()), float(d_in.sum()))
 
-        # 4. Clean-room raymarch shader, HyperFrames seam-gate WALL-08, pin_tokens <= 2000
+        # 4. Clean-room raymarch shader, HyperFrames seam-gate WALL-08, pin_tokens <= 6500
         self.assertTrue((ROOT_DIR / "src" / "core" / "depthRaymarchShader.ts").is_file())
         self.assertNotIn("AGPL", (ROOT_DIR / "src" / "core" / "depthRaymarchShader.ts").read_text(encoding="utf-8").split("zero AGPL")[0])
         sg = gate_seam_gate(None)
         self.assertEqual(sg["gate"], "WALL-08-SEAM-GATE")
         self.assertEqual(sg["status"], "SKIP", sg)
-        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 6500)
 
         # 5. LUTs (21 valid LUT_3D_SIZE 17 .cube) + 42 MIT audio clips indexed honestly (274 total)
         luts = sorted((ROOT_DIR / "assets" / "luts").glob("*.cube"))
@@ -3337,10 +3337,10 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn("toneMapAgx", (ROOT_DIR / "cloud/headers/v9_realism_laws.hpp").read_text(encoding="utf-8"))
         self.assertIn("v9Agx", (ROOT_DIR / "cloud/headers/v9_realism.wgsl").read_text(encoding="utf-8"))
 
-        # Check pinned token ceiling stays strictly <= 2000
+        # Check pinned token ceiling stays strictly <= 6500 (Option A Power Pack)
         from doctor_v9 import run_doctor as _run_doctor
         doc = _run_doctor()
-        self.assertLessEqual(doc["skill_vault"]["estimatedTokensPerTurn"], 2000)
+        self.assertLessEqual(doc["skill_vault"]["estimatedTokensPerTurn"], 6500)
 
     def test_72_verified_public_apis_and_fact_fetcher(self) -> None:
         """Cherry-picked live-verified public APIs registry + zero-dep fact_data_fetcher (offline mocked)."""
@@ -4173,7 +4173,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
         # Lazy skill indexed with zero pin_tokens growth
         titles = {doc["title"].lower() for doc in load_skill_docs()}
         self.assertIn("short_video_distribution", titles)
-        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 6500)
 
     def test_85_openmotion_and_openmontage_l066_picks(self) -> None:
         """Verify L066: AGPL notice, Chromium env isolation, 3-point framemd5 seek QA, ebur128 music offset, 21 2D styles, huashu art-motion & 12 CMU mocap clips."""
@@ -4285,7 +4285,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
         titles = {doc["title"].lower() for doc in load_skill_docs()}
         self.assertIn("huashu_art_motion", titles)
         self.assertIn("openmotion_design_styles", titles)
-        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 6500)
 
     def test_86_rea_video_hybrid_l067(self) -> None:
         """Verify L067: Hybrid Apache-2.0 rea-video subset, Tier 1 Termux+Cloud CLI, Tier 2 cv2 closure, zero sponsor CTAs."""
@@ -4367,7 +4367,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
         # Lazy skill indexed with zero pin_tokens growth
         titles = {doc["title"].lower() for doc in load_skill_docs()}
         self.assertIn("rea_video", titles)
-        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 6500)
 
     def test_87_l068_shader_art_coding_and_loop_qa(self) -> None:
         import subprocess
@@ -4485,7 +4485,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
         # Lazy skill indexed with zero pin_tokens growth
         titles = {doc["title"].lower() for doc in load_skill_docs()}
         self.assertTrue("shader_art_coding" in titles or "shader-art-coding" in titles, msg=f"missing shader skill in {len(titles)} docs")
-        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 6500)
 
     def test_88_liquid_glass_snapcn_l069(self) -> None:
         """Verify L069: Liquid & Frosted Glass system, SnapCN/MIT extracts, routing, bimodal QA & rea audio guard."""
@@ -4569,7 +4569,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertEqual(pkg["dependencies"]["three"], "0.187.0")
         titles = {doc["title"].lower() for doc in load_skill_docs()}
         self.assertTrue(any("liquid" in t and "glass" in t for t in titles), f"missing liquid glass skill in {len(titles)} docs")
-        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 2000)
+        self.assertLessEqual(audit_pinned_tokens()["estimatedTokensPerTurn"], 6500)
 
         # 8. CLI factory.py glass-plan smoke check
         with tempfile.TemporaryDirectory() as td:
@@ -4861,7 +4861,39 @@ class V9UltimateSuiteTests(unittest.TestCase):
         for k in ("vendor_tools_bridge_ready", "ffmpeg_skill_bridge_ready", "earshot_bridge_ready", "flow_manifest_ready", "cutout_depth_prep_ready", "openmotion_growth_score_ready", "openmotion_recreate_ready", "open_edits_ready", "snapcn_mit_ready"):
             self.assertTrue(doc["engines"][k], k)
         self.assertEqual(doc["engines"]["cmu_mocap_clips"], 12)
-        self.assertLessEqual(doc["skill_vault"]["estimatedTokensPerTurn"], 2000)
+        self.assertLessEqual(doc["skill_vault"]["estimatedTokensPerTurn"], 6500)
+
+    def test_95_option_a_skill_pack_map_l079(self) -> None:
+        """Verify L079: Option A 42-pin Power Pack, SKILL_PACK_MAP 8-pack router, quarantine blocking & 6500 cap."""
+        import local_skill_rag as lsr  # type: ignore
+        from skill_vault_v9 import audit_pinned_tokens  # type: ignore
+
+        fcfg = load_json(ROOT_DIR / "config" / "factory.json")
+        rcfg = load_json(ROOT_DIR / "config" / "REALISM_CONSTITUTION.json")
+        smap = load_json(ROOT_DIR / "config" / "SKILL_PACK_MAP.json")
+        self.assertEqual(fcfg["executionPolicy"]["maxPinnedSkillTokens"], 6500)
+        self.assertEqual(rcfg["hosts"]["antigravity"]["pinnedTokenBudgetMax"], 6500)
+        self.assertEqual(smap["policy"], "OPTION_A_ORGANIZED_POWER_PACK")
+        self.assertEqual(len(smap["domainPacks"]), 8)
+        self.assertGreaterEqual(smap["summary"]["domainPackTotal"], 240)
+        self.assertGreaterEqual(smap["summary"]["quarantineTotal"], 70)
+
+        au = audit_pinned_tokens()
+        self.assertEqual(au["pinnedCount"], 42)
+        self.assertLessEqual(au["estimatedTokensPerTurn"], 6500)
+
+        # Ensure zero canonical collision / quarantined skill leaks into RAG video search
+        q_bad = lsr.search_hub("relight layers in blender elevenlabs opera", source="skills", top_k=10)
+        bad_titles = {h["title"].lower() for h in q_bad["hits"]}
+        for forbidden in ("relight-layers-in-blender", "elevenlabs-sound-director", "sw-chinese-opera-banqiang", "sw-chinese-opera-qupai"):
+            self.assertNotIn(forbidden, bad_titles)
+
+        # Verify domainPack tagging and --pack filtering work
+        docs_3d = lsr.load_skill_docs(pack_filter="3d_materials_env")
+        self.assertGreaterEqual(len(docs_3d), 10)
+        self.assertTrue(all(d["domainPack"] == "3d_materials_env" for d in docs_3d))
+        res_p = lsr.search_hub("photorealistic lighting metal", source="skills", top_k=5)
+        self.assertTrue(res_p["hits"] and all("domainPack" in h for h in res_p["hits"]))
 
 
 if __name__ == "__main__":
