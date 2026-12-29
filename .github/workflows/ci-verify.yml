@@ -65,7 +65,7 @@ jobs:
           python3 -m pip install -q numpy pillow scipy onnxruntime pyyaml jsonschema
           python3 pipeline/skill_vault_v9.py --reindex
           ./node_modules/.bin/tsc --noEmit
-          for f in cloud/gpu_pathtrace_runner.mjs cloud/webgpu_three_runner.mjs cloud/vrooom_webgpu_runner.mjs cloud/hyperframes_runner.mjs vendor/creator_generalist_mit/camera-smoothness.mjs vendor/creator_generalist_mit/check_contact_and_slip.mjs vendor/crucible_linter_mit/rules.js vendor/crucible_linter_mit/floating.js vendor/crucible_linter_mit/stability.js; do node --check "$f"; done
+          for f in cloud/gpu_pathtrace_runner.mjs cloud/webgpu_three_runner.mjs cloud/vrooom_webgpu_runner.mjs cloud/hyperframes_runner.mjs vendor/skillry_motion_mit/scripts/create.mjs vendor/openmotion_growth_score/score.mjs vendor/cmu_mocap/bvh2clip.mjs vendor/creator_generalist_mit/camera-smoothness.mjs vendor/creator_generalist_mit/check_contact_and_slip.mjs vendor/crucible_linter_mit/rules.js vendor/crucible_linter_mit/floating.js vendor/crucible_linter_mit/stability.js; do node --check "$f"; done
           echo '#include "v9_realism_laws.hpp"' | c++ -std=c++20 -x c++ -fsyntax-only -Icloud/headers -
           c++ -std=c++20 -fsyntax-only -Ivendor/prisma_render/include vendor/prisma_render/studio/main.cpp
           python3 -m py_compile factory.py pipeline/*.py cloud/*.py vendor/prisma_render/studio/*.py tests/test_v9_suite.py tests/test_lemo_extras.py

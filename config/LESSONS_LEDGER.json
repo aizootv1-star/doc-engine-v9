@@ -851,6 +851,17 @@
       "checkType": "code_note",
       "target": "config/SKILL_PACK_MAP.json",
       "requiredPattern": "OPTION_A_ORGANIZED_POWER_PACK"
+    },
+    {
+      "id": "L080",
+      "date": "2026-12-29",
+      "severity": "HIGH",
+      "title": "Fix 4 Cloud CI failures (4.0.552 pin asserts, portable test_94/test_95) + local_skill_rag pin slug normalization",
+      "rootCause": "Cloud CI runs 52360977134/52452267068/52454657580 caught 4 real failures: test_26/test_58 pinned stale 4.0.551 after safe update to 4.0.552; test_94 asserted local-only yt-agent/ffmpeg-skill caches; test_95 asserted local ~/.agents/skills (42) and MengTo/Skills (10+) absent on GitHub runners; local_skill_rag missed pin:shader-art-coding vs vendor folder shader_art_coding.",
+      "fix": "Synced test_26, test_58 & engines_registry.json to 4.0.552; guarded host-cache assertions in test_94/test_95 while keeping schema, quarantine, cap & Cloud fallback assertions unconditional; normalized underscores to hyphens in local_skill_rag._classify_path; added skillry/openmotion_growth_score/cmu_mocap .mjs files to ci-verify.yml node --check; synced FACTORY_AGENTS.md to 1087 styles & SKILL_PACK_MAP.",
+      "checkType": "code_note",
+      "target": "pipeline/local_skill_rag.py",
+      "requiredPattern": "replace(\"_\", \"-\")"
     }
   ]
 }

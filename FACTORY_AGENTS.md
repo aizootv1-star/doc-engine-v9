@@ -15,7 +15,7 @@
 3. **Zero Unillustrated Words (Deepesh V3):** Every key noun, number, metaphor, and twist must map to an active visual cue (3–5 coordinated layers — backdrop + hero + evidence/prop + typography badge + ambient motion).
 
 ## Stage 3 — Unified Style, Camera, Variety & 4-Pass Direction (`Agent 03` + Deepesh V3 + `director`)
-1. **Select from FULL Catalog (`pipeline/factory_director.py`):** Never default to `TornStripUnroll` or a 10-style subset. Query ALL `132` `explainer-video`, `630` `cpp-3d`, `62` `3d-animator`, `9` Deepesh, `24` Remotion, `2` `img2threejs` heroes + `27` PBR priors, `video-shotcraft`, `video-talkcraft`, and `real_media_fetcher`.
+1. **Select from FULL Catalog (`pipeline/factory_director.py` + `config/SKILL_PACK_MAP.json`):** Never default to `TornStripUnroll` or a 10-style subset. Query ALL `1,087` styles (`132` `explainer-video`, `630` `cpp-3d`, `62` `3d-animator`, `9` Deepesh, `26` Remotion/`img2threejs`, `152` `video-shotcraft`, `27` PBR priors, `29` HeyGen `hyperframes`, `20` MIT `skillry-motion`) plus `42` Power Pack pins & `8` domain packs (`local_skill_rag.py --pack`).
 2. **Deepesh V3 Motif Budgets (`vendor/deepesh/variety.py`):**
    - Rubber stamp (slam + shake): **max `2` / video**, `>= 3` scenes apart
    - Seal: **max `1`** · Tape/Scrawl/Tab: **max `3`** each · Burst doodle / Circle accent: **max `2`** each

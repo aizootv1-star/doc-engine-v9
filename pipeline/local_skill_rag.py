@@ -2,7 +2,7 @@
 """Zero-SaaS Local BM25/RAG Search (`build-your-own-x` RAG from Scratch pattern).
 
 Searches locally (0 API calls, 0 extra pinned tokens, works offline on Termux) across:
-  1. skills : `~/.cache/skills_hub/vault_index.json` (317 cached skills)
+  1. skills : `~/.cache/skills_hub/vault_index.json` (383 indexed vault skills, 8-pack SKILL_PACK_MAP.json)
   2. byox   : `~/.cache/skills_hub/codecrafters-io/build-your-own-x/README.md` (390 links, 31 categories)
   3. topics : `config/byox_topic_bank.json` (evergreen high-RPM series bank)
   4. facts  : `episodes/*/research.json` (verified episode fact ledgers)
@@ -66,7 +66,8 @@ def _classify_path(path_str: str, title: str, pack_map: dict[str, str], quaranti
     for q_rel, pname in pack_map.items():
         if not q_rel.startswith("pin:") and len(q_rel) > 10 and (rel.endswith(q_rel) or q_rel.endswith(rel)):
             return pname, False
-    if f"pin:{title.strip().lower()}" in pack_map:
+    norm_title = title.strip().lower().replace("_", "-")
+    if f"pin:{norm_title}" in pack_map or f"pin:{title.strip().lower()}" in pack_map:
         return "pinned_power_pack", False
     return "general_video", False
 
