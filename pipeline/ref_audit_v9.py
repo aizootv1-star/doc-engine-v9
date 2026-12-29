@@ -157,6 +157,13 @@ def run_ref_audit(
             bp = out_dir / "sbs_board.jpg"
             board.save(bp, quality=92)
             report["sbs_board"] = str(bp)
+        avg_luma = round(sum(f["ref_luma"] for f in report["frames"]) / max(1, len(report["frames"])), 1)
+        avg_cuts_sec = round(dur_s / max(1, len(report["ref_cuts_sec"]) + 1), 2)
+        report["abcBrief"] = {
+            "A_light": "high-contrast dark/chroma base" if avg_luma < 85 else ("high-key bright canvas" if avg_luma > 175 else "mid-key balanced light"),
+            "B_camera": f"ref_motion={report['ref_motion']} (inspect sbs_board for move direction & parallax speed)",
+            "C_timing": f"bpm_est={report['bpm_est']} | avg_shot_sec={avg_cuts_sec}s across {len(report['ref_cuts_sec'])} cut(s)",
+        }
         (out_dir / "ref_audit_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 

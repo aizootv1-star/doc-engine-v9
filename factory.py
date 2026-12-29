@@ -39,6 +39,7 @@ Commands:
   python3 factory.py beats --probe | <audio_or_video> [--out beats.json]
   python3 factory.py align --probe | <audio> [--transcript txt] [--lang hin] [--out words.json]
   python3 factory.py char-acting --list | --plan 2d_cpu|talkinghead|musetalk|latentsync [--audio vo.wav]
+  python3 factory.py things stats | search <query> [--category <cat>] [--limit 20]
   python3 factory.py draft --episode-dir <dir> [--niche main] [--live-api] [--script <txt>]
   python3 factory.py ui-sfx --probe | <cues.json> <out.wav>
   python3 factory.py mocap list | info <clip> | path <clip> | convert <in.bvh> <out.json>
@@ -81,6 +82,7 @@ def main(argv: list[str] | None = None) -> int:
         "vo-rig": ("vo_rig_builder.py", ["--help"]),
         "beats": ("beat_this_bridge.py", ["--probe"]),
         "align": ("hindi_align_bridge.py", ["--probe"]),
+        "things": ("cc0_things_catalog.py", ["stats"]),
         "draft": ("v9_draft.py", ["--help"]),
     }
     if raw_argv and raw_argv[0] == "char-acting":

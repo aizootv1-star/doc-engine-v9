@@ -945,6 +945,26 @@
       "fix": "Added pipeline/hindi_align_bridge.py (ctc-forced-aligner BSD-2 + pre-installed faster-whisper int8 + honest --probe), config/CHARACTER_ACTING_STACK.json, and cloud/colab_character_acting.py generating Colab T4 10_nvidia.json plans for TalkingHead (MIT), MuseTalk, and LatentSync.",
       "checkType": "file_exists",
       "target": "pipeline/hindi_align_bridge.py"
+    },
+    {
+      "id": "L089",
+      "date": "2026-12-29",
+      "severity": "HIGH",
+      "title": "Shared-Shape Match-Cut (`SharedShapeMatchCut.tsx`), Mute Continuity axis, Hold-Until-Spoken-End & A/B/C ref brief",
+      "rootCause": "Creative Brain v2 tracked text-only startAnchor/endAnchor without exact pixel-locked bridge geometry across cuts, VLM critic lacked mute recognizability checking, and ref_audit_v9 emitted raw metrics without an A/B/C visual brief.",
+      "fix": "Added deterministic 3-layer src/core/SharedShapeMatchCut.tsx, enforced bridgeElement + holdUntilSpokenEnd + original causal Hinglish & 8-object grounding rules in creative_brain_v2.py, added 9th axis `mute_continuity` to vlm_art_critic.py, and added `abcBrief` to ref_audit_v9.py.",
+      "checkType": "file_exists",
+      "target": "src/core/SharedShapeMatchCut.tsx"
+    },
+    {
+      "id": "L090",
+      "date": "2026-12-29",
+      "severity": "HIGH",
+      "title": "447 CC0 1.0 local GLB catalog + Natural Earth land.json (0 MB git bloat, GPL/unlicensed quarantine)",
+      "rootCause": "doc-engine-v9 had only 4 local GLBs and no vector coastlines, while uploaded archives mixed CC0 1.0 GLBs/PD map with GPL-3.0 Blender code, non-code guides, and unlicensed bs-live2d-stage-1.0.0.zip.",
+      "fix": "Extracted strictly CC0 1.0 GLBs (447 models, 15 categories) to gitignored assets/3d/cc0_things/ and Natural Earth land.json + earth.png to gitignored assets/world/, committed lightweight config/CC0_THINGS_CATALOG.json (86 KB) + pipeline/cc0_things_catalog.py (`factory.py things`), locked BH-026 .gitignore guard, and quarantined GPL/unlicensed files out of git.",
+      "checkType": "file_exists",
+      "target": "config/CC0_THINGS_CATALOG.json"
     }
   ]
 }

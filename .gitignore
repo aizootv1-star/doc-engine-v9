@@ -19,6 +19,8 @@ assets/episodes/
 assets/textures/
 assets/3d/soldier_rigged.glb
 assets/3d/xbot_rigged.glb
+assets/3d/cc0_things/
+assets/world/
 *.mp4
 *.wav
 *.tmp.*

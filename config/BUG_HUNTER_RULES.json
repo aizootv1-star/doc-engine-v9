@@ -238,6 +238,39 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Retain CC BY 4.0 attribution for vendored smixs/visual-skills references."
+    },
+    {
+      "id": "BH-024",
+      "lessonId": "L089",
+      "severity": "HIGH",
+      "globs": ["pipeline/creative_brain_v2.py"],
+      "pattern": "bridgeElement",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep mandatory shared-shape bridgeElement planning inside creative_brain_v2.py (L089)."
+    },
+    {
+      "id": "BH-025",
+      "lessonId": "L089",
+      "severity": "HIGH",
+      "globs": ["pipeline/vlm_art_critic.py"],
+      "pattern": "mute_continuity",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep 9th taste axis `mute_continuity` inside vlm_art_critic.py (L089)."
+    },
+    {
+      "id": "BH-026",
+      "lessonId": "L090",
+      "severity": "CRITICAL",
+      "globs": [".gitignore"],
+      "pattern": "assets/3d/cc0_things/",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep 41 MB extracted CC0 GLBs gitignored so .git never bloats."
     }
   ]
 }

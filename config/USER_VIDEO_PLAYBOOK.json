@@ -14,7 +14,11 @@
       "light2dUiAndFastStills": "GitHub Actions Cloud CPU (--gl=swangle)",
       "heavyPhotoreal3d": "Google Colab Tesla T4 with /usr/share/glvnd/egl_vendor.d/10_nvidia.json EGL unlock (~42x faster than CPU SwiftShader)"
     },
-    "honest2dVs3d": "Always state honestly upfront when organic/photoreal 3D subjects (earbuds, sneakers, Mars strata, characters, courtyards) need real .glb + Colab T4 or photoreal plates rather than pretending 2D Canvas or smooth procedural hills match them."
+    "honest2dVs3d": "Always state honestly upfront when organic/photoreal 3D subjects (earbuds, sneakers, Mars strata, characters, courtyards) need real .glb + Colab T4 or photoreal plates rather than pretending 2D Canvas or smooth procedural hills match them.",
+    "signatureMatchCutRule": "Start every new scene with a visible shape, color, or action the viewer already saw (src/core/SharedShapeMatchCut.tsx 3-layer bridge with exact {x,y,w,h} edge lock + 6f ease-out). Pick a FRESH script-native object per video (no repeated portal cliché). Hold key numbers still until spoken end. Verify mute recognizability via vlm_art_critic.py `mute_continuity` axis.",
+    "hinglishCausalStorytelling": "Link every beat with 'lekin / isliye / kyunki / phir' (never flat 'and also'); map abstract systems/body parts to relatable everyday analogies; list >=8 grounded real-world objects (size, light source, attachment) per 3D scene; place main twist near 80% and loop final line back into line 1.",
+    "cc0LocalLibrary": "447 CC0 1.0 native GLBs (Quaternius/Kenney/Brazilian Fauna) + Natural Earth Public Domain land.json indexed in config/CC0_THINGS_CATALOG.json (raw binaries gitignored in assets/3d/cc0_things/ and assets/world/ for 0 MB git bloat). Best for mid/bg/stylized Three.js scenes, NOT hero macro photoreal close-ups.",
+    "licenseQuarantine": "Never copy GPL-3.0 Blender code (realistic-3d-reels kit/*.py / mpfb.tar.xz), non-code guides/sheets/videos, or unlicensed bs-live2d-stage-1.0.0.zip into doc-engine-v9 git."
   },
   "universalZeroGlitchPipeline": [
     "1. Audit-First (L083): If a reference video is given, run `python3 factory.py ref-audit --ref <video> --start <s> --dur <d> --out <dir>` BEFORE coding (exact BPM, cuts, luma, edge detail, motion, font).",

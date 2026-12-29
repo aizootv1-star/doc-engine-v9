@@ -58,7 +58,10 @@ def load_cinematography_digest() -> str:
         "- Walter Murch Rule of Six: Emotion 51% > Story 23% > Rhythm 10% > Eye-trace 7% > 2D axis 5% > 3D space 4%.\n"
         "- Fincher camera motivation: every camera move must answer 'what changed?' — else lock frame.\n"
         "- Lighting & color: name source, direction, Kelvin/quality (e.g., cold blue-gray shadows + warm 3200K practical key + negative fill), NEVER 'nice lighting'.\n"
-        "- Restraint: ONE dominant move per 5s shot, ONE primary visual language + ONE accent + ONE transition grammar per video."
+        "- Restraint: ONE dominant move per 5s shot, ONE primary visual language + ONE accent + ONE transition grammar per video.\n"
+        "- Shared-Anchor Match-Cut (L089): begin each new scene with a visible shape, color, or action the viewer already saw. Lock its {x,y,w,h} edges across the cut on a bridge layer (`SharedShapeMatchCut`). Pick a FRESH script-native object per video (never repeat the same portal/ring cliche).\n"
+        "- Hold-Until-Spoken-End: keep key numbers/hero labels still until the voice finishes saying them, then move on the next beat.\n"
+        "- Causal Hinglish Narrative & Scene Grounding: link beats with 'lekin / isliye / kyunki / phir' (never flat 'aur phir also'); map abstract systems/body parts to relatable everyday analogies; list >=8 real-world objects with true scale, attachment & light source per 3D scene; place the main twist near 80% and loop the ending back to line 1 (zero greeting / follow-for-more fluff)."
     )
 
 
@@ -132,6 +135,13 @@ def _build_offline_blueprint(topic: str, slug: str, video_type: str, recipe: dic
                 "characterActing": {"pose": "neutral_explain", "emotion": "curious_focused", "lipSync": "vo_rig_rms_zcr"},
                 "startAnchor": "tight outer halo fades in",
                 "endAnchor": "subject centered at peak contrast ready for push transition",
+                "bridgeElement": {
+                    "type": "shape",
+                    "objectFromScript": "key metric glow bar or focal lens rim",
+                    "rect": {"x": 540, "y": 960, "w": 360, "h": 120},
+                    "freshCheck": "unique_to_this_script",
+                },
+                "holdUntilSpokenEnd": True,
                 "soundCue": "sub_drop + soft whoosh",
                 "captionEmphasis": ["asli", "3 second"],
             }
@@ -188,7 +198,9 @@ def generate_creative_bible(
             "cameraMove (answer what changed!), lighting (source + direction + Kelvin/contrast + negative fill), "
             "details({environmentalPressure, microAction, motifAnchor}), "
             "characterActing({pose, emotion, gestureCue, lipSync}), "
-            "startAnchor, endAnchor, soundCue (J/L-cut/silence/sub-bass), captionEmphasis(list of 1-3 words)."
+            "startAnchor, endAnchor, bridgeElement({type: shape|color|action, objectFromScript, rect:{x,y,w,h}, freshCheck}), "
+            "holdUntilSpokenEnd(bool), realWorldObjects(list of >=8 grounded objects for 3D shots), "
+            "soundCue (J/L-cut/silence/sub-bass), captionEmphasis(list of 1-3 words)."
         )
         pass_b = generate_json(pass_b_prompt, system_instruction=sys_inst, temperature=0.55)
 

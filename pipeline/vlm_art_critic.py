@@ -31,6 +31,7 @@ RUBRIC_AXES = (
     "emotion_story_clarity",
     "clutter_safe_zone",
     "cross_shot_continuity",
+    "mute_continuity",
 )
 
 

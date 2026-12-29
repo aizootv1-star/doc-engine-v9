@@ -1,0 +1,3173 @@
+{
+  "schemaVersion": "cc0_things_catalog.v1",
+  "license": "CC0-1.0 (Public Domain)",
+  "sources": [
+    "Quaternius (https://quaternius.com)",
+    "Kenney (https://kenney.nl)",
+    "Kayque Rotondo \u2014 Threatened Brazilian Fauna Low Poly Kit",
+    "Natural Earth (Public Domain \u2014 world land.json + earth.png)"
+  ],
+  "totalGlbCount": 447,
+  "countsByCategory": {
+    "nature": 135,
+    "home": 123,
+    "crops": 42,
+    "gear": 42,
+    "small": 23,
+    "old": 16,
+    "animals": 12,
+    "buildings": 9,
+    "fantasy": 9,
+    "fun": 8,
+    "street": 8,
+    "sea": 7,
+    "food": 6,
+    "dinos": 4,
+    "vehicles": 3
+  },
+  "usageWarning": "Clean low-poly CC0 GLBs for mid-ground, background, crowd & stylized Three.js scenes; NOT hero macro photoreal close-ups.",
+  "localCacheNote": "Raw GLBs (41 MB) & land.json (3 MB) live in gitignored assets/3d/cc0_things/ and assets/world/ so .git gains 0 MB.",
+  "worldAssets": [
+    {
+      "relPath": "assets/world/earth.png",
+      "bytes": 189229,
+      "license": "Public Domain (Natural Earth)"
+    },
+    {
+      "relPath": "assets/world/land.json",
+      "bytes": 3083490,
+      "license": "Public Domain (Natural Earth)"
+    }
+  ],
+  "models": [
+    {
+      "id": "alpaca",
+      "category": "animals",
+      "relPath": "assets/3d/cc0_things/animals/Alpaca.glb",
+      "bytes": 647464,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bull",
+      "category": "animals",
+      "relPath": "assets/3d/cc0_things/animals/Bull.glb",
+      "bytes": 647140,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "cow",
+      "category": "animals",
+      "relPath": "assets/3d/cc0_things/animals/Cow.glb",
+      "bytes": 643984,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "deer",
+      "category": "animals",
+      "relPath": "assets/3d/cc0_things/animals/Deer.glb",
+      "bytes": 662108,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "donkey",
+      "category": "animals",
+      "relPath": "assets/3d/cc0_things/animals/Donkey.glb",
+      "bytes": 667168,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "fox",
+      "category": "animals",
+      "relPath": "assets/3d/cc0_things/animals/Fox.glb",
+      "bytes": 590112,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "horse",
+      "category": "animals",
+      "relPath": "assets/3d/cc0_things/animals/Horse.glb",
+      "bytes": 682356,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "horse_white",
+      "category": "animals",
+      "relPath": "assets/3d/cc0_things/animals/Horse_White.glb",
+      "bytes": 682260,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "husky",
+      "category": "animals",
+      "relPath": "assets/3d/cc0_things/animals/Husky.glb",
+      "bytes": 577176,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "shibainu",
+      "category": "animals",
+      "relPath": "assets/3d/cc0_things/animals/ShibaInu.glb",
+      "bytes": 540592,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "stag",
+      "category": "animals",
+      "relPath": "assets/3d/cc0_things/animals/Stag.glb",
+      "bytes": 685176,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "wolf",
+      "category": "animals",
+      "relPath": "assets/3d/cc0_things/animals/Wolf.glb",
+      "bytes": 608660,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "building1_large",
+      "category": "buildings",
+      "relPath": "assets/3d/cc0_things/buildings/Building1_Large.glb",
+      "bytes": 1937948,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "building1_small",
+      "category": "buildings",
+      "relPath": "assets/3d/cc0_things/buildings/Building1_Small.glb",
+      "bytes": 761852,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "building2_large",
+      "category": "buildings",
+      "relPath": "assets/3d/cc0_things/buildings/Building2_Large.glb",
+      "bytes": 631096,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "building2_small",
+      "category": "buildings",
+      "relPath": "assets/3d/cc0_things/buildings/Building2_Small.glb",
+      "bytes": 231300,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "building3_big",
+      "category": "buildings",
+      "relPath": "assets/3d/cc0_things/buildings/Building3_Big.glb",
+      "bytes": 353968,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "building3_small",
+      "category": "buildings",
+      "relPath": "assets/3d/cc0_things/buildings/Building3_Small.glb",
+      "bytes": 280844,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "building4",
+      "category": "buildings",
+      "relPath": "assets/3d/cc0_things/buildings/Building4.glb",
+      "bytes": 426488,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "house1",
+      "category": "buildings",
+      "relPath": "assets/3d/cc0_things/buildings/House1.glb",
+      "bytes": 1528692,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "house2",
+      "category": "buildings",
+      "relPath": "assets/3d/cc0_things/buildings/House2.glb",
+      "bytes": 1068268,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "apple_4",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Apple_4.glb",
+      "bytes": 121820,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "apple_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Apple_Crop.glb",
+      "bytes": 35760,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "apple_harvested",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Apple_Harvested.glb",
+      "bytes": 73212,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bamboo_3",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Bamboo_3.glb",
+      "bytes": 29696,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bamboo_4",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Bamboo_4.glb",
+      "bytes": 38012,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bamboo_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Bamboo_Crop.glb",
+      "bytes": 8436,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "beet_4",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Beet_4.glb",
+      "bytes": 29624,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "beet_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Beet_Crop.glb",
+      "bytes": 10536,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bushberries_3",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/BushBerries_3.glb",
+      "bytes": 10488,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bushberries_4",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/BushBerries_4.glb",
+      "bytes": 50900,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bushberries_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/BushBerries_Crop.glb",
+      "bytes": 4304,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bushberries_harvested",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/BushBerries_Harvested.glb",
+      "bytes": 21356,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "carrot_4",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Carrot_4.glb",
+      "bytes": 32472,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "carrot_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Carrot_Crop.glb",
+      "bytes": 14180,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "corn_3",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Corn_3.glb",
+      "bytes": 20772,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "corn_4",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Corn_4.glb",
+      "bytes": 57916,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "corn_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Corn_Crop.glb",
+      "bytes": 7448,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "corn_harvested",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Corn_Harvested.glb",
+      "bytes": 37684,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "flower_3",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Flower_3.glb",
+      "bytes": 10216,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "flower_4",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Flower_4.glb",
+      "bytes": 12844,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "flowers_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Flowers_Crop.glb",
+      "bytes": 10256,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "lettuce_4",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Lettuce_4.glb",
+      "bytes": 80716,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "lettuce_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Lettuce_Crop.glb",
+      "bytes": 25904,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "mushroom_4",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Mushroom_4.glb",
+      "bytes": 102404,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "mushroom_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Mushroom_Crop.glb",
+      "bytes": 76320,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "orange_4",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Orange_4.glb",
+      "bytes": 95868,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "orange_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Orange_Crop.glb",
+      "bytes": 16452,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "orange_harvested",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Orange_Harvested.glb",
+      "bytes": 55172,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "palmtree_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/PalmTree_Crop.glb",
+      "bytes": 8052,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pumpkin_4",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Pumpkin_4.glb",
+      "bytes": 159908,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pumpkin_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Pumpkin_Crop.glb",
+      "bytes": 23848,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rice_3",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Rice_3.glb",
+      "bytes": 36232,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rice_4",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Rice_4.glb",
+      "bytes": 109288,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rice_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Rice_Crop.glb",
+      "bytes": 21972,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "tomato_4",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Tomato_4.glb",
+      "bytes": 92252,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "tomato_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Tomato_Crop.glb",
+      "bytes": 27144,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "tomato_harvested",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Tomato_Harvested.glb",
+      "bytes": 78744,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "watermelon_4",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Watermelon_4.glb",
+      "bytes": 144696,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "watermelon_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Watermelon_Crop.glb",
+      "bytes": 15112,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "wheat_3",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Wheat_3.glb",
+      "bytes": 15248,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "wheat_4",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Wheat_4.glb",
+      "bytes": 7284,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "wheat_crop",
+      "category": "crops",
+      "relPath": "assets/3d/cc0_things/crops/Wheat_Crop.glb",
+      "bytes": 35332,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "apatosaurus",
+      "category": "dinos",
+      "relPath": "assets/3d/cc0_things/dinos/Apatosaurus.glb",
+      "bytes": 380776,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "parasaurolophus",
+      "category": "dinos",
+      "relPath": "assets/3d/cc0_things/dinos/Parasaurolophus.glb",
+      "bytes": 291016,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "trex",
+      "category": "dinos",
+      "relPath": "assets/3d/cc0_things/dinos/Trex.glb",
+      "bytes": 336568,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "velociraptor",
+      "category": "dinos",
+      "relPath": "assets/3d/cc0_things/dinos/Velociraptor.glb",
+      "bytes": 285828,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "alien_tree",
+      "category": "fantasy",
+      "relPath": "assets/3d/cc0_things/fantasy/alien_tree.glb",
+      "bytes": 100212,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "dragon",
+      "category": "fantasy",
+      "relPath": "assets/3d/cc0_things/fantasy/dragon.glb",
+      "bytes": 87208,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "king",
+      "category": "fantasy",
+      "relPath": "assets/3d/cc0_things/fantasy/king.glb",
+      "bytes": 619204,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "llama",
+      "category": "fantasy",
+      "relPath": "assets/3d/cc0_things/fantasy/llama.glb",
+      "bytes": 59232,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pig",
+      "category": "fantasy",
+      "relPath": "assets/3d/cc0_things/fantasy/pig.glb",
+      "bytes": 49660,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pug",
+      "category": "fantasy",
+      "relPath": "assets/3d/cc0_things/fantasy/pug.glb",
+      "bytes": 39132,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "sheep",
+      "category": "fantasy",
+      "relPath": "assets/3d/cc0_things/fantasy/sheep.glb",
+      "bytes": 54616,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "tentacle",
+      "category": "fantasy",
+      "relPath": "assets/3d/cc0_things/fantasy/tentacle.glb",
+      "bytes": 225952,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "zebra",
+      "category": "fantasy",
+      "relPath": "assets/3d/cc0_things/fantasy/zebra.glb",
+      "bytes": 115828,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "chocolate",
+      "category": "food",
+      "relPath": "assets/3d/cc0_things/food/chocolate.glb",
+      "bytes": 23432,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "cocktail",
+      "category": "food",
+      "relPath": "assets/3d/cc0_things/food/cocktail.glb",
+      "bytes": 24888,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "cold_coffee",
+      "category": "food",
+      "relPath": "assets/3d/cc0_things/food/cold_coffee.glb",
+      "bytes": 33320,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "momos",
+      "category": "food",
+      "relPath": "assets/3d/cc0_things/food/momos.glb",
+      "bytes": 69236,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "noodles",
+      "category": "food",
+      "relPath": "assets/3d/cc0_things/food/noodles.glb",
+      "bytes": 153824,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "sauce_bottle",
+      "category": "food",
+      "relPath": "assets/3d/cc0_things/food/sauce_bottle.glb",
+      "bytes": 70400,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "arcade",
+      "category": "fun",
+      "relPath": "assets/3d/cc0_things/fun/arcade.glb",
+      "bytes": 80136,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "christmas_tree",
+      "category": "fun",
+      "relPath": "assets/3d/cc0_things/fun/christmas_tree.glb",
+      "bytes": 134968,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "cooling_tower",
+      "category": "fun",
+      "relPath": "assets/3d/cc0_things/fun/cooling_tower.glb",
+      "bytes": 76652,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "dome",
+      "category": "fun",
+      "relPath": "assets/3d/cc0_things/fun/dome.glb",
+      "bytes": 94996,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "prize_wheel",
+      "category": "fun",
+      "relPath": "assets/3d/cc0_things/fun/prize_wheel.glb",
+      "bytes": 68488,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "slot_machine",
+      "category": "fun",
+      "relPath": "assets/3d/cc0_things/fun/slot_machine.glb",
+      "bytes": 91468,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "snowman",
+      "category": "fun",
+      "relPath": "assets/3d/cc0_things/fun/snowman.glb",
+      "bytes": 115060,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "wreath",
+      "category": "fun",
+      "relPath": "assets/3d/cc0_things/fun/wreath.glb",
+      "bytes": 140320,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "axe",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Axe.glb",
+      "bytes": 16196,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "axe_small",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Axe_Small.glb",
+      "bytes": 12988,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "backpack",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Backpack.glb",
+      "bytes": 99444,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bandages",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Bandages.glb",
+      "bytes": 10904,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "battery_big",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Battery_Big.glb",
+      "bytes": 9024,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "battery_small",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Battery_Small.glb",
+      "bytes": 10764,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "beartrap_closed",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/BearTrap_Closed.glb",
+      "bytes": 35296,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "beartrap_open",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/BearTrap_Open.glb",
+      "bytes": 35196,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bonfire",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Bonfire.glb",
+      "bytes": 35756,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "can_closed",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Can_Closed.glb",
+      "bytes": 25460,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "can_open",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Can_Open.glb",
+      "bytes": 26752,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "can_red",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Can_Red.glb",
+      "bytes": 21304,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "compass_closed",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Compass_Closed.glb",
+      "bytes": 28128,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "compass_open",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Compass_Open.glb",
+      "bytes": 40552,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "cruiseship",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/CruiseShip.glb",
+      "bytes": 61856,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "firstaidkit",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/FirstAidKit.glb",
+      "bytes": 44444,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "firstaidkit_hard",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/FirstAidKit_Hard.glb",
+      "bytes": 18568,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "flaregun",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/FlareGun.glb",
+      "bytes": 31312,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "gascan",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/GasCan.glb",
+      "bytes": 45724,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "knife",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Knife.glb",
+      "bytes": 28692,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "lifeboat",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Lifeboat.glb",
+      "bytes": 37112,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "match",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Match.glb",
+      "bytes": 4232,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "matchbox",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Matchbox.glb",
+      "bytes": 26220,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pan",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Pan.glb",
+      "bytes": 16756,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pan_small",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Pan_Small.glb",
+      "bytes": 16624,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pistol_1",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Pistol_1.glb",
+      "bytes": 60144,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pot",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Pot.glb",
+      "bytes": 20072,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pot_small",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Pot_Small.glb",
+      "bytes": 19900,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "propanetank",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/PropaneTank.glb",
+      "bytes": 31956,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "radio",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Radio.glb",
+      "bytes": 28996,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "raft",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Raft.glb",
+      "bytes": 58392,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "raft_paddle",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Raft_Paddle.glb",
+      "bytes": 16792,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "sail_ship",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Sail_ship.glb",
+      "bytes": 214464,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "shovel",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Shovel.glb",
+      "bytes": 32448,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "tank",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Tank.glb",
+      "bytes": 836728,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "tent",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Tent.glb",
+      "bytes": 45036,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "torch",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/Torch.glb",
+      "bytes": 37188,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "waterbottle_1",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/WaterBottle_1.glb",
+      "bytes": 11268,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "waterbottle_2",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/WaterBottle_2.glb",
+      "bytes": 26828,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "waterbottle_3",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/WaterBottle_3.glb",
+      "bytes": 18792,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "woodlog",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/WoodLog.glb",
+      "bytes": 13904,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "woodentorch",
+      "category": "gear",
+      "relPath": "assets/3d/cc0_things/gear/WoodenTorch.glb",
+      "bytes": 27932,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bathroom_bathtub",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Bathroom_Bathtub.glb",
+      "bytes": 10900,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bathroom_mirror1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Bathroom_Mirror1.glb",
+      "bytes": 6264,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bathroom_mirror2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Bathroom_Mirror2.glb",
+      "bytes": 5880,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bathroom_shower1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Bathroom_Shower1.glb",
+      "bytes": 39044,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bathroom_sink",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Bathroom_Sink.glb",
+      "bytes": 12708,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bathroom_toilet",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Bathroom_Toilet.glb",
+      "bytes": 14344,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bathroom_toilet2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Bathroom_Toilet2.glb",
+      "bytes": 12020,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bathroom_toiletpaper",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Bathroom_ToiletPaper.glb",
+      "bytes": 13428,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bathroom_toiletpaperpile",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Bathroom_ToiletPaperPile.glb",
+      "bytes": 14292,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bathroom_towel",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Bathroom_Towel.glb",
+      "bytes": 11568,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bathroom_washingmachine",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Bathroom_WashingMachine.glb",
+      "bytes": 16584,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bed_bunk",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Bed_Bunk.glb",
+      "bytes": 31692,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bed_king",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Bed_King.glb",
+      "bytes": 25676,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bed_single",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Bed_Single.glb",
+      "bytes": 23080,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bookshelf",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Bookshelf.glb",
+      "bytes": 8172,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "carpet_1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Carpet_1.glb",
+      "bytes": 6020,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "carpet_2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Carpet_2.glb",
+      "bytes": 5724,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "carpet_round",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Carpet_Round.glb",
+      "bytes": 6628,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "chair_1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Chair_1.glb",
+      "bytes": 13360,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "chair_2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Chair_2.glb",
+      "bytes": 18076,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "chair_3",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Chair_3.glb",
+      "bytes": 22084,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "chair_4",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Chair_4.glb",
+      "bytes": 13644,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "column_round1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Column_Round1.glb",
+      "bytes": 10748,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "column_round2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Column_Round2.glb",
+      "bytes": 15584,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "column_round3",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Column_Round3.glb",
+      "bytes": 15600,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "column_squarebig",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Column_SquareBig.glb",
+      "bytes": 9684,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "column_squaresmall",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Column_SquareSmall.glb",
+      "bytes": 8532,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "couch_l",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Couch_L.glb",
+      "bytes": 30700,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "couch_large1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Couch_Large1.glb",
+      "bytes": 30800,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "couch_large2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Couch_Large2.glb",
+      "bytes": 37028,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "couch_large3",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Couch_Large3.glb",
+      "bytes": 35560,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "couch_medium1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Couch_Medium1.glb",
+      "bytes": 22940,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "couch_medium2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Couch_Medium2.glb",
+      "bytes": 24232,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "couch_small1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Couch_Small1.glb",
+      "bytes": 19048,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "couch_small2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Couch_Small2.glb",
+      "bytes": 14940,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "curtains_double",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Curtains_Double.glb",
+      "bytes": 13312,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "curtains_single",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Curtains_Single.glb",
+      "bytes": 9952,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "door_1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Door_1.glb",
+      "bytes": 24320,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "door_2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Door_2.glb",
+      "bytes": 23552,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "door_3",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Door_3.glb",
+      "bytes": 30724,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "door_4",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Door_4.glb",
+      "bytes": 42852,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "door_5",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Door_5.glb",
+      "bytes": 61568,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "door_6",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Door_6.glb",
+      "bytes": 41636,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "door_7",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Door_7.glb",
+      "bytes": 11228,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "door_8",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Door_8.glb",
+      "bytes": 67044,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "door_9",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Door_9.glb",
+      "bytes": 43820,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "door_double",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Door_Double.glb",
+      "bytes": 63624,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "drawer_1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Drawer_1.glb",
+      "bytes": 14944,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "drawer_2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Drawer_2.glb",
+      "bytes": 15996,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "drawer_3",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Drawer_3.glb",
+      "bytes": 33912,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "drawer_4",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Drawer_4.glb",
+      "bytes": 17896,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "drawer_5",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Drawer_5.glb",
+      "bytes": 20612,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "fireplace",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Fireplace.glb",
+      "bytes": 17728,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "fork",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Fork.glb",
+      "bytes": 8244,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "houseplant_1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Houseplant_1.glb",
+      "bytes": 10696,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "houseplant_2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Houseplant_2.glb",
+      "bytes": 17960,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "houseplant_3",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Houseplant_3.glb",
+      "bytes": 23044,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "houseplant_4",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Houseplant_4.glb",
+      "bytes": 14412,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "houseplant_5",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Houseplant_5.glb",
+      "bytes": 20796,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "houseplant_6",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Houseplant_6.glb",
+      "bytes": 25884,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "houseplant_7",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Houseplant_7.glb",
+      "bytes": 16636,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "houseplant_8",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Houseplant_8.glb",
+      "bytes": 19568,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "kitchen_1drawers",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Kitchen_1Drawers.glb",
+      "bytes": 7688,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "kitchen_2drawers",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Kitchen_2Drawers.glb",
+      "bytes": 10564,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "kitchen_3drawers",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Kitchen_3Drawers.glb",
+      "bytes": 13248,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "kitchen_cabinet1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Kitchen_Cabinet1.glb",
+      "bytes": 6148,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "kitchen_cabinet2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Kitchen_Cabinet2.glb",
+      "bytes": 6152,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "kitchen_cabinetsmall",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Kitchen_CabinetSmall.glb",
+      "bytes": 6084,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "kitchen_fridge",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Kitchen_Fridge.glb",
+      "bytes": 17360,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "kitchen_oven",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Kitchen_Oven.glb",
+      "bytes": 29968,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "kitchen_oven_large",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Kitchen_Oven_Large.glb",
+      "bytes": 22896,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "kitchen_sink",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Kitchen_Sink.glb",
+      "bytes": 27220,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "knife",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Knife.glb",
+      "bytes": 5004,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_ceiling1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Ceiling1.glb",
+      "bytes": 10312,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_ceiling2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Ceiling2.glb",
+      "bytes": 8840,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_ceiling3",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Ceiling3.glb",
+      "bytes": 26564,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_ceiling4",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Ceiling4.glb",
+      "bytes": 26540,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_ceiling5",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Ceiling5.glb",
+      "bytes": 5584,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_ceiling6",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Ceiling6.glb",
+      "bytes": 6280,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_ceilingsingle",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_CeilingSingle.glb",
+      "bytes": 10360,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_chandelier",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Chandelier.glb",
+      "bytes": 25380,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_cube",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Cube.glb",
+      "bytes": 23532,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_cube2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Cube2.glb",
+      "bytes": 24384,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_desk",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Desk.glb",
+      "bytes": 12832,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_floor1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Floor1.glb",
+      "bytes": 10112,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_floor2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Floor2.glb",
+      "bytes": 10136,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_floor3",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Floor3.glb",
+      "bytes": 9964,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_floor4",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Floor4.glb",
+      "bytes": 10152,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_icosahedron",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Icosahedron.glb",
+      "bytes": 61884,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_icosahedron2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Icosahedron2.glb",
+      "bytes": 173876,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_small",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Small.glb",
+      "bytes": 5584,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_stand1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Stand1.glb",
+      "bytes": 10920,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "light_stand2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Light_Stand2.glb",
+      "bytes": 10136,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "nightstand_1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/NightStand_1.glb",
+      "bytes": 10500,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "nightstand_2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/NightStand_2.glb",
+      "bytes": 11148,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "nightstand_3",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/NightStand_3.glb",
+      "bytes": 14364,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "plate_1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Plate_1.glb",
+      "bytes": 4664,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "plate_2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Plate_2.glb",
+      "bytes": 6376,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "plate_3",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Plate_3.glb",
+      "bytes": 5624,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "shelf_1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Shelf_1.glb",
+      "bytes": 6872,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "shelf_2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Shelf_2.glb",
+      "bytes": 8152,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "shelf_large",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Shelf_Large.glb",
+      "bytes": 13436,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "shelf_small1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Shelf_Small1.glb",
+      "bytes": 8828,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "shelf_small2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Shelf_Small2.glb",
+      "bytes": 6668,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "shelf_small3",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Shelf_Small3.glb",
+      "bytes": 4292,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "spoon",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Spoon.glb",
+      "bytes": 5100,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "stool",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Stool.glb",
+      "bytes": 18068,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "table_roundlarge",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Table_RoundLarge.glb",
+      "bytes": 23024,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "table_roundsmall",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Table_RoundSmall.glb",
+      "bytes": 18704,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "table_roundsmall2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Table_RoundSmall2.glb",
+      "bytes": 25236,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "trashcan_cylindric",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Trashcan_Cylindric.glb",
+      "bytes": 12636,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "trashcan_green",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Trashcan_Green.glb",
+      "bytes": 24452,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "trashcan_large",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Trashcan_Large.glb",
+      "bytes": 21140,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "trashcan_small1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Trashcan_Small1.glb",
+      "bytes": 11796,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "trashcan_small2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Trashcan_Small2.glb",
+      "bytes": 13856,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "window_large1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Window_Large1.glb",
+      "bytes": 13892,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "window_large2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Window_Large2.glb",
+      "bytes": 20180,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "window_round1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Window_Round1.glb",
+      "bytes": 6532,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "window_round2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Window_Round2.glb",
+      "bytes": 7184,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "window_round3",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Window_Round3.glb",
+      "bytes": 8528,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "window_small1",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Window_Small1.glb",
+      "bytes": 7812,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "window_small2",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Window_Small2.glb",
+      "bytes": 8992,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "window_small3",
+      "category": "home",
+      "relPath": "assets/3d/cc0_things/home/Window_Small3.glb",
+      "bytes": 7116,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_1.glb",
+      "bytes": 98204,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_2.glb",
+      "bytes": 90348,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_3.glb",
+      "bytes": 99468,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_4.glb",
+      "bytes": 131892,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_5.glb",
+      "bytes": 100164,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_autumn_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_Autumn_1.glb",
+      "bytes": 98220,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_autumn_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_Autumn_2.glb",
+      "bytes": 90348,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_autumn_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_Autumn_3.glb",
+      "bytes": 99484,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_autumn_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_Autumn_4.glb",
+      "bytes": 131908,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_autumn_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_Autumn_5.glb",
+      "bytes": 100176,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_dead_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_Dead_1.glb",
+      "bytes": 47996,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_dead_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_Dead_2.glb",
+      "bytes": 74420,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_dead_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_Dead_3.glb",
+      "bytes": 76644,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_dead_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_Dead_4.glb",
+      "bytes": 88328,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_dead_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_Dead_5.glb",
+      "bytes": 70428,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_snow_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_Snow_1.glb",
+      "bytes": 104660,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_snow_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_Snow_2.glb",
+      "bytes": 93760,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_snow_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_Snow_3.glb",
+      "bytes": 104192,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_snow_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_Snow_4.glb",
+      "bytes": 140508,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "birchtree_snow_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BirchTree_Snow_5.glb",
+      "bytes": 105104,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bushberries_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BushBerries_1.glb",
+      "bytes": 50896,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bushberries_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/BushBerries_2.glb",
+      "bytes": 45716,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bush_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Bush_1.glb",
+      "bytes": 21348,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bush_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Bush_2.glb",
+      "bytes": 16100,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bush_snow_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Bush_Snow_1.glb",
+      "bytes": 27584,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bush_snow_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Bush_Snow_2.glb",
+      "bytes": 21036,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "cactusflower_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CactusFlower_1.glb",
+      "bytes": 115764,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "cactusflowers_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CactusFlowers_2.glb",
+      "bytes": 84268,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "cactusflowers_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CactusFlowers_3.glb",
+      "bytes": 67844,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "cactusflowers_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CactusFlowers_4.glb",
+      "bytes": 90892,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "cactusflowers_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CactusFlowers_5.glb",
+      "bytes": 45960,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "cactus_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Cactus_1.glb",
+      "bytes": 30312,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "cactus_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Cactus_2.glb",
+      "bytes": 40580,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "cactus_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Cactus_3.glb",
+      "bytes": 24160,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "cactus_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Cactus_4.glb",
+      "bytes": 63908,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "cactus_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Cactus_5.glb",
+      "bytes": 31940,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_1.glb",
+      "bytes": 158708,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_2.glb",
+      "bytes": 162108,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_3.glb",
+      "bytes": 89340,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_4.glb",
+      "bytes": 76780,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_5.glb",
+      "bytes": 101896,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_autumn_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_Autumn_1.glb",
+      "bytes": 158724,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_autumn_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_Autumn_2.glb",
+      "bytes": 163172,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_autumn_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_Autumn_3.glb",
+      "bytes": 89356,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_autumn_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_Autumn_4.glb",
+      "bytes": 76796,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_autumn_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_Autumn_5.glb",
+      "bytes": 101912,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_dead_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_Dead_1.glb",
+      "bytes": 129160,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_dead_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_Dead_2.glb",
+      "bytes": 129160,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_dead_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_Dead_3.glb",
+      "bytes": 52696,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_dead_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_Dead_4.glb",
+      "bytes": 56148,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_dead_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_Dead_5.glb",
+      "bytes": 78616,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_snow_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_Snow_1.glb",
+      "bytes": 164120,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_snow_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_Snow_2.glb",
+      "bytes": 168504,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_snow_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_Snow_3.glb",
+      "bytes": 95340,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_snow_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_Snow_4.glb",
+      "bytes": 80792,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "commontree_snow_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/CommonTree_Snow_5.glb",
+      "bytes": 107264,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "corn_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Corn_1.glb",
+      "bytes": 33172,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "corn_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Corn_2.glb",
+      "bytes": 43288,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "flowers",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Flowers.glb",
+      "bytes": 26560,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "grass",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Grass.glb",
+      "bytes": 12632,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "grass_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Grass_2.glb",
+      "bytes": 12636,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "grass_short",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Grass_Short.glb",
+      "bytes": 12656,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "lilypad",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Lilypad.glb",
+      "bytes": 23784,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "palmtree_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PalmTree_1.glb",
+      "bytes": 100824,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "palmtree_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PalmTree_2.glb",
+      "bytes": 71184,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "palmtree_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PalmTree_3.glb",
+      "bytes": 88128,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "palmtree_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PalmTree_4.glb",
+      "bytes": 63764,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pinetree_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PineTree_1.glb",
+      "bytes": 106060,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pinetree_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PineTree_2.glb",
+      "bytes": 93688,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pinetree_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PineTree_3.glb",
+      "bytes": 131548,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pinetree_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PineTree_4.glb",
+      "bytes": 94396,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pinetree_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PineTree_5.glb",
+      "bytes": 87452,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pinetree_autumn_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PineTree_Autumn_1.glb",
+      "bytes": 107128,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pinetree_autumn_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PineTree_Autumn_2.glb",
+      "bytes": 94756,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pinetree_autumn_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PineTree_Autumn_3.glb",
+      "bytes": 132620,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pinetree_autumn_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PineTree_Autumn_4.glb",
+      "bytes": 95460,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pinetree_autumn_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PineTree_Autumn_5.glb",
+      "bytes": 88524,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pinetree_snow_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PineTree_Snow_1.glb",
+      "bytes": 107116,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pinetree_snow_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PineTree_Snow_2.glb",
+      "bytes": 94744,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pinetree_snow_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PineTree_Snow_3.glb",
+      "bytes": 132604,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pinetree_snow_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PineTree_Snow_4.glb",
+      "bytes": 95448,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pinetree_snow_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/PineTree_Snow_5.glb",
+      "bytes": 88504,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "plant_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Plant_1.glb",
+      "bytes": 18416,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "plant_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Plant_2.glb",
+      "bytes": 16040,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "plant_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Plant_3.glb",
+      "bytes": 34872,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "plant_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Plant_4.glb",
+      "bytes": 29152,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "plant_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Plant_5.glb",
+      "bytes": 36992,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_1.glb",
+      "bytes": 5516,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_2.glb",
+      "bytes": 6100,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_3.glb",
+      "bytes": 5812,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_4.glb",
+      "bytes": 8884,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_5.glb",
+      "bytes": 6644,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_6",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_6.glb",
+      "bytes": 7760,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_7",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_7.glb",
+      "bytes": 6904,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_moss_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_Moss_1.glb",
+      "bytes": 6560,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_moss_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_Moss_2.glb",
+      "bytes": 7084,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_moss_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_Moss_3.glb",
+      "bytes": 6376,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_moss_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_Moss_4.glb",
+      "bytes": 9932,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_moss_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_Moss_5.glb",
+      "bytes": 7532,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_moss_6",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_Moss_6.glb",
+      "bytes": 8808,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_moss_7",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_Moss_7.glb",
+      "bytes": 7484,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_snow_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_Snow_1.glb",
+      "bytes": 8288,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_snow_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_Snow_2.glb",
+      "bytes": 9260,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_snow_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_Snow_3.glb",
+      "bytes": 7892,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_snow_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_Snow_4.glb",
+      "bytes": 13176,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_snow_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_Snow_5.glb",
+      "bytes": 9480,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_snow_6",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_Snow_6.glb",
+      "bytes": 12480,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rock_snow_7",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Rock_Snow_7.glb",
+      "bytes": 11056,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "treestump",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/TreeStump.glb",
+      "bytes": 16408,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "treestump_moss",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/TreeStump_Moss.glb",
+      "bytes": 15376,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "treestump_snow",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/TreeStump_Snow.glb",
+      "bytes": 16780,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "wheat",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Wheat.glb",
+      "bytes": 24108,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_1.glb",
+      "bytes": 109088,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_2.glb",
+      "bytes": 151272,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_3.glb",
+      "bytes": 59144,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_4.glb",
+      "bytes": 87472,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_5.glb",
+      "bytes": 90256,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_autumn_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_Autumn_1.glb",
+      "bytes": 109100,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_autumn_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_Autumn_2.glb",
+      "bytes": 151280,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_autumn_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_Autumn_3.glb",
+      "bytes": 59136,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_autumn_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_Autumn_4.glb",
+      "bytes": 87484,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_autumn_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_Autumn_5.glb",
+      "bytes": 90264,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_dead_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_Dead_1.glb",
+      "bytes": 63968,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_dead_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_Dead_2.glb",
+      "bytes": 102152,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_dead_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_Dead_3.glb",
+      "bytes": 23308,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_dead_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_Dead_4.glb",
+      "bytes": 44044,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_dead_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_Dead_5.glb",
+      "bytes": 28492,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_snow_1",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_Snow_1.glb",
+      "bytes": 113596,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_snow_2",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_Snow_2.glb",
+      "bytes": 155996,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_snow_3",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_Snow_3.glb",
+      "bytes": 62984,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_snow_4",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_Snow_4.glb",
+      "bytes": 92196,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "willow_snow_5",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/Willow_Snow_5.glb",
+      "bytes": 96492,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "woodlog",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/WoodLog.glb",
+      "bytes": 29332,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "woodlog_moss",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/WoodLog_Moss.glb",
+      "bytes": 39980,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "woodlog_snow",
+      "category": "nature",
+      "relPath": "assets/3d/cc0_things/nature/WoodLog_Snow.glb",
+      "bytes": 17864,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "armour",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/armour.glb",
+      "bytes": 57456,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "barn",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/barn.glb",
+      "bytes": 180948,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bell_tower",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/bell_tower.glb",
+      "bytes": 728440,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "blacksmith",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/blacksmith.glb",
+      "bytes": 518752,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "castle",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/castle.glb",
+      "bytes": 459232,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "chicken_coop",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/chicken_coop.glb",
+      "bytes": 47140,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "farmstead",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/farmstead.glb",
+      "bytes": 179364,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "gazebo",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/gazebo.glb",
+      "bytes": 39760,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "harbour",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/harbour.glb",
+      "bytes": 174124,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "inn",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/inn.glb",
+      "bytes": 363472,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "market_stand",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/market_stand.glb",
+      "bytes": 84716,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "shipwreck",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/shipwreck.glb",
+      "bytes": 233612,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "silo",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/silo.glb",
+      "bytes": 69704,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "treasure",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/treasure.glb",
+      "bytes": 351160,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "waterwheel",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/waterwheel.glb",
+      "bytes": 88332,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "windmill",
+      "category": "old",
+      "relPath": "assets/3d/cc0_things/old/windmill.glb",
+      "bytes": 334852,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "dolphin",
+      "category": "sea",
+      "relPath": "assets/3d/cc0_things/sea/Dolphin.glb",
+      "bytes": 60412,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "fish1",
+      "category": "sea",
+      "relPath": "assets/3d/cc0_things/sea/Fish1.glb",
+      "bytes": 70268,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "fish2",
+      "category": "sea",
+      "relPath": "assets/3d/cc0_things/sea/Fish2.glb",
+      "bytes": 63620,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "fish3",
+      "category": "sea",
+      "relPath": "assets/3d/cc0_things/sea/Fish3.glb",
+      "bytes": 81508,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "manta_ray",
+      "category": "sea",
+      "relPath": "assets/3d/cc0_things/sea/Manta_ray.glb",
+      "bytes": 101788,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "shark",
+      "category": "sea",
+      "relPath": "assets/3d/cc0_things/sea/Shark.glb",
+      "bytes": 77732,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "whale",
+      "category": "sea",
+      "relPath": "assets/3d/cc0_things/sea/Whale.glb",
+      "bytes": 68764,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "ant",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/ant.glb",
+      "bytes": 64312,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "bat",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/bat.glb",
+      "bytes": 66880,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "beetle",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/beetle.glb",
+      "bytes": 77600,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "butterfly",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/butterfly.glb",
+      "bytes": 30800,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "butterfly_blue",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/butterfly_blue.glb",
+      "bytes": 31632,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "butterfly_yellow",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/butterfly_yellow.glb",
+      "bytes": 30036,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "crab",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/crab.glb",
+      "bytes": 82616,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "crow",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/crow.glb",
+      "bytes": 28344,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "eagle",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/eagle.glb",
+      "bytes": 35368,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "frog",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/frog.glb",
+      "bytes": 133732,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "hummingbird",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/hummingbird.glb",
+      "bytes": 39048,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "macaw",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/macaw.glb",
+      "bytes": 38848,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "owl",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/owl.glb",
+      "bytes": 43940,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "parrot",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/parrot.glb",
+      "bytes": 48868,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "pigeon",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/pigeon.glb",
+      "bytes": 38060,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rat",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/rat.glb",
+      "bytes": 75792,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "sea_turtle",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/sea_turtle.glb",
+      "bytes": 78120,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "snake",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/snake.glb",
+      "bytes": 97496,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "snake_coiled",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/snake_coiled.glb",
+      "bytes": 152192,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "spider",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/spider.glb",
+      "bytes": 87100,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "starfish",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/starfish.glb",
+      "bytes": 102468,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "toad",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/toad.glb",
+      "bytes": 99660,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "turtle",
+      "category": "small",
+      "relPath": "assets/3d/cc0_things/small/turtle.glb",
+      "bytes": 76052,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "sign_noparking",
+      "category": "street",
+      "relPath": "assets/3d/cc0_things/street/Sign_NoParking.glb",
+      "bytes": 17892,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "sign_stop",
+      "category": "street",
+      "relPath": "assets/3d/cc0_things/street/Sign_Stop.glb",
+      "bytes": 21668,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "sign_triangle",
+      "category": "street",
+      "relPath": "assets/3d/cc0_things/street/Sign_Triangle.glb",
+      "bytes": 6864,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "streetlight_double",
+      "category": "street",
+      "relPath": "assets/3d/cc0_things/street/Streetlight_Double.glb",
+      "bytes": 135776,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "streetlight_single",
+      "category": "street",
+      "relPath": "assets/3d/cc0_things/street/Streetlight_Single.glb",
+      "bytes": 58844,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "streetlight_triple",
+      "category": "street",
+      "relPath": "assets/3d/cc0_things/street/Streetlight_Triple.glb",
+      "bytes": 152632,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "trafficlight",
+      "category": "street",
+      "relPath": "assets/3d/cc0_things/street/TrafficLight.glb",
+      "bytes": 27560,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "trafficlight_2",
+      "category": "street",
+      "relPath": "assets/3d/cc0_things/street/TrafficLight_2.glb",
+      "bytes": 30056,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "rowboat",
+      "category": "vehicles",
+      "relPath": "assets/3d/cc0_things/vehicles/rowboat.glb",
+      "bytes": 49888,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "steam_engine",
+      "category": "vehicles",
+      "relPath": "assets/3d/cc0_things/vehicles/steam_engine.glb",
+      "bytes": 187764,
+      "detailTier": "mid_bg_stylized"
+    },
+    {
+      "id": "tractor",
+      "category": "vehicles",
+      "relPath": "assets/3d/cc0_things/vehicles/tractor.glb",
+      "bytes": 234964,
+      "detailTier": "mid_bg_stylized"
+    }
+  ]
+}

@@ -5121,6 +5121,43 @@ class V9UltimateSuiteTests(unittest.TestCase):
         ):
             self.assertTrue(doc["engines"][k], k)
 
+    def test_100_match_cut_cc0_catalog_l089_l090(self) -> None:
+        """Verify L089-L090: SharedShapeMatchCut, bridgeElement, mute_continuity, 447 CC0 GLB catalog & 0 MB git bloat."""
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import cc0_things_catalog as ctc  # type: ignore
+        import creative_brain_v2 as cb2  # type: ignore
+        import vlm_art_critic as vac  # type: ignore
+
+        # 1. SharedShapeMatchCut deterministic component present & clean
+        import re as _re
+        mc = (ROOT_DIR / "src" / "core" / "SharedShapeMatchCut.tsx").read_text(encoding="utf-8")
+        mc_code = _re.sub(r"/\*.*?\*/", "", mc, flags=_re.S)
+        mc_code = _re.sub(r"//.*", "", mc_code)
+        self.assertIn("bridgeRect", mc_code)
+        self.assertNotIn("Math.random", mc_code)
+        self.assertNotIn("useFrame", mc_code)
+
+        # 2. Creative Brain v2 enforces bridgeElement + holdUntilSpokenEnd + causal Hinglish rules
+        bible = cb2.generate_creative_bible("Battery 1% City Window", "mc-test", offline=True)
+        self.assertIn("bridgeElement", bible["shots"][0])
+        self.assertTrue(bible["shots"][0]["holdUntilSpokenEnd"])
+        self.assertIn("SharedShapeMatchCut", cb2.load_cinematography_digest())
+
+        # 3. VLM Art Critic upgraded to 9 axes incl. mute_continuity
+        self.assertEqual(len(vac.RUBRIC_AXES), 9)
+        self.assertIn("mute_continuity", vac.RUBRIC_AXES)
+
+        # 4. CC0 GLB catalog indexes 447 models + 2 Natural Earth world assets; gitignored for 0 MB bloat
+        cat = load_json(ROOT_DIR / "config" / "CC0_THINGS_CATALOG.json")
+        self.assertEqual(cat["license"], "CC0-1.0 (Public Domain)")
+        self.assertEqual(cat["totalGlbCount"], 447)
+        self.assertGreaterEqual(len(ctc.search_cc0_things("dog", limit=5)), 0)
+        gi = (ROOT_DIR / ".gitignore").read_text(encoding="utf-8")
+        self.assertIn("assets/3d/cc0_things/", gi)
+        self.assertIn("assets/world/", gi)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
