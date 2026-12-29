@@ -66,18 +66,28 @@ jobs:
           echo "Audio duration: $DUR"
           mkdir -p out_master qa_frames look_qa out_meta
 
-          # 2.5K 1440p Rec.709 Master (zero haze/lut/grain)
+          # Auto-detect portrait (9:16) vs landscape (16:9) from raw_concat.mp4 so vertical reels never get squished!
+          SRC_W=$(ffprobe -v error -select_streams v:0 -show_entries stream=width -of default=nw=1:nk=1 raw_concat.mp4)
+          SRC_H=$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of default=nw=1:nk=1 raw_concat.mp4)
+          if [ "$SRC_H" -gt "$SRC_W" ]; then
+            M_W=1440; M_H=2560; D_W=1080; D_H=1920
+          else
+            M_W=2560; M_H=1440; D_W=1920; D_H=1080
+          fi
+          echo "Detected source ${SRC_W}x${SRC_H} -> master ${M_W}x${M_H}, delivery ${D_W}x${D_H}"
+
+          # 2.5K Rec.709 Master (zero haze/lut/grain)
           python3 pipeline/color_conform_v9.py \
             --video raw_concat.mp4 \
             --audio "$MASTER_WAV" \
-            --width 2560 --height 1440 \
+            --width "$M_W" --height "$M_H" \
             --lut none --grade none --grain 0 \
             --out "out_master/${EP_SLUG}_1440p.mp4" \
             --duration "$DUR"
 
           # Crisp 1080p Rec.709 inline-chat copy (fast mobile download, crisp quality)
           ffmpeg -y -v error -i "out_master/${EP_SLUG}_1440p.mp4" \
-            -vf "scale=1920:1080:flags=lanczos,setsar=1,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv" \
+            -vf "scale=${D_W}:${D_H}:flags=lanczos,setsar=1,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv" \
             -c:v libx264 -preset medium -crf 21 \
             -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
             -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off \
@@ -97,26 +107,29 @@ jobs:
             python3 pipeline/look_qa_v9.py "out_master/${EP_SLUG}_1440p.mp4" --artifacts-dir look_qa --strict --compact
             echo "LOOK_QA_RC=$?"
             echo "=== QA WALL V9 ==="
-            python3 pipeline/qa_wall_v9.py --episode "$EP_DIR/episode.v9.json" --mp4 "out_master/${EP_SLUG}_1440p.mp4"
+            python3 pipeline/qa_wall_v9.py --episode "$EP_DIR/episode.v9.json" --mp4 "out_master/${EP_SLUG}_1080p.mp4"
             echo "QA_WALL_RC=$?"
             echo "=== QA SUITE V9 ==="
-            python3 pipeline/qa_suite_v9.py --episode "$EP_DIR/episode.v9.json" --mp4 "out_master/${EP_SLUG}_1440p.mp4" --frames-dir qa_frames
+            python3 pipeline/qa_suite_v9.py --episode "$EP_DIR/episode.v9.json" --mp4 "out_master/${EP_SLUG}_1080p.mp4" --frames-dir qa_frames
             echo "QA_SUITE_RC=$?"
           } 2>&1 | tee out_meta/qa_report.txt
           set -e
 
-          # Extract 16-frame 4x4 contact sheet from the ACTUAL finished 1080p master MP4
+          # Extract 16-frame 4x4 contact sheet from the ACTUAL finished 1080p master MP4 (aspect-aware)
           python3 - << 'PY'
           import json, pathlib, subprocess
           from PIL import Image, ImageDraw
           mp4 = f"out_master/${{ inputs.episode_slug }}_1080p.mp4"
           dur = float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",mp4], text=True).strip())
-          # Capture key fixed beats too (b001, b005, b007, b009, b010, b011, b013, b014, b015, b016, b018, b019, b020, b021, b022, b023)
+          w_s = int(subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0","-show_entries","stream=width","-of","default=nw=1:nk=1",mp4], text=True).strip())
+          h_s = int(subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0","-show_entries","stream=height","-of","default=nw=1:nk=1",mp4], text=True).strip())
           ep = json.loads(pathlib.Path("episodes/${{ inputs.episode_slug }}/episode.v9.json").read_text())
-          targets = {"b001","b005","b007","b009","b010","b011","b013","b014","b015","b016","b018","b019","b020","b021","b022","b023"}
+          beats = ep["beats"]
+          idxs = sorted(set(round(i * (len(beats) - 1) / 15) for i in range(min(16, len(beats)))))
+          targets = {beats[i]["id"] for i in idxs}
           cur = 0.0
           frames = []
-          for b in ep["beats"]:
+          for b in beats:
               d = float(b["durationSec"])
               if b["id"] in targets:
                   ts = min(dur - 0.1, cur + d * 0.62)
@@ -124,15 +137,16 @@ jobs:
                   subprocess.run(["ffmpeg","-y","-v","error","-ss",f"{ts:.2f}","-i",mp4,"-frames:v","1","-q:v","3",fp], check=True)
                   frames.append((b["id"], fp))
               cur += d
-          cols, tw, th = 4, 480, 270
-          rows = (len(frames) + cols - 1) // cols
+          cols = 4
+          tw, th = (270, 480) if h_s > w_s else (480, 270)
+          rows = max(1, (len(frames) + cols - 1) // cols)
           sheet = Image.new("RGB", (cols * tw, rows * th), (8, 10, 14))
           dr = ImageDraw.Draw(sheet)
           for i, (bid, fp) in enumerate(frames):
               r, c = divmod(i, cols)
               sheet.paste(Image.open(fp).convert("RGB").resize((tw, th)), (c * tw, r * th))
-              dr.rectangle([c * tw + 6, r * th + 6, c * tw + 68, r * th + 28], fill=(0, 0, 0))
-              dr.text((c * tw + 14, r * th + 12), bid, fill=(250, 204, 21))
+              dr.rectangle([c * tw + 6, r * th + 6, c * tw + 74, r * th + 28], fill=(0, 0, 0))
+              dr.text((c * tw + 12, r * th + 12), bid, fill=(250, 204, 21))
           sheet.save("out_meta/master_16sheet.jpg", quality=90)
           PY
 
