@@ -102,6 +102,110 @@
       "isRegex": true,
       "exclude": [],
       "fixHint": "Remove stray console.log() noise from production scene modules."
+    },
+    {
+      "id": "BH-011",
+      "lessonId": "L070",
+      "severity": "HIGH",
+      "globs": ["src/core/LiquidGlass*.tsx", "src/scenes/**/*.tsx"],
+      "pattern": "pow\\([^)]*0\\.56",
+      "isRegex": true,
+      "exclude": [],
+      "fixHint": "Never use pow(..., 0.56) astroid star SDF (diagonal seam kink); use C1 smooth-max rounded-tip crystal star SDF."
+    },
+    {
+      "id": "BH-012",
+      "lessonId": "L044",
+      "severity": "HIGH",
+      "globs": ["src/scenes/PolarityFlipXRay.tsx", "src/scenes/HanzlaPills.tsx"],
+      "pattern": ".toUpperCase()",
+      "isRegex": false,
+      "exclude": [],
+      "fixHint": "Never call .toUpperCase() on Devanagari or scientific units (corrupts matras and µs -> ΜS)."
+    },
+    {
+      "id": "BH-013",
+      "lessonId": "L021",
+      "severity": "BLOCKER",
+      "globs": ["src/scenes/**/*.tsx", "src/scenes/**/*.ts"],
+      "pattern": "[\"']episodes/",
+      "isRegex": true,
+      "exclude": [],
+      "fixHint": "Never hardcode episodes/ paths inside reusable scene modules; read dynamic beat.visualData.mediaDir."
+    },
+    {
+      "id": "BH-014",
+      "lessonId": "L061",
+      "severity": "BLOCKER",
+      "globs": ["src/**/*.tsx", "src/**/*.ts"],
+      "pattern": "\\b(?:MeshLambertMaterial|MeshPhongMaterial|meshLambertMaterial|meshPhongMaterial)\\b",
+      "isRegex": true,
+      "exclude": [],
+      "fixHint": "Use PBR MeshStandardMaterial/MeshPhysicalMaterial (Lambert/Phong banned by Realism Constitution)."
+    },
+    {
+      "id": "BH-015",
+      "lessonId": "L074",
+      "severity": "CRITICAL",
+      "globs": ["pipeline/lemo_qa_bridge.py"],
+      "pattern": "detect_alternating_strobe",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep alternating-frame strobe detector active in WALL-09 to block 15Hz multi-tab PBR texture flicker."
+    },
+    {
+      "id": "BH-016",
+      "lessonId": "L062",
+      "severity": "HIGH",
+      "globs": ["cloud/colab_v9_gpu.ipynb"],
+      "pattern": "10_nvidia.json",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep NVIDIA Tesla T4 EGL unlock (10_nvidia.json) in Colab GPU notebook (~42x faster than CPU SwiftShader)."
+    },
+    {
+      "id": "BH-017",
+      "lessonId": "L003",
+      "severity": "BLOCKER",
+      "globs": ["src/scenes/**/*.tsx"],
+      "pattern": "\\buseFrame\\s*\\(",
+      "isRegex": true,
+      "exclude": [],
+      "fixHint": "Never use R3F useFrame() inside Remotion scenes; drive all animation strictly from useCurrentFrame()."
+    },
+    {
+      "id": "BH-018",
+      "lessonId": "L073",
+      "severity": "HIGH",
+      "globs": ["pipeline/audio_master_v9.py"],
+      "pattern": "afftdn=",
+      "isRegex": false,
+      "exclude": [],
+      "fixHint": "Never apply afftdn denoising to clean Enceladus TTS (degrades close-mic voice fidelity)."
+    },
+    {
+      "id": "BH-019",
+      "lessonId": "L081",
+      "severity": "CRITICAL",
+      "globs": [".github/workflows/v9-factory.yml"],
+      "pattern": "allow_unapproved_render:",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep allow_unapproved_render (default false) gate in v9-factory.yml so full renders require approved stills."
+    },
+    {
+      "id": "BH-020",
+      "lessonId": "L071",
+      "severity": "HIGH",
+      "globs": ["src/scenes/QuantumShowcaseReel.tsx"],
+      "pattern": "flexShrink: 0",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep flexShrink: 0 on OLED gauge overlays to prevent vertical mercury bar squashing."
     }
   ]
 }

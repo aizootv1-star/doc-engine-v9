@@ -905,6 +905,16 @@
       "checkType": "code_note",
       "target": "pipeline/factory_gate.py",
       "requiredPattern": "GATE-09-BUG-HUNTER"
+    },
+    {
+      "id": "L085",
+      "date": "2026-12-29",
+      "severity": "HIGH",
+      "title": "Permanent USER_VIDEO_PLAYBOOK.json (12 video-type recipes) + BH-011..BH-020 expanded global rules",
+      "rootCause": "Lessons from all user prompts (Liquid Glass v4 silky V03, OLED cutouts, P(DOOM) 130.4 BPM, AI Risk typography, Water Caustics, Space/Mars strobe-free, Voxel/minecraft-lyrics, Jungle promo, Personal AI agent, Gaussian splat, skipped Blender/Unreal/Unity, Colab T4 EGL) lived scattered in chat history and stale memories instead of one machine-tracked playbook and expanded BH rules.",
+      "fix": "Created config/USER_VIDEO_PLAYBOOK.json (all 12 video-type recipes + zero-manual-CLI pipeline + user skips), expanded BUG_HUNTER_RULES.json from 10 to 20 verified zero-false-positive rules (BH-011..BH-020), updated FACTORY_AGENTS.md pointer and stale global memory.",
+      "checkType": "file_exists",
+      "target": "config/USER_VIDEO_PLAYBOOK.json"
     }
   ]
 }

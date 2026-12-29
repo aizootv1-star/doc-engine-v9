@@ -1,6 +1,7 @@
 # `FACTORY_AGENTS.md` — Unified 5-Stage Production Team Handbook (`doc-engine-v9`)
 
 > Consolidates `agents/01..05_*.md` + Deepesh `CREATIVE_DIRECTOR.md` / `COMPULSORY_ASSET_DENSITY_STANDARD.md` / `CRIME_DOCUMENTARY_STANDARD.md` + `youtube-automation/skills/` (7 SEO/Thumbnail/Upload guides) into **one sequential contract**.
+> **MANDATORY PRE-READ:** Also read `config/USER_VIDEO_PLAYBOOK.json` (ALL 12 user video-type recipes, skips, audio/glass/3D laws & zero-manual-CLI pipeline) and run `python3 factory.py bug-hunt --strict` (`20` `BH-*` rules + `ruff` + `oxlint`) BEFORE every push/render. Whenever a bug is fixed, auto-run `python3 factory.py learn`.
 
 ---
 

@@ -1,0 +1,145 @@
+{
+  "schemaVersion": "user_video_playbook.v1",
+  "updated": "2026-12-29",
+  "purpose": "Permanent master memory of ALL user prompts, taste rules, video-type recipes, skips, and zero-glitch engineering standards learned across sessions. Future agents MUST consult this file automatically so the user NEVER has to repeat a prompt rule or fix.",
+  "userPreferences": {
+    "zeroManualCli": true,
+    "note": "User does NOT run CLI commands. Agent runs ref-audit, bug-hunt --strict, stills_only, visual inspection, approve-stills, audit, learn, push, and gh run watch autonomously.",
+    "chatMediaEmbed": "Always embed rendered MP4/PNG/JPG inline with no-space absolute path on its own line.",
+    "defaultAudioVoice": "gemini-3.8-flash-tts Enceladus (48kHz, verbatim Hindi documentary style prompt, zero afftdn, -14.2 LUFS, <= -1.0 dBTP)",
+    "darkGlassBgmRule": "Never use upbeat synth-piano pop chords (bgm_groove.mp3 = 2.5% sub-bass) on dark glass reels. Use deep sub-bass beds: bgm_ticking.mp3 (68.6% sub) or bgm_tension.mp3 (54.2% sub) + crisp whoosh & sub-bass drops.",
+    "skippedTools": ["blender", "unreal_engine", "unity"],
+    "skippedReason": "Too slow/heavy for 15-min video workflows; stay 100% pure-code (Three.js r187 + Remotion 4.0.552 + HyperFrames 29/29 + 11 Skillry + C++20 + Prisma-CPU + WGSL).",
+    "computeRouting": {
+      "light2dUiAndFastStills": "GitHub Actions Cloud CPU (--gl=swangle)",
+      "heavyPhotoreal3d": "Google Colab Tesla T4 with /usr/share/glvnd/egl_vendor.d/10_nvidia.json EGL unlock (~42x faster than CPU SwiftShader)"
+    },
+    "honest2dVs3d": "Always state honestly upfront when organic/photoreal 3D subjects (earbuds, sneakers, Mars strata, characters, courtyards) need real .glb + Colab T4 or photoreal plates rather than pretending 2D Canvas or smooth procedural hills match them."
+  },
+  "universalZeroGlitchPipeline": [
+    "1. Audit-First (L083): If a reference video is given, run `python3 factory.py ref-audit --ref <video> --start <s> --dur <d> --out <dir>` BEFORE coding (exact BPM, cuts, luma, edge detail, motion, font).",
+    "2. Style & Skill Routing: Select from full 1,087 styles + config/SKILL_PACK_MAP.json (42 pins + 8 packs; zero quarantined skills).",
+    "3. Bug-Hunt Pre-Check (L084): Run `python3 factory.py bug-hunt --strict` (20 BH-001..BH-020 rules + ruff + oxlint) -> MUST be 0/0.",
+    "4. Realism & Color Locks (L062): unified agx_punchy (base renderer NoToneMapping under EffectComposer), n8ao.gammaCorrection=false, PCFShadowMap, fog=0.0 in vacuum/cleanroom/macro, zero double-grain/double-grade, bt709 tv SAR 1:1 CFR.",
+    "5. Stills-First Gate (L081 GATE-06): Render `stills_only=true` first, inspect PNGs side-by-side against ref with read_file, then run `factory.py approve-stills` before full MP4 render.",
+    "6. Math-Coupled Geometry & Zero Flicker (L074/L082): Atomic multi-map PBR texture settle + full material keys (WALL-09 alternating-strobe check), labels bound to exact proj3(...) corners, continuous capsule SDFs (never s += 2).",
+    "7. Audio & QA Gates: -14.2 LUFS / <= -1.0 dBTP, loop-seam QA for looping reels, p99.5 localized motion check for dark minimalist reels (L083), zero hardcoded demo text/data.",
+    "8. Closed-Loop Self-Learning (L084): Whenever a new bug/regression is caught and fixed, immediately record it via `factory.py learn` + LESSONS_LEDGER.json + unit test, push, and `gh run watch` CI green."
+  ],
+  "videoTypeRecipes": {
+    "liquid_glass_saas_reel": {
+      "refs": ["V02", "V04", "V07", "V08", "Shorts Growth v4"],
+      "modules": ["src/scenes/LiquidGlassReel.tsx", "src/core/LiquidGlassKit.tsx", "src/core/LiquidGlassShaderStage.tsx"],
+      "configRef": "config/LIQUID_GLASS_SYSTEM.json",
+      "mustHave": [
+        "Silky #021214 -> #042224 ocean-teal gradient + radial light blobs (ZERO fungus-like FBM blotches, L070)",
+        "C1 smooth-max rounded-tip hollow crystal star SDF (ZERO pow(..., 0.56) seam), with star parallax variation per scene",
+        "True Liquid Glass: curved top-left white specular highlight arc (0.60-0.85 opacity) + subtle diagonal sheen streak + dark glass cavity + rotating 1-1.5px prismatic rim",
+        "Soft wide angled volumetric god-rays (NOT a narrow static green flashlight triangle across every scene)",
+        "Dark<->Dark transitions: 2-phase camera push (outgoing scale 1->1.16 blur 14px opacity 1->0 over 0.14s, incoming scale 0.88->1 blur 10->0 over 0.20s) — ZERO 1-frame 50/50 ghost double-exposure",
+        "Yellow Diagonal Wipe: reveal Light Mode via clip-path directly behind 160px #EAE90A band over 0.32s (10+ frames easeInOut) — ZERO 1-frame early hard cut",
+        "Search bar uses translucent liquid-teal glass + cyan/violet caustic glow (NO flat matte red/blue 50/50 split) + soft vertical cyan beam behind arrow",
+        "Loop tail: ZERO blank empty ring dead hold; start next ring fade-in as Play orb expands; verify with `factory.py loop-qa`",
+        "Unified Hinglish copy + timeline ruler timestamps aligned exactly to HOOK/PAYOFF block edges"
+      ]
+    },
+    "product_hardware_cutout_oled": {
+      "refs": ["V01 Earbuds", "V05 Nike Volt", "Quantum Colder Than Space"],
+      "modules": ["src/scenes/EarbudsShowcaseReel.tsx", "src/scenes/QuantumShowcaseReel.tsx"],
+      "mustHave": [
+        "Real .glb + Colab T4 transmission OR photoreal AI plates for physical hardware; dynamic beat.visualData.mediaDir (zero hardcoded episodes/ paths)",
+        "Code-owned OLED overlays with flexShrink: 0 and whiteSpace: 'nowrap' so gauges never squash and units like '0.015 K' never wrap (L071)",
+        "Zero hallucinated counters; monotonic tabular-nums only"
+      ]
+    },
+    "pdoom_mixed_media_music_video": {
+      "refs": ["full.mp4 (130.4 BPM)"],
+      "modules": ["src/scenes/PDoomMusicVideo60.tsx"],
+      "mustHave": [
+        "60fps hard-cut sync (±0.05s) at 130.4 BPM, wide V9Montserrat (NOT tall Anton), mean luma 41-56",
+        "Dense geometry (58-ring funnel, 54-ring vortex, stacked extrusion UPPING, hollow neon OO glass-shatter FOOM, 3D Chinese Room vents/books, 112-row engraved Shoggoth)",
+        "TRAPPED IN THE / CHINESE ROOM clipped/rotated directly inside exact sPts[0..3] projected corners (zero translateY(-102px), L082)",
+        "Continuous tapered segment-capsule SDF tentacles (zero s += 2 islands, L082) + gentle camBreath motion drift",
+        "Never commit copyrighted full.mp4 audio to git"
+      ]
+    },
+    "ai_risk_kinetic_typography": {
+      "refs": ["User Prompt 3"],
+      "modules": ["src/scenes/PDoomTypographyReel.tsx"],
+      "mustHave": [
+        "Palette #0B0B0B bg, #EDEAE4 text, #FF5A1F signal orange, #6E6E6E muted gray linework",
+        "Fonts: JetBrainsMono (HUD/terminal), Anton (condensed headlines), PlayfairDisplay (serif poetic lines)",
+        "120 BPM hard cuts, upright wide left-to-right <textPath> funnel, ±20deg wave tilt, renormalized 100.0% softmax dropdown, readable ghosted TECH SAFETY outline",
+        "Corner crop marks + technical readouts + pulsing electronic ticks/glitches",
+        "QA-STR-01 uses localized 6Hz p99.5 motion check (L083) so minimalist typing frames do not false-fail"
+      ]
+    },
+    "water_caustics_webgl": {
+      "refs": ["User Prompt 4"],
+      "modules": ["src/scenes/three/WaterCaustics3D.tsx"],
+      "mustHave": [
+        "1:1 square continuous camera (zero cuts), oblique -> straight-down -> horizon tilt-up",
+        "Palette #1E4A4A deep teal, #3F7F74 sea green, #BFE8D8 caustic mint, #1A2A28 pebble shadow, #FFFFFF glints, #9FB3B5 hazy horizon",
+        "GLSL refraction, Voronoi moving caustics over pebbles, specular sun sparkles, subtle top-left UI pill + hand cursor orbit, ambient water lapping audio"
+      ]
+    },
+    "space_earth_mars_3d": {
+      "refs": ["Earth/Mars/Universe 3D user feedback"],
+      "modules": ["src/scenes/three/SpaceCinema3D.tsx", "src/scenes/three/GlobeChokepoint3D.tsx"],
+      "mustHave": [
+        "Equirectangular 2:1 planet maps validated by GATE-02 (never square cropped photos)",
+        "fog=0.0 and dustMode='none' in vacuum_space; zero milky haze",
+        "Atomic multi-map PBR texture settle + full material keys so parallel tabs NEVER strobe at 15Hz (L074 / WALL-09)",
+        "Honesty: smooth procedural hills != photoreal Mars crater/dust strata — route hero Mars vistas to photoreal plates + Colab T4"
+      ]
+    },
+    "documentary_explainer_long_short": {
+      "refs": ["Main / Science / Geopolitics / Crime"],
+      "modules": ["factory.py plan", "Dual-Department Remotion + HyperFrames"],
+      "mustHave": [
+        "claim_ledger.json crossVerified=true via Pass 1 + Pass 2 search_web",
+        "Enceladus VO-first (-14.2 LUFS, zero afftdn, >=260px bottom Shorts / >=92px Long safe Devanagari captions, 0.90em, letterSpacing: 0)",
+        "WALL-05/09 strict 2.2s cut/hold pacing, >=2 real camera moves, Deepesh variety.py motif budgets, 1 cohesive transition style"
+      ]
+    },
+    "voxel_block_lyrics_reel": {
+      "refs": ["minecraft-lyrics viral prompt"],
+      "modules": ["Three.js r187 voxel scene (original designs, no Minecraft IP/logos)"],
+      "mustHave": [
+        "Default 1080x1080 30fps 30s (or 1080x1920 reel, faces/words centered); bevelled cubes, distinct hero color + one returning story object",
+        "Demucs vocal separation + forced word alignment (never trust raw ASR timestamps); Devanagari via HarfBuzz shaping; cream normal / gold strong / red 'no' words; max 2 short rows",
+        "Single portal-transition camera (zero cuts/fades), freeze-on-drop beat moment, 8-16 subframe motion blur, seamless loop",
+        "Stop once with story table + per-line still sheet + short test clip before full render"
+      ]
+    },
+    "jungle_ai_promo_ui": {
+      "refs": ["User Prompt 1 (73s 16:9)"],
+      "mustHave": [
+        "Palette: jacket #1E4FD8, jungle #2F4A2A/#6FA04A, water #1FA89A, dark frosted prompt #1A1F24@70%, orange send #F08A5D, yellow pixel code #F2C14E, white card #FAFAFA",
+        "Needs real character/action plates or .glb + code-owned UI overlays (prompt bars, pixel expressions, chat bubbles)"
+      ]
+    },
+    "personal_ai_agent_launch": {
+      "refs": ["User Prompt 2 (83s 16:9)"],
+      "mustHave": [
+        "White canvas w/ soft peach #F7B58C + pale cyan #A8E0F0 corner gradients, #111111 text, #2BD4F0 cyan accents, bold geometric sans",
+        "Word-by-word spring scale-ins, floating email/chat cards, cyan checkmarks around 'All in one place' pill, bottom scrolling ticker, 110 BPM light electronic + soft pops"
+      ]
+    },
+    "stylized_courtyard_splat_shift": {
+      "refs": ["User Prompt 5 (23s 16:9)"],
+      "mustHave": [
+        "Photoreal daylight -> stylized painted shift (teal #2FA79A, red-orange #D9502E, scooter #F08A3C, deep blue #2B3F8C, lantern #FFB65C)",
+        "Smooth eased orbits -> overhead sweep -> archway push -> pull-back dissolve into floating splats on black (needs real splat/Colab T4 or photoreal plate input)"
+      ]
+    },
+    "data_chart_receipt_explainer": {
+      "refs": ["Finance / Business / Tech"],
+      "modules": ["src/scenes/ChartDataRaceStage.tsx", "src/scenes/ThermalReceiptPrinter.tsx"],
+      "mustHave": [
+        "ChartDataRaceStage reads visualData.items (not chartRows) and preserves decimals (0.3 km, 11.4 km)",
+        "ThermalReceiptPrinter locks dark #0F172A ink on white paper slip; zero fake 'EXHIBIT 01' placeholders"
+      ]
+    }
+  }
+}

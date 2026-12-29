@@ -4997,6 +4997,38 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertTrue(doc["engines"][k], k)
         self.assertGreaterEqual(doc["engines"]["bug_hunter_rules_count"], 10)
 
+    def test_98_user_video_playbook_and_bh020_l085(self) -> None:
+        """Verify L085: config/USER_VIDEO_PLAYBOOK.json (12 recipes) + expanded 20 BH rules cleanly green."""
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import bug_hunter_v9 as bh  # type: ignore
+
+        pb = load_json(ROOT_DIR / "config" / "USER_VIDEO_PLAYBOOK.json")
+        self.assertEqual(pb["schemaVersion"], "user_video_playbook.v1")
+        self.assertTrue(pb["userPreferences"]["zeroManualCli"])
+        self.assertIn("blender", pb["userPreferences"]["skippedTools"])
+        self.assertEqual(len(pb["videoTypeRecipes"]), 12)
+        for key in (
+            "liquid_glass_saas_reel",
+            "product_hardware_cutout_oled",
+            "pdoom_mixed_media_music_video",
+            "ai_risk_kinetic_typography",
+            "water_caustics_webgl",
+            "space_earth_mars_3d",
+            "documentary_explainer_long_short",
+            "voxel_block_lyrics_reel",
+        ):
+            self.assertIn(key, pb["videoTypeRecipes"])
+
+        rrep = bh.run_rule_scanner(ROOT_DIR)
+        self.assertTrue(rrep["ok"], rrep["findings"])
+        self.assertGreaterEqual(rrep["rulesChecked"], 20)
+
+        fa = (ROOT_DIR / "FACTORY_AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("config/USER_VIDEO_PLAYBOOK.json", fa)
+        self.assertIn("factory.py bug-hunt --strict", fa)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
