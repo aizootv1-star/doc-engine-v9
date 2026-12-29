@@ -13,6 +13,7 @@ import { getCurveProgress } from "../core/motionCurves.v9";
 import { LiquidGlassReel } from "./LiquidGlassReel";
 import { PDoomMusicVideo60 } from "./PDoomMusicVideo60";
 import { PDoomTypographyReel } from "./PDoomTypographyReel";
+import { HeartWithoutBrainReel } from "./HeartWithoutBrainReel";
 import type { SceneModuleProps } from "./sceneTypes";
 
 function inferMorphPair(beat: SceneModuleProps["beat"]): GsapMorphPairId {
@@ -39,6 +40,9 @@ export const GsapMotionStage: React.FC<SceneModuleProps> = (props) => {
   }
   if (beat.visualData?.gsapPreset?.startsWith("pdoom_")) {
     return <PDoomTypographyReel {...props} />;
+  }
+  if (beat.visualData?.gsapPreset?.startsWith("heart_doc_")) {
+    return <HeartWithoutBrainReel {...props} />;
   }
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();

@@ -119,7 +119,7 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
             f"{vmod}:{gp_id}:{pd_tag}"
             if (vmod == "GsapMotionStage" and gp_id.startswith("pdoom_") and pd_tag)
             else f"{vmod}:{gp_id}"
-            if (vmod == "GsapMotionStage" and (gp_id.startswith("glass_") or gp_id.startswith("pdoom_")))
+            if (vmod == "GsapMotionStage" and (gp_id.startswith("glass_") or gp_id.startswith("pdoom_") or gp_id.startswith("heart_doc_")))
             else f"{vmod}:{sc_id}"
             if (vmod == "StudioHero3D" and sc_id)
             else f"{vmod}:{wc_id}"

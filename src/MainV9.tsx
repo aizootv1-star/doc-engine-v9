@@ -92,10 +92,26 @@ const BeatFrameWrapper: React.FC<{
     preset === "petrol_to_port" ||
     beat.visualModule === "SplitTalkingHead";
 
+  const isHeartDoc = Boolean(beat.visualData?.gsapPreset?.startsWith("heart_doc_"));
+
   if (silentUiShowcase) {
     return (
       <AbsoluteFill style={{ backgroundColor: palette.bg, overflow: "hidden" }}>
         <SceneRouter beat={beat} palette={palette} globalFrame={globalFrame} voRig={voRig} />
+      </AbsoluteFill>
+    );
+  }
+
+  if (isHeartDoc) {
+    return (
+      <AbsoluteFill style={{ backgroundColor: "#030A10", overflow: "hidden" }}>
+        <SceneRouter beat={beat} palette={palette} globalFrame={globalFrame} voRig={voRig} />
+        <MuseumSubtitleBar
+          narration={beat.displayText || beat.narration}
+          accentColor={palette.accent}
+          wordTimings={beat.wordTimings}
+          preset={beat.visualData?.captionPreset || episodeCaptionPreset}
+        />
       </AbsoluteFill>
     );
   }
@@ -232,7 +248,13 @@ export const MainV9: React.FC<MainV9Props> = ({ episode, voRig, masterAudioPath 
     const hasNext = idx < episode.beats.length - 1;
     const isYellowWipe = isSilentShowcase && beat.visualData?.gsapPreset === "glass_v04_neon_arc_search";
     const isSeamlessSingleTake = beat.visualData?.heroShapePreset === "water_caustics";
-    const isHardCut = Boolean(beat.visualData?.gsapPreset?.startsWith("pdoom_"));
+    const curGp = beat.visualData?.gsapPreset || "";
+    const nextGp = hasNext ? episode.beats[idx + 1].visualData?.gsapPreset || "" : "";
+    const isSameHeartPair =
+      curGp.startsWith("heart_doc_") &&
+      nextGp.startsWith("heart_doc_") &&
+      curGp.slice(0, 12) === nextGp.slice(0, 12);
+    const isHardCut = Boolean(curGp.startsWith("pdoom_")) || isSameHeartPair;
     const beatTransFrames = isSeamlessSingleTake || isHardCut ? 0 : isYellowWipe ? yellowWipeFrames : defaultTransFrames;
     // Compensate TransitionSeries overlap cleanly so total rendered frames == exact audio duration!
     const seqDuration = baseFrames + (hasNext ? beatTransFrames : 0);
