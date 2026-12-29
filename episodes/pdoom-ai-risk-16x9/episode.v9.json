@@ -1,7 +1,7 @@
 {
   "schemaVersion": "v9.0",
   "slug": "pdoom-ai-risk-16x9",
-  "title": "AI Risk & P(DOOM) — 120 BPM Typographic Motion Reel",
+  "title": "AI Risk & P(DOOM) \u2014 120 BPM Typographic Motion Reel",
   "niche": "tech_fireship",
   "mode": "pilot",
   "fps": 30,
@@ -20,7 +20,14 @@
     "alreadyGrained": true,
     "gradeMode": "skip"
   },
-  "previewFrames": [205, 485, 795, 1110, 1315, 1725],
+  "previewFrames": [
+    205,
+    485,
+    795,
+    1110,
+    1345,
+    1770
+  ],
   "beats": [
     {
       "id": "b001",
@@ -40,7 +47,9 @@
       "bgmStem": "bgm_tension.mp3",
       "bgmDropMs": 0,
       "tensionPeak": false,
-      "typography": { "headline": "your training loss" },
+      "typography": {
+        "headline": "your training loss"
+      },
       "visualData": {
         "gsapPreset": "pdoom_loss_funnel",
         "pdoomShotTag": "funnel_a",
@@ -72,7 +81,9 @@
       "bgmStem": "bgm_tension.mp3",
       "bgmDropMs": 0,
       "tensionPeak": true,
-      "typography": { "headline": "L(theta) DESCENT" },
+      "typography": {
+        "headline": "L(theta) DESCENT"
+      },
       "visualData": {
         "gsapPreset": "pdoom_loss_funnel",
         "pdoomShotTag": "funnel_b",
@@ -104,7 +115,9 @@
       "bgmStem": "bgm_tension.mp3",
       "bgmDropMs": 0,
       "tensionPeak": false,
-      "typography": { "headline": "we had a –" },
+      "typography": {
+        "headline": "we had a \u2013"
+      },
       "visualData": {
         "gsapPreset": "pdoom_oscilloscope",
         "pdoomShotTag": "scope_a",
@@ -136,7 +149,9 @@
       "bgmStem": "bgm_tension.mp3",
       "bgmDropMs": 0,
       "tensionPeak": false,
-      "typography": { "headline": "SIGNAL DRIFT" },
+      "typography": {
+        "headline": "SIGNAL DRIFT"
+      },
       "visualData": {
         "gsapPreset": "pdoom_oscilloscope",
         "pdoomShotTag": "scope_b",
@@ -168,7 +183,9 @@
       "bgmStem": "bgm_tension.mp3",
       "bgmDropMs": 0,
       "tensionPeak": true,
-      "typography": { "headline": "The Omega Point's coming" },
+      "typography": {
+        "headline": "The Omega Point's coming"
+      },
       "visualData": {
         "gsapPreset": "pdoom_omega_point",
         "pdoomShotTag": "omega_a",
@@ -200,7 +217,9 @@
       "bgmStem": "bgm_tension.mp3",
       "bgmDropMs": 0,
       "tensionPeak": false,
-      "typography": { "headline": "t -> t*" },
+      "typography": {
+        "headline": "t -> t*"
+      },
       "visualData": {
         "gsapPreset": "pdoom_omega_point",
         "pdoomShotTag": "omega_b",
@@ -232,7 +251,9 @@
       "bgmStem": "bgm_tension.mp3",
       "bgmDropMs": 0,
       "tensionPeak": false,
-      "typography": { "headline": "> Gato, please" },
+      "typography": {
+        "headline": "> Gato, please"
+      },
       "visualData": {
         "gsapPreset": "pdoom_terminal_gato",
         "pdoomShotTag": "gato_a",
@@ -264,7 +285,9 @@
       "bgmStem": "bgm_tension.mp3",
       "bgmDropMs": 0,
       "tensionPeak": true,
-      "typography": { "headline": "SOFTMAX TOP-5" },
+      "typography": {
+        "headline": "SOFTMAX TOP-5"
+      },
       "visualData": {
         "gsapPreset": "pdoom_terminal_gato",
         "pdoomShotTag": "gato_b",
@@ -296,7 +319,9 @@
       "bgmStem": "bgm_tension.mp3",
       "bgmDropMs": 0,
       "tensionPeak": true,
-      "typography": { "headline": "BREAKING THROUGH" },
+      "typography": {
+        "headline": "BREAKING THROUGH"
+      },
       "visualData": {
         "gsapPreset": "pdoom_breaking_through",
         "pdoomShotTag": "break_a",
@@ -328,7 +353,9 @@
       "bgmStem": "bgm_tension.mp3",
       "bgmDropMs": 0,
       "tensionPeak": false,
-      "typography": { "headline": "TECH SAFETY" },
+      "typography": {
+        "headline": "TECH SAFETY"
+      },
       "visualData": {
         "gsapPreset": "pdoom_breaking_through",
         "pdoomShotTag": "break_b",
@@ -360,7 +387,9 @@
       "bgmStem": "bgm_tension.mp3",
       "bgmDropMs": 0,
       "tensionPeak": true,
-      "typography": { "headline": "P(DOOM)" },
+      "typography": {
+        "headline": "P(DOOM)"
+      },
       "visualData": {
         "gsapPreset": "pdoom_counter_line",
         "pdoomShotTag": "counter_a",
@@ -392,7 +421,9 @@
       "bgmStem": "bgm_tension.mp3",
       "bgmDropMs": 0,
       "tensionPeak": false,
-      "typography": { "headline": "P(DOOM) 3.14" },
+      "typography": {
+        "headline": "P(DOOM) 3.14"
+      },
       "visualData": {
         "gsapPreset": "pdoom_counter_line",
         "pdoomShotTag": "counter_b",
