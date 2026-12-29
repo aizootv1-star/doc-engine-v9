@@ -112,11 +112,14 @@ def validate_episode_schema(episode: dict[str, Any]) -> tuple[list[str], list[st
         # Prevent >=3 consecutive identical visual modules (key multi-shot presets by shot ID so distinct cinema/UI scenes pass)
         vd_obj = beat.get("visualData") or {}
         gp_id = str(vd_obj.get("gsapPreset") or "")
+        pd_tag = str(vd_obj.get("pdoomShotTag") or "")
         sc_id = str(vd_obj.get("spaceCinemaShot") or "")
         wc_id = str(vd_obj.get("waterShotTag") or "")
         variety_key = (
-            f"{vmod}:{gp_id}"
-            if (vmod == "GsapMotionStage" and gp_id.startswith("glass_"))
+            f"{vmod}:{gp_id}:{pd_tag}"
+            if (vmod == "GsapMotionStage" and gp_id.startswith("pdoom_") and pd_tag)
+            else f"{vmod}:{gp_id}"
+            if (vmod == "GsapMotionStage" and (gp_id.startswith("glass_") or gp_id.startswith("pdoom_")))
             else f"{vmod}:{sc_id}"
             if (vmod == "StudioHero3D" and sc_id)
             else f"{vmod}:{wc_id}"

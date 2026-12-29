@@ -275,6 +275,9 @@ export interface VisualDataSpec {
   waterTotalFrames?: number;
   waterStartFrame?: number;
   waterShotTag?: string;
+  pdoomStartFrame?: number;
+  pdoomSceneTotalFrames?: number;
+  pdoomShotTag?: string;
   terrainPeaks?: number[];
   svgPathData?: string;
   sourceClipPath?: string;
@@ -317,7 +320,13 @@ export interface VisualDataSpec {
     | "glass_v01_quantum_dual_chips"
     | "glass_v01_quantum_macro_chip"
     | "glass_v01_quantum_cryo_capsule"
-    | "glass_v01_quantum_space_vs_core";
+    | "glass_v01_quantum_space_vs_core"
+    | "pdoom_loss_funnel"
+    | "pdoom_oscilloscope"
+    | "pdoom_omega_point"
+    | "pdoom_terminal_gato"
+    | "pdoom_breaking_through"
+    | "pdoom_counter_line";
   lookStyle3d?: "lit" | "clay" | "paper" | "blueprint" | "toon" | "voxel" | "thermal" | "synth" | "chrome" | "neon";
   moveWeight?: "stretch" | "squish" | "jump" | "apart";
   worldEnv?: "studio" | "nature_day" | "nature_golden" | "night_neon";

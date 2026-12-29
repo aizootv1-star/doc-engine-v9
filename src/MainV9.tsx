@@ -232,7 +232,8 @@ export const MainV9: React.FC<MainV9Props> = ({ episode, voRig, masterAudioPath 
     const hasNext = idx < episode.beats.length - 1;
     const isYellowWipe = isSilentShowcase && beat.visualData?.gsapPreset === "glass_v04_neon_arc_search";
     const isSeamlessSingleTake = beat.visualData?.heroShapePreset === "water_caustics";
-    const beatTransFrames = isSeamlessSingleTake ? 0 : isYellowWipe ? yellowWipeFrames : defaultTransFrames;
+    const isHardCut = Boolean(beat.visualData?.gsapPreset?.startsWith("pdoom_"));
+    const beatTransFrames = isSeamlessSingleTake || isHardCut ? 0 : isYellowWipe ? yellowWipeFrames : defaultTransFrames;
     // Compensate TransitionSeries overlap cleanly so total rendered frames == exact audio duration!
     const seqDuration = baseFrames + (hasNext ? beatTransFrames : 0);
     const entry = { beat, from: cursorFrames, baseFrames, seqDuration, hasNext, beatTransFrames, isYellowWipe, idx };

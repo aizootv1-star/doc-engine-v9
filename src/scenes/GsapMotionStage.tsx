@@ -11,6 +11,7 @@ import {
 import { HinglishText } from "../core/HinglishTypography";
 import { getCurveProgress } from "../core/motionCurves.v9";
 import { LiquidGlassReel } from "./LiquidGlassReel";
+import { PDoomTypographyReel } from "./PDoomTypographyReel";
 import type { SceneModuleProps } from "./sceneTypes";
 
 function inferMorphPair(beat: SceneModuleProps["beat"]): GsapMorphPairId {
@@ -31,6 +32,9 @@ export const GsapMotionStage: React.FC<SceneModuleProps> = (props) => {
   const { beat, palette } = props;
   if (beat.visualData?.gsapPreset?.startsWith("glass_")) {
     return <LiquidGlassReel {...props} />;
+  }
+  if (beat.visualData?.gsapPreset?.startsWith("pdoom_")) {
+    return <PDoomTypographyReel {...props} />;
   }
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
