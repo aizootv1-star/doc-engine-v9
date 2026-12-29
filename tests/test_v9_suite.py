@@ -5029,6 +5029,98 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn("config/USER_VIDEO_PLAYBOOK.json", fa)
         self.assertIn("factory.py bug-hunt --strict", fa)
 
+    def test_99_creative_brain_v2_phases_1_2_3_l086_l088(self) -> None:
+        """Verify L086-L088: gemini_client_v9, vo_rig_builder, creative_brain_v2, vlm_art_critic, visual-skills CC BY 4.0, beat_this, hindi_align & Colab acting."""
+        import math as _math
+        import struct as _struct
+        import sys as _sys
+        import wave as _wave
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        _sys.path.insert(0, str(ROOT_DIR / "cloud"))
+        import beat_this_bridge as btb  # type: ignore
+        import colab_character_acting as cca  # type: ignore
+        import creative_brain_v2 as cb2  # type: ignore
+        import doctor_v9 as d9  # type: ignore
+        import gemini_client_v9 as gc9  # type: ignore
+        import hindi_align_bridge as hab  # type: ignore
+        import vlm_art_critic as vac  # type: ignore
+        import vo_rig_builder as vrb  # type: ignore
+
+        # 1. gemini_client_v9 parses JSON & probes cleanly (zero google.genai dependency!)
+        parsed = gc9.extract_json_object('```json\n{"ok": true, "score": 9.1}\n```')
+        self.assertEqual(parsed, {"ok": True, "score": 9.1})
+        self.assertFalse(gc9.probe_gemini_client()["requiresGoogleGenaiPkg"])
+
+        # 2. v9_draft.py dead google.genai import removed & tts_v9 wired to vo_rig_builder
+        v9d = (ROOT_DIR / "pipeline" / "v9_draft.py").read_text(encoding="utf-8")
+        self.assertNotIn("from google import genai", v9d)
+        self.assertIn("generate_json", v9d)
+        self.assertIn("build_vo_rig_track", (ROOT_DIR / "pipeline" / "tts_v9.py").read_text(encoding="utf-8"))
+
+        # 3. vo_rig_builder builds real M0..M4 visemes from a real synthetic WAV
+        with tempfile.TemporaryDirectory() as td:
+            wav_p = Path(td) / "synth.wav"
+            rig_p = Path(td) / "vo_rig_track.json"
+            sr = 24000
+            with _wave.open(str(wav_p), "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(sr)
+                frames = bytearray()
+                for i in range(sr * 3):
+                    t = i / float(sr)
+                    amp = 0.0 if (1.0 <= t < 1.8) else 0.65
+                    val = int(amp * 32767.0 * _math.sin(2.0 * _math.pi * 220.0 * t))
+                    frames.extend(_struct.pack("<h", val))
+                wf.writeframes(bytes(frames))
+            rig = vrb.build_vo_rig_track(wav_p, rig_p, fps=30)
+            self.assertEqual(rig["schemaVersion"], "v9.0")
+            self.assertEqual(len(rig["frames"]), 90)
+            self.assertEqual(rig["frames"][40]["viseme"], "M0")  # silence window
+            self.assertIn(rig["frames"][10]["viseme"], {"M2", "M3", "M4"})  # active speech
+
+            # 4. beat_this_bridge runs honest numpy_spectral_fallback cleanly
+            beats = btb.extract_beats(wav_p, prefer_neural=False)
+            self.assertEqual(beats["engine"], "numpy_spectral_fallback")
+
+            # 5. taste verdict logger round-trips cleanly
+            tlog = Path(td) / "TASTE_VERDICTS.jsonl"
+            vac.record_taste_verdict(verdict="like", category="lighting", note="Crisp top-left specular arc", log_path=tlog)
+            rows = vac.load_taste_verdicts(tlog)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["verdict"], "like")
+
+        # 6. creative_brain_v2 offline blueprint includes World Bible, Tournament & STAGE anchors
+        bible = cb2.generate_creative_bible("Liquid Glass Shorts Growth", "lg-test", offline=True)
+        self.assertEqual(bible["videoType"], "liquid_glass_saas_reel")
+        self.assertEqual(len(bible["tournament"]["concepts"]), 3)
+        self.assertIn("startAnchor", bible["shots"][0])
+        self.assertIn("endAnchor", bible["shots"][0])
+        self.assertIn("CC BY 4.0", cb2.load_cinematography_digest())
+
+        # 7. Phase 2+3 vendor attribution, aligner probe, Colab acting plans & doctor_v9
+        attr = (ROOT_DIR / "vendor" / "visual_skills_cinematography" / "ATTRIBUTION.md").read_text(encoding="utf-8")
+        self.assertIn("Serge Shima", attr)
+        self.assertIn("CC BY 4.0", attr)
+        self.assertIn("recommendedHindiBackend", hab.probe_aligners())
+        self.assertTrue(cca.build_colab_plan("talkinghead")["requiresColabT4"])
+        self.assertTrue(cca.build_colab_plan("musetalk")["requiresColabT4"])
+        self.assertFalse(cca.build_colab_plan("2d_cpu")["requiresColabT4"])
+
+        doc = d9.run_doctor()
+        for k in (
+            "gemini_client_v9_ready",
+            "creative_brain_v2_ready",
+            "vlm_art_critic_ready",
+            "vo_rig_builder_ready",
+            "visual_skills_cc_by_ready",
+            "beat_this_bridge_ready",
+            "hindi_align_bridge_ready",
+            "character_acting_stack_ready",
+        ):
+            self.assertTrue(doc["engines"][k], k)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

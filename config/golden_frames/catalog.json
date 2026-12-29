@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "golden_frames_catalog.v1",
+  "updated": "2026-12-29",
+  "purpose": "Curated domain benchmark frames used by pipeline/vlm_art_critic.py (--golden-ref) for side-by-side A/B visual taste judging. Do NOT commit copyrighted third-party stills.",
+  "domains": {
+    "liquid_glass_saas_reel": {
+      "targetBar": "Silky #021214->#042224 ocean-teal gradient, curved white top-left specular arc, zero FBM fungus blotches, C1 star SDF, 0.32s diagonal wipe",
+      "goldenFrames": [],
+      "negativeSlopFrames": []
+    },
+    "pdoom_mixed_media_music_video": {
+      "targetBar": "130.4 BPM wide V9Montserrat, mean luma 41-56, dense 58-ring funnel / capsule-SDF Shoggoth, math-coupled 3D sign corners",
+      "goldenFrames": [],
+      "negativeSlopFrames": []
+    },
+    "product_hardware_cutout_oled": {
+      "targetBar": "Real hardware cutout or Colab T4 GLB with crisp flexShrink:0 whiteSpace:nowrap OLED overlays",
+      "goldenFrames": [],
+      "negativeSlopFrames": []
+    },
+    "documentary_explainer_long_short": {
+      "targetBar": "Motivated key+rim lighting, clear focal hierarchy, >=260px bottom safe Devanagari captions, zero clutter",
+      "goldenFrames": [],
+      "negativeSlopFrames": []
+    },
+    "space_earth_mars_3d": {
+      "targetBar": "2:1 equirectangular Earth, vacuum fog=0.0, strobe-free multi-map PBR, photoreal horizon depth",
+      "goldenFrames": [],
+      "negativeSlopFrames": []
+    }
+  }
+}

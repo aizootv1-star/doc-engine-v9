@@ -33,6 +33,13 @@ Commands:
   python3 factory.py ref-audit --ref <ref.mp4> [--our <our.mp4>] [--start 6 --dur 30] [--out <dir>] [--json]
   python3 factory.py bug-hunt [--strict] [--json] [--skip-ruff] [--skip-oxlint]
   python3 factory.py learn --history | --title "..." --root-cause "..." --fix "..." --pattern "..." --glob "src/scenes/**/*.tsx"
+  python3 factory.py brainstorm --topic "<topic>" --slug <slug> [--video-type <type>] [--mode 9x16|16x9|1x1] [--offline-blueprint]
+  python3 factory.py vlm-critique critique <still.png...> [--golden-ref <ref.png>] [--goal "..."] | taste-log --history | --verdict like|reject --note "..."
+  python3 factory.py vo-rig <vo.wav> --out <vo_rig_track.json> [--fps 30]
+  python3 factory.py beats --probe | <audio_or_video> [--out beats.json]
+  python3 factory.py align --probe | <audio> [--transcript txt] [--lang hin] [--out words.json]
+  python3 factory.py char-acting --list | --plan 2d_cpu|talkinghead|musetalk|latentsync [--audio vo.wav]
+  python3 factory.py draft --episode-dir <dir> [--niche main] [--live-api] [--script <txt>]
   python3 factory.py ui-sfx --probe | <cues.json> <out.wav>
   python3 factory.py mocap list | info <clip> | path <clip> | convert <in.bvh> <out.json>
   python3 factory.py motion-recreate probe | measure | observe | register [args]
@@ -69,7 +76,18 @@ def main(argv: list[str] | None = None) -> int:
         "ref-audit": ("ref_audit_v9.py", ["--help"]),
         "bug-hunt": ("bug_hunter_v9.py", []),
         "learn": ("learn_v9.py", ["--history"]),
+        "brainstorm": ("creative_brain_v2.py", ["--help"]),
+        "vlm-critique": ("vlm_art_critic.py", ["taste-log", "--history"]),
+        "vo-rig": ("vo_rig_builder.py", ["--help"]),
+        "beats": ("beat_this_bridge.py", ["--probe"]),
+        "align": ("hindi_align_bridge.py", ["--probe"]),
+        "draft": ("v9_draft.py", ["--help"]),
     }
+    if raw_argv and raw_argv[0] == "char-acting":
+        return subprocess.run(
+            [sys.executable, str(ROOT / "cloud" / "colab_character_acting.py"), *(raw_argv[1:] or ["--list"])],
+            cwd=str(ROOT),
+        ).returncode
     if raw_argv and raw_argv[0] in passthrough:
         script, default_args = passthrough[raw_argv[0]]
         return _py(script, raw_argv[1:] or default_args)

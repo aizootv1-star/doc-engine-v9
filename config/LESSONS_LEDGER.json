@@ -915,6 +915,36 @@
       "fix": "Created config/USER_VIDEO_PLAYBOOK.json (all 12 video-type recipes + zero-manual-CLI pipeline + user skips), expanded BUG_HUNTER_RULES.json from 10 to 20 verified zero-false-positive rules (BH-011..BH-020), updated FACTORY_AGENTS.md pointer and stale global memory.",
       "checkType": "file_exists",
       "target": "config/USER_VIDEO_PLAYBOOK.json"
+    },
+    {
+      "id": "L086",
+      "date": "2026-12-29",
+      "severity": "HIGH",
+      "title": "Phase 1 Creative Brain v2, VLM Art-Director Critic, 8-key stdlib Gemini client & real vo_rig_track",
+      "rootCause": "All 6 director/script/critic files were 100% keyword/regex heuristics with zero live LLM/VLM thinking; v9_draft.py imported uninstalled google.genai on a single key; tts_v9.py never emitted vo_rig_track.json so ArticulatedCharacter ran fake looping mouths.",
+      "fix": "Added stdlib 8-key pipeline/gemini_client_v9.py (QuotaGuard + SHA-256 disk cache), fixed v9_draft.py, wired pipeline/vo_rig_builder.py into tts_v9.py, added pipeline/creative_brain_v2.py (Co-Director 3-concept tournament + World Bible + 4-role crew JSON), pipeline/vlm_art_critic.py (8-axis VideoScore2/VBench-2.0 rubric + TASTE_VERDICTS.jsonl), and config/golden_frames/catalog.json.",
+      "checkType": "file_exists",
+      "target": "pipeline/creative_brain_v2.py"
+    },
+    {
+      "id": "L087",
+      "date": "2026-12-29",
+      "severity": "MEDIUM",
+      "title": "Phase 2 smixs/visual-skills (CC BY 4.0 attributed) + CPJKU/beat_this (MIT) bridge",
+      "rootCause": "Director prompts lacked concrete Walter Murch editing, Three-Detail dramaturgy, Kelvin lighting & anti-slop craft vocabulary, and music videos relied on fragile FFT peak guesses instead of neural beat/downbeat tracking.",
+      "fix": "Vendored 132 KB lean CC BY 4.0 smixs/visual-skills references with full ATTRIBUTION.md & LICENSE into vendor/visual_skills_cinematography/ (wired into creative_brain_v2.py) and added pipeline/beat_this_bridge.py supporting CPJKU/beat_this (MIT) with explicitly labeled numpy_spectral_fallback.",
+      "checkType": "file_exists",
+      "target": "vendor/visual_skills_cinematography/ATTRIBUTION.md"
+    },
+    {
+      "id": "L088",
+      "date": "2026-12-29",
+      "severity": "MEDIUM",
+      "title": "Phase 3 Hindi forced-alignment bridge (ctc-forced-aligner BSD-2 / faster-whisper) + Colab T4 Character Acting stack",
+      "rootCause": "Devanagari/Hinglish word timing & lip-sync lacked a unified Meta MMS ctc-forced-aligner/faster-whisper bridge, and GPU-only ARKit 52 TalkingHead / Hindi MuseTalk / LatentSync routes had no honest manifest separating CPU from Colab T4.",
+      "fix": "Added pipeline/hindi_align_bridge.py (ctc-forced-aligner BSD-2 + pre-installed faster-whisper int8 + honest --probe), config/CHARACTER_ACTING_STACK.json, and cloud/colab_character_acting.py generating Colab T4 10_nvidia.json plans for TalkingHead (MIT), MuseTalk, and LatentSync.",
+      "checkType": "file_exists",
+      "target": "pipeline/hindi_align_bridge.py"
     }
   ]
 }

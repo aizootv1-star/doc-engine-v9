@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "character_acting_stack.v1",
+  "updated": "2026-12-29",
+  "purpose": "Honest compute-tier routing for 2D/3D character acting, lip-sync, facial expressions, and co-speech gestures without Blender.",
+  "tiers": {
+    "2d_cpu_local_and_cloud": {
+      "computeTarget": "termux_and_github_cpu",
+      "requiresColabT4": false,
+      "components": [
+        {
+          "name": "vo_rig_builder.py",
+          "license": "internal",
+          "role": "Real audio-driven RMS + ZCR M0..M4 visemes & pause-aware natural blinks (auto-wired into tts_v9.py)"
+        },
+        {
+          "name": "ArticulatedCharacter.tsx + TalkingHostRig.tsx",
+          "license": "internal",
+          "role": "Multi-pose sprite cutout rig (host_anchor, char_shocked, char_pointing_side) with eye->head->torso staggered follow-through"
+        },
+        {
+          "name": "faster-whisper (int8) / MahmoudAshraf97/ctc-forced-aligner (BSD-2)",
+          "license": "MIT / BSD-2-Clause",
+          "role": "Exact Hindi/Hinglish word boundaries via Meta MMS (1,100+ langs) for caption pops & stressed-syllable energy cues"
+        },
+        {
+          "name": "DanielSWolf/rhubarb-lip-sync (optional CLI)",
+          "license": "MIT",
+          "role": "Lightweight C++ CPU mouth-pose JSON for English/hybrid 2D cartoon rigs"
+        }
+      ]
+    },
+    "3d_expressive_colab_t4": {
+      "computeTarget": "colab_t4_egl_10_nvidia_json",
+      "requiresColabT4": true,
+      "components": [
+        {
+          "name": "met4citizen/TalkingHead",
+          "repo": "https://github.com/met4citizen/TalkingHead",
+          "license": "MIT",
+          "role": "Three.js real-time/headless full-body 3D avatar with ARKit 52 facial blendshapes, eye contact, moods, and gestures"
+        }
+      ]
+    },
+    "photoreal_hindi_lipsync_colab_t4": {
+      "computeTarget": "colab_t4_cuda",
+      "requiresColabT4": true,
+      "components": [
+        {
+          "name": "TMElyralab/MuseTalk",
+          "repo": "https://github.com/TMElyralab/MuseTalk",
+          "license": "MIT (verify checkpoint terms before commercial release)",
+          "role": "Audio-spectrogram VAE latent-space lip-sync (multilingual incl. Hindi) at 30+ fps on GPU"
+        },
+        {
+          "name": "bytedance/LatentSync",
+          "repo": "https://github.com/bytedance/LatentSync",
+          "license": "Apache-2.0 (verify checkpoint terms)",
+          "role": "High-fidelity diffusion lip-sync for photoreal Hindi talking clips on GPU"
+        }
+      ],
+      "licenseWarning": "Always audit companion model weights (e.g. LivePortrait face-detector non-commercial traps) before commercial distribution."
+    }
+  }
+}

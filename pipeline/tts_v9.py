@@ -507,6 +507,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"TTS_ALIGN_OK: ep={args.episode.name} status=cached")
     else:
         print(f"Alignment cached ({args.episode} unchanged).")
+
+    # Always emit real audio-driven vo_rig_track.json so ArticulatedCharacter never falls back to fake loops
+    vo_rig_json = ep_dir / "audio" / "vo_rig_track.json"
+    if raw_wav.is_file() and (args.force or not vo_rig_json.is_file() or res_align["status"] == "executed"):
+        from vo_rig_builder import build_vo_rig_track
+
+        ep_fps = int(ep.get("fps") or 30)
+        build_vo_rig_track(raw_wav, vo_rig_json, fps=ep_fps)
+        if not args.compact:
+            print(f"Built real vo_rig_track.json ({vo_rig_json}, fps={ep_fps})")
     return 0
 
 

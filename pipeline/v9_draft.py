@@ -4,14 +4,13 @@
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 from pathlib import Path
 from typing import Any
 
-from bridge_import import extract_json_payload, normalize_episode_payload
+from bridge_import import normalize_episode_payload
 from claim_gate import validate_claim_ledger
-from quota_guard import QuotaGuard
+from gemini_client_v9 import generate_json
 from style_director_v9 import auto_direct_episode, build_from_raw_script
 from v9_common import atomic_write_json, load_channel_config, load_json, load_models_config
 from v9_dag import V9DagRunner
@@ -152,19 +151,11 @@ def main(argv: list[str] | None = None) -> int:
             )
             atomic_write_json(ledger_path, out_ledger)
         elif args.live_api:
-            api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-            if not api_key:
-                raise RuntimeError("GEMINI_API_KEY missing in environment for --live-api")
-            QuotaGuard().check_and_consume("gemini_llm_calls", 1)
-            from google import genai  # type: ignore
-
-            client = genai.Client(api_key=api_key)
             prompt = (
                 f"Generate a V9 documentary episode JSON (schemaVersion='v9.0', niche='{args.niche}', slug='{args.episode_dir.name}') "
-                f"strictly grounded in these verified claims:\n{ledger_path.read_text(encoding="utf-8")}"
+                f"strictly grounded in these verified claims:\n{ledger_path.read_text(encoding='utf-8')}"
             )
-            resp = client.models.generate_content(model=model_id, contents=prompt)
-            raw = extract_json_payload(resp.text or "")
+            raw = generate_json(prompt, model_id=model_id, temperature=0.55)
             ep = normalize_episode_payload(raw, slug=args.episode_dir.name, niche=args.niche)
             if args.auto_direct:
                 ep = auto_direct_episode(ep)

@@ -206,6 +206,38 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Keep flexShrink: 0 on OLED gauge overlays to prevent vertical mercury bar squashing."
+    },
+    {
+      "id": "BH-021",
+      "lessonId": "L086",
+      "severity": "HIGH",
+      "globs": ["pipeline/v9_draft.py"],
+      "pattern": "from google import genai",
+      "isRegex": false,
+      "exclude": [],
+      "fixHint": "Use stdlib pipeline/gemini_client_v9.py (8-key GEMINI_API_KEYS rotation + cache) instead of uninstalled google.genai."
+    },
+    {
+      "id": "BH-022",
+      "lessonId": "L086",
+      "severity": "HIGH",
+      "globs": ["pipeline/tts_v9.py"],
+      "pattern": "build_vo_rig_track",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep tts_v9.py wired to vo_rig_builder.build_vo_rig_track so ArticulatedCharacter never falls back to fake looping mouths."
+    },
+    {
+      "id": "BH-023",
+      "lessonId": "L087",
+      "severity": "MEDIUM",
+      "globs": ["vendor/visual_skills_cinematography/ATTRIBUTION.md"],
+      "pattern": "CC BY 4.0",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Retain CC BY 4.0 attribution for vendored smixs/visual-skills references."
     }
   ]
 }
