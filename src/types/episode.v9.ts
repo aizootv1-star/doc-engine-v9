@@ -326,7 +326,8 @@ export interface VisualDataSpec {
     | "pdoom_omega_point"
     | "pdoom_terminal_gato"
     | "pdoom_breaking_through"
-    | "pdoom_counter_line";
+    | "pdoom_counter_line"
+    | "pdoom_mv60_reel";
   lookStyle3d?: "lit" | "clay" | "paper" | "blueprint" | "toon" | "voxel" | "thermal" | "synth" | "chrome" | "neon";
   moveWeight?: "stretch" | "squish" | "jump" | "apart";
   worldEnv?: "studio" | "nature_day" | "nature_golden" | "night_neon";

@@ -11,6 +11,7 @@ import {
 import { HinglishText } from "../core/HinglishTypography";
 import { getCurveProgress } from "../core/motionCurves.v9";
 import { LiquidGlassReel } from "./LiquidGlassReel";
+import { PDoomMusicVideo60 } from "./PDoomMusicVideo60";
 import { PDoomTypographyReel } from "./PDoomTypographyReel";
 import type { SceneModuleProps } from "./sceneTypes";
 
@@ -32,6 +33,9 @@ export const GsapMotionStage: React.FC<SceneModuleProps> = (props) => {
   const { beat, palette } = props;
   if (beat.visualData?.gsapPreset?.startsWith("glass_")) {
     return <LiquidGlassReel {...props} />;
+  }
+  if (beat.visualData?.gsapPreset?.startsWith("pdoom_mv60_")) {
+    return <PDoomMusicVideo60 {...props} />;
   }
   if (beat.visualData?.gsapPreset?.startsWith("pdoom_")) {
     return <PDoomTypographyReel {...props} />;
