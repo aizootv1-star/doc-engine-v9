@@ -159,7 +159,7 @@ export const HeartWithoutBrainReel: React.FC<SceneModuleProps> = ({ beat, global
       : 0;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#030A10", overflow: "hidden" }}>
+    <AbsoluteFill style={{ backgroundColor: "#030A10", overflow: "hidden", fontFamily: V9_FONTS.stackSans }}>
       {/* Camera-transformed plate + pixel-locked world-space annotations (`L082`) */}
       <AbsoluteFill
         style={{
@@ -179,22 +179,22 @@ export const HeartWithoutBrainReel: React.FC<SceneModuleProps> = ({ beat, global
           />
         )}
 
-        {/* World-locked amber chest heartbeat pulse (`plate_01_sleep.jpg`: exact 67%, 49%) */}
+        {/* World-locked amber chest heartbeat pulse (`plate_01_sleep.jpg`: exact 73%, 50%) */}
         {(scene === "01" || scene === "12") && (
           <div
             style={{
               position: "absolute",
-              left: "67%",
-              top: "49%",
+              left: "73%",
+              top: "50%",
               width: 112,
               height: 112,
               marginLeft: -56,
               marginTop: -56,
               borderRadius: "50%",
-              border: "2.5px solid rgba(255,158,74,0.88)",
-              transform: `scale(${(0.88 + beatPulse * 0.48).toFixed(3)})`,
-              opacity: 0.36 + beatPulse * 0.58,
-              boxShadow: "0 0 42px rgba(255,138,61,0.55)",
+              border: "2px solid rgba(255,176,96,0.72)",
+              transform: `scale(${(0.86 + beatPulse * 0.44).toFixed(3)})`,
+              opacity: 0.30 + beatPulse * 0.56,
+              boxShadow: "0 0 46px rgba(255,138,61,0.55), inset 0 0 24px rgba(255,158,74,0.28)",
               pointerEvents: "none",
             }}
           />
@@ -251,7 +251,7 @@ export const HeartWithoutBrainReel: React.FC<SceneModuleProps> = ({ beat, global
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between",
-              padding: "26px 32px",
+              padding: "20px 28px",
               boxSizing: "border-box",
             }}
           >
@@ -264,10 +264,10 @@ export const HeartWithoutBrainReel: React.FC<SceneModuleProps> = ({ beat, global
               </span>
             </div>
 
-            <svg width="100%" height="176" viewBox="0 0 760 176" preserveAspectRatio="none">
-              <line x1="0" y1="99" x2="760" y2="99" stroke="rgba(94,255,214,0.18)" strokeWidth="2" />
+            <svg width="100%" height="170" viewBox="0 0 760 170" preserveAspectRatio="none">
+              <line x1="0" y1="95" x2="760" y2="95" stroke="rgba(94,255,214,0.18)" strokeWidth="2" />
               <path
-                d={buildEcgPath(760, 176, -globalT * 0.55)}
+                d={buildEcgPath(760, 170, -globalT * 0.55)}
                 fill="none"
                 stroke="#5EFFD6"
                 strokeWidth="6"
@@ -278,7 +278,7 @@ export const HeartWithoutBrainReel: React.FC<SceneModuleProps> = ({ beat, global
 
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                <span style={{ fontFamily: V9_FONTS.stackMono, fontSize: 66, fontWeight: 900, color: "#FFFFFF", lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", flexShrink: 0 }}>
+                <span style={{ fontFamily: V9_FONTS.stackMono, fontSize: 64, fontWeight: 900, color: "#FFFFFF", lineHeight: 1, fontVariantNumeric: "tabular-nums", textShadow: "0 0 22px rgba(94,255,214,0.45)", whiteSpace: "nowrap", flexShrink: 0 }}>
                   {restPct}% REST
                 </span>
                 <span style={{ fontFamily: V9_FONTS.stackMono, fontSize: 25, fontWeight: 700, color: "#7DD3FC", whiteSpace: "nowrap", flexShrink: 0 }}>
@@ -293,11 +293,13 @@ export const HeartWithoutBrainReel: React.FC<SceneModuleProps> = ({ beat, global
         )}
       </AbsoluteFill>
 
-      {/* Clean editorial dark vignette (zero milky haze!) */}
+      {/* Clean editorial dark vignette (keep ICU monitor cavity unobstructed on scene 11!) */}
       <AbsoluteFill
         style={{
           background:
-            "linear-gradient(180deg, rgba(3,10,16,0.82) 0%, rgba(3,10,16,0.14) 27%, rgba(3,10,16,0.06) 60%, rgba(3,10,16,0.86) 80%, rgba(3,10,16,0.97) 100%)",
+            scene === "11"
+              ? "linear-gradient(180deg, rgba(3,10,16,0.82) 0%, rgba(3,10,16,0.16) 27%, rgba(3,10,16,0.0) 36%, rgba(3,10,16,0.0) 76%, rgba(3,10,16,0.92) 90%, rgba(3,10,16,0.98) 100%)"
+              : "linear-gradient(180deg, rgba(3,10,16,0.82) 0%, rgba(3,10,16,0.14) 27%, rgba(3,10,16,0.06) 60%, rgba(3,10,16,0.86) 80%, rgba(3,10,16,0.97) 100%)",
           pointerEvents: "none",
         }}
       />
@@ -354,17 +356,8 @@ export const HeartWithoutBrainReel: React.FC<SceneModuleProps> = ({ beat, global
         </div>
 
         {headline && (
-          <div
-            style={{
-              fontSize: 64,
-              fontWeight: 800,
-              lineHeight: 1.06,
-              color: "#F8FAFC",
-              textShadow: "0 8px 28px rgba(0,0,0,0.82)",
-              letterSpacing: "-0.02em",
-            }}
-          >
-            <HinglishText text={headline} />
+          <div style={{ textShadow: "0 10px 30px rgba(0,0,0,0.88)" }}>
+            <HinglishText text={headline} sizePx={58} weight={900} variant="body" color="#F8FAFC" />
           </div>
         )}
       </div>
