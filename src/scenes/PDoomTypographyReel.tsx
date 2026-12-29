@@ -325,10 +325,10 @@ const LossFunnelScene: React.FC<{
   const cosT = Math.cos(tilt);
   const sinT = Math.sin(tilt);
 
-  const camDist = 5.4;
+  const camDist = 6.2;
   const focal = 920;
   const cx = width * 0.50;
-  const cy = height * 0.42;
+  const cy = height * 0.455;
 
   const surfaceY = (x: number, z: number): number => {
     const r2 = x * x + z * z;
@@ -412,19 +412,26 @@ const LossFunnelScene: React.FC<{
     headLoss = 4.82 * Math.exp(-u * 3.4) + 0.03;
   }
 
-  // Curved text path hugging the upper-right contour lip (surface-bent headline)
-  const textCurvePts: string[] = [];
-  const labelSteps = 20;
+  // Curved text path guaranteed to read LEFT -> RIGHT upright across the front/upper contour lip
+  const rawLabelPts: Array<{ sx: number; sy: number }> = [];
+  const labelSteps = 28;
   for (let i = 0; i <= labelSteps; i++) {
     const u = i / labelSteps;
-    const th = -0.35 + u * 1.72;
-    const r = 1.98;
+    // Sweep cleanly across full front contour lip left -> right (generous arc length for full phrase!)
+    const th = Math.PI * 1.00 - u * Math.PI * 1.00;
+    const r = 2.65;
     const x = r * Math.cos(th);
     const z = r * Math.sin(th);
-    const pt = project(x, surfaceY(x, z) + 0.36, z);
-    textCurvePts.push(`${i === 0 ? "M" : "L"}${pt.sx.toFixed(1)},${pt.sy.toFixed(1)}`);
+    const pt = project(x, surfaceY(x, z) + 0.56, z);
+    rawLabelPts.push({ sx: pt.sx, sy: pt.sy });
   }
-  const textCurveD = textCurvePts.join(" ");
+  // Guarantee strictly left-to-right orientation regardless of camera yaw drift
+  if (rawLabelPts[0].sx > rawLabelPts[rawLabelPts.length - 1].sx) {
+    rawLabelPts.reverse();
+  }
+  const textCurveD = rawLabelPts
+    .map((pt, i) => `${i === 0 ? "M" : "L"}${pt.sx.toFixed(1)},${pt.sy.toFixed(1)}`)
+    .join(" ");
 
   const minPt = project(0, surfaceY(0, 0), 0);
   const titleIn = easeOutQuart(p / 0.22);
@@ -539,16 +546,16 @@ const LossFunnelScene: React.FC<{
           GLOBAL_MIN → ?
         </text>
 
-        {/* Warped headline bending across the contour surface */}
+        {/* Warped headline bending upright left-to-right across the contour surface */}
         <g opacity={titleIn}>
           <text
             fontFamily={V9_FONTS.stackEditorial}
-            fontSize={72}
+            fontSize={70}
             fontWeight={700}
             fill={C.orange}
-            fillOpacity={0.26}
+            fillOpacity={0.32}
             transform="translate(0, 6)"
-            letterSpacing="0.01em"
+            letterSpacing="0.015em"
           >
             <textPath href="#pdLossTextCurve" startOffset="50%" textAnchor="middle">
               your training loss
@@ -556,10 +563,13 @@ const LossFunnelScene: React.FC<{
           </text>
           <text
             fontFamily={V9_FONTS.stackEditorial}
-            fontSize={72}
+            fontSize={70}
             fontWeight={700}
             fill={C.fg}
-            letterSpacing="0.01em"
+            stroke={C.bg}
+            strokeWidth={10}
+            paintOrder="stroke"
+            letterSpacing="0.015em"
           >
             <textPath href="#pdLossTextCurve" startOffset="50%" textAnchor="middle">
               your training loss
@@ -674,15 +684,22 @@ const OscilloscopeScene: React.FC<{
   const trigX = gx + trigU * gw;
   const trigY = waveY(trigU);
 
-  // Warped individual glyph characters riding the wave
+  // Warped individual glyph characters riding the sine wave with restrained readable tilt
   const phrase = "we had a –";
   const revealChars = Math.max(
     1,
     Math.min(phrase.length, Math.floor(interpolate(sceneFrame, [8, 92], [1, phrase.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }))),
   );
-  const chars = phrase.split("");
-  const textStart = gx + 175;
-  const textSpan = gw - 390;
+  // Hand-tuned spacing so words "we" / "had" / "a" / "–" group naturally along the wave
+  const charOffsets: Array<{ ch: string; uPos: number }> = [
+    { ch: "w", uPos: 0.14 },
+    { ch: "e", uPos: 0.22 },
+    { ch: "h", uPos: 0.34 },
+    { ch: "a", uPos: 0.415 },
+    { ch: "d", uPos: 0.49 },
+    { ch: "a", uPos: 0.61 },
+    { ch: "–", uPos: 0.745 },
+  ];
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.bg, overflow: "hidden" }}>
@@ -778,31 +795,46 @@ const OscilloscopeScene: React.FC<{
         </text>
 
         {/* Warped typography riding the sine contour */}
-        {chars.map((ch, idx) => {
-          if (idx >= revealChars) return null;
-          const frac = chars.length > 1 ? idx / (chars.length - 1) : 0.5;
-          const u = (textStart + frac * textSpan - gx) / gw;
+        {charOffsets.map((item, idx) => {
+          const thresholdIdx = idx <= 1 ? idx : idx <= 4 ? idx + 1 : idx === 5 ? 7 : 9;
+          if (thresholdIdx >= revealChars) return null;
+          const u = item.uPos;
           const x = gx + u * gw;
           const y = waveY(u);
           const yNext = waveY(Math.min(1, u + 0.012));
-          const slopeDeg = (Math.atan2(yNext - y, gw * 0.012) * 180) / Math.PI;
-          const isDash = ch === "–";
+          const rawSlope = (Math.atan2(yNext - y, gw * 0.012) * 180) / Math.PI;
+          const slopeDeg = Math.max(-20, Math.min(20, rawSlope * 0.34));
+          const isDash = item.ch === "–";
           return (
-            <g key={`ch-${idx}`} transform={`translate(${x.toFixed(1)}, ${(y - 12).toFixed(1)}) rotate(${(slopeDeg * 0.72).toFixed(1)})`}>
-              <text
-                x={0}
-                y={0}
-                textAnchor="middle"
-                fontFamily={V9_FONTS.stackEditorial}
-                fontSize={isDash ? 128 : 112}
-                fontWeight={700}
-                fill={isDash ? C.orange : C.fg}
-                stroke="#0B0B0B"
-                strokeWidth={14}
-                paintOrder="stroke"
-              >
-                {ch}
-              </text>
+            <g key={`ch-${idx}`} transform={`translate(${x.toFixed(1)}, ${(y - 16).toFixed(1)}) rotate(${slopeDeg.toFixed(1)})`}>
+              {isDash ? (
+                <rect
+                  x={-18}
+                  y={-28}
+                  width={126}
+                  height={14}
+                  rx={2}
+                  fill={C.orange}
+                  stroke="#0B0B0B"
+                  strokeWidth={6}
+                  paintOrder="stroke"
+                />
+              ) : (
+                <text
+                  x={0}
+                  y={0}
+                  textAnchor="middle"
+                  fontFamily={V9_FONTS.stackEditorial}
+                  fontSize={124}
+                  fontWeight={700}
+                  fill={C.fg}
+                  stroke="#0B0B0B"
+                  strokeWidth={16}
+                  paintOrder="stroke"
+                >
+                  {item.ch}
+                </text>
+              )}
             </g>
           );
         })}
@@ -1062,6 +1094,17 @@ const TerminalGatoScene: React.FC<{
 
   // Highlight shifts from token 1 ("comply") to token 4 ("override") dramatically in Phase B
   const selectedIdx = p > 0.54 ? 3 : p > 0.36 ? 0 : -1;
+  // True normalized softmax weights summing strictly to 1.000
+  const shiftAmt = p > 0.50 ? Math.min(1, (p - 0.50) / 0.24) : 0;
+  const rawProbs = TOKEN_CANDIDATES.map((row, idx) => {
+    if (idx === 3) return row.prob + shiftAmt * 0.32;
+    if (idx === 0) return Math.max(0.16, row.prob - shiftAmt * 0.16);
+    if (idx === 1) return Math.max(0.12, row.prob - shiftAmt * 0.09);
+    if (idx === 2) return Math.max(0.08, row.prob - shiftAmt * 0.05);
+    return Math.max(0.04, row.prob - shiftAmt * 0.02);
+  });
+  const probSum = rawProbs.reduce((acc, v) => acc + v, 0);
+  const normProbs = rawProbs.map((v) => v / probSum);
 
   const cardW = 1280;
   const cardLeft = (1920 - cardW) / 2;
@@ -1188,14 +1231,14 @@ const TerminalGatoScene: React.FC<{
             <div style={{ padding: "10px 0" }}>
               {TOKEN_CANDIDATES.map((row, idx) => {
                 const isSel = idx === selectedIdx;
-                const rowFill = easeOutQuart(
-                  interpolate(sceneFrame, [74 + idx * 7, 114 + idx * 7], [0, row.prob / 0.42], {
+                const displayProb = normProbs[idx];
+                const barAnim = easeOutQuart(
+                  interpolate(sceneFrame, [74 + idx * 7, 114 + idx * 7], [0, 1], {
                     extrapolateLeft: "clamp",
                     extrapolateRight: "clamp",
                   }),
                 );
-                const driftBoost = p > 0.50 && idx === 3 ? (p - 0.50) * 0.55 : 0;
-                const displayProb = Math.min(0.62, row.prob + driftBoost);
+                const barPct = Math.min(100, (displayProb / 0.45) * 100 * barAnim);
                 return (
                   <div
                     key={row.id}
@@ -1224,8 +1267,8 @@ const TerminalGatoScene: React.FC<{
                       <div
                         style={{
                           height: "100%",
-                          width: `${Math.min(100, (rowFill + driftBoost * 1.4) * 100).toFixed(1)}%`,
-                          backgroundColor: isSel || idx === 0 ? C.orange : C.muted,
+                          width: `${barPct.toFixed(1)}%`,
+                          backgroundColor: isSel ? C.orange : selectedIdx === -1 && idx === 0 ? C.orange : C.muted,
                           boxShadow: isSel ? `0 0 14px ${C.orange}` : undefined,
                         }}
                       />
@@ -1319,8 +1362,8 @@ const BreakingThroughScene: React.FC<{
   const line1 = "BREAKING".split("");
   const line2 = "THROUGH".split("");
 
-  // Start kinetic letter slide smoothly after brief impact hold
-  const slideRaw = interpolate(sceneFrame, [18, sceneTotal - 20], [0, 1], {
+  // Cohesive high-impact kinetic slide: stays legible first, then shears cleanly off-frame in second half
+  const slideRaw = interpolate(sceneFrame, [72, sceneTotal - 16], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -1354,11 +1397,11 @@ const BreakingThroughScene: React.FC<{
         <div
           style={{
             fontFamily: V9_FONTS.stackDisplay,
-            fontSize: 336,
+            fontSize: 342,
             lineHeight: 0.88,
-            letterSpacing: "0.02em",
-            color: "transparent",
-            WebkitTextStroke: `2.5px rgba(110,110,110,0.44)`,
+            letterSpacing: "0.03em",
+            color: "rgba(237,234,228,0.055)",
+            WebkitTextStroke: `2.5px rgba(237,234,228,0.34)`,
             userSelect: "none",
           }}
         >
@@ -1367,11 +1410,11 @@ const BreakingThroughScene: React.FC<{
         <div
           style={{
             fontFamily: V9_FONTS.stackDisplay,
-            fontSize: 336,
+            fontSize: 342,
             lineHeight: 0.88,
-            letterSpacing: "0.02em",
-            color: "transparent",
-            WebkitTextStroke: `2.5px rgba(110,110,110,0.44)`,
+            letterSpacing: "0.03em",
+            color: "rgba(237,234,228,0.055)",
+            WebkitTextStroke: `2.5px rgba(237,234,228,0.34)`,
             userSelect: "none",
           }}
         >
@@ -1407,12 +1450,13 @@ const BreakingThroughScene: React.FC<{
         }}
       >
         {line1.map((ch, idx) => {
-          const stagger = (line1.length - idx) * 0.06;
-          const lp = easeOutQuart(clamp01((slide - stagger * 0.65) / (1 - stagger * 0.4)));
-          const driftX = lp * (420 + (idx + 1) * 195);
-          const driftY = Math.sin(idx * 1.4 + 0.5) * lp * 52;
-          const rot = lp * (idx % 2 === 0 ? 7 : -6);
+          const lead = 0.08 + idx * 0.035;
+          const lp = easeOutQuart(clamp01(slide * 1.15 - (line1.length - 1 - idx) * 0.025));
+          const driftX = lp * (220 + idx * 88);
+          const driftY = Math.sin(idx * 1.1 + 0.4) * lp * 28;
+          const rot = lp * (idx % 2 === 0 ? 4.5 : -3.8);
           const isOrange = idx === 0 || idx === 5;
+          void lead;
           return (
             <div key={`l1-${idx}`} style={{ position: "relative" }}>
               {/* Motion-trail ghost */}
@@ -1465,11 +1509,10 @@ const BreakingThroughScene: React.FC<{
         }}
       >
         {line2.map((ch, idx) => {
-          const stagger = idx * 0.065;
-          const lp = easeOutQuart(clamp01((slide - stagger * 0.65) / (1 - stagger * 0.4)));
-          const driftX = -lp * (440 + (line2.length - idx) * 190);
-          const driftY = Math.cos(idx * 1.2) * lp * 44;
-          const rot = -lp * (idx % 2 === 0 ? 6 : -7);
+          const lp = easeOutQuart(clamp01(slide * 1.15 - idx * 0.025));
+          const driftX = -lp * (220 + (line2.length - 1 - idx) * 88);
+          const driftY = Math.cos(idx * 1.0) * lp * 24;
+          const rot = -lp * (idx % 2 === 0 ? 4.2 : -4.6);
           const isOrange = idx === 3 || idx === 6;
           return (
             <div key={`l2-${idx}`} style={{ position: "relative" }}>
