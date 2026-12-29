@@ -34,6 +34,11 @@ on:
         required: false
         type: boolean
         default: false
+      allow_unapproved_render:
+        description: "Explicit override to bypass GATE-06 stills approval receipt on full MP4 renders (R&D emergency only)"
+        required: false
+        type: boolean
+        default: false
       realism_profile:
         description: "Universal 8-Law PBR Realism profile (swangle_cpu_cinema | swangle_cpu_hero | colab_t4_imax)"
         required: false
@@ -138,7 +143,11 @@ jobs:
           if [ "${{ inputs.allow_template_demo }}" = "true" ]; then
             DEMO_FLAG="--allow-template-demo"
           fi
-          python3 pipeline/factory_gate.py --episode "$EP_DIR/episode.v9.json" $DEMO_FLAG
+          RECEIPT_FLAG=""
+          if [ "${{ inputs.stills_only }}" != "true" ] && [ "${{ inputs.allow_unapproved_render }}" != "true" ]; then
+            RECEIPT_FLAG="--require-stills-receipt"
+          fi
+          python3 pipeline/factory_gate.py --episode "$EP_DIR/episode.v9.json" $DEMO_FLAG $RECEIPT_FLAG
 
       - name: Verify Strict Colab GPU Barrier (if required)
         env:

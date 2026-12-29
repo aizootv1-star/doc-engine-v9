@@ -862,6 +862,38 @@
       "checkType": "code_note",
       "target": "pipeline/local_skill_rag.py",
       "requiredPattern": "replace(\"_\", \"-\")"
+    },
+    {
+      "id": "L081",
+      "date": "2026-12-29",
+      "severity": "CRITICAL",
+      "title": "Zero blind full MP4 renders: enforce GATE-06 --require-stills-receipt in v9-factory.yml",
+      "rootCause": "PDoom v2/v3 launched full 11-min 60fps MP4 renders without running preview-stills or signing plan/stills_approved.json because v9-factory.yml never passed --require-stills-receipt to factory_gate.py, leaking broken s+=2 tentacle islands & misaligned Chinese Room sign text directly into final renders.",
+      "fix": "Added allow_unapproved_render boolean (default false) to .github/workflows/v9-factory.yml and passed --require-stills-receipt to factory_gate.py whenever stills_only != true and allow_unapproved_render != true.",
+      "checkType": "workflow_gate",
+      "target": ".github/workflows/v9-factory.yml",
+      "requiredPattern": "--require-stills-receipt"
+    },
+    {
+      "id": "L082",
+      "date": "2026-12-29",
+      "severity": "HIGH",
+      "title": "3D-to-text projection coupling & continuous capsule SDF in PDoomMusicVideo60",
+      "rootCause": "Chinese Room hanging billboard text used disconnected CSS translateY(-102px) over a dynamic proj3(...) sign, and Shoggoth tentacles sampled every 2nd vertex (s += 2) creating detached contour islands.",
+      "fix": "Rendered TRAPPED IN THE / CHINESE ROOM directly inside drawChineseRoomSolid clipped and rotated to exact projected sign corners sPts[0..3]; replaced discrete tentacle loop with continuous tapered segment-capsule SDF; added gentle beat-synced camera breathing.",
+      "checkType": "code_ban",
+      "target": "src/scenes/PDoomMusicVideo60.tsx",
+      "bannedPattern": "translateY(-102px)"
+    },
+    {
+      "id": "L083",
+      "date": "2026-12-29",
+      "severity": "HIGH",
+      "title": "Reference-first forensic audit CLI (ref_audit_v9.py) & dark-minimalist QA-STR-01 p99.5 freeze check",
+      "rootCause": "Initial P(DOOM) v1 guessed 120 BPM, tall Anton font, 6 flat slides, and dark #0B0B0B voids without auditing full.mp4 (130.4 BPM, Montserrat wide, mean luma 41-56, motion=20.09); also QA-STR-01 freezedetect=-58dB falsely failed minimalist dark typing/dropdown reels (run 52470184638).",
+      "fix": "Added offline Termux+Cloud pipeline/ref_audit_v9.py (wired via factory.py ref-audit) measuring BPM, exact cuts, mean luma, edge detail_ratio, motion energy & side-by-side boards; hardened QA-STR-01 with localized 6Hz p99.5 motion verification (real stuck frames p99.5 < 4.0 still FAIL).",
+      "checkType": "file_exists",
+      "target": "pipeline/ref_audit_v9.py"
     }
   ]
 }

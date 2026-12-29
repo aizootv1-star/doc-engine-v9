@@ -4906,6 +4906,28 @@ class V9UltimateSuiteTests(unittest.TestCase):
         res_p = lsr.search_hub("photorealistic lighting metal", source="skills", top_k=5)
         self.assertTrue(res_p["hits"] and all("domainPack" in h for h in res_p["hits"]))
 
+    def test_96_permanent_pdoom_anti_regression_l081_l083(self) -> None:
+        """Verify L081-L083: GATE-06 enforced in v9-factory.yml, capsule SDF + coupled 3D sign text, ref_audit_v9 & QA-STR-01 p99.5."""
+        wf_txt = (ROOT_DIR / ".github" / "workflows" / "v9-factory.yml").read_text(encoding="utf-8")
+        self.assertIn("allow_unapproved_render:", wf_txt)
+        self.assertIn("--require-stills-receipt", wf_txt)
+
+        mv_txt = (ROOT_DIR / "src" / "scenes" / "PDoomMusicVideo60.tsx").read_text(encoding="utf-8")
+        self.assertNotIn("translateY(-102px)", mv_txt)
+        self.assertNotIn("s += 2", mv_txt)
+        self.assertIn("abLen2", mv_txt)
+        self.assertIn("signAng", mv_txt)
+        self.assertIn("camBreath", mv_txt)
+
+        ref_mod = ROOT_DIR / "pipeline" / "ref_audit_v9.py"
+        self.assertTrue(ref_mod.is_file())
+        cli_txt = (ROOT_DIR / "factory.py").read_text(encoding="utf-8")
+        self.assertIn('"ref-audit": ("ref_audit_v9.py"', cli_txt)
+
+        qa_txt = (ROOT_DIR / "pipeline" / "qa_suite_v9.py").read_text(encoding="utf-8")
+        self.assertIn("def _has_localized_motion", qa_txt)
+        self.assertIn("max_p995 >= 4.0", qa_txt)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

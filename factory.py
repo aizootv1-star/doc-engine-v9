@@ -30,6 +30,7 @@ Commands:
   python3 factory.py earshot --probe | --mix-cues <cues.json> --out <wav> | --mux-video <mp4> --audio <wav> --out <mp4> | --qa <wav>
   python3 factory.py flow-ingest ingest <src_dir> --episode <json> [--despill]
   python3 factory.py depth-prep <image> --out-dir <dir>
+  python3 factory.py ref-audit --ref <ref.mp4> [--our <our.mp4>] [--start 6 --dur 30] [--out <dir>] [--json]
   python3 factory.py ui-sfx --probe | <cues.json> <out.wav>
   python3 factory.py mocap list | info <clip> | path <clip> | convert <in.bvh> <out.json>
   python3 factory.py motion-recreate probe | measure | observe | register [args]
@@ -63,6 +64,7 @@ def main(argv: list[str] | None = None) -> int:
         "earshot": ("earshot_bridge.py", ["--probe"]),
         "flow-ingest": ("flow_manifest.py", ["--help"]),
         "depth-prep": ("cutout_depth_prep.py", ["--help"]),
+        "ref-audit": ("ref_audit_v9.py", ["--help"]),
     }
     if raw_argv and raw_argv[0] in passthrough:
         script, default_args = passthrough[raw_argv[0]]

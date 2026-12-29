@@ -684,7 +684,7 @@ function drawChineseRoomSolid(ctx: CanvasRenderingContext2D, w: number, h: numbe
     }
   }
 
-  // Diegetic 3D tilted hanging overhead billboard sign INSIDE the room!
+  // Diegetic 3D tilted hanging overhead billboard sign INSIDE the room (text coupled to EXACT projected sign geometry!)
   if (!isShrooms) {
     const sz = 4.2 - localT * 0.35;
     const sPts = [
@@ -693,9 +693,9 @@ function drawChineseRoomSolid(ctx: CanvasRenderingContext2D, w: number, h: numbe
       proj3(1.85, 0.25, sz, yaw, 0, 0, 0, focal, cx, cy),
       proj3(-1.85, 0.25, sz, yaw, 0, 0, 0, focal, cx, cy),
     ];
-    ctx.fillStyle = "rgba(14,13,16,0.92)";
-    ctx.strokeStyle = "rgba(237,234,228,0.58)";
-    ctx.lineWidth = 1.8;
+    ctx.fillStyle = "rgba(14,13,16,0.94)";
+    ctx.strokeStyle = "rgba(237,234,228,0.68)";
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
     sPts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
     ctx.closePath();
@@ -710,6 +710,34 @@ function drawChineseRoomSolid(ctx: CanvasRenderingContext2D, w: number, h: numbe
     ctx.moveTo(rRx, rRy);
     ctx.lineTo(lerp(sPts[0][0], sPts[1][0], 0.88), sPts[1][1]);
     ctx.stroke();
+
+    // Render sign typography INSIDE exact projected sign center/scale/angle (zero drift/overhang ever!)
+    const signW = Math.hypot(sPts[1][0] - sPts[0][0], sPts[1][1] - sPts[0][1]);
+    const signH = Math.hypot(sPts[3][0] - sPts[0][0], sPts[3][1] - sPts[0][1]);
+    const signCx = (sPts[0][0] + sPts[1][0] + sPts[2][0] + sPts[3][0]) * 0.25;
+    const signCy = (sPts[0][1] + sPts[1][1] + sPts[2][1] + sPts[3][1]) * 0.25;
+    const signAng = Math.atan2(sPts[1][1] - sPts[0][1], sPts[1][0] - sPts[0][0]);
+    ctx.save();
+    ctx.beginPath();
+    sPts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+    ctx.closePath();
+    ctx.clip();
+    ctx.translate(signCx, signCy);
+    ctx.rotate(signAng);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const line1Px = Math.max(18, signH * 0.28);
+    const line2Px = Math.max(26, signH * 0.44);
+    ctx.font = `800 ${line1Px.toFixed(1)}px ${V9_FONTS.wide}, ${V9_FONTS.sans}, sans-serif`;
+    ctx.fillStyle = C.fg;
+    ctx.fillText("TRAPPED IN THE", 0, -signH * 0.19, signW * 0.88);
+    ctx.font = `800 ${line2Px.toFixed(1)}px ${V9_FONTS.wide}, ${V9_FONTS.sans}, sans-serif`;
+    ctx.shadowColor = C.orange;
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = C.orange;
+    ctx.fillText("CHINESE ROOM", 0, signH * 0.19, signW * 0.88);
+    ctx.shadowBlur = 0;
+    ctx.restore();
   } else {
     // Acid spore haze on SHROOMS
     for (let i = 0; i < 65; i++) {
@@ -779,7 +807,7 @@ function drawShoggothEngraved3D(
     [118, 72, 26, "EYE_05", 0.89, 0.02],
   ];
 
-  // Implicit 3D height function z(x, y) in local creature coords
+  // Continuous tapered capsule distance-to-segment SDF (zero detached tentacle islands!)
   const sampleZ = (x: number, y: number): number => {
     let field = 0;
     for (const [lx, ly, lr] of lobes) {
@@ -787,11 +815,21 @@ function drawShoggothEngraved3D(
       field += (lr * lr) / Math.max(400, d2 + lr * lr * 0.32);
     }
     for (const tent of tentacles) {
-      for (let s = 0; s < tent.pts.length; s += 2) {
-        const [tx, ty, tr] = tent.pts[s];
-        const d2 = (x - tx) ** 2 + (y - ty) ** 2;
-        if (d2 < tr * tr * 3.8) {
-          field += (tr * tr * 1.45) / Math.max(120, d2 + tr * tr * 0.45);
+      const pts = tent.pts;
+      for (let seg = 0; seg < pts.length - 1; seg++) {
+        const [ax, ay, ar] = pts[seg];
+        const [bx, by, br] = pts[seg + 1];
+        const abx = bx - ax;
+        const aby = by - ay;
+        const abLen2 = abx * abx + aby * aby;
+        const tSeg = abLen2 > 1e-4 ? clamp01(((x - ax) * abx + (y - ay) * aby) / abLen2) : 0;
+        const qx = ax + abx * tSeg;
+        const qy = ay + aby * tSeg;
+        const qr = ar + (br - ar) * tSeg;
+        const d2 = (x - qx) ** 2 + (y - qy) ** 2;
+        const capR = Math.max(10, qr);
+        if (d2 < capR * capR * 4.5) {
+          field += (capR * capR * 1.15) / Math.max(90, d2 + capR * capR * 0.34);
         }
       }
     }
@@ -1097,9 +1135,10 @@ export const PDoomMusicVideo60: React.FC<SceneModuleProps> = ({ globalFrame }) =
   let since = 10;
   for (const c of cuts) if (t >= c) since = Math.min(since, t - c);
   const hit = Math.exp(-since * 19);
-  const shakeX = hit * Math.sin(t * 230) * 16;
-  const shakeY = hit * Math.cos(t * 185) * 10;
-  const rgb = 1.8 + pulse * 2.0 + hit * 8.5;
+  const camBreath = 1.0 + 0.016 * Math.sin(t * 2.15) + pulse * 0.022;
+  const shakeX = hit * Math.sin(t * 230) * 18 + Math.sin(t * 3.4) * 5.5;
+  const shakeY = hit * Math.cos(t * 185) * 12 + Math.cos(t * 2.7) * 4.0;
+  const rgb = 1.8 + pulse * 2.2 + hit * 9.0;
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
@@ -1183,7 +1222,7 @@ export const PDoomMusicVideo60: React.FC<SceneModuleProps> = ({ globalFrame }) =
 
   return (
     <AbsoluteFill style={{ backgroundColor: isLightMode ? C.creamBright : C.bg, overflow: "hidden" }}>
-      <AbsoluteFill style={{ transform: `translate3d(${shakeX.toFixed(1)}px, ${shakeY.toFixed(1)}px, 0) scale(${(1 + hit * 0.032).toFixed(4)})` }}>
+      <AbsoluteFill style={{ transform: `translate3d(${shakeX.toFixed(1)}px, ${shakeY.toFixed(1)}px, 0) scale(${(camBreath + hit * 0.036).toFixed(4)})` }}>
         <canvas ref={canvasRef} width={width} height={height} style={{ width: "100%", height: "100%", display: "block" }} />
 
         {/* === SHOT 1: Wide Bold Unicorn Headlines === */}
@@ -1356,22 +1395,13 @@ export const PDoomMusicVideo60: React.FC<SceneModuleProps> = ({ globalFrame }) =
           </AbsoluteFill>
         )}
 
-        {/* === SHOT 6: Chinese Room Sign / SHROOMS === */}
-        {isChineseRoom && (
+        {/* === SHOT 6: Chinese Room (sign text rendered directly in 3D canvas; only SHROOMS uses kinetic overlay) === */}
+        {isChineseRoom && isShrooms && (
           <AbsoluteFill style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-            {!isShrooms ? (
-              <div style={{ transform: "rotate(-6deg) translateY(-102px)", textAlign: "left" }}>
-                <WideText text="TRAPPED IN THE" size={62} stretchX={1.12} splitPx={rgb} />
-                <div style={{ marginTop: 4 }}>
-                  <WideText text="CHINESE" size={92} stretchX={1.16} color={C.orange} splitPx={rgb * 1.4} glow="0 0 34px rgba(255,90,31,0.6)" />
-                </div>
-              </div>
-            ) : (
-              <div style={{ transform: `rotate(${(-10 + Math.sin(t * 10) * 3).toFixed(1)}deg)`, textAlign: "center" }}>
-                <div style={{ fontFamily: V9_FONTS.stackMono, fontSize: 34, letterSpacing: "0.24em", color: C.fg, marginBottom: 8 }}>WITH A BAG OF</div>
-                <WideText text="SHROOMS" size={186} stretchX={1.14} color={C.lime} splitPx={rgb * 1.6} glow="0 0 54px rgba(182,255,75,0.72)" />
-              </div>
-            )}
+            <div style={{ transform: `rotate(${(-10 + Math.sin(t * 10) * 3).toFixed(1)}deg)`, textAlign: "center" }}>
+              <div style={{ fontFamily: V9_FONTS.stackMono, fontSize: 34, letterSpacing: "0.24em", color: C.fg, marginBottom: 8 }}>WITH A BAG OF</div>
+              <WideText text="SHROOMS" size={186} stretchX={1.14} color={C.lime} splitPx={rgb * 1.6} glow="0 0 54px rgba(182,255,75,0.72)" />
+            </div>
           </AbsoluteFill>
         )}
 

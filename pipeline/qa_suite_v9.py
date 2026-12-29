@@ -208,6 +208,39 @@ def gate_visual_frames(frames_dir: Path | None) -> dict[str, Any]:
     }
 
 
+def _has_localized_motion(master_mp4: Path, start_s: float, end_s: float) -> tuple[bool, float]:
+    """Cross-verify a freezedetect stretch with 6Hz p99.5 pixel delta.
+
+    Prevents false-positive failures on crisp dark minimalist typography reels where
+    94% of pixels are static #0B0B0B while cursors, dropdown bars, or counters animate.
+    Truly frozen/stuck decoder frames still have max p99.5 delta ~ 0 (< 4.0) and FAIL.
+    """
+    dur = max(0.3, min(12.0, end_s - start_s))
+    try:
+        raw = subprocess.check_output(
+            [
+                "ffmpeg", "-nostdin", "-v", "error",
+                "-ss", f"{max(0.0, start_s):.3f}", "-t", f"{dur:.3f}",
+                "-i", str(master_mp4),
+                "-vf", "fps=6,scale=320:180,format=gray",
+                "-f", "rawvideo", "-",
+            ],
+            stderr=subprocess.DEVNULL,
+        )
+        import numpy as np
+
+        frame_bytes = 320 * 180
+        n_f = len(raw) // frame_bytes
+        if n_f < 2:
+            return False, 0.0
+        arr = np.frombuffer(raw[: n_f * frame_bytes], dtype=np.uint8).reshape(n_f, 180, 320).astype(np.float32)
+        diffs = np.abs(np.diff(arr, axis=0))
+        max_p995 = float(np.percentile(diffs, 99.5, axis=(1, 2)).max())
+        return max_p995 >= 4.0, max_p995
+    except Exception:
+        return False, 0.0
+
+
 def gate_stream_verify(master_mp4: Path | None, expected_frames: int | None = None) -> dict[str, Any]:
     """Full-stream `print_film.py --verify` check: blackdetect, freezedetect, and monotonic PTS."""
     if not master_mp4 or not master_mp4.exists():
@@ -253,17 +286,27 @@ def gate_stream_verify(master_mp4: Path | None, expected_frames: int | None = No
         stderr=subprocess.PIPE,
         text=True,
     )
+    import re as _re
     blacks = [ln.strip() for ln in res.stderr.splitlines() if "black_start:" in ln]
-    freezes = [ln.strip() for ln in res.stderr.splitlines() if "freeze_start:" in ln]
+    freeze_starts = [float(m.group(1)) for m in _re.finditer(r"freeze_start:\s*([0-9.]+)", res.stderr)]
+    freeze_ends = [float(m.group(1)) for m in _re.finditer(r"freeze_end:\s*([0-9.]+)", res.stderr)]
+    hard_freezes: list[str] = []
+    minimalist_holds = 0
+    for idx_fz, fs in enumerate(freeze_starts):
+        fe = freeze_ends[idx_fz] if idx_fz < len(freeze_ends) else fs + 1.5
+        alive, p995 = _has_localized_motion(master_mp4, fs, fe)
+        if alive:
+            minimalist_holds += 1
+        else:
+            hard_freezes.append(f"{fs:.2f}-{fe:.2f}s (p99.5={p995:.1f})")
     if res.returncode != 0:
         errs.append("ffmpeg full-stream decode failed")
     if blacks:
         errs.append(f"{len(blacks)} black frame segment(s) detected")
-    if freezes:
-        errs.append(f"{len(freezes)} freeze segment(s) detected")
+    if hard_freezes:
+        errs.append(f"{len(hard_freezes)} freeze segment(s) detected ({', '.join(hard_freezes[:2])})")
 
     # 3-point framemd5 seek integrity (ported concept from Apache-2.0 openmotion verify-export.ts, L066)
-    import re as _re
     seek_ok = 0
     if pts:
         try:
@@ -304,7 +347,7 @@ def gate_stream_verify(master_mp4: Path | None, expected_frames: int | None = No
         "gate": "QA-STR-01",
         "status": "PASS" if not errs else "FAIL",
         "detail": (
-            f"{len(pts)} monotonic packets, 0 black, 0 freeze, seek={seek_ok}/3"
+            f"{len(pts)} monotonic packets, 0 black, 0 freeze (min_holds={minimalist_holds}), seek={seek_ok}/3"
             if not errs
             else "; ".join(errs[:3])
         ),
