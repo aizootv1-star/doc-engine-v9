@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { HairlineCallout, IllustrationBadge, ZackMinimalCaption } from "../../core/EditorialReelKit";
+import { getProceduralPbrMaps } from "../../core/proceduralPbrKit";
 import {
   freezeRampProgress,
   impactRippleState,
@@ -16,7 +17,44 @@ function detHash(seed: number): number {
   return x - Math.floor(x);
 }
 
-// Module-level equirectangular Earth texture cache (proven SpaceCinema3D zero-strobe pattern)
+// Organic vertex-displaced myocardial geometry helper (muscle grooves, zero plastic balloon spheres)
+function makeDisplacedOrganGeo(radius: number, sx: number, sy: number, sz: number, grooveAmp = 0.055): THREE.BufferGeometry {
+  const geo = new THREE.SphereGeometry(radius, 48, 36);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const n =
+      Math.sin(x * 8.5 + y * 5.2) * Math.cos(z * 7.1) * 0.55 +
+      Math.sin(y * 14.0 - x * 6.0) * 0.25 +
+      Math.cos(z * 11.0 + y * 9.0) * 0.2;
+    const f = 1 + n * grooveAmp;
+    pos.setXYZ(i, x * f * sx, y * f * sy, z * f * sz);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// True biconcave Red Blood Cell LatheGeometry (pinched dimple center, zero red egg look)
+function makeRbcGeo(outerR = 0.135): THREE.BufferGeometry {
+  const pts: THREE.Vector2[] = [];
+  for (let i = 0; i <= 18; i++) {
+    const u = i / 18;
+    const ang = u * Math.PI;
+    const x = Math.sin(ang);
+    const r = x * outerR;
+    // Biconcave profile: thin concave center (0.14), thick rounded rim (0.36)
+    const halfH = outerR * (0.13 + 0.24 * Math.pow(x, 1.65));
+    const y = Math.cos(ang) >= 0 ? halfH : -halfH;
+    pts.push(new THREE.Vector2(Math.max(0.002, r), y));
+  }
+  const geo = new THREE.LatheGeometry(pts, 28);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Module-level equirectangular Earth texture cache (proven zero-strobe pattern)
 let _earthTexCache: THREE.Texture | null = null;
 let _earthTexInflight: Promise<THREE.Texture | null> | null = null;
 
@@ -66,43 +104,28 @@ function useEarthEquirectTexture(active: boolean): THREE.Texture | null {
   return tex;
 }
 
-// Active 1-3 word caption picker driven by real Enceladus wordTimings
-function activeShortPhrase(beat: SceneModuleProps["beat"], tSec: number): string {
-  const wts = beat.wordTimings || [];
-  if (wts.length === 0) {
-    return (beat.displayText || beat.narration || "").split(/\s+/).slice(0, 3).join(" ");
-  }
-  let idx = 0;
-  for (let i = 0; i < wts.length; i++) {
-    if (tSec >= wts[i].startSec - 0.04) idx = i;
-  }
-  const chunkIdx = Math.floor(idx / 3);
-  return wts
-    .slice(chunkIdx * 3, chunkIdx * 3 + 3)
-    .map((w) => w.word)
-    .join(" ");
-}
-
-// ---------- SHOT 1: QUANTUM / MICRO CELLULAR WORLD (bright_physics_cyan, fog=0) ----------
+// ---------- SHOT 1: QUANTUM / MICRO CELLULAR WORLD (smooth high-res Fresnel + DNA + depth layers) ----------
 const MicroCellWorld: React.FC<{ t: number; sec: number }> = ({ t, sec }) => {
-  const camZ = interpolate(t, [0, 1], [6.4, 2.35], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const camRoll = Math.sin(sec * 0.7) * 0.08 + t * 0.14;
+  const zoomZ = interpolate(t, [0, 1], [-1.8, 1.35], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   const cellMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
         uniforms: {
           uTime: { value: 0 },
-          uCore: { value: new THREE.Color("#0284C7") },
-          uRim: { value: new THREE.Color("#67E8F9") },
+          uDeep: { value: new THREE.Color("#03466B") },
+          uMid: { value: new THREE.Color("#0EA5E9") },
+          uRim: { value: new THREE.Color("#A5F3FC") },
         },
         vertexShader: `
           uniform float uTime;
           varying vec3 vNormal;
           varying vec3 vViewPos;
+          varying vec3 vLocal;
           void main() {
-            float wobble = sin(position.x * 3.8 + uTime * 2.2) * cos(position.y * 3.4 - uTime * 1.9) * 0.06;
-            vec3 p = position + normal * wobble;
+            vLocal = position;
+            float n = sin(position.x * 5.0 + uTime * 1.9) * cos(position.y * 4.5 - uTime * 1.6) * sin(position.z * 5.5 + uTime * 1.2);
+            vec3 p = position + normal * (n * 0.032);
             vec4 mv = modelViewMatrix * vec4(p, 1.0);
             vViewPos = -mv.xyz;
             vNormal = normalize(normalMatrix * normal);
@@ -110,15 +133,25 @@ const MicroCellWorld: React.FC<{ t: number; sec: number }> = ({ t, sec }) => {
           }
         `,
         fragmentShader: `
-          uniform vec3 uCore;
+          uniform float uTime;
+          uniform vec3 uDeep;
+          uniform vec3 uMid;
           uniform vec3 uRim;
           varying vec3 vNormal;
           varying vec3 vViewPos;
+          varying vec3 vLocal;
           void main() {
-            float ndv = clamp(dot(normalize(vNormal), normalize(vViewPos)), 0.0, 1.0);
-            float fresnel = pow(1.0 - ndv, 2.2);
-            vec3 col = mix(uCore * 0.55, uRim * 1.35, fresnel) + vec3(0.08, 0.24, 0.34) * pow(ndv, 3.0);
-            gl_FragColor = vec4(col, 0.86);
+            vec3 N = normalize(vNormal);
+            vec3 V = normalize(vViewPos);
+            float ndv = clamp(dot(N, V), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 2.4);
+            float spec = pow(clamp(dot(reflect(-normalize(vec3(0.5, 0.8, 0.9)), N), V), 0.0, 1.0), 36.0);
+            float micro = 0.5 + 0.5 * sin(vLocal.x * 16.0 + vLocal.y * 12.0 + uTime * 1.4) * cos(vLocal.z * 14.0 - uTime);
+            vec3 col = mix(uDeep, uMid, 0.35 + 0.3 * micro);
+            col = mix(col, uRim * 1.32, fresnel * 0.95);
+            col += vec3(0.85, 0.97, 1.0) * spec * 0.72;
+            float alpha = clamp(0.28 + fresnel * 0.72, 0.25, 0.96);
+            gl_FragColor = vec4(col, alpha);
           }
         `,
         transparent: true,
@@ -133,24 +166,18 @@ const MicroCellWorld: React.FC<{ t: number; sec: number }> = ({ t, sec }) => {
     () =>
       new THREE.ShaderMaterial({
         uniforms: { uTime: { value: 0 } },
-        vertexShader: `
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
+        vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader: `
           uniform float uTime;
           varying vec2 vUv;
           void main() {
-            float d = length(vUv - vec2(0.5, 0.48));
-            float wave = 0.05 * sin(vUv.y * 10.0 + uTime * 1.4) + 0.04 * cos(vUv.x * 8.0 - uTime * 1.1);
-            vec3 edge = vec3(0.05, 0.22, 0.34);
-            vec3 mid = vec3(0.09, 0.44, 0.60);
-            vec3 glow = vec3(0.42, 0.88, 0.96);
-            vec3 c = mix(glow, mid, smoothstep(0.0, 0.46, d + wave));
-            c = mix(c, edge, smoothstep(0.32, 0.92, d));
+            float d = length((vUv - vec2(0.5, 0.48)) * vec2(1.15, 1.0));
+            float rays = 0.03 * sin(atan(vUv.y - 0.5, vUv.x - 0.5) * 9.0 + uTime * 0.6);
+            vec3 core = vec3(0.18, 0.62, 0.76);
+            vec3 mid = vec3(0.06, 0.30, 0.44);
+            vec3 edge = vec3(0.02, 0.11, 0.19);
+            vec3 c = mix(core, mid, smoothstep(0.0, 0.42, d + rays));
+            c = mix(c, edge, smoothstep(0.32, 0.86, d));
             gl_FragColor = vec4(c, 1.0);
           }
         `,
@@ -163,159 +190,238 @@ const MicroCellWorld: React.FC<{ t: number; sec: number }> = ({ t, sec }) => {
 
   const vesicles = useMemo(
     () =>
-      Array.from({ length: 44 }, (_, i) => ({
-        x: (detHash(i * 3.1) - 0.5) * 7.2,
-        y: (detHash(i * 7.3) - 0.5) * 11.4,
-        z: -4.2 + detHash(i * 11.7) * 9.0,
-        r: 0.07 + detHash(i * 17.9) * 0.24,
-        spd: 0.5 + detHash(i * 23.1) * 1.4,
-        hue: i % 3 === 0 ? "#A5F3FC" : i % 3 === 1 ? "#FDE047" : "#38BDF8",
+      Array.from({ length: 42 }, (_, i) => ({
+        x: (detHash(i * 3.1) - 0.5) * 6.8,
+        y: (detHash(i * 7.3) - 0.5) * 10.6,
+        z: -5.5 + detHash(i * 11.7) * 7.5,
+        r: 0.055 + detHash(i * 17.9) * 0.16,
+        spd: 0.55 + detHash(i * 23.1) * 1.1,
+        hue: i % 4 === 0 ? "#FDE047" : i % 3 === 0 ? "#A5F3FC" : "#38BDF8",
       })),
     [],
   );
 
-  // Double-helix strand geometry beside the hero cell
-  const helixPts = useMemo(() => {
+  // Smooth DNA double helix + base-pair rungs floating cleanly on left side
+  const helixData = useMemo(() => {
     const a: THREE.Vector3[] = [];
     const b: THREE.Vector3[] = [];
-    for (let i = 0; i <= 48; i++) {
-      const f = i / 48;
-      const y = (f - 0.5) * 7.6;
-      const ang = f * Math.PI * 5.2;
-      a.push(new THREE.Vector3(Math.cos(ang) * 0.55 - 1.35, y, Math.sin(ang) * 0.55 - 1.4));
-      b.push(new THREE.Vector3(Math.cos(ang + Math.PI) * 0.55 - 1.35, y, Math.sin(ang + Math.PI) * 0.55 - 1.4));
+    const rungs: Array<{ mid: [number, number, number]; rotZ: number; rotY: number }> = [];
+    const N = 40;
+    for (let i = 0; i <= N; i++) {
+      const f = i / N;
+      const y = (f - 0.5) * 5.8;
+      const ang = f * Math.PI * 4.5;
+      const va = new THREE.Vector3(Math.cos(ang) * 0.36, y, Math.sin(ang) * 0.36);
+      const vb = new THREE.Vector3(Math.cos(ang + Math.PI) * 0.36, y, Math.sin(ang + Math.PI) * 0.36);
+      a.push(va);
+      b.push(vb);
+      if (i % 3 === 0 && i > 0 && i < N) {
+        rungs.push({ mid: [0, y, 0], rotZ: Math.PI / 2, rotY: -ang });
+      }
     }
     return {
-      geoA: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a), 64, 0.045, 8, false),
-      geoB: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(b), 64, 0.045, 8, false),
+      geoA: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a), 72, 0.036, 10, false),
+      geoB: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(b), 72, 0.036, 10, false),
+      rungs,
     };
   }, []);
 
-  const portal = wormholePortalScale(interpolate(t, [0.55, 1], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }), sec);
+  const innerOrganelles = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => {
+        const ang = (i / 12) * Math.PI * 2;
+        const rad = 0.55 + (i % 3) * 0.14;
+        return {
+          x: Math.cos(ang) * rad,
+          y: Math.sin(ang * 1.4) * 0.45,
+          z: Math.sin(ang) * rad,
+          r: 0.08 + (i % 2) * 0.035,
+          col: i % 2 === 0 ? "#F59E0B" : "#34D399",
+        };
+      }),
+    [],
+  );
+
+  const portal = wormholePortalScale(interpolate(t, [0.45, 1], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }), sec);
 
   return (
-    <group position={[0, 0, -camZ + 4.4]} rotation={[Math.sin(sec * 0.5) * 0.08, t * 0.55, camRoll]}>
+    <group>
       <mesh material={bgMat}>
-        <sphereGeometry args={[20, 32, 24]} />
+        <sphereGeometry args={[28, 32, 24]} />
       </mesh>
-      <ambientLight intensity={0.75} color="#BAE6FD" />
-      <directionalLight position={[4, 6, 6]} intensity={2.2} color="#FFFFFF" />
-      <directionalLight position={[-5, -4, -3]} intensity={1.6} color="#22D3EE" />
+      <ambientLight intensity={0.78} color="#BAE6FD" />
+      <directionalLight position={[5, 7, 7]} intensity={2.2} color="#FFFFFF" />
+      <directionalLight position={[-5, -3, 2]} intensity={1.4} color="#22D3EE" />
 
-      {/* Hero Translucent Cell Membrane + glowing nucleus */}
-      <mesh material={cellMat} scale={1 + 0.045 * Math.sin(sec * 2.8)}>
-        <icosahedronGeometry args={[1.42, 5]} />
-      </mesh>
-      <mesh rotation={[sec * 0.45, sec * 0.7, 0]}>
-        <icosahedronGeometry args={[0.56, 3]} />
-        <meshStandardMaterial color="#0EA5E9" emissive="#38BDF8" emissiveIntensity={1.25} roughness={0.22} />
-      </mesh>
-      <mesh rotation={[sec * 0.3, -sec * 0.5, 0.4]}>
-        <torusGeometry args={[1.68, 0.032, 16, 72]} />
-        <meshBasicMaterial color="#67E8F9" transparent opacity={0.85} />
-      </mesh>
-
-      {/* DNA double helix flanking left */}
-      <group rotation={[0, sec * 0.45, -0.22]}>
-        <mesh geometry={helixPts.geoA}>
-          <meshStandardMaterial color="#38BDF8" emissive="#0EA5E9" emissiveIntensity={0.65} roughness={0.25} />
+      <group position={[0.1, 0.25, zoomZ]} rotation={[Math.sin(sec * 0.4) * 0.08, t * 0.55, sec * 0.08]}>
+        {/* Smooth Hero Cell Membrane (64x48 — ZERO faceted edges!) */}
+        <mesh position={[0, 0, 0]}>
+          <sphereGeometry args={[0.42, 48, 36]} />
+          <meshStandardMaterial color="#0284C7" emissive="#38BDF8" emissiveIntensity={1.15} roughness={0.25} />
         </mesh>
-        <mesh geometry={helixPts.geoB}>
-          <meshStandardMaterial color="#FDE047" emissive="#F59E0B" emissiveIntensity={0.55} roughness={0.28} />
+        <mesh position={[0, 0, 0]}>
+          <sphereGeometry args={[0.24, 32, 24]} />
+          <meshBasicMaterial color="#E0F2FE" />
+        </mesh>
+
+        {/* Internal mitochondria & vesicles inside translucent membrane */}
+        {innerOrganelles.map((o, i) => (
+          <mesh
+            key={`o-${i}`}
+            position={[
+              o.x * (1 + 0.08 * Math.sin(sec * 2 + i)),
+              o.y + Math.cos(sec * 1.4 + i) * 0.06,
+              o.z,
+            ]}
+            rotation={[sec * 0.4 + i, i, 0]}
+            scale={[1.45, 0.72, 0.72]}
+          >
+            <sphereGeometry args={[o.r, 16, 12]} />
+            <meshStandardMaterial color={o.col} emissive={o.col} emissiveIntensity={0.48} roughness={0.3} />
+          </mesh>
+        ))}
+
+        {/* High-res translucent outer plasma membrane */}
+        <mesh material={cellMat} scale={1 + 0.03 * Math.sin(sec * 2.6)}>
+          <sphereGeometry args={[1.18, 64, 48]} />
+        </mesh>
+
+        {/* Neighbor out-of-focus background cells for true microscope depth */}
+        {[
+          [-1.85, 2.25, -3.2, 0.72],
+          [1.9, -1.75, -2.6, 0.62],
+          [1.65, 2.6, -4.4, 0.85],
+        ].map(([x, y, z, r], i) => (
+          <mesh key={`bgc-${i}`} position={[x, y, z]} material={cellMat} scale={r}>
+            <sphereGeometry args={[1, 48, 36]} />
+          </mesh>
+        ))}
+
+        {/* Crisp DNA Double Helix on left flank */}
+        <group position={[-1.48, -0.35, -0.6]} rotation={[0.14, sec * 0.55, -0.22]} scale={0.78}>
+          <mesh geometry={helixData.geoA}>
+            <meshStandardMaterial color="#38BDF8" emissive="#0EA5E9" emissiveIntensity={0.7} roughness={0.22} />
+          </mesh>
+          <mesh geometry={helixData.geoB}>
+            <meshStandardMaterial color="#FDE047" emissive="#F59E0B" emissiveIntensity={0.58} roughness={0.22} />
+          </mesh>
+          {helixData.rungs.map((rg, i) => (
+            <mesh key={`r-${i}`} position={rg.mid} rotation={[0, rg.rotY, rg.rotZ]}>
+              <cylinderGeometry args={[0.015, 0.015, 0.72, 8]} />
+              <meshBasicMaterial color="#E0F2FE" transparent opacity={0.8} />
+            </mesh>
+          ))}
+        </group>
+
+        {/* Thin glowing portal ring leading straight into Shot 2 (Heart) */}
+        <mesh position={[0, 0, portal.zOffset * 0.35]} scale={[portal.ringScale * 0.72, portal.ringScale * 0.72, 1]}>
+          <torusGeometry args={[1.38, 0.022, 16, 96]} />
+          <meshBasicMaterial color="#E0F2FE" transparent opacity={0.78} />
         </mesh>
       </group>
 
-      {/* Orbiting lipid vesicles / organelles */}
+      {/* Depth-scattered lipid vesicles */}
       {vesicles.map((v, i) => (
         <mesh
           key={i}
           position={[
-            v.x + Math.sin(sec * v.spd + i) * 0.28,
-            v.y + Math.cos(sec * v.spd * 0.8 + i) * 0.34,
-            v.z + ((t * 2.6 + i * 0.17) % 1) * 0.8,
+            v.x + Math.sin(sec * v.spd + i) * 0.24,
+            v.y + Math.cos(sec * v.spd * 0.8 + i) * 0.28,
+            v.z + ((t * 1.8 + i * 0.13) % 1) * 0.65,
           ]}
         >
-          <sphereGeometry args={[v.r, 14, 12]} />
-          <meshStandardMaterial color={v.hue} emissive={v.hue} emissiveIntensity={0.55} roughness={0.28} />
+          <sphereGeometry args={[v.r, 16, 12]} />
+          <meshStandardMaterial color={v.hue} emissive={v.hue} emissiveIntensity={0.45} roughness={0.26} />
         </mesh>
       ))}
-
-      {/* Expanding Cyan Portal Ring leading into Shot 2 (Heart) */}
-      <mesh position={[0, 0, portal.zOffset + 0.3]} scale={[portal.ringScale * 0.9, portal.ringScale * 0.9, 1]}>
-        <torusGeometry args={[1.05, 0.055, 16, 64]} />
-        <meshBasicMaterial color="#E0F2FE" transparent opacity={Math.min(1, 0.45 + t * 0.6)} />
-      </mesh>
     </group>
   );
 };
 
-// ---------- SHOT 2: INSIDE-BODY BEATING HEART CUTAWAY + SA SPARK + FREEZE DEMO ----------
+// ---------- SHOT 2: INSIDE-BODY SCULPTED HEART + PBR TISSUE + BICONCAVE RBCs + SA SPARK ----------
 const InsideHeartWorld: React.FC<{ t: number; durSec: number }> = ({ t, durSec }) => {
-  const ramp = freezeRampProgress(t, 0.46, 0.74, 0.04);
+  const ramp = freezeRampProgress(t, 0.44, 0.72, 0.04);
   const bioSec = ramp.effectiveT * durSec;
-  const beatWave = Math.pow(Math.max(0, Math.sin(bioSec * 6.2)), 2);
-  const systole = 1 + 0.11 * beatWave;
-  const ripple = impactRippleState(bioSec, 0.92, 0.55, 2.7);
-  const yaw = interpolate(t, [0, 1], [-0.48, 0.72], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const push = interpolate(t, [0, 1], [-1.0, 0.85], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const beatWave = Math.pow(Math.max(0, Math.sin(bioSec * 6.0)), 2);
+  const systole = 1 + 0.085 * beatWave;
+  const ripple = impactRippleState(bioSec, 0.96, 0.75, 2.55);
+  const yaw = interpolate(t, [0, 1], [-0.42, 0.58], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const push = interpolate(t, [0, 1], [-1.8, -0.85], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
-  // Sculpted organic heart chamber geometries (ventricles + atria + aorta + coronary vessels)
-  const vesselGeos = useMemo(() => {
+  // Real procedural micro-tissue PBR maps (eliminates shiny plastic balloon look!)
+  const tissueMaps = useMemo(() => getProceduralPbrMaps("stone_pores", 88, 256, 3), []);
+
+  const geos = useMemo(() => {
+    const lv = makeDisplacedOrganGeo(0.86, 0.76, 1.12, 0.72, 0.06);
+    const rv = makeDisplacedOrganGeo(0.72, 0.72, 0.94, 0.68, 0.055);
+    const ra = makeDisplacedOrganGeo(0.56, 0.78, 0.74, 0.72, 0.05);
+    const la = makeDisplacedOrganGeo(0.52, 0.74, 0.68, 0.66, 0.05);
+    const rbc = makeRbcGeo(0.145);
+
     const aorta = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.05, 0.45, 0.05),
-      new THREE.Vector3(-0.08, 1.32, 0.0),
-      new THREE.Vector3(0.45, 1.56, -0.14),
-      new THREE.Vector3(0.88, 1.12, -0.35),
-      new THREE.Vector3(0.75, -0.5, -0.55),
+      new THREE.Vector3(0.02, 0.48, 0.0),
+      new THREE.Vector3(-0.06, 1.28, -0.05),
+      new THREE.Vector3(0.42, 1.54, -0.18),
+      new THREE.Vector3(0.82, 1.12, -0.32),
+      new THREE.Vector3(0.68, -0.35, -0.48),
     ]);
     const venaCava = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.72, 1.65, -0.12),
-      new THREE.Vector3(-0.66, 0.92, -0.05),
-      new THREE.Vector3(-0.56, 0.25, 0.02),
+      new THREE.Vector3(-0.62, 1.52, -0.14),
+      new THREE.Vector3(-0.56, 0.9, -0.06),
+      new THREE.Vector3(-0.5, 0.34, 0.02),
     ]);
     const pulmonary = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.12, 0.52, 0.28),
-      new THREE.Vector3(0.28, 1.05, 0.34),
-      new THREE.Vector3(0.95, 1.08, 0.12),
+      new THREE.Vector3(-0.14, 0.56, 0.24),
+      new THREE.Vector3(0.24, 1.0, 0.28),
+      new THREE.Vector3(0.86, 1.04, 0.08),
     ]);
-    const coronary = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.05, 0.65, 0.72),
-      new THREE.Vector3(-0.18, 0.22, 0.84),
-      new THREE.Vector3(0.12, -0.38, 0.76),
-      new THREE.Vector3(0.05, -0.92, 0.52),
+    const coronaryMain = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.02, 0.58, 0.56),
+      new THREE.Vector3(-0.12, 0.16, 0.67),
+      new THREE.Vector3(0.12, -0.36, 0.6),
+      new THREE.Vector3(0.08, -0.82, 0.38),
+    ]);
+    const coronaryBranch = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.1, 0.18, 0.67),
+      new THREE.Vector3(-0.42, -0.08, 0.56),
+      new THREE.Vector3(-0.54, -0.48, 0.38),
     ]);
     const conduction = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.56, 0.68, 0.58),
-      new THREE.Vector3(-0.22, 0.32, 0.78),
-      new THREE.Vector3(0.02, -0.18, 0.82),
-      new THREE.Vector3(-0.28, -0.68, 0.66),
+      new THREE.Vector3(-0.52, 0.58, 0.44),
+      new THREE.Vector3(-0.22, 0.26, 0.64),
+      new THREE.Vector3(-0.04, -0.14, 0.66),
+      new THREE.Vector3(-0.26, -0.58, 0.52),
     ]);
     return {
-      aorta: new THREE.TubeGeometry(aorta, 44, 0.22, 14, false),
-      venaCava: new THREE.TubeGeometry(venaCava, 28, 0.17, 12, false),
-      pulmonary: new THREE.TubeGeometry(pulmonary, 30, 0.15, 12, false),
-      coronary: new THREE.TubeGeometry(coronary, 32, 0.048, 10, false),
+      lv,
+      rv,
+      ra,
+      la,
+      rbc,
+      aorta: new THREE.TubeGeometry(aorta, 48, 0.18, 16, false),
+      venaCava: new THREE.TubeGeometry(venaCava, 28, 0.14, 14, false),
+      pulmonary: new THREE.TubeGeometry(pulmonary, 32, 0.125, 14, false),
+      coronaryMain: new THREE.TubeGeometry(coronaryMain, 32, 0.032, 10, false),
+      coronaryBranch: new THREE.TubeGeometry(coronaryBranch, 24, 0.02, 8, false),
       conductionCurve: conduction,
-      conduction: new THREE.TubeGeometry(conduction, 32, 0.026, 8, false),
+      conduction: new THREE.TubeGeometry(conduction, 36, 0.016, 8, false),
     };
   }, []);
 
-  const sparkPos = vesselGeos.conductionCurve.getPoint(((bioSec * 0.95) % 1 + 1) % 1);
+  const sparkPos = geos.conductionCurve.getPoint(((bioSec * 0.92) % 1 + 1) % 1);
+  const sparkTail = geos.conductionCurve.getPoint(((bioSec * 0.92 - 0.06) % 1 + 1) % 1);
 
   const bgMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        vertexShader: `
-          varying vec2 vUv;
-          void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-        `,
+        vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader: `
           varying vec2 vUv;
           void main() {
-            float d = length(vUv - vec2(0.5, 0.5));
-            vec3 center = vec3(0.24, 0.30, 0.39);
-            vec3 edge = vec3(0.07, 0.10, 0.15);
-            gl_FragColor = vec4(mix(center, edge, smoothstep(0.05, 0.82, d)), 1.0);
+            float d = length((vUv - vec2(0.5, 0.52)) * vec2(1.2, 1.0));
+            vec3 center = vec3(0.24, 0.31, 0.40);
+            vec3 edge = vec3(0.06, 0.09, 0.14);
+            gl_FragColor = vec4(mix(center, edge, smoothstep(0.04, 0.85, d)), 1.0);
           }
         `,
         depthWrite: false,
@@ -324,14 +430,13 @@ const InsideHeartWorld: React.FC<{ t: number; durSec: number }> = ({ t, durSec }
     [],
   );
 
-  // Streaming crimson red blood cells orbiting artery cavity (freeze mid-air during freezeDemo!)
   const rbcs = useMemo(
     () =>
-      Array.from({ length: 42 }, (_, i) => ({
+      Array.from({ length: 28 }, (_, i) => ({
         ang: detHash(i * 5.7) * Math.PI * 2,
-        rad: 1.55 + detHash(i * 9.3) * 1.15,
-        yOff: (detHash(i * 13.1) - 0.5) * 3.8,
-        spd: 0.9 + detHash(i * 19.7) * 0.9,
+        rad: 1.72 + detHash(i * 9.3) * 0.78,
+        yOff: (detHash(i * 13.1) - 0.5) * 3.4,
+        spd: 0.75 + detHash(i * 19.7) * 0.65,
       })),
     [],
   );
@@ -339,88 +444,126 @@ const InsideHeartWorld: React.FC<{ t: number; durSec: number }> = ({ t, durSec }
   return (
     <group>
       <mesh material={bgMat}>
-        <sphereGeometry args={[20, 24, 18]} />
+        <sphereGeometry args={[28, 24, 18]} />
       </mesh>
-      {/* Overcast cinema Zack lighting (SAT 25-35%, crisp rim, readable mid-luma) */}
-      <ambientLight intensity={0.85} color="#CBD5E1" />
-      <directionalLight position={[5, 8, 7]} intensity={2.4} color="#F8FAFC" />
-      <directionalLight position={[-6, 3, -4]} intensity={1.7} color="#38BDF8" />
-      <pointLight position={[sparkPos.x, sparkPos.y, sparkPos.z + 0.5]} intensity={3.2} distance={5} color="#FDE047" />
+      {/* Overcast Cinema Zack soft balanced studio rig */}
+      <ambientLight intensity={0.78} color="#CBD5E1" />
+      <directionalLight position={[5, 8, 7]} intensity={1.95} color="#F8FAFC" />
+      <directionalLight position={[-6, 3, -3]} intensity={1.45} color="#38BDF8" />
+      <directionalLight position={[0, -5, 4]} intensity={0.55} color="#FCA5A5" />
+      <pointLight position={[sparkPos.x, sparkPos.y, sparkPos.z + 0.4]} intensity={2.4} distance={3.5} color="#FDE047" />
 
-      <group position={[0, -0.1, push]} rotation={[0.14, yaw, -0.12]}>
-        {/* Sculpted Organic Heart Assembly */}
-        <group scale={[systole, systole * 1.03, systole]}>
-          {/* Left Ventricle (hero muscular apex) */}
-          <mesh position={[0.18, -0.28, 0.04]} scale={[0.74, 1.06, 0.68]} rotation={[0, 0, -0.28]}>
-            <sphereGeometry args={[0.92, 36, 28]} />
-            <meshPhysicalMaterial color="#B91C1C" roughness={0.28} clearcoat={0.78} clearcoatRoughness={0.14} sheen={0.5} sheenColor="#FCA5A5" />
+      <group position={[0, 0.18, push]} rotation={[0.12, yaw, -0.08]}>
+        <group scale={[systole, systole * 1.025, systole]}>
+          {/* Textured organic myocardial chambers (NO balloon gloss!) */}
+          <mesh geometry={geos.lv} position={[0.14, -0.26, 0.02]} rotation={[0, 0, -0.24]}>
+            <meshPhysicalMaterial
+              color="#991B1B"
+              roughnessMap={tissueMaps.roughnessMap}
+              normalMap={tissueMaps.normalMap}
+              bumpMap={tissueMaps.bumpMap}
+              bumpScale={0.04}
+              roughness={0.52}
+              metalness={0.0}
+              clearcoat={0.34}
+              clearcoatRoughness={0.38}
+              sheen={0.48}
+              sheenColor="#FCA5A5"
+            />
           </mesh>
-          {/* Right Ventricle */}
-          <mesh position={[-0.36, -0.14, 0.14]} scale={[0.68, 0.92, 0.64]} rotation={[0, 0, 0.22]}>
-            <sphereGeometry args={[0.76, 32, 24]} />
-            <meshPhysicalMaterial color="#991B1B" roughness={0.32} clearcoat={0.68} clearcoatRoughness={0.18} sheen={0.42} sheenColor="#FECACA" />
+          <mesh geometry={geos.rv} position={[-0.32, -0.14, 0.12]} rotation={[0, 0, 0.2]}>
+            <meshPhysicalMaterial
+              color="#7F1D1D"
+              roughnessMap={tissueMaps.roughnessMap}
+              normalMap={tissueMaps.normalMap}
+              bumpMap={tissueMaps.bumpMap}
+              bumpScale={0.036}
+              roughness={0.56}
+              clearcoat={0.28}
+              clearcoatRoughness={0.4}
+              sheen={0.4}
+              sheenColor="#FECACA"
+            />
           </mesh>
-          {/* Right Atrium */}
-          <mesh position={[-0.56, 0.48, 0.02]} scale={[0.62, 0.58, 0.58]}>
-            <sphereGeometry args={[0.68, 28, 20]} />
-            <meshPhysicalMaterial color="#7F1D1D" roughness={0.34} clearcoat={0.65} />
+          <mesh geometry={geos.ra} position={[-0.48, 0.46, 0.0]}>
+            <meshPhysicalMaterial
+              color="#6B1D1D"
+              roughnessMap={tissueMaps.roughnessMap}
+              bumpMap={tissueMaps.bumpMap}
+              bumpScale={0.03}
+              roughness={0.58}
+              clearcoat={0.26}
+            />
           </mesh>
-          {/* Left Atrium */}
-          <mesh position={[0.38, 0.56, -0.14]} scale={[0.58, 0.52, 0.54]}>
-            <sphereGeometry args={[0.64, 28, 20]} />
-            <meshPhysicalMaterial color="#DC2626" roughness={0.3} clearcoat={0.72} />
+          <mesh geometry={geos.la} position={[0.32, 0.52, -0.12]}>
+            <meshPhysicalMaterial
+              color="#A52424"
+              roughnessMap={tissueMaps.roughnessMap}
+              bumpMap={tissueMaps.bumpMap}
+              bumpScale={0.03}
+              roughness={0.54}
+              clearcoat={0.28}
+            />
           </mesh>
-          {/* Major Vessels */}
-          <mesh geometry={vesselGeos.aorta}>
-            <meshPhysicalMaterial color="#E11D48" roughness={0.28} clearcoat={0.72} />
+
+          {/* Major Vessels w/ tissue roughness */}
+          <mesh geometry={geos.aorta}>
+            <meshPhysicalMaterial color="#B91C1C" roughnessMap={tissueMaps.roughnessMap} bumpMap={tissueMaps.bumpMap} bumpScale={0.024} roughness={0.48} clearcoat={0.3} />
           </mesh>
-          <mesh geometry={vesselGeos.venaCava}>
-            <meshPhysicalMaterial color="#1D4ED8" roughness={0.32} clearcoat={0.6} />
+          <mesh geometry={geos.venaCava}>
+            <meshPhysicalMaterial color="#1E40AF" roughnessMap={tissueMaps.roughnessMap} bumpMap={tissueMaps.bumpMap} bumpScale={0.022} roughness={0.52} clearcoat={0.26} />
           </mesh>
-          <mesh geometry={vesselGeos.pulmonary}>
-            <meshPhysicalMaterial color="#2563EB" roughness={0.32} clearcoat={0.6} />
+          <mesh geometry={geos.pulmonary}>
+            <meshPhysicalMaterial color="#2563EB" roughnessMap={tissueMaps.roughnessMap} bumpMap={tissueMaps.bumpMap} bumpScale={0.022} roughness={0.52} clearcoat={0.26} />
           </mesh>
-          <mesh geometry={vesselGeos.coronary}>
-            <meshPhysicalMaterial color="#EF4444" emissive="#7F1D1D" emissiveIntensity={0.35} roughness={0.24} clearcoat={0.85} />
+          <mesh geometry={geos.coronaryMain}>
+            <meshPhysicalMaterial color="#DC2626" roughness={0.4} clearcoat={0.45} />
           </mesh>
-          {/* SA-Node Electrical Conduction Wire + Glowing Gold Spark */}
-          <mesh geometry={vesselGeos.conduction}>
-            <meshBasicMaterial color="#FDE047" transparent opacity={0.75} />
+          <mesh geometry={geos.coronaryBranch}>
+            <meshPhysicalMaterial color="#DC2626" roughness={0.4} clearcoat={0.45} />
           </mesh>
-          <mesh position={[-0.56, 0.68, 0.58]}>
-            <sphereGeometry args={[0.11 + beatWave * 0.05, 16, 16]} />
+
+          {/* Thin glowing SA-Node electrical fiber + crisp spark beads (NOT a giant pancake!) */}
+          <mesh geometry={geos.conduction}>
+            <meshBasicMaterial color="#FACC15" transparent opacity={0.62} />
+          </mesh>
+          <mesh position={[-0.52, 0.58, 0.44]}>
+            <sphereGeometry args={[0.068 + beatWave * 0.028, 16, 16]} />
             <meshBasicMaterial color="#FEF08A" />
           </mesh>
           <mesh position={[sparkPos.x, sparkPos.y, sparkPos.z]}>
-            <sphereGeometry args={[0.095, 16, 16]} />
+            <sphereGeometry args={[0.065, 14, 14]} />
             <meshBasicMaterial color="#FFFFFF" />
+          </mesh>
+          <mesh position={[sparkTail.x, sparkTail.y, sparkTail.z]}>
+            <sphereGeometry args={[0.044, 12, 12]} />
+            <meshBasicMaterial color="#FDE047" transparent opacity={0.78} />
           </mesh>
         </group>
 
-        {/* Surrounding translucent anatomical rib/X-ray scan cylinder */}
+        {/* Subtle X-Ray radial ring cutaway */}
         <mesh position={[0, 0.0, 0]}>
-          <cylinderGeometry args={[1.95, 1.75, 3.8, 32, 1, true, 0, Math.PI * 1.2]} />
-          <meshBasicMaterial color="#7DD3FC" wireframe transparent opacity={0.18} side={THREE.DoubleSide} />
+          <cylinderGeometry args={[2.05, 1.85, 3.6, 36, 1, true, 0, Math.PI * 1.15]} />
+          <meshBasicMaterial color="#7DD3FC" wireframe transparent opacity={0.14} side={THREE.DoubleSide} />
         </mesh>
 
         {/* Red Force-Ripple Shockwave Ring (REF_4 impactRippleState) */}
-        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} scale={[ripple.scale, ripple.scale, 1]}>
-          <ringGeometry args={[0.88, 1.0, 56]} />
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.1, 0]} scale={[ripple.scale, ripple.scale, 1]}>
+          <ringGeometry args={[0.88, 0.96, 64]} />
           <meshBasicMaterial color="#EF4444" transparent opacity={ripple.opacity} side={THREE.DoubleSide} />
         </mesh>
 
-        {/* Orbiting biconcave Red Blood Cell discs */}
+        {/* True Biconcave Red Blood Cells (paused mid-air during freezeDemo!) */}
         {rbcs.map((r, i) => {
           const a = r.ang + bioSec * r.spd;
           return (
             <mesh
               key={i}
-              position={[Math.cos(a) * r.rad, r.yOff + Math.sin(bioSec + i) * 0.14, Math.sin(a) * r.rad]}
-              rotation={[bioSec * 0.8 + i, i * 0.5, 0]}
-              scale={[1, 0.34, 1]}
+              geometry={geos.rbc}
+              position={[Math.cos(a) * r.rad, r.yOff + Math.sin(bioSec + i) * 0.12, Math.sin(a) * r.rad]}
+              rotation={[bioSec * 0.65 + i, i * 0.7, 0.35]}
             >
-              <sphereGeometry args={[0.13, 14, 10]} />
-              <meshPhysicalMaterial color="#DC2626" roughness={0.28} clearcoat={0.72} />
+              <meshPhysicalMaterial color="#B91C1C" roughness={0.44} clearcoat={0.38} sheen={0.35} sheenColor="#FCA5A5" />
             </mesh>
           );
         })}
@@ -429,10 +572,10 @@ const InsideHeartWorld: React.FC<{ t: number; durSec: number }> = ({ t, durSec }
   );
 };
 
-// ---------- SHOT 3: EARTH ORBITAL ATMOSPHERE (2K Equirectangular + Rayleigh Limb, fog=0) ----------
+// ---------- SHOT 3: EARTH ORBITAL ATMOSPHERE (full curved globe + sunlit ocean + stars) ----------
 const EarthOrbitWorld: React.FC<{ t: number; sec: number; tex: THREE.Texture | null }> = ({ t, sec, tex }) => {
-  const rotY = -1.6 + t * 0.55;
-  const pullZ = interpolate(t, [0, 1], [-0.4, -2.55], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const rotY = -1.7 + t * 0.48;
+  const pullZ = interpolate(t, [0, 1], [-1.95, -3.55], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   const atmoMat = useMemo(
     () =>
@@ -451,9 +594,9 @@ const EarthOrbitWorld: React.FC<{ t: number; sec: number; tex: THREE.Texture | n
           varying vec3 vNormal;
           varying vec3 vView;
           void main() {
-            float rim = pow(clamp(1.0 - dot(normalize(vNormal), normalize(vView)), 0.0, 1.0), 2.6);
-            vec3 c = mix(vec3(0.08, 0.42, 0.96), vec3(0.48, 0.88, 1.0), rim);
-            gl_FragColor = vec4(c * 1.45, rim * 0.92);
+            float rim = pow(clamp(1.0 - dot(normalize(vNormal), normalize(vView)), 0.0, 1.0), 2.8);
+            vec3 c = mix(vec3(0.12, 0.48, 0.98), vec3(0.55, 0.92, 1.0), rim);
+            gl_FragColor = vec4(c * 1.4, rim * 0.9);
           }
         `,
         blending: THREE.AdditiveBlending,
@@ -466,11 +609,11 @@ const EarthOrbitWorld: React.FC<{ t: number; sec: number; tex: THREE.Texture | n
 
   const stars = useMemo(
     () =>
-      Array.from({ length: 240 }, (_, i) => ({
-        x: (detHash(i * 4.3) - 0.5) * 26,
+      Array.from({ length: 280 }, (_, i) => ({
+        x: (detHash(i * 4.3) - 0.5) * 24,
         y: (detHash(i * 8.9) - 0.5) * 34,
-        z: -6 - detHash(i * 12.1) * 14,
-        r: 0.025 + detHash(i * 15.7) * 0.055,
+        z: -9 - detHash(i * 12.1) * 14,
+        r: 0.018 + detHash(i * 15.7) * 0.042,
       })),
     [],
   );
@@ -483,9 +626,9 @@ const EarthOrbitWorld: React.FC<{ t: number; sec: number; tex: THREE.Texture | n
           varying vec2 vUv;
           void main() {
             float d = length(vUv - vec2(0.5, 0.52));
-            vec3 glow = vec3(0.11, 0.22, 0.42);
-            vec3 voidC = vec3(0.03, 0.05, 0.11);
-            gl_FragColor = vec4(mix(glow, voidC, smoothstep(0.1, 0.88, d)), 1.0);
+            vec3 glow = vec3(0.10, 0.22, 0.42);
+            vec3 voidC = vec3(0.025, 0.045, 0.10);
+            gl_FragColor = vec4(mix(glow, voidC, smoothstep(0.08, 0.85, d)), 1.0);
           }
         `,
         depthWrite: false,
@@ -497,11 +640,11 @@ const EarthOrbitWorld: React.FC<{ t: number; sec: number; tex: THREE.Texture | n
   return (
     <group>
       <mesh material={skyMat}>
-        <sphereGeometry args={[28, 24, 18]} />
+        <sphereGeometry args={[32, 24, 18]} />
       </mesh>
-      <ambientLight intensity={0.42} color="#60A5FA" />
-      <directionalLight position={[7, 4, 6]} intensity={3.0} color="#FFFBEB" />
-      <directionalLight position={[-6, -3, -2]} intensity={0.85} color="#38BDF8" />
+      <ambientLight intensity={0.62} color="#60A5FA" />
+      <directionalLight position={[6, 5, 8]} intensity={2.6} color="#FFFBEB" />
+      <directionalLight position={[-6, -2, 3]} intensity={1.1} color="#38BDF8" />
 
       {stars.map((s, i) => (
         <mesh key={i} position={[s.x, s.y, s.z]}>
@@ -510,34 +653,34 @@ const EarthOrbitWorld: React.FC<{ t: number; sec: number; tex: THREE.Texture | n
         </mesh>
       ))}
 
-      <group position={[0.18, -0.35, pullZ]}>
-        {/* Real 2K equirectangular Earth globe */}
-        <mesh rotation={[0.26, rotY, 0.18]}>
-          <sphereGeometry args={[1.65, 64, 48]} />
+      <group position={[0.04, 0.05, pullZ]}>
+        {/* Real 2K equirectangular Earth globe framed cleanly inside 9:16 */}
+        <mesh rotation={[0.24, rotY, 0.16]}>
+          <sphereGeometry args={[1.55, 64, 48]} />
           <meshStandardMaterial
             map={tex || undefined}
             color={tex ? "#FFFFFF" : "#1D4ED8"}
-            roughness={0.55}
-            metalness={0.08}
+            roughness={0.5}
+            metalness={0.12}
           />
         </mesh>
-        {/* Rayleigh Fresnel Blue Atmosphere Limb Halo */}
+        {/* Crisp Rayleigh blue atmospheric limb halo */}
         <mesh material={atmoMat}>
-          <sphereGeometry args={[1.79, 48, 36]} />
+          <sphereGeometry args={[1.66, 48, 36]} />
         </mesh>
-        {/* Orbital Sat / Telemetry Ring (zero HUD box) */}
-        <mesh rotation={[1.22, 0.25, sec * 0.22]}>
-          <torusGeometry args={[2.32, 0.014, 10, 96]} />
-          <meshBasicMaterial color="#7DD3FC" transparent opacity={0.72} />
+        {/* Slim tilted orbital path ring */}
+        <mesh rotation={[1.28, 0.22, sec * 0.18]}>
+          <torusGeometry args={[2.08, 0.011, 10, 96]} />
+          <meshBasicMaterial color="#7DD3FC" transparent opacity={0.78} />
         </mesh>
         <mesh
           position={[
-            Math.cos(sec * 1.15) * 2.32,
-            Math.sin(sec * 1.15) * 0.72,
-            Math.sin(sec * 1.15) * 2.2,
+            Math.cos(sec * 1.1) * 2.08,
+            Math.sin(sec * 1.1) * 0.56,
+            Math.sin(sec * 1.1) * 1.98,
           ]}
         >
-          <sphereGeometry args={[0.075, 12, 12]} />
+          <sphereGeometry args={[0.068, 12, 12]} />
           <meshBasicMaterial color="#FEF08A" />
         </mesh>
       </group>
@@ -545,17 +688,14 @@ const EarthOrbitWorld: React.FC<{ t: number; sec: number; tex: THREE.Texture | n
   );
 };
 
-// ---------- SHOT 4: DEEP SPACE WORMHOLE RING + GARGANTUA BLACK HOLE (R3D_2, fog=0) ----------
+// ---------- SHOT 4: SEAMLESS WORMHOLE RING + GARGANTUA BLACK HOLE (R3D_2) ----------
 const DeepSpaceWormholeWorld: React.FC<{ t: number; sec: number }> = ({ t, sec }) => {
   const portal = wormholePortalScale(t, sec);
   const diskMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
         uniforms: { uTime: { value: 0 } },
-        vertexShader: `
-          varying vec2 vUv;
-          void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-        `,
+        vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader: `
           uniform float uTime;
           varying vec2 vUv;
@@ -563,15 +703,17 @@ const DeepSpaceWormholeWorld: React.FC<{ t: number; sec: number }> = ({ t, sec }
             vec2 p = vUv - vec2(0.5);
             float r = length(p) * 2.0;
             float ang = atan(p.y, p.x);
-            float swirl = sin(ang * 5.0 - r * 14.0 + uTime * 4.5) * 0.5 + 0.5;
-            float ring = smoothstep(0.32, 0.44, r) * (1.0 - smoothstep(0.62, 0.99, r));
-            vec3 hot = vec3(1.0, 0.94, 0.72);
-            vec3 mid = vec3(0.98, 0.52, 0.14);
-            vec3 rim = vec3(0.45, 0.25, 0.85);
-            vec3 c = mix(rim, mid, smoothstep(0.92, 0.46, r));
-            c = mix(c, hot, smoothstep(0.58, 0.36, r) * (0.55 + 0.45 * swirl));
-            float doppler = 0.72 + 0.42 * cos(ang + 0.9);
-            gl_FragColor = vec4(c * doppler * 1.35, ring * (0.65 + 0.35 * swirl));
+            float bandA = sin(ang * 4.0 - r * 15.0 + uTime * 3.8) * 0.5 + 0.5;
+            float bandB = sin(ang * 9.0 + r * 22.0 - uTime * 2.4) * 0.5 + 0.5;
+            float swirl = mix(bandA, bandB, 0.35);
+            float ring = smoothstep(0.24, 0.34, r) * (1.0 - smoothstep(0.62, 0.99, r));
+            vec3 hot = vec3(1.0, 0.95, 0.78);
+            vec3 gold = vec3(1.0, 0.56, 0.16);
+            vec3 violet = vec3(0.46, 0.24, 0.88);
+            vec3 c = mix(violet, gold, smoothstep(0.92, 0.42, r));
+            c = mix(c, hot, smoothstep(0.54, 0.28, r) * (0.55 + 0.45 * swirl));
+            float doppler = 0.78 + 0.38 * cos(ang + 0.8);
+            gl_FragColor = vec4(c * doppler * 1.45, ring * (0.62 + 0.38 * swirl));
           }
         `,
         blending: THREE.AdditiveBlending,
@@ -583,6 +725,7 @@ const DeepSpaceWormholeWorld: React.FC<{ t: number; sec: number }> = ({ t, sec }
   );
   diskMat.uniforms.uTime.value = sec;
 
+  // Seamless periodic tunnel shader (exact 2*PI integer cycles -> ZERO bottom seam!)
   const tunnelMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -592,11 +735,12 @@ const DeepSpaceWormholeWorld: React.FC<{ t: number; sec: number }> = ({ t, sec }
           uniform float uTime;
           varying vec2 vUv;
           void main() {
-            float streaks = sin(vUv.x * 84.0) * 0.5 + 0.5;
-            float rings = sin(vUv.y * 42.0 - uTime * 8.0) * 0.5 + 0.5;
-            vec3 c = mix(vec3(0.14, 0.18, 0.44), vec3(0.28, 0.82, 0.98), streaks * rings);
-            float fade = smoothstep(0.0, 0.28, vUv.y) * (1.0 - smoothstep(0.75, 1.0, vUv.y));
-            gl_FragColor = vec4(c * 1.25, fade * 0.48);
+            float a = vUv.x * 6.2831853;
+            float streaks = pow(sin(a * 14.0) * 0.5 + 0.5, 3.0);
+            float rings = sin(vUv.y * 36.0 - uTime * 6.5) * 0.5 + 0.5;
+            vec3 c = mix(vec3(0.18, 0.16, 0.46), vec3(0.32, 0.86, 1.0), streaks * rings);
+            float fade = smoothstep(0.0, 0.3, vUv.y) * (1.0 - smoothstep(0.75, 1.0, vUv.y));
+            gl_FragColor = vec4(c * 1.2, fade * 0.36);
           }
         `,
         blending: THREE.AdditiveBlending,
@@ -616,9 +760,9 @@ const DeepSpaceWormholeWorld: React.FC<{ t: number; sec: number }> = ({ t, sec }
           varying vec2 vUv;
           void main() {
             float d = length(vUv - vec2(0.5));
-            vec3 nebula = vec3(0.18, 0.10, 0.30);
+            vec3 nebula = vec3(0.20, 0.11, 0.34);
             vec3 deep = vec3(0.04, 0.03, 0.09);
-            gl_FragColor = vec4(mix(nebula, deep, smoothstep(0.1, 0.9, d)), 1.0);
+            gl_FragColor = vec4(mix(nebula, deep, smoothstep(0.08, 0.9, d)), 1.0);
           }
         `,
         depthWrite: false,
@@ -627,12 +771,13 @@ const DeepSpaceWormholeWorld: React.FC<{ t: number; sec: number }> = ({ t, sec }
     [],
   );
 
-  const warpStars = useMemo(
+  // Subtle fine stars (kept outside bottom caption center band)
+  const stars = useMemo(
     () =>
-      Array.from({ length: 120 }, (_, i) => ({
+      Array.from({ length: 180 }, (_, i) => ({
         ang: detHash(i * 6.1) * Math.PI * 2,
-        rad: 1.5 + detHash(i * 10.3) * 3.8,
-        z0: -14 + detHash(i * 14.7) * 18,
+        rad: 2.0 + detHash(i * 10.3) * 4.4,
+        z0: -14 + detHash(i * 14.7) * 16,
       })),
     [],
   );
@@ -640,45 +785,50 @@ const DeepSpaceWormholeWorld: React.FC<{ t: number; sec: number }> = ({ t, sec }
   return (
     <group>
       <mesh material={skyMat}>
-        <sphereGeometry args={[28, 24, 18]} />
+        <sphereGeometry args={[32, 24, 18]} />
       </mesh>
-      <ambientLight intensity={0.45} color="#A78BFA" />
-      <directionalLight position={[4, 6, 5]} intensity={1.8} color="#FDE68A" />
+      <ambientLight intensity={0.4} color="#A78BFA" />
 
-      {/* Warp Tunnel */}
       <mesh material={tunnelMat} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -2]}>
-        <cylinderGeometry args={[4.4, 4.4, 18, 40, 1, true]} />
+        <cylinderGeometry args={[4.6, 4.6, 20, 48, 1, true]} />
       </mesh>
 
-      {/* Warp Streaks flying past camera */}
-      {warpStars.map((s, i) => {
-        const z = ((s.z0 + sec * 7.5 + 14) % 18) - 14;
+      {stars.map((s, i) => {
+        const z = ((s.z0 + sec * 5.2 + 14) % 16) - 14;
         return (
           <mesh key={i} position={[Math.cos(s.ang) * s.rad, Math.sin(s.ang) * s.rad, z]}>
-            <boxGeometry args={[0.028, 0.028, 0.72]} />
-            <meshBasicMaterial color={i % 3 === 0 ? "#67E8F9" : i % 3 === 1 ? "#FDE68A" : "#C4B5FD"} />
+            <sphereGeometry args={[0.024, 6, 6]} />
+            <meshBasicMaterial color={i % 3 === 0 ? "#67E8F9" : i % 3 === 1 ? "#FDE68A" : "#FFFFFF"} />
           </mesh>
         );
       })}
 
-      {/* Gargantua Event Horizon + Accretion Disk + Lensing Halo */}
-      <group position={[0, 0, -1.8 + t * 2.1]} rotation={[0.12, 0, -0.18]}>
+      {/* Hero Gargantua Black Hole scaled cleanly so accretion disk + lensing arc dominate! */}
+      <group position={[0, 0.25, -2.6 + t * 1.4]} rotation={[0.08, 0, -0.18]}>
+        {/* Outer golden photon ring glow */}
         <mesh>
-          <sphereGeometry args={[0.92, 40, 32]} />
-          <meshBasicMaterial color="#030306" />
+          <ringGeometry args={[0.56, 0.88, 64]} />
+          <meshBasicMaterial color="#FDBA74" transparent opacity={0.42} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
         </mesh>
-        <mesh material={diskMat} rotation={[Math.PI / 2 - 0.22, 0, sec * 0.45]}>
-          <planeGeometry args={[5.4, 5.4]} />
+        {/* Main equatorial accretion disk */}
+        <mesh material={diskMat} rotation={[Math.PI / 2 - 0.24, 0, sec * 0.42]}>
+          <planeGeometry args={[4.6, 4.6]} />
         </mesh>
-        <mesh material={diskMat} rotation={[0.12, 0, -sec * 0.32]} scale={[0.92, 0.92, 1]}>
-          <planeGeometry args={[3.4, 3.4]} />
+        {/* Relativistic vertical Einstein lensing arc */}
+        <mesh material={diskMat} rotation={[0.06, 0, -sec * 0.28]}>
+          <planeGeometry args={[2.55, 2.55]} />
+        </mesh>
+        {/* Pure obsidian event horizon core (scaled down nicely!) */}
+        <mesh>
+          <sphereGeometry args={[0.56, 48, 36]} />
+          <meshBasicMaterial color="#020205" />
         </mesh>
       </group>
 
-      {/* R3D_2 Glowing Wormhole Portal Ring expanding past camera */}
-      <mesh position={[0, 0, portal.zOffset + 0.5]} scale={[portal.ringScale * 1.15, portal.ringScale * 1.15, 1]}>
-        <torusGeometry args={[1.25, 0.055, 18, 72]} />
-        <meshBasicMaterial color="#A5F3FC" transparent opacity={portal.glowOpacity} />
+      {/* Slim R3D_2 Cyan Glowing Wormhole Portal Ring */}
+      <mesh position={[0, 0.25, portal.zOffset * 0.6]} scale={[portal.ringScale * 0.92, portal.ringScale * 0.92, 1]}>
+        <torusGeometry args={[1.42, 0.024, 18, 96]} />
+        <meshBasicMaterial color="#A5F3FC" transparent opacity={0.82} />
       </mesh>
     </group>
   );
@@ -695,21 +845,21 @@ export const ZackMultiScaleTest3D: React.FC<SceneModuleProps> = ({ beat }) => {
   const isMicro = preset.includes("01_micro");
   const isHeart = preset.includes("02_heart");
   const earthTex = useEarthEquirectTexture(isEarth);
-  const caption = beat.displayText || activeShortPhrase(beat, sec);
+  const caption = beat.displayText || beat.narration;
 
-  // Clean subtle cyan/white portal flash on shot entry & exit (zero ghost double-exposure)
-  const flashIn = interpolate(frame, [0, 6], [0.42, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const flashOut = interpolate(frame, [beatFrames - 6, beatFrames], [0, 0.48], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  // Clean subtle cyan/white portal flash on shot entry & exit
+  const flashIn = interpolate(frame, [0, 5], [0.35, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const flashOut = interpolate(frame, [beatFrames - 5, beatFrames], [0, 0.42], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const flashOp = Math.max(flashIn, flashOut);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: isMicro ? "#0A3348" : isHeart ? "#111824" : "#070B16", overflow: "hidden" }}>
+    <AbsoluteFill style={{ backgroundColor: isMicro ? "#072636" : isHeart ? "#101722" : "#070B16", overflow: "hidden" }}>
       <ThreeCanvas
         width={width}
         height={height}
         shadows={false}
-        camera={{ fov: isMicro ? 38 : isHeart ? 35 : isEarth ? 36 : 42, position: [0, 0, 5.2], near: 0.1, far: 100 }}
-        gl={{ antialias: true, alpha: false, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}
+        camera={{ fov: isMicro ? 38 : isHeart ? 35 : isEarth ? 36 : 40, position: [0, 0, isHeart ? 6.9 : 6.2], near: 0.1, far: 100 }}
+        gl={{ antialias: true, alpha: false, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08 }}
       >
         {isMicro ? (
           <MicroCellWorld t={t} sec={sec} />
@@ -722,43 +872,40 @@ export const ZackMultiScaleTest3D: React.FC<SceneModuleProps> = ({ beat }) => {
         )}
       </ThreeCanvas>
 
-      {/* Portal entry/exit light flash matching R3D_1 / R3D_2 */}
       {flashOp > 0.01 && (
         <AbsoluteFill
           style={{
-            background: "radial-gradient(circle at 50% 50%, rgba(224,242,254,0.92) 0%, rgba(56,189,248,0.45) 42%, rgba(0,0,0,0) 76%)",
+            background: "radial-gradient(circle at 50% 50%, rgba(224,242,254,0.9) 0%, rgba(56,189,248,0.4) 40%, rgba(0,0,0,0) 74%)",
             opacity: flashOp,
             pointerEvents: "none",
           }}
         />
       )}
 
-      {/* Bare Hairline Callouts (R3D_5 — ZERO boxed HUD cards) */}
+      {/* Bare Hairline Callouts (R3D_5 — ZERO boxes, clear of orbital rings!) */}
       {isHeart && (
         <HairlineCallout
           label="SA Node"
-          anchorX={Math.round(width * 0.39)}
-          anchorY={Math.round(height * 0.43)}
+          anchorX={Math.round(width * 0.42)}
+          anchorY={Math.round(height * 0.42)}
           labelX={Math.round(width * 0.14)}
-          labelY={Math.round(height * 0.34)}
+          labelY={Math.round(height * 0.31)}
         />
       )}
       {isEarth && (
         <HairlineCallout
           label="12,742 km"
           anchorX={Math.round(width * 0.66)}
-          anchorY={Math.round(height * 0.47)}
-          labelX={Math.round(width * 0.72)}
-          labelY={Math.round(height * 0.35)}
+          anchorY={Math.round(height * 0.35)}
+          labelX={Math.round(width * 0.68)}
+          labelY={Math.round(height * 0.25)}
         />
       )}
 
-      {/* Subtle Corner Honesty Disclosure Tag */}
       {(isMicro || isHeart || !isEarth) && (
         <IllustrationBadge label="illustration" leftPx={38} bottomPx={128} />
       )}
 
-      {/* Bare 1-3 Word Floating Bold Caption (ZERO box/pill clutter) */}
       <ZackMinimalCaption text={caption} bottomPx={300} fontSize={62} />
     </AbsoluteFill>
   );
