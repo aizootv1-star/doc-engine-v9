@@ -5158,6 +5158,58 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn("assets/3d/cc0_things/", gi)
         self.assertIn("assets/world/", gi)
 
+    def test_101_viral_reel_dna_vision_board_and_motion_gate_l091(self) -> None:
+        """Verify L091: VIRAL_REEL_DNA.json, Hybrid 2.5D+3D Vision Board, EditorialReelKit & Anti-Slideshow Gate."""
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import creative_brain_v2 as cb2  # type: ignore
+        import reel_motion_gate_v9 as rmg  # type: ignore
+        import vision_board_v9 as vb  # type: ignore
+
+        dna = load_json(ROOT_DIR / "config" / "VIRAL_REEL_DNA.json")
+        self.assertEqual(len(dna["referenceReels"]), 7)
+        for arch in ("mayank_25d_cutout_ae", "hybrid_25d_plus_3d_inside_body", "pure_3d_continuous_pov"):
+            self.assertIn(arch, dna["archetypes"])
+        self.assertEqual(dna["antiSlideshowHardThresholds"]["default"]["minLuma"], 50.0)
+
+        # Vision Board builds valid Hybrid 2.5D+3D plan with >=25% 3D cutaways & real bound skills
+        board = vb.build_offline_vision_board(
+            "Heart without brain",
+            "vb-test",
+            archetype="hybrid_25d_plus_3d_inside_body",
+            lines=[
+                "Brain switches off at 3 AM",
+                "Heart muscle contracts inside your chest cavity",
+                "Vagus nerve wire snaps loose",
+                "Car brake pedal releases to 110 BPM",
+                "Red blood cells rush through arteries",
+                "One lakh beats every single day",
+            ],
+            target_sec=24.0,
+        )
+        errs, _ = vb.validate_vision_board(board)
+        self.assertEqual(errs, [], f"unexpected vision board errors: {errs}")
+        modes = {s["renderLayerMode"] for s in board["shots"]}
+        self.assertIn("3d_cutaway_threejs", modes)
+        self.assertIn("2.5d_cutout_ae", modes)
+
+        # Vision Board strictly blocks repeated prop + boxed HUD word
+        bad = json.loads(json.dumps(board))
+        bad["shots"][1]["heroPropCutout"] = bad["shots"][0]["heroPropCutout"]
+        bad["shots"][1]["physicalAction"] = "Show a KPI card stat pill"
+        bad_errs, _ = vb.validate_vision_board(bad)
+        self.assertGreaterEqual(len(bad_errs), 2)
+
+        # creative_brain_v2 digest injects Viral Reel DNA laws
+        self.assertIn("Viral Reel DNA", cb2.load_cinematography_digest())
+
+        # EditorialReelKit exports all 3 winning viral typography/texture systems
+        kit = (ROOT_DIR / "src" / "core" / "EditorialReelKit.tsx").read_text(encoding="utf-8")
+        for sym in ("EditorialPaperSprocketOverlay", "MayankPunchTitle", "FigmaKeywordCaption", "AnmolPointerArrow"):
+            self.assertIn(sym, kit)
+        self.assertTrue(callable(rmg.analyze_reel_mp4))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

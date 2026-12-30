@@ -271,6 +271,17 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Keep 41 MB extracted CC0 GLBs gitignored so .git never bloats."
+    },
+    {
+      "id": "BH-027",
+      "lessonId": "L091",
+      "severity": "HIGH",
+      "globs": ["pipeline/creative_brain_v2.py", "pipeline/vision_board_v9.py"],
+      "pattern": "VIRAL_REEL_DNA.json",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep config/VIRAL_REEL_DNA.json wired into creative_brain_v2.py and vision_board_v9.py (L091)."
     }
   ]
 }

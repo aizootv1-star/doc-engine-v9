@@ -26,6 +26,22 @@ from v9_common import CONFIG_DIR, PROJECT_ROOT, atomic_write_json, load_json
 
 VISUAL_SKILLS_DIR = PROJECT_ROOT / "vendor" / "visual_skills_cinematography"
 TASTE_LOG_PATH = CONFIG_DIR / "TASTE_VERDICTS.jsonl"
+VIRAL_DNA_PATH = CONFIG_DIR / "VIRAL_REEL_DNA.json"
+
+
+def _load_viral_dna_digest() -> str:
+    if not VIRAL_DNA_PATH.is_file():
+        return ""
+    dna = load_json(VIRAL_DNA_PATH)
+    laws = "\n".join(f"- {lw}" for lw in (dna.get("universalLaws") or []))
+    archs = ", ".join((dna.get("archetypes") or {}).keys())
+    return (
+        f"\n[Viral Reel DNA ({dna.get('schemaVersion')}, 7/8 measured IG reels; archetypes: {archs})]\n"
+        f"{laws}\n"
+        "- Hard visual gate: LUMA>=50, STATIC<=15%, KINETIC>=60%, diff_p50>=5.0, LUFS=-14.2+-0.8, ZERO boxed HUD cards.\n"
+        "- Always blend 2.5D cutout shots with real 3D inside-body cutaways (`AnatomyXRay3D`/`CutawayMatrix3D`/Three.js GLSL) when explaining internal mechanics.\n"
+        "- Bind real installed skills from `~/.agents/skills/` (`3d-animator`, `3d-high-resolution-textures`, `3d-metal-material`, `light-photorealistic-threejs-sets`, `shader-art-coding`, `threejs-shaders`, `motion-art-direction`, `animation-principles`, `real-sound`, `zach-d-films`)."
+    )
 
 
 def _load_taste_summary(limit: int = 8) -> str:
@@ -62,6 +78,7 @@ def load_cinematography_digest() -> str:
         "- Shared-Anchor Match-Cut (L089): begin each new scene with a visible shape, color, or action the viewer already saw. Lock its {x,y,w,h} edges across the cut on a bridge layer (`SharedShapeMatchCut`). Pick a FRESH script-native object per video (never repeat the same portal/ring cliche).\n"
         "- Hold-Until-Spoken-End: keep key numbers/hero labels still until the voice finishes saying them, then move on the next beat.\n"
         "- Causal Hinglish Narrative & Scene Grounding: link beats with 'lekin / isliye / kyunki / phir' (never flat 'aur phir also'); map abstract systems/body parts to relatable everyday analogies; list >=8 real-world objects with true scale, attachment & light source per 3D scene; place the main twist near 80% and loop the ending back to line 1 (zero greeting / follow-for-more fluff)."
+        + _load_viral_dna_digest()
     )
 
 
@@ -118,6 +135,7 @@ def _build_offline_blueprint(topic: str, slug: str, video_type: str, recipe: dic
             "audioMood": "deep sub-bass minimal bed (bgm_ticking/bgm_tension) + Enceladus VO",
         },
         "recipeConstraints": list(recipe.get("mustHave") or []),
+        "viralDnaRef": "config/VIRAL_REEL_DNA.json",
         "shots": [
             {
                 "id": "s01",

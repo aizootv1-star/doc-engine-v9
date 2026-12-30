@@ -144,6 +144,37 @@
         "ChartDataRaceStage reads visualData.items (not chartRows) and preserves decimals (0.3 km, 11.4 km)",
         "ThermalReceiptPrinter locks dark #0F172A ink on white paper slip; zero fake 'EXHIBIT 01' placeholders"
       ]
+    },
+    "mayank_25d_cutout_ae": {
+      "refs": ["REF_6 Meanwhile Mayank Tetanus (329K)", "REF_8 Termites"],
+      "configRef": "config/VIRAL_REEL_DNA.json",
+      "modules": ["src/scenes/MayankHeart25DStage.tsx", "src/core/EditorialReelKit.tsx", "pipeline/chroma_cutout_v9.py"],
+      "mustHave": [
+        "ZERO AI video; 100% pure-code 2.5D layered chroma-matted RGBA cutouts (chroma_cutout_v9.py, zero green halo) with directional drop shadows",
+        "Shift rich mid-key textured backdrops every 2.6-4.3s (mustard #CC9C3C, teal #165B5E, violet #3C2275, terracotta #9A321B, emerald #1B5E42 — NEVER monotone dark void)",
+        "4-plane parallax + physical action per sentence + subtle paper-fold crease & sprocket holes + top-left 2-line condensed punch title (ZERO boxed HUD cards, ZERO bottom subtitle bar)",
+        "Pass `factory.py reel-gate`: LUMA>=50, STATIC<=15%, KINETIC>=60%, diff_p50>=5.0, LUFS=-14.2+-0.8, bed->vox 15-17dB"
+      ]
+    },
+    "hybrid_25d_plus_3d_inside_body": {
+      "refs": ["REF_1 Anmol Pandey (332K)", "REF_6 Meanwhile Mayank (329K)", "REF_4 Zack D Films (455K)"],
+      "configRef": "config/VIRAL_REEL_DNA.json",
+      "modules": ["src/scenes/MayankHeart25DStage.tsx", "src/scenes/three/AnatomyXRay3D.tsx", "src/scenes/three/CutawayMatrix3D.tsx", "src/core/EditorialReelKit.tsx"],
+      "mustHave": [
+        "Mandatory `factory.py vision-board build --archetype hybrid_25d_plus_3d_inside_body` BEFORE coding",
+        "At least 25% real 3D inside-body/mechanism cutaway shots (Three.js r187 / GLSL shaders / AnatomyXRay3D / CutawayMatrix3D) whenever narration explains interior anatomy or physics",
+        "1 unique hero cutout prop per shot (never repeat same cutout on consecutive shots), whip/zoom-through bridge transitions synced +-120ms to transients, real skills bound from ~/.agents/skills/"
+      ]
+    },
+    "pure_3d_continuous_pov": {
+      "refs": ["REF_2 One Minute As WBC (167K)", "REF_3 Banana Tree (116K)", "REF_5 nutrivae.co (676K)"],
+      "configRef": "config/VIRAL_REEL_DNA.json",
+      "modules": ["src/core/EditorialReelKit.tsx", "Three.js r187 WebGL2/GLSL + Colab Tesla T4 10_nvidia.json"],
+      "mustHave": [
+        "0-3 hard cuts, continuous 3D camera flythrough/cutaway simulation, KINETIC>=88%, STATIC<=5%, diff_p50>=10.0",
+        "Use `FigmaKeywordCaption` (#2563EB selection box + 4 white corner handles) or clean 1-line floating subtitle — ZERO boxed HUD cards",
+        "Bind 3d-animator, 3d-high-resolution-textures, 3d-metal-material, light-photorealistic-threejs-sets, shader-art-coding, threejs-shaders & real-sound"
+      ]
     }
   }
 }

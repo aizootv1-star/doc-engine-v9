@@ -1,0 +1,125 @@
+{
+  "schemaVersion": "viral_reel_dna.v1",
+  "updated": "2026-12-30",
+  "purpose": "Permanent machine-readable DNA distilled from 7/8 viral Instagram science reels (REF_1..6, REF_8; REF_7 skipped due to audience restriction). Automatically loaded by creative_brain_v2.py, vision_board_v9.py, and reel_motion_gate_v9.py so future videos never regress to dark static slideshows or forget our skill library.",
+  "auditDate": "2026-12-30",
+  "restrictedSkipped": [
+    { "ref": "REF_7", "url": "https://www.instagram.com/reel/DhVkfAszX3P/", "reason": "Instagram audience/age restriction — respected access boundary" }
+  ],
+  "antiSlideshowHardThresholds": {
+    "default": { "minLuma": 50.0, "maxStaticPct": 15.0, "minKineticPct": 60.0, "minDiffP50": 5.0, "lufsTarget": -14.2, "lufsTol": 0.8, "maxPeakDb": -0.3 },
+    "continuous_3d": { "minLuma": 50.0, "maxStaticPct": 5.0, "minKineticPct": 88.0, "minDiffP50": 10.0, "lufsTarget": -14.2, "lufsTol": 0.8, "maxPeakDb": -0.3 },
+    "dark_noir_macro": { "minLuma": 40.0, "maxStaticPct": 12.0, "minKineticPct": 70.0, "minDiffP50": 6.0, "lufsTarget": -14.2, "lufsTol": 0.8, "maxPeakDb": -0.3 }
+  },
+  "universalLaws": [
+    "ZERO boxed HUD cards, stat pills, or rounded subtitle containers over scenes (0/7 viral reels use them).",
+    "Every spoken sentence triggers a PHYSICAL visible action (cutout prop movement, scissors snip, pedal release, or real 3D inside-body cutaway).",
+    "Peak motion & edge detail stay inside the center 50% vertical frame away from top/bottom platform chrome.",
+    "Never keep a single monotone dark void across a video; shift rich mid-key palettes (LUMA 54-121, SAT 48-76%) between acts/shots.",
+    "Never reuse the exact same hero cutout prop on consecutive shots; cut every 2.6-4.3s OR fly a continuous 3D camera (93-99% kinetic).",
+    "Lock 60-100% of fast cuts within +-180ms of a vocal/SFX transient; master audio to -14.2 +- 0.2 LUFS with genre-locked bed-to-voice gap.",
+    "Blend 2.5D After-Effects cutout shots with real 3D inside-body cutaways whenever explaining internal anatomy, physics, fluid flow, or mechanics.",
+    "Always generate & validate plan/vision_board.json BEFORE writing scene code — binding real installed skills from ~/.agents/skills/ to every shot."
+  ],
+  "audioMixProfiles": {
+    "immersive_3d_pov_or_split": { "bedToVoxGapDb": [8.5, 10.5], "maxSilencePct": 5.0, "lufs": -14.2, "refs": ["REF_1", "REF_2", "REF_4"] },
+    "hindi_editorial_science_doc": { "bedToVoxGapDb": [14.5, 18.5], "maxSilencePct": 7.0, "lufs": -14.2, "refs": ["REF_6", "REF_8"] },
+    "clean_tactile_macro_demo": { "bedToVoxGapDb": [24.0, 33.0], "maxSilencePct": 24.0, "lufs": -14.2, "refs": ["REF_3", "REF_5"] }
+  },
+  "typographySystems": {
+    "mayank_top_left_2line": {
+      "refs": ["REF_6", "REF_8"],
+      "description": "Zero bottom subtitle bar. Top-left 2 lines condensed display only: small white eyebrow + giant accent punch phrase + subtle vertical paper-fold crease & left sprocket holes."
+    },
+    "figma_blue_keyword": {
+      "refs": ["REF_3", "REF_5"],
+      "description": "Translucent grey upcoming words turning crisp white when spoken, with a Figma-blue (#2563EB) selection box + 4 white corner handles on 1 keyword per phrase."
+    },
+    "anmol_split_arrow": {
+      "refs": ["REF_1"],
+      "description": "Split talking-host (bottom 45%) + animated 3D/cutout clip (top 55%) + bare 2-3 word impact label + curved yellow arrow + clean 1-line floating subtitle."
+    },
+    "minimal_pov_1line": {
+      "refs": ["REF_2", "REF_4"],
+      "description": "Full-bleed 3D world with zero graphics/boxes; clean 1-2 line centered white floating subtitle only."
+    }
+  },
+  "archetypes": {
+    "mayank_25d_cutout_ae": {
+      "primaryRefs": ["REF_6", "REF_8"],
+      "engine": "remotion_25d_chroma_cutouts",
+      "computeTarget": "github_cpu_swangle",
+      "aiVideoCredits": 0,
+      "typeSystem": "mayank_top_left_2line",
+      "audioProfile": "hindi_editorial_science_doc",
+      "targetAslSec": [2.6, 4.3],
+      "maxStaticPct": 12.5,
+      "minKineticPct": 63.0,
+      "paletteExamples": ["#CC9C3C", "#165B5E", "#3C2275", "#8C2D19", "#1B5E42", "#6B4C30"],
+      "skills": ["motion-art-direction", "animation-principles", "gsap-core", "real-sound", "taste-image-direction", "remotion-best-practices"]
+    },
+    "hybrid_25d_plus_3d_inside_body": {
+      "primaryRefs": ["REF_1", "REF_6", "REF_4"],
+      "engine": "remotion_25d_plus_threejs_r187",
+      "computeTarget": "github_cpu_swangle_or_colab_t4_for_heavy_3d",
+      "aiVideoCredits": 0,
+      "min3dShotRatio": 0.25,
+      "typeSystem": "mayank_top_left_2line",
+      "audioProfile": "immersive_3d_pov_or_split",
+      "targetAslSec": [3.0, 4.3],
+      "maxStaticPct": 10.0,
+      "minKineticPct": 75.0,
+      "existingModules": [
+        "src/scenes/MayankHeart25DStage.tsx",
+        "src/scenes/three/AnatomyXRay3D.tsx",
+        "src/scenes/three/CutawayMatrix3D.tsx",
+        "src/scenes/three/DepthParallaxMesh3D.tsx",
+        "src/core/EditorialReelKit.tsx",
+        "src/core/SharedShapeMatchCut.tsx"
+      ],
+      "skills": ["3d-animator", "3d-high-resolution-textures", "3d-metal-material", "light-photorealistic-threejs-sets", "threejs-shaders", "shader-art-coding", "motion-art-direction", "animation-principles", "real-sound", "zach-d-films"]
+    },
+    "pure_3d_continuous_pov": {
+      "primaryRefs": ["REF_2", "REF_3", "REF_4", "REF_5"],
+      "engine": "threejs_r187_webgl2_glsl_spline",
+      "computeTarget": "colab_t4_egl_recommended",
+      "aiVideoCredits": 0,
+      "typeSystem": "figma_blue_keyword",
+      "audioProfile": "immersive_3d_pov_or_split",
+      "targetAslSec": [7.5, 22.0],
+      "maxStaticPct": 3.0,
+      "minKineticPct": 93.0,
+      "paletteExamples": ["#240C0C/#FCE4E4", "#6C843C/#CCCC6C", "#0CCCE4/#E4B424"],
+      "skills": ["3d-animator", "3d-sky-rays", "3d-high-resolution-textures", "3d-metal-material", "light-photorealistic-threejs-sets", "shader-art-coding", "threejs-shaders", "real-sound", "documentary-master-26", "explainer-video"]
+    }
+  },
+  "skillRoutingMatrix": {
+    "story_and_hooks": ["yt-script", "chekhov-dramaturgy", "documentary-master-26"],
+    "vision_board_and_motion": ["motion-art-direction", "animation-principles", "genjutsu-motion", "gsap-core", "taste-image-direction"],
+    "25d_cutout_editorial": ["remotion-best-practices", "video-shotcraft", "openmotion-design-styles", "diagram-design"],
+    "3d_inside_body_and_worlds": ["3d-animator", "3d-high-resolution-textures", "3d-metal-material", "3d-sky-rays", "light-photorealistic-threejs-sets", "3d-construction-sequence", "realistic-3d-explainers", "zach-d-films"],
+    "shaders_and_volumetrics": ["threejs-shaders", "shader-art-coding"],
+    "audio_and_sync": ["real-sound", "rea-video-forensics"],
+    "packaging_and_qa": ["yt-package", "yt-retention", "color-grade", "reanimate"]
+  },
+  "verifiedProofPilot": {
+    "slug": "heart-mayank-pilot-15s",
+    "releaseTag": "mayank-15s-v1",
+    "metrics": { "durSec": 17.0, "luma": 78.8, "diffP50": 5.92, "diffP90": 14.04, "staticPct": 6.0, "kineticPct": 70.1, "aslSec": 4.25, "lufs": -14.15, "tpDb": -1.76 },
+    "knownGapsToFix": [
+      "Reused prop_heart.png across 4/5 beats — generate 1 distinct physical hero prop per shot on full episodes.",
+      "Need real 3D inside-body cutaway shots (AnatomyXRay3D / Three.js GLSL bloodstream + valves + SA spark) blended via Hybrid 2.5D+3D archetype.",
+      "Raise diff_p90 from 14.0 to 25-40 using whip-blur speed-ramp pans & directional camera punch transitions.",
+      "Add Figma-blue keyword highlight option & Anmol curved yellow pointer arrow (now shipped in EditorialReelKit.tsx)."
+    ]
+  },
+  "referenceReels": [
+    { "ref": "REF_1", "creator": "Anmol Pandey", "id": "Dhhq83nuz-N", "likes": 332464, "durSec": 73.21, "technique": "split_host_plus_3d_anatomy_cutouts", "paletteHex": ["#0C0C0C", "#0C5454", "#246C6C", "#540C0C", "#B49C84"], "luma": 91.8, "satPct": 54.1, "warmPct": 52.5, "coolPct": 26.0, "diffP50": 19.98, "diffP90": 46.36, "staticPct": 0.0, "kineticPct": 99.0, "shots": 16, "firstCutSec": 5.3, "medShotSec": 3.82, "cutSyncMs": 102.7, "cutWithin180Pct": 80.0, "bedToVoxGapDb": 9.1, "silencePct": 3.6, "bpm": 117.2, "lufs": -14.15 },
+    { "ref": "REF_2", "creator": "One Minute As…", "id": "DhacM6ozEWW", "likes": 166861, "durSec": 60.14, "technique": "first_person_3d_macro_pov", "paletteHex": ["#240C0C", "#54240C", "#FCE4E4", "#843C0C", "#CC9C6C"], "luma": 79.2, "satPct": 75.5, "warmPct": 87.2, "coolPct": 0.0, "diffP50": 19.26, "diffP90": 41.55, "staticPct": 2.1, "kineticPct": 95.0, "shots": 4, "firstCutSec": 22.3, "medShotSec": 13.15, "cutSyncMs": 24.0, "cutWithin180Pct": 66.7, "bedToVoxGapDb": 9.5, "silencePct": 3.6, "bpm": 67.0, "lufs": -14.16 },
+    { "ref": "REF_3", "creator": "Verified (Banana Tree)", "id": "DhZ3dzQPxUe", "likes": 116131, "durSec": 64.81, "technique": "continuous_3d_cutaway_simulation", "paletteHex": ["#6C843C", "#849C54", "#546C24", "#9CB46C", "#CCCC6C"], "luma": 121.3, "satPct": 51.2, "warmPct": 90.0, "coolPct": 0.5, "diffP50": 17.39, "diffP90": 29.14, "staticPct": 0.8, "kineticPct": 93.8, "shots": 4, "firstCutSec": 9.5, "medShotSec": 7.83, "cutSyncMs": 84.0, "cutWithin180Pct": 100.0, "bedToVoxGapDb": 32.3, "silencePct": 23.5, "bpm": 101.4, "lufs": -14.26 },
+    { "ref": "REF_4", "creator": "Zack D. Films", "id": "DffdYO-jxgp", "likes": 454960, "durSec": 37.42, "technique": "fast_3d_cartoon_physics_anatomy", "paletteHex": ["#0C0C0C", "#0CCCE4", "#E4B424", "#0C243C", "#24E4FC"], "luma": 118.6, "satPct": 60.7, "warmPct": 40.7, "coolPct": 50.7, "diffP50": 24.29, "diffP90": 53.13, "staticPct": 0.0, "kineticPct": 99.3, "shots": 9, "firstCutSec": 5.37, "medShotSec": 4.82, "cutSyncMs": 103.8, "cutWithin180Pct": 62.5, "bedToVoxGapDb": 9.0, "silencePct": 3.8, "bpm": 78.1, "lufs": -14.29 },
+    { "ref": "REF_5", "creator": "nutrivae.co", "id": "Dhd19nbu5ZB", "likes": 676326, "durSec": 41.41, "technique": "tactile_3d_macro_hand_demos", "paletteHex": ["#0C0C0C", "#242424", "#543C3C", "#6C2424", "#84543C"], "luma": 54.2, "satPct": 47.9, "warmPct": 56.3, "coolPct": 0.2, "diffP50": 13.51, "diffP90": 28.44, "staticPct": 0.0, "kineticPct": 98.8, "shots": 2, "firstCutSec": 4.87, "medShotSec": 20.7, "cutSyncMs": 45.3, "cutWithin180Pct": 100.0, "bedToVoxGapDb": 26.0, "silencePct": 18.5, "bpm": 70.8, "lufs": -14.24 },
+    { "ref": "REF_6", "creator": "Meanwhile Mayank (Tetanus)", "id": "DfWM4dgT7E5", "likes": 329273, "durSec": 130.08, "technique": "25d_layered_png_cutout_ae_motion", "paletteHex": ["#0C0C0C", "#242424", "#543C24", "#CC9C3C", "#B48424"], "luma": 78.4, "satPct": 55.8, "warmPct": 53.5, "coolPct": 21.3, "diffP50": 5.86, "diffP90": 31.88, "staticPct": 12.1, "kineticPct": 63.0, "shots": 30, "firstCutSec": 1.6, "medShotSec": 3.75, "cutSyncMs": 365.3, "cutWithin180Pct": 17.2, "bedToVoxGapDb": 17.6, "silencePct": 4.7, "bpm": 69.4, "lufs": -14.25 },
+    { "ref": "REF_8", "creator": "Meanwhile Mayank (Termites)", "id": "DhK7wP4zY_I", "likes": 3, "durSec": 85.63, "technique": "25d_layered_png_cutout_ae_motion", "paletteHex": ["#240C0C", "#54240C", "#843C0C", "#CC9C24", "#3C543C"], "luma": 92.1, "satPct": 68.2, "warmPct": 79.0, "coolPct": 10.9, "diffP50": 10.21, "diffP90": 37.45, "staticPct": 3.2, "kineticPct": 83.0, "shots": 27, "firstCutSec": 0.97, "medShotSec": 2.57, "cutSyncMs": 183.3, "cutWithin180Pct": 46.2, "bedToVoxGapDb": 15.4, "silencePct": 6.4, "bpm": 72.1, "lufs": -14.19 }
+  ]
+}

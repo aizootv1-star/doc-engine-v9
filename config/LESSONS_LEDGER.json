@@ -965,6 +965,16 @@
       "fix": "Extracted strictly CC0 1.0 GLBs (447 models, 15 categories) to gitignored assets/3d/cc0_things/ and Natural Earth land.json + earth.png to gitignored assets/world/, committed lightweight config/CC0_THINGS_CATALOG.json (86 KB) + pipeline/cc0_things_catalog.py (`factory.py things`), locked BH-026 .gitignore guard, and quarantined GPL/unlicensed files out of git.",
       "checkType": "file_exists",
       "target": "config/CC0_THINGS_CATALOG.json"
+    },
+    {
+      "id": "L091",
+      "date": "2026-12-30",
+      "severity": "BLOCKER",
+      "title": "Permanent 7-Reel Viral DNA, Hybrid 2.5D+3D Vision Board, Skill-Library Binding & Anti-Slideshow Reel Gate",
+      "rootCause": "Flat dark still-photo videos (luma=20.6, static=81.9%, kinetic=4.4%, diff_p50=0.50) shipped with boxed HUD clutter and unused installed skills because there was no machine-readable viral benchmark DNA, no mandatory pre-code Vision Board routing 2.5D cutouts vs real 3D inside-body cutaways, and no optical motion/luma anti-slideshow hard gate.",
+      "fix": "Persisted 7/8 measured viral IG reel DNA in config/VIRAL_REEL_DNA.json (REF_1..6,8; REF_7 restricted), added pipeline/vision_board_v9.py (`factory.py vision-board`) binding real ~/.agents/skills/ & enforcing >=25% 3D cutaways in hybrid mode, added pipeline/reel_motion_gate_v9.py (`factory.py reel-gate`: LUMA>=50, STATIC<=15%, KINETIC>=60%, diff_p50>=5.0), added reusable src/core/EditorialReelKit.tsx (Mayank 2-line + sprocket, Figma-blue keyword box, Anmol yellow arrow), wired DNA digest into creative_brain_v2.py & USER_VIDEO_PLAYBOOK.json, and locked BH-027.",
+      "checkType": "file_exists",
+      "target": "config/VIRAL_REEL_DNA.json"
     }
   ]
 }
