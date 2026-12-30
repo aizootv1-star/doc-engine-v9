@@ -282,6 +282,27 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Keep config/VIRAL_REEL_DNA.json wired into creative_brain_v2.py and vision_board_v9.py (L091)."
+    },
+    {
+      "id": "BH-028",
+      "lessonId": "L092",
+      "severity": "HIGH",
+      "globs": ["config/**/*.json", "pipeline/**/*.py"],
+      "pattern": "claude-animation-skills-zach",
+      "isRegex": false,
+      "exclude": ["config/BUG_HUNTER_RULES.json", "config/ZACK_D_3D_DNA.json", "config/LESSONS_LEDGER.json", "config/USER_VIDEO_PLAYBOOK.json"],
+      "fixHint": "Deprecated cartoon skill replaced by zack-d-3d-cinema + config/ZACK_D_3D_DNA.json (L092)."
+    },
+    {
+      "id": "BH-029",
+      "lessonId": "L092",
+      "severity": "HIGH",
+      "globs": ["pipeline/creative_brain_v2.py", "pipeline/vision_board_v9.py"],
+      "pattern": "ZACK_D_3D_DNA.json",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep config/ZACK_D_3D_DNA.json wired into creative_brain_v2.py and vision_board_v9.py (L092)."
     }
   ]
 }

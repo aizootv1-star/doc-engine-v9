@@ -16,7 +16,6 @@
     "animation-principles",
     "chart-animation",
     "chekhov-dramaturgy",
-    "claude-animation-skills-zach",
     "code-to-video-cpp",
     "codefilm-studio",
     "color-grade",
@@ -47,7 +46,8 @@
     "video-talkcraft",
     "yt-package",
     "yt-retention",
-    "yt-script"
+    "yt-script",
+    "zack-d-3d-cinema"
   ],
   "canonicalWinners": {
     "explainer-video": "doorlessai/explainer-video",
@@ -260,7 +260,6 @@
       ".cache/skills_hub/artemnovitckii/claude-animation-skills/skills/sims/SKILL.md",
       ".cache/skills_hub/artemnovitckii/claude-animation-skills/skills/stick-figure/SKILL.md",
       ".cache/skills_hub/artemnovitckii/claude-animation-skills/skills/vox/SKILL.md",
-      ".cache/skills_hub/artemnovitckii/claude-animation-skills/skills/zach-3d-films/SKILL.md",
       ".cache/skills_hub/browser-use/video-use/SKILL.md",
       ".cache/skills_hub/browser-use/video-use/skills/manim-video/SKILL.md",
       ".cache/skills_hub/gokalpgecekusu/artcraft-skills/anicraft/SKILL.md",
@@ -420,11 +419,11 @@
       "ui_glass_saas": 54,
       "motion_charts_diagrams": 32,
       "story_script_pacing": 31,
-      "editing_montage_fx": 70,
+      "editing_montage_fx": 69,
       "audio_sfx_grade": 4,
       "yt_seo_qa": 11
     },
-    "domainPackTotal": 249,
+    "domainPackTotal": 248,
     "quarantineCounts": {
       "non_video_coding": 34,
       "blender_or_paid_api": 14,

@@ -175,7 +175,18 @@
         "0-5 hard cuts, continuous 3D camera flythrough/wormhole-ring/cutaway simulation, KINETIC>=88% (dark_noir_macro>=70%, LUMA>=40), STATIC<=5%, diff_p50>=10.0",
         "Muted overcast cinema grading (SAT 25-32%, LUMA 73-85) allowed for dramatic 3D explainers alongside rich mid-key palettes",
         "Use `FigmaKeywordCaption` (#2563EB selection box + 4 white corner handles), bare hairline labels, or clean 1-line floating subtitle + subtle 'illustration' corner tag — ZERO boxed HUD cards",
-        "Bind 3d-animator, 3d-high-resolution-textures, 3d-metal-material, light-photorealistic-threejs-sets, shader-art-coding, threejs-shaders & real-sound"
+        "Bind 3d-animator, 3d-high-resolution-textures, 3d-metal-material, light-photorealistic-threejs-sets, shader-art-coding, threejs-shaders, zack-d-3d-cinema & real-sound"
+      ]
+    },
+    "zack_d_multi_scale_3d": {
+      "refs": ["REF_4 Zack D Physics (455K)", "R3D_1 Motion Blindness (150K)", "R3D_2 Time Machine (63K)"],
+      "configRef": "config/ZACK_D_3D_DNA.json",
+      "modules": ["src/scenes/three/AnatomyXRay3D.tsx", "src/core/zackCinemaMath.ts", "src/core/EditorialReelKit.tsx", "src/scenes/three/SpaceCinema3D.tsx", "src/scenes/three/GlobeChokepoint3D.tsx"],
+      "mustHave": [
+        "Replaces deprecated standalone claude-animation-skills-zach / zach-3d-films cartoon capsule kit",
+        "Supports all 7 scaleLadder bands (quantum_micro -> inside_body_anatomy -> tabletop_macro_demo -> human_action_room -> street_city_engineering -> earth_atmosphere_orbital -> deep_space_cosmic)",
+        "Uses overcast_cinema_zack / bright_physics_cyan / dark_noir_macro / deep_space_vacuum lighting, portalRing wormhole jumps, freezeDemo ramps, and red impactRippleState shockwaves",
+        "ZERO boxed HUD cards (ZackMinimalCaption + HairlineCallout + IllustrationBadge); ZERO toy CapsuleGeometry human fallbacks"
       ]
     }
   }

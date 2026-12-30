@@ -22,7 +22,23 @@ from typing import Any
 from v9_common import CONFIG_DIR, PROJECT_ROOT, atomic_write_json, load_json
 
 DNA_PATH = CONFIG_DIR / "VIRAL_REEL_DNA.json"
+ZACK_DNA_PATH = CONFIG_DIR / "ZACK_D_3D_DNA.json"
 USER_SKILLS_DIR = Path.home() / ".agents" / "skills"
+
+
+def _match_scale_band(text: str, zack_dna: dict[str, Any], fallback_topic: str = "") -> dict[str, Any]:
+    for candidate in (text or "", fallback_topic or ""):
+        low = candidate.lower()
+        if not low:
+            continue
+        for band in zack_dna.get("scaleLadder") or []:
+            for kw in band.get("keywords") or []:
+                if kw.lower() in low:
+                    return band
+    for band in zack_dna.get("scaleLadder") or []:
+        if band.get("id") == "inside_body_anatomy":
+            return band
+    return {"id": "inside_body_anatomy", "lightingPreset": "overcast_cinema_zack", "cameraMove": "orbit-dive straight into cross-section cavity", "illustrationBadge": True}
 
 INSIDE_3D_RE = re.compile(
     r"\b(inside|inner|valve|artery|vein|blood|rbc|vessel|nerve|spine|brain|neuron|cell|dna|muscle|"
@@ -69,6 +85,7 @@ def build_offline_vision_board(
     target_sec: float = 60.0,
 ) -> dict[str, Any]:
     dna = load_json(DNA_PATH)
+    zack_dna = load_json(ZACK_DNA_PATH) if ZACK_DNA_PATH.is_file() else {}
     arch_map = dna.get("archetypes") or {}
     arch = arch_map.get(archetype) or arch_map["hybrid_25d_plus_3d_inside_body"]
     installed = discover_installed_skills()
@@ -84,18 +101,19 @@ def build_offline_vision_board(
     shots: list[dict[str, Any]] = []
     for i, text in enumerate(lines):
         pal = PALETTE_CYCLE[i % len(PALETTE_CYCLE)]
+        band = _match_scale_band(text, zack_dna, fallback_topic=topic)
         wants_3d = archetype == "pure_3d_continuous_pov" or (
             archetype == "hybrid_25d_plus_3d_inside_body" and (bool(INSIDE_3D_RE.search(text)) or i % 3 == 1)
         )
         if archetype == "pure_3d_continuous_pov":
             layer_mode = "3d_pov_colab_t4"
             roles = ["3d_inside_body_and_worlds", "shaders_and_volumetrics", "audio_and_sync"]
-            cam_move = "continuous 3D spline dolly + slight banking"
+            cam_move = str(band.get("cameraMove") or "continuous 3D spline dolly + slight banking")
             trans = "seamless_single_take"
         elif wants_3d:
             layer_mode = "3d_cutaway_threejs"
             roles = ["3d_inside_body_and_worlds", "shaders_and_volumetrics", "vision_board_and_motion"]
-            cam_move = "orbit-dive straight into cross-section cavity"
+            cam_move = str(band.get("cameraMove") or "orbit-dive straight into cross-section cavity")
             trans = "zoom_through"
         else:
             layer_mode = "2.5d_cutout_ae"
@@ -108,6 +126,9 @@ def build_offline_vision_board(
             "durationSec": shot_dur,
             "spokenLine": text.strip(),
             "renderLayerMode": layer_mode,
+            "scaleBand": band.get("id", "inside_body_anatomy"),
+            "lightingPreset": band.get("lightingPreset", "overcast_cinema_zack"),
+            "illustrationBadge": bool(band.get("illustrationBadge", False)) if wants_3d else False,
             "palette": pal,
             "heroPropCutout": f"unique_prop_{i + 1:02d}_{re.sub(r'[^a-z0-9]+', '_', text.lower())[:18].strip('_')}",
             "physicalAction": f"Physical prop/3D cutaway enacts: {text.strip()[:90]}",

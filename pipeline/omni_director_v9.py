@@ -337,6 +337,23 @@ def omni_direct_episode(
                 if _has_kw(blob, (org, org.rstrip("s"))):
                     vd["organPreset"] = org
                     break
+            vd["illustrationBadge"] = True
+            if _has_kw(blob, ("wormhole", "portal", "time machine", "galaxy", "black hole", "space", "universe")):
+                vd["scaleBand"] = "deep_space_cosmic"
+                vd["zackLightingPreset"] = "deep_space_vacuum"
+                vd["portalRing"] = True
+            elif _has_kw(blob, ("earth", "planet", "orbit", "mars", "moon", "satellite")):
+                vd["scaleBand"] = "earth_atmosphere_orbital"
+                vd["zackLightingPreset"] = "deep_space_vacuum"
+            elif _has_kw(blob, ("atom", "quantum", "cell", "dna", "bacteria", "virus", "micro", "neuron")):
+                vd["scaleBand"] = "quantum_micro"
+                vd["zackLightingPreset"] = "bright_physics_cyan"
+            elif _has_kw(blob, ("water", "cup", "glass", "salt", "apple", "garlic", "broccoli", "blender")):
+                vd["scaleBand"] = "tabletop_macro_demo"
+                vd["zackLightingPreset"] = "dark_noir_macro"
+            else:
+                vd["scaleBand"] = "inside_body_anatomy"
+                vd["zackLightingPreset"] = "overcast_cinema_zack"
         elif resolved_niche == "tech_fireship" and idx % 3 == 1 and last_mod != "CodeIdeStage":
             chosen_mod = "CodeIdeStage" if _has_kw(blob, ("code", "function", "commit", "typescript", "python", "ts", "py")) else "SplitTalkingHead"
             chosen_curve = "CRASH_IN"

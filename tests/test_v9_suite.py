@@ -5217,6 +5217,71 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertIn(sym, kit)
         self.assertTrue(callable(rmg.analyze_reel_mp4))
 
+    def test_102_zack_d_3d_cinema_dna_replacement_l092(self) -> None:
+        """Verify L092: zack-d-3d-cinema replaces old cartoon skill with 7-scale ZACK_D_3D_DNA (microscope->space)."""
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import creative_brain_v2 as cb2  # type: ignore
+        import vision_board_v9 as vb  # type: ignore
+
+        zdna = load_json(ROOT_DIR / "config" / "ZACK_D_3D_DNA.json")
+        self.assertEqual(zdna["skillId"], "zack-d-3d-cinema")
+        bands = [b["id"] for b in zdna["scaleLadder"]]
+        for expected in (
+            "quantum_micro",
+            "inside_body_anatomy",
+            "tabletop_macro_demo",
+            "human_action_room",
+            "street_city_engineering",
+            "earth_atmosphere_orbital",
+            "deep_space_cosmic",
+        ):
+            self.assertIn(expected, bands)
+        for ref_id in ("REF_4", "R3D_1", "R3D_2"):
+            self.assertIn(ref_id, zdna["measuredZackBenchmarks"])
+
+        # Skill doc tracked in git & replaces old symlink slot cleanly
+        self.assertTrue((ROOT_DIR / "docs" / "skills" / "zack-d-3d-cinema" / "SKILL.md").is_file())
+        smap = load_json(ROOT_DIR / "config" / "SKILL_PACK_MAP.json")
+        self.assertIn("zack-d-3d-cinema", smap["pinnedSkills"])
+        self.assertNotIn("claude-animation-skills-zach", smap["pinnedSkills"])
+
+        # channel config + DNA digest + Vision Board scale-ladder tagging
+        mcfg = load_json(ROOT_DIR / "config" / "channels" / "medical_zach_3d.json")
+        self.assertEqual(mcfg["zackDnaRef"], "config/ZACK_D_3D_DNA.json")
+        self.assertIn("zack-d-3d-cinema", mcfg["defaultStyles"])
+        self.assertIn("Zack D. 3D Cinema DNA", cb2.load_cinematography_digest())
+
+        board = vb.build_offline_vision_board(
+            "Microscope to black hole",
+            "zdna-test",
+            archetype="pure_3d_continuous_pov",
+            lines=[
+                "A virus cell mutates under the microscope",
+                "Blood races through the heart valve",
+                "A glowing wormhole opens across the black hole galaxy",
+            ],
+            target_sec=18.0,
+        )
+        got_bands = [s["scaleBand"] for s in board["shots"]]
+        self.assertEqual(got_bands, ["quantum_micro", "inside_body_anatomy", "deep_space_cosmic"])
+
+        # AnatomyXRay3D removes boxed HUD card and exposes portalRing + freezeDemo + IllustrationBadge
+        anat = (ROOT_DIR / "src" / "scenes" / "three" / "AnatomyXRay3D.tsx").read_text(encoding="utf-8")
+        self.assertNotIn("rgba(11, 22, 44, 0.88)", anat)
+        for sym in ("IllustrationBadge", "HairlineCallout", "portalRing", "freezeDemo", "impactRippleState"):
+            self.assertIn(sym, anat)
+
+        # Deterministic math helper + EditorialReelKit Zack components
+        zmath = (ROOT_DIR / "src" / "core" / "zackCinemaMath.ts").read_text(encoding="utf-8")
+        for fn in ("solveTwoBoneIk", "impactRippleState", "freezeRampProgress", "wormholePortalScale"):
+            self.assertIn(f"export function {fn}", zmath)
+        self.assertNotIn("Math.random", zmath)
+        kit = (ROOT_DIR / "src" / "core" / "EditorialReelKit.tsx").read_text(encoding="utf-8")
+        for sym in ("ZackMinimalCaption", "IllustrationBadge", "HairlineCallout"):
+            self.assertIn(sym, kit)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

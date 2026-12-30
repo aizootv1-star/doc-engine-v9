@@ -1,16 +1,26 @@
 {
   "schemaVersion": "dna.v2",
   "id": "medical_zach_3d",
-  "name": "3D Medical X-Ray & What-If Explainers (Zack-D Style)",
+  "name": "3D Multi-Scale What-If & Medical Explainers (Zack D. 3D Cinema)",
   "houseStyle": "studio-xray",
   "formatPack": "medical-xray-3d",
+  "zackDnaRef": "config/ZACK_D_3D_DNA.json",
+  "scaleSpectrum": [
+    "quantum_micro",
+    "inside_body_anatomy",
+    "tabletop_macro_demo",
+    "human_action_room",
+    "street_city_engineering",
+    "earth_atmosphere_orbital",
+    "deep_space_cosmic"
+  ],
   "palette": {
-    "bg": "#0B162C",
-    "sheet": "#132240",
+    "bg": "#101824",
+    "sheet": "#182436",
     "accent": "#38BDF8",
     "danger": "#EF4444",
     "ink": "#F8FAFC",
-    "carbonBg": "#060D1A"
+    "carbonBg": "#080D14"
   },
   "fonts": {
     "hammer": "Anton",
@@ -37,7 +47,7 @@
   "defaultStyles": [
     "anatomy-xray-3d",
     "studio-hero-3d",
-    "zach-3d-films",
+    "zack-d-3d-cinema",
     "breakdown",
     "depth-parallax"
   ],

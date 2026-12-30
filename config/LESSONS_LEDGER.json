@@ -1,6 +1,6 @@
 {
   "schemaVersion": "lessons_ledger.v1",
-  "updated": "2026-12-25",
+  "updated": "2026-12-30",
   "purpose": "Permanent anti-amnesia engineering memory inside doc-engine-v9. Every real mistake discovered in production becomes a machine-checked rule enforced by pipeline/factory_gate.py and tests/test_v9_suite.py so NO future chat/agent can ever repeat it.",
   "lessons": [
     {
@@ -55,7 +55,12 @@
       "fix": "Dynamically index ALL real styles via pipeline/style_catalog_v9.py -> config/style_catalog_index.json and drive routing via pipeline/factory_director.py.",
       "checkType": "catalog_min",
       "target": "config/style_catalog_index.json",
-      "minCounts": {"explainer-video": 130, "cpp-3d": 500, "3d-animator-look": 50, "deepesh-style": 9}
+      "minCounts": {
+        "explainer-video": 130,
+        "cpp-3d": 500,
+        "3d-animator-look": 50,
+        "deepesh-style": 9
+      }
     },
     {
       "id": "L006",
@@ -975,6 +980,16 @@
       "fix": "Persisted 7/8 measured viral IG reel DNA in config/VIRAL_REEL_DNA.json (REF_1..6,8; REF_7 restricted), added pipeline/vision_board_v9.py (`factory.py vision-board`) binding real ~/.agents/skills/ & enforcing >=25% 3D cutaways in hybrid mode, added pipeline/reel_motion_gate_v9.py (`factory.py reel-gate`: LUMA>=50, STATIC<=15%, KINETIC>=60%, diff_p50>=5.0), added reusable src/core/EditorialReelKit.tsx (Mayank 2-line + sprocket, Figma-blue keyword box, Anmol yellow arrow), wired DNA digest into creative_brain_v2.py & USER_VIDEO_PLAYBOOK.json, and locked BH-027.",
       "checkType": "file_exists",
       "target": "config/VIRAL_REEL_DNA.json"
+    },
+    {
+      "id": "L092",
+      "date": "2026-12-30",
+      "severity": "HIGH",
+      "title": "Replace deprecated cartoon claude-animation-skills-zach with multi-scale zack-d-3d-cinema + ZACK_D_3D_DNA.json (microscope->space)",
+      "rootCause": "The old standalone claude-animation-skills-zach / zach-3d-films Playwright starter kit rendered CapsuleGeometry cartoon humans under a bright blue sky, bypassed doc-engine-v9 QA/TTS/realism gates, and AnatomyXRay3D shipped with a boxed HUD card contradicting VIRAL_REEL_DNA.json.",
+      "fix": "Created config/ZACK_D_3D_DNA.json (7-scale ladder quantum_micro->deep_space_cosmic, 3 measured Zack D. benchmarks REF_4/R3D_1/R3D_2, 4 lighting presets, 6-move camera grammar, what-if arc), tracked skill docs/skills/zack-d-3d-cinema/SKILL.md replacing the pinned symlink slot (42/42 exact), added deterministic src/core/zackCinemaMath.ts + EditorialReelKit ZackMinimalCaption/IllustrationBadge/HairlineCallout, upgraded AnatomyXRay3D.tsx (zero boxed HUD, portalRing, freezeDemo, illustration badge), wired omni_director_v9/vision_board_v9/creative_brain_v2, and locked BH-028/BH-029.",
+      "checkType": "file_exists",
+      "target": "config/ZACK_D_3D_DNA.json"
     }
   ]
 }

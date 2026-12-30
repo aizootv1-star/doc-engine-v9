@@ -288,6 +288,19 @@ export interface VisualDataSpec {
   organPreset?: "heart" | "lungs" | "brain" | "kidney" | "liver" | "skeleton";
   xraySlice?: boolean;
   impactRipple?: boolean;
+  scaleBand?:
+    | "quantum_micro"
+    | "inside_body_anatomy"
+    | "tabletop_macro_demo"
+    | "human_action_room"
+    | "street_city_engineering"
+    | "earth_atmosphere_orbital"
+    | "deep_space_cosmic";
+  zackLightingPreset?: "overcast_cinema_zack" | "bright_physics_cyan" | "dark_noir_macro" | "deep_space_vacuum";
+  portalRing?: boolean;
+  freezeDemo?: boolean;
+  illustrationBadge?: boolean;
+  calloutLabel?: string;
   codeLines?: string[];
   codeLang?: string;
   chartMode?: "bar_race" | "line_trend" | "counter_stack";

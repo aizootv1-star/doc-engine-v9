@@ -1,11 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
+import { HairlineCallout, IllustrationBadge } from "../../core/EditorialReelKit";
 import { createGltfLoader } from "../../core/gltfLoaderFactory";
 import { HinglishText } from "../../core/HinglishTypography";
 import { PhysicalWorld3D } from "../../core/PhysicalWorld3D";
 import { getProceduralPbrMaps } from "../../core/proceduralPbrKit";
 import { getCurveProgress } from "../../core/motionCurves.v9";
+import {
+  freezeRampProgress,
+  impactRippleState,
+  lightingColorsForPreset,
+  pickScaleBandFromText,
+  wormholePortalScale,
+  type ZackLightingPreset,
+} from "../../core/zackCinemaMath";
 import type { SceneModuleProps } from "../sceneTypes";
 
 const GlbAnatomyOverlay: React.FC<{ glbPath: string; xraySlice: boolean; sliceP: number }> = ({
@@ -95,14 +104,19 @@ const ProceduralAnatomyInner: React.FC<{
   glbPath?: string;
   xraySlice: boolean;
   impactRipple: boolean;
+  portalRing: boolean;
+  freezeDemo: boolean;
   accentHex: string;
   dangerHex: string;
   beatFrames: number;
   fps: number;
-}> = ({ organ, glbPath, xraySlice, impactRipple, accentHex, dangerHex, beatFrames, fps }) => {
+}> = ({ organ, glbPath, xraySlice, impactRipple, portalRing, freezeDemo, accentHex, dangerHex, beatFrames, fps }) => {
   const frame = useCurrentFrame();
   const sec = frame / Math.max(1, fps);
-  const t = Math.min(1, frame / Math.max(1, beatFrames));
+  const rawT = Math.min(1, frame / Math.max(1, beatFrames));
+  const ramp = freezeDemo ? freezeRampProgress(rawT) : { effectiveT: rawT, isFrozen: false, simSpeed: 1 };
+  const t = rawT;
+  const bioSec = freezeDemo ? ramp.effectiveT * (beatFrames / Math.max(1, fps)) : sec;
   const enter = getCurveProgress(frame, fps, "POP_OVER", 18, 0);
 
   const yaw = interpolate(t, [0, 1], [-0.55, 0.85], {
@@ -115,12 +129,12 @@ const ProceduralAnatomyInner: React.FC<{
   });
   const sliceP = xraySlice ? interpolate(t, [0.15, 0.72], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
 
-  // Organ physiological beat (heartbeat for heart, breathing cycle for lungs)
+  // Organ physiological beat (heartbeat for heart, breathing cycle for lungs; pauses cleanly during freezeDemo!)
   const tissueMaps = useMemo(() => getProceduralPbrMaps("stone_pores", 88, 256, 2), []);
-  const heartPulse = 1 + 0.08 * Math.pow(Math.max(0, Math.sin(sec * 5.2)), 2);
-  const lungBreath = 1 + 0.07 * Math.sin(sec * 2.4);
-  const ringScale = 0.4 + ((frame % 28) / 28) * 1.9;
-  const ringOp = Math.max(0, 1 - (frame % 28) / 28);
+  const heartPulse = 1 + 0.08 * Math.pow(Math.max(0, Math.sin(bioSec * 5.2)), 2);
+  const lungBreath = 1 + 0.07 * Math.sin(bioSec * 2.4);
+  const ripple = impactRippleState(bioSec, 0.95, 0.42, 2.35);
+  const portal = wormholePortalScale(t, sec);
 
   return (
     <group position={[0, 0, zoomPush]} rotation={[0.14, yaw, 0]} scale={Math.max(0.25, Math.min(1.12, enter))}>
@@ -205,11 +219,19 @@ const ProceduralAnatomyInner: React.FC<{
         </group>
       )}
 
-      {/* Zack D. Style Red Force-Impact Shockwave Ring */}
+      {/* Zack D. 3D Cinema Red Force-Impact Shockwave Ring (deterministic impactRippleState) */}
       {impactRipple && (
-        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.05, 0]} scale={[ringScale, ringScale, 1]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.05, 0]} scale={[ripple.scale, ripple.scale, 1]}>
           <ringGeometry args={[0.88, 1.0, 48]} />
-          <meshBasicMaterial color={dangerHex} transparent opacity={ringOp * 0.85} side={THREE.DoubleSide} />
+          <meshBasicMaterial color={dangerHex} transparent opacity={ripple.opacity} side={THREE.DoubleSide} />
+        </mesh>
+      )}
+
+      {/* Optional Glowing Ring Wormhole Portal (R3D_2 single-take match-cut / scale jump) */}
+      {portalRing && (
+        <mesh position={[0, 0.06, portal.zOffset]} scale={[portal.ringScale, portal.ringScale, 1]}>
+          <torusGeometry args={[1.38, 0.042, 16, 64]} />
+          <meshBasicMaterial color={accentHex} transparent opacity={portal.glowOpacity} />
         </mesh>
       )}
     </group>
@@ -217,10 +239,11 @@ const ProceduralAnatomyInner: React.FC<{
 };
 
 /**
- * Zack D. Films-style 3D Medical & Physical X-Ray Cross-Section Stage:
- * - Procedural beating Heart / breathing Lungs / Brain / Kidney + animated X-ray cutaway cylinder
- * - Supports optional `.glb` override (`glbPropPath`, e.g. BodyParts3D CC BY 4.0 or Hunyuan3D props)
- * - Slow-mo impact pulse ring + crisp clinical HUD card (`zero Blender`).
+ * Zack D. 3D Cinema Cutaway Stage (config/ZACK_D_3D_DNA.json):
+ * - Zero boxed HUD cards (bare floating typography + optional HairlineCallout + IllustrationBadge).
+ * - Supports optional `.glb` override (`glbPropPath`, e.g. BodyParts3D CC BY 4.0) without per-frame reload.
+ * - Deterministic force-ripple shockwave (`impactRippleState`), freeze-frame ramp (`freezeDemo`),
+ *   and glowing wormhole portal ring (`portalRing`) across overcast/cyan/noir/vacuum presets.
  */
 export const AnatomyXRay3D: React.FC<SceneModuleProps> = ({ beat, palette }) => {
   const { width, height, fps } = useVideoConfig();
@@ -230,11 +253,26 @@ export const AnatomyXRay3D: React.FC<SceneModuleProps> = ({ beat, palette }) => 
   const organ = beat.visualData?.organPreset || "heart";
   const xraySlice = beat.visualData?.xraySlice ?? true;
   const impactRipple = beat.visualData?.impactRipple ?? true;
-  const stamp = beat.visualData?.stampText || `X-RAY 3D // ${organ.toUpperCase()}`;
-  const headline = beat.typography?.headline || beat.visualData?.statValue || "INTERNAL MECHANISM";
+  const portalRing = beat.visualData?.portalRing ?? false;
+  const freezeDemo = beat.visualData?.freezeDemo ?? false;
+  const showIllustration = beat.visualData?.illustrationBadge ?? true;
+  const calloutLabel = beat.visualData?.calloutLabel;
+  const headline = beat.typography?.headline || beat.visualData?.statValue || "";
+  const scaleBand = beat.visualData?.scaleBand || pickScaleBandFromText(`${organ} ${headline}`);
+  const lightingPreset: ZackLightingPreset =
+    beat.visualData?.zackLightingPreset ||
+    (scaleBand === "deep_space_cosmic" || scaleBand === "earth_atmosphere_orbital"
+      ? "deep_space_vacuum"
+      : scaleBand === "tabletop_macro_demo"
+        ? "dark_noir_macro"
+        : scaleBand === "quantum_micro"
+          ? "bright_physics_cyan"
+          : "overcast_cinema_zack");
+  const lc = lightingColorsForPreset(lightingPreset);
+  const stamp = beat.visualData?.stampText || "";
 
   return (
-    <AbsoluteFill style={{ backgroundColor: palette.carbonBg, overflow: "hidden" }}>
+    <AbsoluteFill style={{ backgroundColor: lc.bg, overflow: "hidden" }}>
       <PhysicalWorld3D
         preset={beat.visualData?.worldPreset || "stratosphere-noon"}
         cameraPos={[0, 0.45, 5.1]}
@@ -250,30 +288,57 @@ export const AnatomyXRay3D: React.FC<SceneModuleProps> = ({ beat, palette }) => 
           glbPath={beat.visualData?.glbPropPath}
           xraySlice={xraySlice}
           impactRipple={impactRipple}
-          accentHex={palette.accent}
+          portalRing={portalRing}
+          freezeDemo={freezeDemo}
+          accentHex={lc.accent}
           dangerHex={palette.danger}
           beatFrames={beatFrames}
           fps={fps}
         />
       </PhysicalWorld3D>
 
-      <div
-        style={{
-          position: "absolute",
-          top: isVertical ? 88 : 42,
-          left: isVertical ? 48 : 56,
-          maxWidth: isVertical ? width - 96 : Math.round(width * 0.48),
-          backgroundColor: "rgba(11, 22, 44, 0.88)",
-          borderLeft: `5px solid ${palette.danger}`,
-          padding: isVertical ? "14px 20px" : "12px 20px",
-          zIndex: 14,
-        }}
-      >
-        <HinglishText text={stamp} sizePx={isVertical ? 16 : 13} variant="mono" weight={800} color="#7DD3FC" />
-        <div style={{ marginTop: 4 }}>
-          <HinglishText text={headline} sizePx={isVertical ? 42 : 34} variant="display" weight={900} color="#F8FAFC" />
+      {/* ZERO boxed HUD cards: bare typographic headline w/ soft drop shadow only (VIRAL_REEL_DNA) */}
+      {(stamp || headline) && (
+        <div
+          style={{
+            position: "absolute",
+            top: isVertical ? 116 : 48,
+            left: isVertical ? 56 : 64,
+            right: isVertical ? 56 : undefined,
+            maxWidth: isVertical ? width - 112 : Math.round(width * 0.52),
+            textShadow: "0 4px 16px rgba(0,0,0,0.82)",
+            pointerEvents: "none",
+            zIndex: 14,
+          }}
+        >
+          {stamp && (
+            <HinglishText text={stamp} sizePx={isVertical ? 22 : 16} variant="mono" weight={700} color={lc.accent} />
+          )}
+          {headline && (
+            <div style={{ marginTop: 4 }}>
+              <HinglishText text={headline} sizePx={isVertical ? 48 : 38} variant="display" weight={900} color="#F8FAFC" />
+            </div>
+          )}
         </div>
-      </div>
+      )}
+
+      {calloutLabel && (
+        <HairlineCallout
+          label={calloutLabel}
+          anchorX={Math.round(width * 0.54)}
+          anchorY={Math.round(height * 0.49)}
+          labelX={Math.round(width * 0.72)}
+          labelY={Math.round(height * 0.41)}
+        />
+      )}
+
+      {showIllustration && (
+        <IllustrationBadge
+          label="illustration"
+          leftPx={isVertical ? 38 : 48}
+          bottomPx={isVertical ? 128 : 42}
+        />
+      )}
     </AbsoluteFill>
   );
 };

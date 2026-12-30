@@ -232,3 +232,108 @@ export const AnmolPointerArrow: React.FC<{
     />
   </svg>
 );
+
+/**
+ * Bare 1-3 word centered floating caption (distilled from Zack D. R3D_1/R3D_2/REF_4):
+ * crisp bold white display text with soft drop shadow ONLY — ZERO boxed card/pill clutter.
+ */
+export const ZackMinimalCaption: React.FC<{
+  text: string;
+  bottomPx?: number;
+  fontSize?: number;
+  color?: string;
+}> = ({ text, bottomPx = 300, fontSize = 54, color = "#FFFFFF" }) => (
+  <div
+    style={{
+      position: "absolute",
+      left: 56,
+      right: 56,
+      bottom: bottomPx,
+      textAlign: "center",
+      fontFamily: V9_FONTS.stackSans,
+      fontSize,
+      fontWeight: 900,
+      lineHeight: 1.12,
+      letterSpacing: 0.4,
+      color,
+      textShadow: "0 4px 16px rgba(0,0,0,0.82), 0 1px 4px rgba(0,0,0,0.9)",
+      zIndex: 44,
+      pointerEvents: "none",
+    }}
+  >
+    {text}
+  </div>
+);
+
+/**
+ * Subtle corner honesty disclosure tag (distilled from nutrivae.co R3D_3/R3D_5/R3D_7):
+ * tiny unobtrusive 'illustration' watermark on stylized 3D anatomical/cosmic cutaways.
+ */
+export const IllustrationBadge: React.FC<{
+  label?: string;
+  leftPx?: number;
+  bottomPx?: number;
+}> = ({ label = "illustration", leftPx = 36, bottomPx = 128 }) => (
+  <div
+    style={{
+      position: "absolute",
+      left: leftPx,
+      bottom: bottomPx,
+      fontFamily: V9_FONTS.stackMono,
+      fontSize: 18,
+      fontWeight: 500,
+      letterSpacing: 0.6,
+      color: "rgba(248, 250, 252, 0.56)",
+      textShadow: "0 1px 4px rgba(0,0,0,0.75)",
+      zIndex: 42,
+      pointerEvents: "none",
+    }}
+  >
+    {label}
+  </div>
+);
+
+/**
+ * Bare hairline callout label (distilled from nutrivae.co R3D_5 '1 clove' — ZERO box):
+ * clean thin leader stroke pointing at the anatomical/macro prop with plain white label.
+ */
+export const HairlineCallout: React.FC<{
+  label: string;
+  anchorX: number;
+  anchorY: number;
+  labelX: number;
+  labelY: number;
+}> = ({ label, anchorX, anchorY, labelX, labelY }) => (
+  <svg
+    style={{
+      position: "absolute",
+      inset: 0,
+      width: "100%",
+      height: "100%",
+      pointerEvents: "none",
+      zIndex: 41,
+    }}
+  >
+    <line
+      x1={anchorX}
+      y1={anchorY}
+      x2={labelX}
+      y2={labelY}
+      stroke="rgba(255,255,255,0.78)"
+      strokeWidth="2"
+    />
+    <circle cx={anchorX} cy={anchorY} r="4" fill="#FFFFFF" />
+    <text
+      x={labelX + (labelX >= anchorX ? 10 : -10)}
+      y={labelY + 6}
+      textAnchor={labelX >= anchorX ? "start" : "end"}
+      fill="#FFFFFF"
+      fontFamily={V9_FONTS.stackSans}
+      fontSize="26"
+      fontWeight="700"
+      style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.85))" }}
+    >
+      {label}
+    </text>
+  </svg>
+);

@@ -27,6 +27,7 @@ from v9_common import CONFIG_DIR, PROJECT_ROOT, atomic_write_json, load_json
 VISUAL_SKILLS_DIR = PROJECT_ROOT / "vendor" / "visual_skills_cinematography"
 TASTE_LOG_PATH = CONFIG_DIR / "TASTE_VERDICTS.jsonl"
 VIRAL_DNA_PATH = CONFIG_DIR / "VIRAL_REEL_DNA.json"
+ZACK_DNA_PATH = CONFIG_DIR / "ZACK_D_3D_DNA.json"
 
 
 def _load_viral_dna_digest() -> str:
@@ -38,13 +39,25 @@ def _load_viral_dna_digest() -> str:
     archs = ", ".join((dna.get("archetypes") or {}).keys())
     n_refs = len(dna.get("referenceReels") or [])
     c3d_block = f"\n[3D Cinema & Macro Craft Laws]\n{c3d_laws}\n" if c3d_laws else ""
+    zack_block = ""
+    if ZACK_DNA_PATH.is_file():
+        zdna = load_json(ZACK_DNA_PATH)
+        scales = ", ".join(f"{s['id']}({s['rangeLabel']})" for s in (zdna.get("scaleLadder") or []))
+        cam_ids = ", ".join(c["id"] for c in (zdna.get("cameraGrammar") or []))
+        zack_block = (
+            f"\n[Zack D. 3D Cinema DNA ({zdna.get('schemaVersion')}, skill=zack-d-3d-cinema)]\n"
+            f"- 7-Scale Ladder (microscope->space): {scales}\n"
+            f"- Camera Grammar: {cam_ids}\n"
+            "- ZERO plastic CapsuleGeometry humans; ZERO boxed HUD cards; attach IllustrationBadge on stylized cutaways.\n"
+        )
     return (
         f"\n[Viral Reel DNA ({dna.get('schemaVersion')}, {n_refs} measured IG reels; archetypes: {archs})]\n"
         f"{laws}\n"
         f"{c3d_block}"
+        f"{zack_block}"
         "- Hard visual gate: LUMA>=50 (dark_noir_macro>=40), STATIC<=15%, KINETIC>=60%, diff_p50>=5.0, LUFS=-14.2+-0.8, ZERO boxed HUD cards.\n"
         "- Always blend 2.5D cutout shots with real 3D inside-body cutaways (`AnatomyXRay3D`/`CutawayMatrix3D`/Three.js GLSL) when explaining internal mechanics.\n"
-        "- Bind real installed skills from `~/.agents/skills/` (`3d-animator`, `3d-high-resolution-textures`, `3d-metal-material`, `light-photorealistic-threejs-sets`, `shader-art-coding`, `threejs-shaders`, `motion-art-direction`, `animation-principles`, `real-sound`, `zach-d-films`)."
+        "- Bind real installed skills from `~/.agents/skills/` (`3d-animator`, `3d-high-resolution-textures`, `3d-metal-material`, `light-photorealistic-threejs-sets`, `shader-art-coding`, `threejs-shaders`, `motion-art-direction`, `animation-principles`, `real-sound`, `zack-d-3d-cinema`)."
     )
 
 

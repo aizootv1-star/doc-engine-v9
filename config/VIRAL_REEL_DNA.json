@@ -1,6 +1,7 @@
 {
   "schemaVersion": "viral_reel_dna.v1",
   "updated": "2026-12-30",
+  "zackD3dDnaRef": "config/ZACK_D_3D_DNA.json",
   "purpose": "Permanent machine-readable DNA distilled from 12 unique measured viral Instagram science/3D reels (REF_1..6, REF_8 + R3D_1, R3D_2, R3D_3, R3D_5, R3D_7; REF_7 & R3D_6 skipped due to restrictions, R3D_4 duplicate of REF_5). Automatically loaded by creative_brain_v2.py, vision_board_v9.py, and reel_motion_gate_v9.py so future videos never regress to dark static slideshows or forget our skill library.",
   "auditDate": "2026-12-30",
   "restrictedSkipped": [
@@ -96,7 +97,7 @@
         "src/core/EditorialReelKit.tsx",
         "src/core/SharedShapeMatchCut.tsx"
       ],
-      "skills": ["3d-animator", "3d-high-resolution-textures", "3d-metal-material", "light-photorealistic-threejs-sets", "threejs-shaders", "shader-art-coding", "motion-art-direction", "animation-principles", "real-sound", "zach-d-films"]
+      "skills": ["3d-animator", "3d-high-resolution-textures", "3d-metal-material", "light-photorealistic-threejs-sets", "threejs-shaders", "shader-art-coding", "motion-art-direction", "animation-principles", "real-sound", "zack-d-3d-cinema"]
     },
     "pure_3d_continuous_pov": {
       "primaryRefs": ["REF_2", "REF_3", "REF_4", "REF_5", "R3D_1", "R3D_2", "R3D_3", "R3D_5"],
@@ -117,7 +118,7 @@
     "story_and_hooks": ["yt-script", "chekhov-dramaturgy", "documentary-master-26"],
     "vision_board_and_motion": ["motion-art-direction", "animation-principles", "genjutsu-motion", "gsap-core", "taste-image-direction"],
     "25d_cutout_editorial": ["remotion-best-practices", "video-shotcraft", "openmotion-design-styles", "diagram-design"],
-    "3d_inside_body_and_worlds": ["3d-animator", "3d-high-resolution-textures", "3d-metal-material", "3d-sky-rays", "light-photorealistic-threejs-sets", "3d-construction-sequence", "realistic-3d-explainers", "zach-d-films"],
+    "3d_inside_body_and_worlds": ["3d-animator", "3d-high-resolution-textures", "3d-metal-material", "3d-sky-rays", "light-photorealistic-threejs-sets", "3d-construction-sequence", "realistic-3d-explainers", "zack-d-3d-cinema"],
     "shaders_and_volumetrics": ["threejs-shaders", "shader-art-coding"],
     "audio_and_sync": ["real-sound", "rea-video-forensics"],
     "packaging_and_qa": ["yt-package", "yt-retention", "color-grade", "reanimate"]

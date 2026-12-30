@@ -31,7 +31,7 @@ CORE_PIN_SLUGS: tuple[str, ...] = (
     "director",
     "3d-animator",
     "codefilm-studio",
-    "claude-animation-skills-zach",
+    "zack-d-3d-cinema",
     "gsap-core",
     "threejs-shaders",
     "genjutsu-motion",
