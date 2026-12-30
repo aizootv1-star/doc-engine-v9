@@ -1,0 +1,10 @@
+{
+  "claims": [
+    {
+      "id": "c1",
+      "claim": "Real human heart beats ~72 BPM (~0.833 s per cardiac cycle)",
+      "status": "verified",
+      "source": "AHA resting adult heart rate 60-100 BPM; CT anatomy from TotalSegmentator v2.0.1 CC BY 4.0"
+    }
+  ]
+}

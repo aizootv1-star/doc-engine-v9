@@ -15,6 +15,7 @@ import { PDoomMusicVideo60 } from "./PDoomMusicVideo60";
 import { PDoomTypographyReel } from "./PDoomTypographyReel";
 import { HeartWithoutBrainReel } from "./HeartWithoutBrainReel";
 import { MayankHeart25DStage } from "./MayankHeart25DStage";
+import { CtHeartThreeTest3D } from "./three/CtHeartThreeTest3D";
 import { ZackMultiScaleTest3D } from "./three/ZackMultiScaleTest3D";
 import type { SceneModuleProps } from "./sceneTypes";
 
@@ -48,6 +49,9 @@ export const GsapMotionStage: React.FC<SceneModuleProps> = (props) => {
   }
   if (beat.visualData?.gsapPreset?.startsWith("mayank_heart_")) {
     return <MayankHeart25DStage {...props} />;
+  }
+  if (beat.visualData?.gsapPreset?.startsWith("ct_heart_three_")) {
+    return <CtHeartThreeTest3D {...props} />;
   }
   if (beat.visualData?.gsapPreset?.startsWith("zack_multiscale_")) {
     return <ZackMultiScaleTest3D {...props} />;

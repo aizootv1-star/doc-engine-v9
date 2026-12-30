@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "v9.0",
+  "slug": "ct-heart-threejs-5s",
+  "title": "Real CT-Scan Human Heart — Pure Three.js WebGL2 (Zero Blender) 5s Speed Test",
+  "niche": "medical_zach_3d",
+  "fps": 30,
+  "renderMode": "auto",
+  "channelPalette": {
+    "bg": "#132838",
+    "sheet": "#204057",
+    "ink": "#F8FAFC",
+    "accent": "#38BDF8",
+    "danger": "#EF4444",
+    "carbonBg": "#0B1824"
+  },
+  "beats": [
+    {
+      "id": "s01",
+      "narrativeAct": "ACT1_HOOK",
+      "storyBeatType": "HOOK_IN_MEDIAS_RES",
+      "durationSec": 2.5,
+      "maxStaticHoldSec": 1.0,
+      "narration": "दिल कैसे धड़कता है।",
+      "displayText": "दिल कैसे धड़कता है",
+      "visualModule": "GsapMotionStage",
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "crane_orbit",
+      "lightingMode": "daylight_kraft",
+      "motionCurve": "POP_OVER",
+      "transitionType": "zoom_through",
+      "bgmStem": "bgm_tension.mp3",
+      "sfxCues": [],
+      "typography": {
+        "kicker": "",
+        "headline": ""
+      },
+      "visualData": {
+        "gsapPreset": "ct_heart_three_01",
+        "scaleBand": "inside_body_anatomy",
+        "zackLightingPreset": "overcast_cinema_zack",
+        "illustrationBadge": true,
+        "shotSize": "CU",
+        "shotIntent": "Real s0690 hospital CT-scan heart + aorta in pure Three.js r187 WebGL2",
+        "informationRole": "hook",
+        "narrativeRole": "hook"
+      },
+      "wordTimings": [
+        { "word": "दिल", "startSec": 0.0, "endSec": 0.8 },
+        { "word": "कैसे", "startSec": 0.8, "endSec": 1.5 },
+        { "word": "धड़कता", "startSec": 1.5, "endSec": 2.2 },
+        { "word": "है", "startSec": 2.2, "endSec": 2.5 }
+      ]
+    },
+    {
+      "id": "s02",
+      "narrativeAct": "ACT3_LOOP",
+      "storyBeatType": "CHEKHOV_PAYOFF",
+      "durationSec": 2.5,
+      "maxStaticHoldSec": 1.0,
+      "narration": "हर 0.8 सेकंड।",
+      "displayText": "हर 0.8 सेकंड",
+      "visualModule": "GsapMotionStage",
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "crane_orbit",
+      "lightingMode": "daylight_kraft",
+      "motionCurve": "POP_OVER",
+      "transitionType": "zoom_through",
+      "bgmStem": "bgm_tension.mp3",
+      "sfxCues": [],
+      "typography": {
+        "kicker": "",
+        "headline": ""
+      },
+      "visualData": {
+        "gsapPreset": "ct_heart_three_02",
+        "scaleBand": "inside_body_anatomy",
+        "zackLightingPreset": "overcast_cinema_zack",
+        "illustrationBadge": true,
+        "shotSize": "CU",
+        "shotIntent": "Continuous orbit continuation of real CT-scan heart beating at 72 BPM",
+        "informationRole": "payoff",
+        "narrativeRole": "payoff"
+      },
+      "wordTimings": [
+        { "word": "हर", "startSec": 0.0, "endSec": 0.7 },
+        { "word": "0.8", "startSec": 0.7, "endSec": 1.6 },
+        { "word": "सेकंड", "startSec": 1.6, "endSec": 2.5 }
+      ]
+    }
+  ]
+}
