@@ -1,0 +1,200 @@
+{
+  "schemaVersion": "vision_board.v1",
+  "mode": "offline_planner",
+  "slug": "zack-multiscale-test-18s",
+  "topic": "Microscope se Black Hole tak",
+  "archetype": "pure_3d_continuous_pov",
+  "generatedAt": "2026-12-30T11:47:45+00:00",
+  "viralDnaSource": "config/VIRAL_REEL_DNA.json",
+  "audioSpec": {
+    "profile": "immersive_3d_pov_or_split",
+    "targetLufs": -14.2,
+    "bedToVoxGapDb": [
+      8.5,
+      12.5
+    ],
+    "cutAudioSyncTargetMs": 120
+  },
+  "antiSlideshowContract": {
+    "minLuma": 50.0,
+    "maxStaticPct": 5.0,
+    "minKineticPct": 88.0,
+    "minDiffP50": 10.0,
+    "lufsTarget": -14.2,
+    "lufsTol": 0.8,
+    "maxPeakDb": -0.3
+  },
+  "installedSkillsDetected": 42,
+  "shots": [
+    {
+      "id": "s01",
+      "durationSec": 3.6,
+      "spokenLine": "एक सेकंड के लिए मान लो, तुम एक कोशिका के अंदर उतर जाओ",
+      "renderLayerMode": "3d_pov_colab_t4",
+      "scaleBand": "quantum_micro",
+      "lightingPreset": "bright_physics_cyan",
+      "illustrationBadge": true,
+      "palette": {
+        "name": "midnight_teal",
+        "bg": "#114A59",
+        "accent": "#7DD3FC"
+      },
+      "heroPropCutout": "unique_prop_01_",
+      "physicalAction": "Physical prop/3D cutaway enacts: एक सेकंड के लिए मान लो, तुम एक कोशिका के अंदर उतर जाओ",
+      "cameraMove": "macro rack-focus dive gliding between translucent cellular structures",
+      "whatChanged": "Reveals new causal layer or interior mechanism",
+      "transitionIn": "seamless_single_take",
+      "typeSystem": "figma_blue_keyword",
+      "hudOverlay": "NONE",
+      "bridgeElement": {
+        "type": "shape",
+        "targetNext": "s02"
+      },
+      "skillsBound": [
+        "3d-animator",
+        "3d-high-resolution-textures",
+        "3d-metal-material",
+        "3d-sky-rays",
+        "light-photorealistic-threejs-sets",
+        "3d-construction-sequence"
+      ],
+      "targetSyncMs": 120
+    },
+    {
+      "id": "s02",
+      "durationSec": 3.6,
+      "spokenLine": "यहाँ हर सेकंड तुम्हारा दिल बिजली के झटके से धड़कता है और एक पल को थम सकता है",
+      "renderLayerMode": "3d_pov_colab_t4",
+      "scaleBand": "inside_body_anatomy",
+      "lightingPreset": "overcast_cinema_zack",
+      "illustrationBadge": true,
+      "palette": {
+        "name": "mustard_paper",
+        "bg": "#CC9C3C",
+        "accent": "#991B1B"
+      },
+      "heroPropCutout": "unique_prop_02_",
+      "physicalAction": "Physical prop/3D cutaway enacts: यहाँ हर सेकंड तुम्हारा दिल बिजली के झटके से धड़कता है और एक पल को थम सकता है",
+      "cameraMove": "orbit-dive straight into moist cross-section cavity + glowing nerve/blood path",
+      "whatChanged": "Reveals new causal layer or interior mechanism",
+      "transitionIn": "seamless_single_take",
+      "typeSystem": "figma_blue_keyword",
+      "hudOverlay": "NONE",
+      "bridgeElement": {
+        "type": "color",
+        "targetNext": "s03"
+      },
+      "skillsBound": [
+        "3d-animator",
+        "3d-high-resolution-textures",
+        "3d-metal-material",
+        "3d-sky-rays",
+        "light-photorealistic-threejs-sets",
+        "3d-construction-sequence"
+      ],
+      "targetSyncMs": 120
+    },
+    {
+      "id": "s03",
+      "durationSec": 3.6,
+      "spokenLine": "अब पीछे हटो",
+      "renderLayerMode": "3d_pov_colab_t4",
+      "scaleBand": "quantum_micro",
+      "lightingPreset": "bright_physics_cyan",
+      "illustrationBadge": true,
+      "palette": {
+        "name": "royal_violet",
+        "bg": "#3C2275",
+        "accent": "#FACC15"
+      },
+      "heroPropCutout": "unique_prop_03_",
+      "physicalAction": "Physical prop/3D cutaway enacts: अब पीछे हटो",
+      "cameraMove": "macro rack-focus dive gliding between translucent cellular structures",
+      "whatChanged": "Reveals new causal layer or interior mechanism",
+      "transitionIn": "seamless_single_take",
+      "typeSystem": "figma_blue_keyword",
+      "hudOverlay": "NONE",
+      "bridgeElement": {
+        "type": "shape",
+        "targetNext": "s04"
+      },
+      "skillsBound": [
+        "3d-animator",
+        "3d-high-resolution-textures",
+        "3d-metal-material",
+        "3d-sky-rays",
+        "light-photorealistic-threejs-sets",
+        "3d-construction-sequence"
+      ],
+      "targetSyncMs": 120
+    },
+    {
+      "id": "s04",
+      "durationSec": 3.6,
+      "spokenLine": "यही नियम पूरी पृथ्वी के वायुमंडल को बाँधे रखते हैं",
+      "renderLayerMode": "3d_pov_colab_t4",
+      "scaleBand": "earth_atmosphere_orbital",
+      "lightingPreset": "deep_space_vacuum",
+      "illustrationBadge": false,
+      "palette": {
+        "name": "clinical_teal_wood",
+        "bg": "#1A7578",
+        "accent": "#FDBA74"
+      },
+      "heroPropCutout": "unique_prop_04_",
+      "physicalAction": "Physical prop/3D cutaway enacts: यही नियम पूरी पृथ्वी के वायुमंडल को बाँधे रखते हैं",
+      "cameraMove": "orbital spline descent through atmospheric limb onto exact target latitude",
+      "whatChanged": "Reveals new causal layer or interior mechanism",
+      "transitionIn": "seamless_single_take",
+      "typeSystem": "figma_blue_keyword",
+      "hudOverlay": "NONE",
+      "bridgeElement": {
+        "type": "color",
+        "targetNext": "s05"
+      },
+      "skillsBound": [
+        "3d-animator",
+        "3d-high-resolution-textures",
+        "3d-metal-material",
+        "3d-sky-rays",
+        "light-photorealistic-threejs-sets",
+        "3d-construction-sequence"
+      ],
+      "targetSyncMs": 120
+    },
+    {
+      "id": "s05",
+      "durationSec": 3.6,
+      "spokenLine": "और एक चमकता वॉर्महोल तुम्हें सीधे ब्लैक होल के पार ले जाता है",
+      "renderLayerMode": "3d_pov_colab_t4",
+      "scaleBand": "deep_space_cosmic",
+      "lightingPreset": "deep_space_vacuum",
+      "illustrationBadge": true,
+      "palette": {
+        "name": "terracotta_crimson",
+        "bg": "#9A321B",
+        "accent": "#FDE047"
+      },
+      "heroPropCutout": "unique_prop_05_",
+      "physicalAction": "Physical prop/3D cutaway enacts: और एक चमकता वॉर्महोल तुम्हें सीधे ब्लैक होल के पार ले जाता है",
+      "cameraMove": "glowing ring wormhole single-take flythrough straight into destination era/world",
+      "whatChanged": "Reveals new causal layer or interior mechanism",
+      "transitionIn": "seamless_single_take",
+      "typeSystem": "figma_blue_keyword",
+      "hudOverlay": "NONE",
+      "bridgeElement": {
+        "type": "shape",
+        "targetNext": "s05"
+      },
+      "skillsBound": [
+        "3d-animator",
+        "3d-high-resolution-textures",
+        "3d-metal-material",
+        "3d-sky-rays",
+        "light-photorealistic-threejs-sets",
+        "3d-construction-sequence"
+      ],
+      "targetSyncMs": 120
+    }
+  ]
+}
