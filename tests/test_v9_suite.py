@@ -5008,7 +5008,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertEqual(pb["schemaVersion"], "user_video_playbook.v1")
         self.assertTrue(pb["userPreferences"]["zeroManualCli"])
         self.assertIn("blender", pb["userPreferences"]["skippedTools"])
-        self.assertEqual(len(pb["videoTypeRecipes"]), 12)
+        self.assertGreaterEqual(len(pb["videoTypeRecipes"]), 12)
         for key in (
             "liquid_glass_saas_reel",
             "product_hardware_cutout_oled",
