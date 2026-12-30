@@ -170,31 +170,58 @@ const AnalogClockProp: React.FC<{ size: number; ringPhase: number }> = ({ size, 
   </svg>
 );
 
-/** Glowing brain circuit prop that dims OFF as sleep hits. */
+/** Shaded multi-lobe anatomical brain SVG (rich gyri/sulci folds + cerebellum + brainstem). */
 const BrainVectorProp: React.FC<{ size: number; power: number; pulse: number }> = ({ size, power, pulse }) => {
-  const glow = power > 0.1 ? `drop-shadow(0 0 ${Math.round(30 * power)}px rgba(56,189,248,${(0.75 * power).toFixed(2)}))` : "drop-shadow(0 22px 26px rgba(0,0,0,0.45))";
-  const fill = power > 0.35 ? "#7DD3FC" : "#94A3B8";
-  const nodeColor = power > 0.15 ? "#E0F2FE" : "#475569";
+  const glow = power > 0.15 ? `drop-shadow(0 0 ${Math.round(32 * power)}px rgba(56,189,248,${(0.75 * power).toFixed(2)})) drop-shadow(0 24px 32px rgba(0,0,0,0.45))` : "drop-shadow(0 24px 32px rgba(0,0,0,0.52))";
+  const baseA = power > 0.35 ? "#F8C9BE" : "#9AA3B2";
+  const baseB = power > 0.35 ? "#C97C72" : "#535B6B";
+  const groove = power > 0.35 ? "#7C3B3A" : "#2D3340";
+  const nodeColor = power > 0.15 ? "#7DD3FC" : "#475569";
   return (
-    <svg width={size} height={size * 0.8} viewBox="0 0 260 210" style={{ filter: glow }}>
+    <svg width={size} height={size * 0.82} viewBox="0 0 300 246" style={{ filter: glow }}>
+      <defs>
+        <radialGradient id="brCortex" cx="38%" cy="32%" r="68%">
+          <stop offset="0%" stopColor={baseA} />
+          <stop offset="68%" stopColor={baseB} />
+          <stop offset="100%" stopColor={groove} />
+        </radialGradient>
+      </defs>
+      {/* Brainstem */}
+      <path d="M132 174 C132 198 128 220 120 236 L154 238 C156 218 160 198 164 176 Z" fill={baseB} stroke={groove} strokeWidth="3.5" />
+      {/* Cerebellum */}
+      <ellipse cx="192" cy="176" rx="46" ry="30" fill={baseB} stroke={groove} strokeWidth="3.5" />
+      {[164, 174, 184, 194].map((y) => (
+        <path key={y} d={`M152 ${y} Q192 ${y + 6} 234 ${y - 2}`} fill="none" stroke={groove} strokeWidth="2.8" opacity="0.65" />
+      ))}
+      {/* Main folded cerebrum silhouette */}
       <path
-        d="M126 168 C82 174 44 150 38 112 C32 76 58 46 96 42 C108 26 138 22 158 36 C194 34 224 62 222 100 C222 136 196 162 158 166 L146 194 L128 194 Z"
-        fill={power > 0.25 ? "rgba(14,165,233,0.28)" : "rgba(30,41,59,0.65)"}
-        stroke={fill}
-        strokeWidth="6"
+        d="M66 156 C38 148 24 120 30 92 C34 66 56 44 86 38 C98 20 128 14 152 24 C174 14 208 20 226 38 C254 44 274 72 272 104 C272 132 252 154 224 158 C206 168 182 162 164 170 C142 178 112 178 92 166 C80 166 72 162 66 156 Z"
+        fill="url(#brCortex)"
+        stroke={groove}
+        strokeWidth="4.5"
         strokeLinejoin="round"
       />
-      <path d="M84 88 C108 72 132 98 158 82" fill="none" stroke={fill} strokeWidth="5" strokeLinecap="round" opacity={0.35 + power * 0.65} />
-      <path d="M72 122 C102 142 140 112 184 128" fill="none" stroke={fill} strokeWidth="5" strokeLinecap="round" opacity={0.3 + power * 0.7} />
-      <path d="M128 48 C132 82 124 118 134 156" fill="none" stroke={fill} strokeWidth="4" strokeLinecap="round" opacity={0.3 + power * 0.7} />
-      {[[92, 86], [130, 88], [168, 82], [86, 128], [138, 124], [182, 126]].map(([cx, cy], idx) => (
+      {/* Organic cortical gyri/sulci convolutions */}
+      <g fill="none" stroke={groove} strokeWidth="4.2" strokeLinecap="round" opacity="0.72">
+        <path d="M52 104 C66 84 92 94 102 72 C110 54 134 52 146 68" />
+        <path d="M72 58 C88 72 114 66 126 84 C138 102 120 116 102 116 C82 116 68 130 62 142" />
+        <path d="M138 40 C156 54 180 42 198 58 C216 74 202 98 180 96 C160 94 144 108 152 126 C160 144 190 144 214 134" />
+        <path d="M214 48 C236 62 248 84 236 108 C226 124 238 140 248 142" />
+        <path d="M88 146 C108 132 130 142 148 152 C168 162 194 156 218 150" />
+        <path d="M142 74 C162 68 178 78 190 66" />
+        <path d="M46 124 C66 120 80 108 98 104" />
+      </g>
+      {/* Subtle specular sheen on cortex */}
+      <ellipse cx="118" cy="56" rx="48" ry="18" fill="#FFFFFF" opacity={power > 0.35 ? 0.24 : 0.08} transform="rotate(-14 118 56)" />
+      {/* Active neural synaptic nodes when ON */}
+      {[[92, 82], [136, 70], [182, 68], [220, 96], [108, 124], [164, 122], [198, 134]].map(([cx, cy], idx) => (
         <circle
           key={idx}
           cx={cx}
           cy={cy}
-          r={power > 0.15 ? 8 + pulse * 4 : 6}
+          r={power > 0.15 ? 7 + pulse * 4 : 0}
           fill={nodeColor}
-          opacity={Math.max(0.25, power)}
+          opacity={Math.max(0, power * 0.92)}
         />
       ))}
     </svg>
@@ -516,8 +543,8 @@ export const MayankHeart25DStage: React.FC<SceneModuleProps> = ({ beat, globalFr
           <Img src={asset("bg_vagus.jpg")} style={{ width: "100%", height: "100%", objectFit: "cover", filter: "blur(6px) saturate(1.4)" }} />
         </AbsoluteFill>
 
-        {/* Plane 2: Brain SVG top-right */}
-        <div style={{ position: "absolute", right: 110, top: 310, zIndex: 14, transform: `scale(${(0.95 + p * 0.08).toFixed(3)})` }}>
+        {/* Plane 2: Brain SVG top-right (clear above scissor handle ring) */}
+        <div style={{ position: "absolute", right: 78, top: 245, zIndex: 14, transform: `scale(${(0.95 + p * 0.08).toFixed(3)})` }}>
           <BrainVectorProp size={310} power={isCut ? 0.2 : 1.0} pulse={Math.sin(t * 10) * 0.5 + 0.5} />
         </div>
 
@@ -696,10 +723,10 @@ export const MayankHeart25DStage: React.FC<SceneModuleProps> = ({ beat, globalFr
           }}
         />
 
-        {/* Animated tension wire linking heart (left) to brake pedal (right) */}
+        {/* Animated tension wire linking heart (left) straight into steel brake pedal shaft (right) */}
         <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0, zIndex: 14 }}>
           <path
-            d={`M370,1040 Q550,${(released ? 1170 + Math.sin(t * 16) * 18 : 990).toFixed(1)} 720,${(960 - pedalAngle * 3).toFixed(1)}`}
+            d={`M395,1030 Q595,${(released ? 1165 + Math.sin(t * 16) * 18 : 980).toFixed(1)} 825,${(975 - pedalAngle * 3.2).toFixed(1)}`}
             fill="none"
             stroke={released ? "#FF8A3D" : "#7DD3FC"}
             strokeWidth="12"
