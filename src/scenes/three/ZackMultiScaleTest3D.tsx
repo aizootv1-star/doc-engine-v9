@@ -36,20 +36,20 @@ function makeDisplacedOrganGeo(radius: number, sx: number, sy: number, sz: numbe
   return geo;
 }
 
-// True biconcave Red Blood Cell LatheGeometry (pinched dimple center, zero red egg look)
-function makeRbcGeo(outerR = 0.135): THREE.BufferGeometry {
+// Smooth true biconcave Red Blood Cell LatheGeometry (Evans-Fung profile, zero sharp edges)
+function makeRbcGeo(outerR = 0.14): THREE.BufferGeometry {
   const pts: THREE.Vector2[] = [];
-  for (let i = 0; i <= 18; i++) {
-    const u = i / 18;
-    const ang = u * Math.PI;
-    const x = Math.sin(ang);
-    const r = x * outerR;
-    // Biconcave profile: thin concave center (0.14), thick rounded rim (0.36)
-    const halfH = outerR * (0.13 + 0.24 * Math.pow(x, 1.65));
-    const y = Math.cos(ang) >= 0 ? halfH : -halfH;
+  const N = 32;
+  for (let i = 0; i <= N; i++) {
+    const theta = (i / N) * Math.PI;
+    const r = Math.sin(theta) * outerR;
+    const rr = Math.sin(theta);
+    const rr2 = rr * rr;
+    const halfScale = 0.58 * (0.207 + 2.003 * rr2 - 1.123 * rr2 * rr2);
+    const y = Math.cos(theta) * halfScale * outerR;
     pts.push(new THREE.Vector2(Math.max(0.002, r), y));
   }
-  const geo = new THREE.LatheGeometry(pts, 28);
+  const geo = new THREE.LatheGeometry(pts, 32);
   geo.computeVertexNormals();
   return geo;
 }
@@ -771,6 +771,29 @@ const DeepSpaceWormholeWorld: React.FC<{ t: number; sec: number }> = ({ t, sec }
     [],
   );
 
+  const photonHaloMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+          varying vec2 vUv;
+          void main() {
+            float r = length(vUv - vec2(0.5)) * 2.0;
+            float ring = exp(-pow((r - 0.36) * 11.0, 2.0));
+            float corona = exp(-max(0.0, r - 0.34) * 4.5) * smoothstep(0.28, 0.38, r);
+            float alpha = clamp(ring * 0.92 + corona * 0.52, 0.0, 1.0);
+            vec3 c = mix(vec3(0.62, 0.28, 0.96), vec3(1.0, 0.88, 0.66), ring);
+            gl_FragColor = vec4(c * 1.4, alpha);
+          }
+        `,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    [],
+  );
+
   // Subtle fine stars (kept outside bottom caption center band)
   const stars = useMemo(
     () =>
@@ -805,20 +828,19 @@ const DeepSpaceWormholeWorld: React.FC<{ t: number; sec: number }> = ({ t, sec }
 
       {/* Hero Gargantua Black Hole scaled cleanly so accretion disk + lensing arc dominate! */}
       <group position={[0, 0.25, -2.6 + t * 1.4]} rotation={[0.08, 0, -0.18]}>
-        {/* Outer golden photon ring glow */}
-        <mesh>
-          <ringGeometry args={[0.56, 0.88, 64]} />
-          <meshBasicMaterial color="#FDBA74" transparent opacity={0.42} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
+        {/* Soft Gaussian photon ring & corona glow (ZERO hard donut edge!) */}
+        <mesh material={photonHaloMat} position={[0, 0, -0.02]}>
+          <planeGeometry args={[3.2, 3.2]} />
         </mesh>
         {/* Main equatorial accretion disk */}
         <mesh material={diskMat} rotation={[Math.PI / 2 - 0.24, 0, sec * 0.42]}>
-          <planeGeometry args={[4.6, 4.6]} />
+          <planeGeometry args={[4.8, 4.8]} />
         </mesh>
         {/* Relativistic vertical Einstein lensing arc */}
-        <mesh material={diskMat} rotation={[0.06, 0, -sec * 0.28]}>
-          <planeGeometry args={[2.55, 2.55]} />
+        <mesh material={diskMat} rotation={[0.06, 0, -sec * 0.28]} position={[0, 0, -0.08]}>
+          <planeGeometry args={[2.65, 2.65]} />
         </mesh>
-        {/* Pure obsidian event horizon core (scaled down nicely!) */}
+        {/* Pure obsidian event horizon core */}
         <mesh>
           <sphereGeometry args={[0.56, 48, 36]} />
           <meshBasicMaterial color="#020205" />
