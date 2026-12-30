@@ -2,7 +2,7 @@
 """Pre-Production Director Vision Board (`pipeline/vision_board_v9.py`).
 
 Enforces creative & visual direction BEFORE any scene code is written:
-- Loads `config/VIRAL_REEL_DNA.json` (7 measured viral reels + 3 archetypes + skill matrix).
+- Loads `config/VIRAL_REEL_DNA.json` (12 measured viral reels + 3 archetypes + 3D cinema laws + skill matrix).
 - Scans actual installed skills in `~/.agents/skills/` so real skills are bound to EVERY shot.
 - Automatically mixes **2.5D After-Effects cutout shots** with **real 3D inside-body/mechanism cutaways**
   (`hybrid_25d_plus_3d_inside_body`) whenever narration enters internal anatomy/physics/engineering.

@@ -157,22 +157,24 @@
       ]
     },
     "hybrid_25d_plus_3d_inside_body": {
-      "refs": ["REF_1 Anmol Pandey (332K)", "REF_6 Meanwhile Mayank (329K)", "REF_4 Zack D Films (455K)"],
+      "refs": ["REF_1 Anmol Pandey (332K)", "REF_6 Meanwhile Mayank (329K)", "REF_4 Zack D Films (455K)", "R3D_1 Motion Blindness (150K)", "R3D_5 Garlic Apple (173K)", "R3D_7 Gut Reset (63K)"],
       "configRef": "config/VIRAL_REEL_DNA.json",
       "modules": ["src/scenes/MayankHeart25DStage.tsx", "src/scenes/three/AnatomyXRay3D.tsx", "src/scenes/three/CutawayMatrix3D.tsx", "src/core/EditorialReelKit.tsx"],
       "mustHave": [
         "Mandatory `factory.py vision-board build --archetype hybrid_25d_plus_3d_inside_body` BEFORE coding",
         "At least 25% real 3D inside-body/mechanism cutaway shots (Three.js r187 / GLSL shaders / AnatomyXRay3D / CutawayMatrix3D) whenever narration explains interior anatomy or physics",
-        "1 unique hero cutout prop per shot (never repeat same cutout on consecutive shots), whip/zoom-through bridge transitions synced +-120ms to transients, real skills bound from ~/.agents/skills/"
+        "1 unique hero cutout prop per shot (never repeat same cutout on consecutive shots), whip/zoom-through bridge transitions synced +-120ms to transients, real skills bound from ~/.agents/skills/",
+        "Use `cinema3dCraftLaws` from VIRAL_REEL_DNA.json: organ-portal match-cuts (eyeball/valve->live world), freeze-frame demos, micro->tabletop->3D cutaway->phone-CTA arc, bare hairline labels & subtle 'illustration' corner tag"
       ]
     },
     "pure_3d_continuous_pov": {
-      "refs": ["REF_2 One Minute As WBC (167K)", "REF_3 Banana Tree (116K)", "REF_5 nutrivae.co (676K)"],
+      "refs": ["REF_2 One Minute As WBC (167K)", "REF_3 Banana Tree (116K)", "REF_5 nutrivae.co (676K)", "R3D_1 Motion Blindness (150K)", "R3D_2 Time Machine (63K)", "R3D_3 Broccoli Wash (424 cmts)", "R3D_5 Garlic Apple (173K)"],
       "configRef": "config/VIRAL_REEL_DNA.json",
       "modules": ["src/core/EditorialReelKit.tsx", "Three.js r187 WebGL2/GLSL + Colab Tesla T4 10_nvidia.json"],
       "mustHave": [
-        "0-3 hard cuts, continuous 3D camera flythrough/cutaway simulation, KINETIC>=88%, STATIC<=5%, diff_p50>=10.0",
-        "Use `FigmaKeywordCaption` (#2563EB selection box + 4 white corner handles) or clean 1-line floating subtitle — ZERO boxed HUD cards",
+        "0-5 hard cuts, continuous 3D camera flythrough/wormhole-ring/cutaway simulation, KINETIC>=88% (dark_noir_macro>=70%, LUMA>=40), STATIC<=5%, diff_p50>=10.0",
+        "Muted overcast cinema grading (SAT 25-32%, LUMA 73-85) allowed for dramatic 3D explainers alongside rich mid-key palettes",
+        "Use `FigmaKeywordCaption` (#2563EB selection box + 4 white corner handles), bare hairline labels, or clean 1-line floating subtitle + subtle 'illustration' corner tag — ZERO boxed HUD cards",
         "Bind 3d-animator, 3d-high-resolution-textures, 3d-metal-material, light-photorealistic-threejs-sets, shader-art-coding, threejs-shaders & real-sound"
       ]
     }

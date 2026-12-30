@@ -5168,10 +5168,17 @@ class V9UltimateSuiteTests(unittest.TestCase):
         import vision_board_v9 as vb  # type: ignore
 
         dna = load_json(ROOT_DIR / "config" / "VIRAL_REEL_DNA.json")
-        self.assertEqual(len(dna["referenceReels"]), 7)
+        self.assertGreaterEqual(len(dna["referenceReels"]), 12)
+        ref_ids = {r["ref"] for r in dna["referenceReels"]}
+        for expected in ("R3D_1", "R3D_2", "R3D_3", "R3D_5", "R3D_7"):
+            self.assertIn(expected, ref_ids)
+        self.assertGreaterEqual(len(dna.get("cinema3dCraftLaws", [])), 6)
+        self.assertIn("R3D_4", {d["ref"] for d in dna.get("duplicatesSkipped", [])})
+        self.assertIn("R3D_6", {d["ref"] for d in dna.get("restrictedSkipped", [])})
         for arch in ("mayank_25d_cutout_ae", "hybrid_25d_plus_3d_inside_body", "pure_3d_continuous_pov"):
             self.assertIn(arch, dna["archetypes"])
         self.assertEqual(dna["antiSlideshowHardThresholds"]["default"]["minLuma"], 50.0)
+        self.assertEqual(dna["antiSlideshowHardThresholds"]["dark_noir_macro"]["minLuma"], 40.0)
 
         # Vision Board builds valid Hybrid 2.5D+3D plan with >=25% 3D cutaways & real bound skills
         board = vb.build_offline_vision_board(

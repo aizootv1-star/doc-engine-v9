@@ -34,11 +34,15 @@ def _load_viral_dna_digest() -> str:
         return ""
     dna = load_json(VIRAL_DNA_PATH)
     laws = "\n".join(f"- {lw}" for lw in (dna.get("universalLaws") or []))
+    c3d_laws = "\n".join(f"- {lw}" for lw in (dna.get("cinema3dCraftLaws") or []))
     archs = ", ".join((dna.get("archetypes") or {}).keys())
+    n_refs = len(dna.get("referenceReels") or [])
+    c3d_block = f"\n[3D Cinema & Macro Craft Laws]\n{c3d_laws}\n" if c3d_laws else ""
     return (
-        f"\n[Viral Reel DNA ({dna.get('schemaVersion')}, 7/8 measured IG reels; archetypes: {archs})]\n"
+        f"\n[Viral Reel DNA ({dna.get('schemaVersion')}, {n_refs} measured IG reels; archetypes: {archs})]\n"
         f"{laws}\n"
-        "- Hard visual gate: LUMA>=50, STATIC<=15%, KINETIC>=60%, diff_p50>=5.0, LUFS=-14.2+-0.8, ZERO boxed HUD cards.\n"
+        f"{c3d_block}"
+        "- Hard visual gate: LUMA>=50 (dark_noir_macro>=40), STATIC<=15%, KINETIC>=60%, diff_p50>=5.0, LUFS=-14.2+-0.8, ZERO boxed HUD cards.\n"
         "- Always blend 2.5D cutout shots with real 3D inside-body cutaways (`AnatomyXRay3D`/`CutawayMatrix3D`/Three.js GLSL) when explaining internal mechanics.\n"
         "- Bind real installed skills from `~/.agents/skills/` (`3d-animator`, `3d-high-resolution-textures`, `3d-metal-material`, `light-photorealistic-threejs-sets`, `shader-art-coding`, `threejs-shaders`, `motion-art-direction`, `animation-principles`, `real-sound`, `zach-d-films`)."
     )
