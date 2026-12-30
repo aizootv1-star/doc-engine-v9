@@ -1,0 +1,274 @@
+{
+  "schemaVersion": "v9.0",
+  "slug": "zack-multiscale-test-18s",
+  "title": "Microscope se Black Hole tak — Zack D. 3D Cinema 18s Test",
+  "niche": "medical_zach_3d",
+  "fps": 30,
+  "renderMode": "auto",
+  "channelPalette": {
+    "bg": "#101824",
+    "sheet": "#182436",
+    "ink": "#F8FAFC",
+    "accent": "#38BDF8",
+    "danger": "#EF4444",
+    "carbonBg": "#080D14"
+  },
+  "beats": [
+    {
+      "id": "s01",
+      "narrativeAct": "ACT1_HOOK",
+      "storyBeatType": "HOOK_IN_MEDIAS_RES",
+      "durationSec": 4.683,
+      "maxStaticHoldSec": 1.0,
+      "narration": "एक सेकंड के लिए मान लो, तुम एक कोशिका के अंदर उतर जाओ।",
+      "displayText": "कोशिका के अंदर",
+      "visualModule": "GsapMotionStage",
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "yoyo_focus",
+      "lightingMode": "daylight_kraft",
+      "motionCurve": "POP_OVER",
+      "transitionType": "zoom_through",
+      "bgmStem": "bgm_tension.mp3",
+      "sfxCues": [
+        {
+          "cue": "sub_drop",
+          "jCutLeadMs": -30,
+          "pan": 0.0
+        }
+      ],
+      "typography": {
+        "kicker": "",
+        "headline": ""
+      },
+      "visualData": {
+        "gsapPreset": "zack_multiscale_01_micro",
+        "scaleBand": "quantum_micro",
+        "zackLightingPreset": "bright_physics_cyan",
+        "portalRing": true,
+        "illustrationBadge": true,
+        "shotSize": "ECU",
+        "shotIntent": "Microscopic cyan cell portal hook",
+        "informationRole": "hook",
+        "narrativeRole": "hook"
+      },
+      "wordTimings": [
+        {
+          "word": "कोशिका",
+          "startSec": 0.0,
+          "endSec": 1.561
+        },
+        {
+          "word": "के",
+          "startSec": 1.561,
+          "endSec": 3.122
+        },
+        {
+          "word": "अंदर",
+          "startSec": 3.122,
+          "endSec": 4.683
+        },
+        {
+          "word": "SA",
+          "startSec": 4.683,
+          "endSec": 6.244
+        }
+      ]
+    },
+    {
+      "id": "s02",
+      "narrativeAct": "ACT2_STAKES",
+      "storyBeatType": "MICRO_PAYOFF",
+      "durationSec": 4.683,
+      "maxStaticHoldSec": 1.0,
+      "narration": "यहाँ हर सेकंड तुम्हारा दिल बिजली के झटके से धड़कता है, और एक पल को थम सकता है।",
+      "displayText": "SA Node स्पार्क",
+      "visualModule": "AnatomyXRay3D",
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "crane_orbit",
+      "lightingMode": "daylight_kraft",
+      "motionCurve": "POP_OVER",
+      "transitionType": "zoom_through",
+      "bgmStem": "bgm_tension.mp3",
+      "sfxCues": [
+        {
+          "cue": "sub_pulse_tight",
+          "jCutLeadMs": -30,
+          "pan": 0.0
+        }
+      ],
+      "typography": {
+        "kicker": "",
+        "headline": ""
+      },
+      "visualData": {
+        "gsapPreset": "zack_multiscale_02_heart",
+        "scaleBand": "inside_body_anatomy",
+        "zackLightingPreset": "overcast_cinema_zack",
+        "freezeDemo": true,
+        "impactRipple": true,
+        "illustrationBadge": true,
+        "calloutLabel": "SA Node",
+        "shotSize": "CU",
+        "shotIntent": "Beating heart cutaway with SA node electrical spark and freeze-frame ramp",
+        "informationRole": "evidence",
+        "narrativeRole": "mechanism"
+      },
+      "wordTimings": [
+        {
+          "word": "अंदर",
+          "startSec": 0.0,
+          "endSec": 0.0
+        },
+        {
+          "word": "SA",
+          "startSec": 0.0,
+          "endSec": 1.561
+        },
+        {
+          "word": "Node",
+          "startSec": 1.561,
+          "endSec": 3.122
+        },
+        {
+          "word": "स्पार्क",
+          "startSec": 3.122,
+          "endSec": 4.683
+        },
+        {
+          "word": "पृथ्वी",
+          "startSec": 4.683,
+          "endSec": 6.244
+        }
+      ]
+    },
+    {
+      "id": "s03",
+      "narrativeAct": "ACT3_LOOP",
+      "storyBeatType": "REHOOK_BUT",
+      "durationSec": 4.683,
+      "maxStaticHoldSec": 1.0,
+      "narration": "अब पीछे हटो। यही नियम पूरी पृथ्वी के वायुमंडल को बाँधे रखते हैं।",
+      "displayText": "पृथ्वी की कक्षा",
+      "visualModule": "GlobeChokepoint3D",
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "crane_orbit",
+      "lightingMode": "daylight_kraft",
+      "motionCurve": "POP_OVER",
+      "transitionType": "zoom_through",
+      "bgmStem": "bgm_tension.mp3",
+      "sfxCues": [
+        {
+          "cue": "glitch_burst",
+          "jCutLeadMs": -30,
+          "pan": 0.0
+        }
+      ],
+      "typography": {
+        "kicker": "",
+        "headline": ""
+      },
+      "visualData": {
+        "gsapPreset": "zack_multiscale_03_earth",
+        "scaleBand": "earth_atmosphere_orbital",
+        "zackLightingPreset": "deep_space_vacuum",
+        "illustrationBadge": false,
+        "calloutLabel": "12,742 km",
+        "shotSize": "WS",
+        "shotIntent": "Real 2K equirectangular Earth with Fresnel atmospheric limb",
+        "informationRole": "scale",
+        "narrativeRole": "escalation"
+      },
+      "wordTimings": [
+        {
+          "word": "स्पार्क",
+          "startSec": 0.0,
+          "endSec": 0.0
+        },
+        {
+          "word": "पृथ्वी",
+          "startSec": 0.0,
+          "endSec": 1.561
+        },
+        {
+          "word": "की",
+          "startSec": 1.561,
+          "endSec": 3.122
+        },
+        {
+          "word": "कक्षा",
+          "startSec": 3.122,
+          "endSec": 4.683
+        },
+        {
+          "word": "वॉर्महोल",
+          "startSec": 4.683,
+          "endSec": 6.244
+        }
+      ]
+    },
+    {
+      "id": "s04",
+      "narrativeAct": "ACT3_LOOP",
+      "storyBeatType": "CHEKHOV_PAYOFF",
+      "durationSec": 4.683,
+      "maxStaticHoldSec": 1.0,
+      "narration": "और एक चमकता वॉर्महोल तुम्हें सीधे ब्लैक होल के पार ले जाता है।",
+      "displayText": "वॉर्महोल के पार",
+      "visualModule": "StudioHero3D",
+      "hostMode": "NONE",
+      "hostPose": "neutral_explain",
+      "cameraMode": "yoyo_focus",
+      "lightingMode": "daylight_kraft",
+      "motionCurve": "POP_OVER",
+      "transitionType": "zoom_through",
+      "bgmStem": "bgm_tension.mp3",
+      "sfxCues": [
+        {
+          "cue": "sub_drop",
+          "jCutLeadMs": -30,
+          "pan": 0.0
+        }
+      ],
+      "typography": {
+        "kicker": "",
+        "headline": ""
+      },
+      "visualData": {
+        "gsapPreset": "zack_multiscale_04_wormhole",
+        "scaleBand": "deep_space_cosmic",
+        "zackLightingPreset": "deep_space_vacuum",
+        "portalRing": true,
+        "illustrationBadge": true,
+        "shotSize": "WS",
+        "shotIntent": "Glowing wormhole ring single-take flythrough into black hole accretion disk",
+        "informationRole": "payoff",
+        "narrativeRole": "payoff"
+      },
+      "wordTimings": [
+        {
+          "word": "कक्षा",
+          "startSec": 0.0,
+          "endSec": 0.0
+        },
+        {
+          "word": "वॉर्महोल",
+          "startSec": 0.0,
+          "endSec": 1.561
+        },
+        {
+          "word": "के",
+          "startSec": 1.561,
+          "endSec": 3.122
+        },
+        {
+          "word": "पार",
+          "startSec": 3.122,
+          "endSec": 4.683
+        }
+      ]
+    }
+  ]
+}

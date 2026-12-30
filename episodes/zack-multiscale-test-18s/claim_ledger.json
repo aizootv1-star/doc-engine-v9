@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "claim_ledger.v1",
+  "slug": "zack-multiscale-test-18s",
+  "crossVerified": true,
+  "verifiedDate": "2026-12-30",
+  "claims": [
+    {
+      "id": "C01",
+      "text": "Mean diameter of Earth is approximately 12,742 km.",
+      "type": "fact",
+      "value": "12,742 km",
+      "framing": "fact",
+      "confidence": "high",
+      "sources": [
+        { "title": "NASA Earth Fact Sheet", "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html" }
+      ]
+    },
+    {
+      "id": "C02",
+      "text": "Human heart contractions are initiated by electrical impulses generated at the sinoatrial (SA) node.",
+      "type": "fact",
+      "value": "SA node electrical pacemaker",
+      "framing": "fact",
+      "confidence": "high",
+      "sources": [
+        { "title": "Cleveland Clinic — Heart Anatomy", "url": "https://my.clevelandclinic.org/health/body/21704-heart" }
+      ]
+    }
+  ]
+}
