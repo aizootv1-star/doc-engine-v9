@@ -94,6 +94,7 @@ const BeatFrameWrapper: React.FC<{
 
   const isHeartDoc = Boolean(beat.visualData?.gsapPreset?.startsWith("heart_doc_"));
   const isMayank25D = Boolean(beat.visualData?.gsapPreset?.startsWith("mayank_heart_"));
+  const isZackMultiScale = Boolean(beat.visualData?.gsapPreset?.startsWith("zack_multiscale_"));
 
   if (silentUiShowcase) {
     return (
@@ -103,7 +104,7 @@ const BeatFrameWrapper: React.FC<{
     );
   }
 
-  if (!isHeartDoc && !isMayank25D) {
+  if (!isHeartDoc && !isMayank25D && !isZackMultiScale) {
     return (
       <AbsoluteFill>
         <MasterCameraWorld
@@ -151,9 +152,9 @@ const BeatFrameWrapper: React.FC<{
     );
   }
 
-  if (isMayank25D) {
+  if (isMayank25D || isZackMultiScale) {
     return (
-      <AbsoluteFill style={{ backgroundColor: "#145B5E", overflow: "hidden" }}>
+      <AbsoluteFill style={{ backgroundColor: isZackMultiScale ? "#08121E" : "#145B5E", overflow: "hidden" }}>
         <SceneRouter beat={beat} palette={palette} globalFrame={globalFrame} voRig={voRig} />
       </AbsoluteFill>
     );
@@ -263,7 +264,7 @@ export const MainV9: React.FC<MainV9Props> = ({ episode, voRig, masterAudioPath 
       curGp.startsWith("heart_doc_") &&
       nextGp.startsWith("heart_doc_") &&
       curGp.slice(0, 12) === nextGp.slice(0, 12);
-    const isHardCut = Boolean(curGp.startsWith("pdoom_")) || isSameHeartPair;
+    const isHardCut = Boolean(curGp.startsWith("pdoom_")) || Boolean(curGp.startsWith("zack_multiscale_")) || isSameHeartPair;
     const beatTransFrames = isSeamlessSingleTake || isHardCut ? 0 : isYellowWipe ? yellowWipeFrames : defaultTransFrames;
     // Compensate TransitionSeries overlap cleanly so total rendered frames == exact audio duration!
     const seqDuration = baseFrames + (hasNext ? beatTransFrames : 0);

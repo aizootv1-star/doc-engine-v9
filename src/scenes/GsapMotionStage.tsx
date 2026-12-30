@@ -15,6 +15,7 @@ import { PDoomMusicVideo60 } from "./PDoomMusicVideo60";
 import { PDoomTypographyReel } from "./PDoomTypographyReel";
 import { HeartWithoutBrainReel } from "./HeartWithoutBrainReel";
 import { MayankHeart25DStage } from "./MayankHeart25DStage";
+import { ZackMultiScaleTest3D } from "./three/ZackMultiScaleTest3D";
 import type { SceneModuleProps } from "./sceneTypes";
 
 function inferMorphPair(beat: SceneModuleProps["beat"]): GsapMorphPairId {
@@ -47,6 +48,9 @@ export const GsapMotionStage: React.FC<SceneModuleProps> = (props) => {
   }
   if (beat.visualData?.gsapPreset?.startsWith("mayank_heart_")) {
     return <MayankHeart25DStage {...props} />;
+  }
+  if (beat.visualData?.gsapPreset?.startsWith("zack_multiscale_")) {
+    return <ZackMultiScaleTest3D {...props} />;
   }
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();

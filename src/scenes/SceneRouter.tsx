@@ -24,6 +24,7 @@ import { IsometricDiorama3D } from "./three/IsometricDiorama3D";
 import { StudioHero3D } from "./three/StudioHero3D";
 import { TerrainMap3D } from "./three/TerrainMap3D";
 import { AnatomyXRay3D } from "./three/AnatomyXRay3D";
+import { ZackMultiScaleTest3D } from "./three/ZackMultiScaleTest3D";
 import { CanvasGenerativeStage } from "./CanvasGenerativeStage";
 import { ChartDataRaceStage } from "./ChartDataRaceStage";
 import { CinematicDocStage } from "./CinematicDocStage";
@@ -105,6 +106,9 @@ function renderPrimaryScene(props: SceneModuleProps): React.ReactNode {
   }
   if (props.beat.visualData?.realMediaSrc || String(props.beat.visualModule) === "RealMediaDocStage") {
     return <RealMediaDocStage {...props} />;
+  }
+  if (props.beat.visualData?.gsapPreset?.startsWith("zack_multiscale_")) {
+    return <ZackMultiScaleTest3D {...props} />;
   }
   if (props.beat.visualData?.cinematicVariant && String(props.beat.visualModule) === "CinematicDocStage") {
     return <CinematicDocStage {...props} />;
