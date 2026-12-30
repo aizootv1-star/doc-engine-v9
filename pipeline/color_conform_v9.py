@@ -164,7 +164,7 @@ def build_conform_command(
 
     is_android = "ANDROID_ROOT" in os.environ or "ai.antigem" in os.getcwd()
     resampler = "aresample=48000" if is_android else "aresample=48000:resampler=soxr:precision=28"
-    af = f"{resampler},apad=pad_dur=0.034"
+    af = f"{resampler},alimiter=limit=0.82:attack=5:release=50:level=false,apad=pad_dur=0.034"
 
     if halation_opacity > 0.005:
         op = max(0.02, min(0.45, float(halation_opacity)))

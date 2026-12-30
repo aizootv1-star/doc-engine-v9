@@ -303,6 +303,17 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Keep config/ZACK_D_3D_DNA.json wired into creative_brain_v2.py and vision_board_v9.py (L092)."
+    },
+    {
+      "id": "BH-030",
+      "lessonId": "L093",
+      "severity": "CRITICAL",
+      "globs": ["pipeline/color_conform_v9.py"],
+      "pattern": "alimiter=",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep alimiter=limit=0.82:attack=5:release=50:level=false before AAC encode in color_conform_v9.py to prevent inter-sample clipping (L093)."
     }
   ]
 }

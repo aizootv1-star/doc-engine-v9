@@ -990,6 +990,16 @@
       "fix": "Created config/ZACK_D_3D_DNA.json (7-scale ladder quantum_micro->deep_space_cosmic, 3 measured Zack D. benchmarks REF_4/R3D_1/R3D_2, 4 lighting presets, 6-move camera grammar, what-if arc), tracked skill docs/skills/zack-d-3d-cinema/SKILL.md replacing the pinned symlink slot (42/42 exact), added deterministic src/core/zackCinemaMath.ts + EditorialReelKit ZackMinimalCaption/IllustrationBadge/HairlineCallout, upgraded AnatomyXRay3D.tsx (zero boxed HUD, portalRing, freezeDemo, illustration badge), wired omni_director_v9/vision_board_v9/creative_brain_v2, and locked BH-028/BH-029.",
       "checkType": "file_exists",
       "target": "config/ZACK_D_3D_DNA.json"
+    },
+    {
+      "id": "L093",
+      "date": "2026-12-30",
+      "severity": "CRITICAL",
+      "title": "R3F texture readiness + material key (no white-ball shards) & AAC alimiter true-peak guard",
+      "rootCause": "In ZackMultiScaleTest3D shard-1 (frame 280+), meshStandardMaterial mounted with map=undefined and flipped color='#FFFFFF' without key={tex.uuid} or readiness gating, producing a solid white Earth sphere even though stills_only s03.png passed. Separately, color_conform_v9.py encoded AAC without alimiter, letting sub_drop inter-sample overshoot spike True Peak from -3.1 dBTP (WAV) to +4.7 dBFS (MP4).",
+      "fix": "Gated EarthOrbitWorld behind earthReady && earthTex and keyed meshStandardMaterial on tex.uuid in ZackMultiScaleTest3D.tsx; added alimiter=limit=0.82:attack=5:release=50:level=false before AAC encode in color_conform_v9.py and restitch-run.yml (verified TP=-1.7 dBFS, reel-gate PASS).",
+      "checkType": "file_exists",
+      "target": "pipeline/color_conform_v9.py"
     }
   ]
 }

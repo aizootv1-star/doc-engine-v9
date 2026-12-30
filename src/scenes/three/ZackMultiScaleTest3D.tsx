@@ -54,16 +54,22 @@ function makeRbcGeo(outerR = 0.14): THREE.BufferGeometry {
   return geo;
 }
 
-// Module-level equirectangular Earth texture cache (proven zero-strobe pattern)
+// Module-level equirectangular Earth texture cache (proven zero-strobe L074/L093 pattern)
+interface EarthTexState {
+  tex: THREE.Texture | null;
+  ready: boolean;
+}
 let _earthTexCache: THREE.Texture | null = null;
 let _earthTexInflight: Promise<THREE.Texture | null> | null = null;
 
-function useEarthEquirectTexture(active: boolean): THREE.Texture | null {
-  const [tex, setTex] = useState<THREE.Texture | null>(() => _earthTexCache);
+function useEarthEquirectTexture(active: boolean): EarthTexState {
+  const [state, setState] = useState<EarthTexState>(() =>
+    _earthTexCache ? { tex: _earthTexCache, ready: true } : { tex: null, ready: false },
+  );
   useEffect(() => {
     if (!active) return;
     if (_earthTexCache) {
-      setTex(_earthTexCache);
+      setState({ tex: _earthTexCache, ready: true });
       return;
     }
     let cancelled = false;
@@ -93,7 +99,7 @@ function useEarthEquirectTexture(active: boolean): THREE.Texture | null {
       });
     }
     _earthTexInflight.then((t) => {
-      if (!cancelled) setTex(t);
+      if (!cancelled) setState({ tex: t, ready: true });
       done();
     });
     return () => {
@@ -101,7 +107,7 @@ function useEarthEquirectTexture(active: boolean): THREE.Texture | null {
       done();
     };
   }, [active]);
-  return tex;
+  return state;
 }
 
 // ---------- SHOT 1: QUANTUM / MICRO CELLULAR WORLD (smooth high-res Fresnel + DNA + depth layers) ----------
@@ -654,10 +660,11 @@ const EarthOrbitWorld: React.FC<{ t: number; sec: number; tex: THREE.Texture | n
       ))}
 
       <group position={[0.04, 0.05, pullZ]}>
-        {/* Real 2K equirectangular Earth globe framed cleanly inside 9:16 */}
+        {/* Real 2K equirectangular Earth globe — keyed on tex.uuid so R3F always compiles USE_MAP! */}
         <mesh rotation={[0.24, rotY, 0.16]}>
           <sphereGeometry args={[1.55, 64, 48]} />
           <meshStandardMaterial
+            key={tex ? tex.uuid : "earth-fallback"}
             map={tex || undefined}
             color={tex ? "#FFFFFF" : "#1D4ED8"}
             roughness={0.5}
@@ -866,7 +873,7 @@ export const ZackMultiScaleTest3D: React.FC<SceneModuleProps> = ({ beat }) => {
   const isEarth = preset.includes("03_earth");
   const isMicro = preset.includes("01_micro");
   const isHeart = preset.includes("02_heart");
-  const earthTex = useEarthEquirectTexture(isEarth);
+  const { tex: earthTex, ready: earthReady } = useEarthEquirectTexture(isEarth);
   const caption = beat.displayText || beat.narration;
 
   // Clean subtle cyan/white portal flash on shot entry & exit
@@ -888,7 +895,7 @@ export const ZackMultiScaleTest3D: React.FC<SceneModuleProps> = ({ beat }) => {
         ) : isHeart ? (
           <InsideHeartWorld t={t} durSec={beat.durationSec} />
         ) : isEarth ? (
-          <EarthOrbitWorld t={t} sec={sec} tex={earthTex} />
+          earthReady && earthTex ? <EarthOrbitWorld t={t} sec={sec} tex={earthTex} /> : null
         ) : (
           <DeepSpaceWormholeWorld t={t} sec={sec} />
         )}

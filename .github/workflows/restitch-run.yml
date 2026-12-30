@@ -91,7 +91,7 @@ jobs:
             -c:v libx264 -preset medium -crf 21 \
             -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
             -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off \
-            -c:a aac -b:a 192k -ar 48000 \
+            -c:a aac -b:a 192k -ar 48000 -af "alimiter=limit=0.82:attack=5:release=50:level=false" \
             -movflags +faststart \
             "out_master/${EP_SLUG}_1080p.mp4"
 
