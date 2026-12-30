@@ -99,7 +99,7 @@ def gate_openmontage_plan(episode: dict[str, Any]) -> dict[str, Any]:
             f"{raw_mod}:{gp_id}:{pd_tag}"
             if (raw_mod == "GsapMotionStage" and gp_id.startswith("pdoom_") and pd_tag)
             else f"{raw_mod}:{gp_id}"
-            if (raw_mod == "GsapMotionStage" and (gp_id.startswith("glass_") or gp_id.startswith("pdoom_") or gp_id.startswith("heart_doc_")))
+            if (raw_mod == "GsapMotionStage" and (gp_id.startswith("glass_") or gp_id.startswith("pdoom_") or gp_id.startswith("heart_doc_") or gp_id.startswith("mayank_heart_")))
             else f"{raw_mod}:{sc_id}"
             if (raw_mod == "StudioHero3D" and sc_id)
             else f"{raw_mod}:{wc_id}"

@@ -93,6 +93,7 @@ const BeatFrameWrapper: React.FC<{
     beat.visualModule === "SplitTalkingHead";
 
   const isHeartDoc = Boolean(beat.visualData?.gsapPreset?.startsWith("heart_doc_"));
+  const isMayank25D = Boolean(beat.visualData?.gsapPreset?.startsWith("mayank_heart_"));
 
   if (silentUiShowcase) {
     return (
@@ -102,7 +103,7 @@ const BeatFrameWrapper: React.FC<{
     );
   }
 
-  if (!isHeartDoc) {
+  if (!isHeartDoc && !isMayank25D) {
     return (
       <AbsoluteFill>
         <MasterCameraWorld
@@ -146,6 +147,14 @@ const BeatFrameWrapper: React.FC<{
           wordTimings={beat.wordTimings}
           preset={beat.visualData?.captionPreset || episodeCaptionPreset}
         />
+      </AbsoluteFill>
+    );
+  }
+
+  if (isMayank25D) {
+    return (
+      <AbsoluteFill style={{ backgroundColor: "#145B5E", overflow: "hidden" }}>
+        <SceneRouter beat={beat} palette={palette} globalFrame={globalFrame} voRig={voRig} />
       </AbsoluteFill>
     );
   }
