@@ -51,7 +51,7 @@
     "breakdown",
     "depth-parallax"
   ],
-  "creditsRequired": "3D anatomical meshes adapted from BodyParts3D (DBCLS, CC BY 4.0) & HuBMAP Human Reference Atlas (CC BY 4.0).",
+  "creditsRequired": "3D anatomical meshes adapted from TotalSegmentator v2.0.1 (Wasserthal et al., CC BY 4.0) via codepawl/ct-anatomy-glb; BodyParts3D/HuBMAP secondary. Not for clinical diagnosis.",
   "ffmpegGrade": "teal-orange",
   "defaultFallbackModule": "AnatomyXRay3D",
   "allowedModules": [
@@ -101,5 +101,18 @@
     "hyperframes",
     "prisma-cpu"
   ],
-  "stylePolicy": "open_1038_catalog"
+  "stylePolicy": "open_1038_catalog",
+  "audioPreset": "zack_dry_explainer",
+  "blenderAllowed": false,
+  "preferredAnatomySource": "codepawl-ct",
+  "primaryFastRenderer": "cloud/colab_threejs_runner.py",
+  "trueHardCutsRange": [
+    0,
+    3
+  ],
+  "targetLraRangeLu": [
+    1.5,
+    2.6
+  ],
+  "targetSubBassMaxPct": 3.0
 }

@@ -1000,6 +1000,46 @@
       "fix": "Gated EarthOrbitWorld behind earthReady && earthTex and keyed meshStandardMaterial on tex.uuid in ZackMultiScaleTest3D.tsx; added alimiter=limit=0.82:attack=5:release=50:level=false before AAC encode in color_conform_v9.py and restitch-run.yml (verified TP=-1.7 dBFS, reel-gate PASS).",
       "checkType": "file_exists",
       "target": "pipeline/color_conform_v9.py"
+    },
+    {
+      "id": "L094",
+      "date": "2026-12-31",
+      "severity": "HIGH",
+      "title": "Merge 9 new Zack D. Films reels (Batch 3) into VIRAL_REEL_DNA v2 (21 unique) & ZACK_D_3D_DNA v2 (12 Zack D.)",
+      "rootCause": "Nine newly reverse-engineered Zack D. reels (457.8s, 180 frames) proved 0-3 true hard cuts (scene>0.32), 0.7-1.2s whip/zoom bursts, LRA 1.5-2.6 LU, silence<=1.5%, sub<=3%, DoF 1.20-1.73x, DR 127-195, and 8 diegetic VFX tools — none of which were stored in VIRAL_REEL_DNA or ZACK_D_3D_DNA.",
+      "fix": "Upgraded config/VIRAL_REEL_DNA.json to v2 (21 unique reels; B3_02 dup & B3_04 restricted logged) and config/ZACK_D_3D_DNA.json to v2 (11 explainers + isolated btsSponsoredRef B3_03, hardCutAndBurstGrammar, audioSpectrumBlueprint, realismMathEnvelope, diegeticVfxLibrary, colorScriptActPresets); locked BH-033.",
+      "checkType": "file_exists",
+      "target": "config/ZACK_D_3D_DNA.json"
+    },
+    {
+      "id": "L095",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "Permanent Zero-Blender Three.js r187 + CC BY 4.0 codepawl-ct GLB + Colab T4 EGL pipeline (132 ms/f)",
+      "rootCause": "Blender Cycles CPU-OIDN took ~68s/f (~2.5 hr) with SUBSURF OOM on CT triangles and CUDA/OPTIX conflict; even OptiX no-OIDN took 334.8s. Meanwhile cloud/anatomy_fetcher.py defaulted to hubmap-mit whose jsDelivr fallback returned HTTP 404, and Human-Organ3D lacked a root LICENSE.",
+      "fix": "Banned Blender by default, promoted CC BY 4.0 codepawl-ct (TotalSegmentator v2.0.1, uncompressed engine/*.glb) to primary default in cloud/anatomy_fetcher.py, extracted verified UV-free wet PBR shader into src/core/ctOrganicTissueKit.ts, and shipped cloud/colab_threejs_runner.py (verified 150 native 1080x1920@30fps frames in 19.87s / 132 ms/f on Tesla T4 EGL, 17x faster than OptiX, ~440x vs CPU-OIDN); locked BH-031/BH-032.",
+      "checkType": "file_exists",
+      "target": "cloud/colab_threejs_runner.py"
+    },
+    {
+      "id": "L096",
+      "date": "2026-12-31",
+      "severity": "HIGH",
+      "title": "DiegeticVfxKit (8 Batch-3 tools), zack_dry_explainer audio preset & zack_explainer_3d reel-gate mode",
+      "rootCause": "Zack D. explainers use zero boxed HUD cards and instead rely on circular body cutaways, 3D force arrows, electric spark arcs, neon outlines, depth heatmaps, metaball droplets, color-script act shifts, and perspective-tracked 3D UI cards, plus dry chest-warm audio (sub<=3%, LRA 1.5-2.6 LU) and 0-3 hard cuts.",
+      "fix": "Shipped src/core/DiegeticVfxKit.tsx, wired optional real-tissue GLB + ForceArrow3D into AnatomyXRay3D.tsx, added zack_dry_explainer mastering preset in pipeline/color_conform_v9.py (V9_AUDIO_PRESET), and added zack_explainer_3d mode (checks true hard cuts scene>0.32) in pipeline/reel_motion_gate_v9.py.",
+      "checkType": "file_exists",
+      "target": "src/core/DiegeticVfxKit.tsx"
+    },
+    {
+      "id": "L097",
+      "date": "2026-12-31",
+      "severity": "HIGH",
+      "title": "Fail-fast Colab Chromium libs, Chromium HarfBuzz Devanagari shaping, GH 60s queue watchdog & caption clearance",
+      "rootCause": "Swallowing `playwright install-deps` errors with `|| true` caused libatk-1.0.so.0 exit-127 crashes; Termux ffmpeg/libass broke Devanagari matras; GitHub Actions ubuntu-latest stayed queued runner=null for 34 min on public repo (52800666172); bottom:250px caption slightly crossed the lower descending aorta.",
+      "fix": "Installed 14 apt libs + fonts-noto-core fail-fast in cloud/colab_threejs_runner.py (asserts NVIDIA/Tesla WEBGL_RENDERER), mandated Chromium HarfBuzz shaping for Devanagari, logged 60s GH runner-queue watchdog -> Colab T4 fallback in USER_VIDEO_PLAYBOOK.json, added resolveCaptionClearance() in zackCinemaMath.ts, and locked BH-034.",
+      "checkType": "file_exists",
+      "target": "config/USER_VIDEO_PLAYBOOK.json"
     }
   ]
 }

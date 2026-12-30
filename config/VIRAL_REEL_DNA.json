@@ -1,20 +1,84 @@
 {
-  "schemaVersion": "viral_reel_dna.v1",
-  "updated": "2026-12-30",
+  "schemaVersion": "viral_reel_dna.v2",
+  "updated": "2026-12-31",
   "zackD3dDnaRef": "config/ZACK_D_3D_DNA.json",
-  "purpose": "Permanent machine-readable DNA distilled from 12 unique measured viral Instagram science/3D reels (REF_1..6, REF_8 + R3D_1, R3D_2, R3D_3, R3D_5, R3D_7; REF_7 & R3D_6 skipped due to restrictions, R3D_4 duplicate of REF_5). Automatically loaded by creative_brain_v2.py, vision_board_v9.py, and reel_motion_gate_v9.py so future videos never regress to dark static slideshows or forget our skill library.",
-  "auditDate": "2026-12-30",
+  "purpose": "Permanent machine-readable DNA distilled from 21 unique measured viral Instagram science/3D reels (12 Zack D. Films reels: REF_4, R3D_1, R3D_2, B3_01, B3_03[BTS], B3_05..B3_11 + 9 companion 3D/2.5D science reels; 3 restricted skipped: REF_7, R3D_6, B3_04; 2 duplicates skipped: R3D_4==REF_5, B3_02==R3D_2). Enforces ZERO Blender, real CT GLBs on Colab T4 WebGL2 (132ms/f), and zero boxed HUD clutter.",
+  "auditDate": "2026-12-31",
   "restrictedSkipped": [
-    { "ref": "REF_7", "url": "https://www.instagram.com/reel/DhVkfAszX3P/", "reason": "Instagram audience/age restriction — respected access boundary" },
-    { "ref": "R3D_6", "url": "https://www.instagram.com/reel/DhgafeFvf5A/", "reason": "Instagram login-gated / empty media response — respected access boundary (zero cookies)" }
+    {
+      "ref": "REF_7",
+      "url": "https://www.instagram.com/reel/DhVkfAszX3P/",
+      "reason": "Instagram audience/age restriction — respected access boundary"
+    },
+    {
+      "ref": "R3D_6",
+      "url": "https://www.instagram.com/reel/DhgafeFvf5A/",
+      "reason": "Instagram login-gated / empty media response — respected access boundary (zero cookies)"
+    },
+    {
+      "ref": "B3_04",
+      "url": "https://www.instagram.com/share/ERhtI--wt",
+      "reason": "Instagram audience restriction ('cannot be seen by certain audiences') — respected access boundary (zero cookies)"
+    }
   ],
   "duplicatesSkipped": [
-    { "ref": "R3D_4", "id": "Dhd19nbu5ZB", "duplicateOf": "REF_5", "reason": "Exact duplicate of REF_5 (nutrivae.co Fruit Check, 676K likes) already measured in referenceReels" }
+    {
+      "ref": "R3D_4",
+      "id": "Dhd19nbu5ZB",
+      "duplicateOf": "REF_5",
+      "reason": "Exact duplicate of REF_5 (nutrivae.co Fruit Check, 676K likes) already measured in referenceReels"
+    },
+    {
+      "ref": "B3_02",
+      "id": "Dhi_mnqBEHu",
+      "duplicateOf": "R3D_2",
+      "reason": "Exact duplicate of R3D_2 (Time Machine glowing ring wormhole) already measured"
+    }
   ],
   "antiSlideshowHardThresholds": {
-    "default": { "minLuma": 50.0, "maxStaticPct": 15.0, "minKineticPct": 60.0, "minDiffP50": 5.0, "lufsTarget": -14.2, "lufsTol": 0.8, "maxPeakDb": -0.3 },
-    "continuous_3d": { "minLuma": 50.0, "maxStaticPct": 5.0, "minKineticPct": 88.0, "minDiffP50": 10.0, "lufsTarget": -14.2, "lufsTol": 0.8, "maxPeakDb": -0.3 },
-    "dark_noir_macro": { "minLuma": 40.0, "maxStaticPct": 12.0, "minKineticPct": 70.0, "minDiffP50": 6.0, "lufsTarget": -14.2, "lufsTol": 0.8, "maxPeakDb": -0.3 }
+    "default": {
+      "minLuma": 50.0,
+      "maxStaticPct": 15.0,
+      "minKineticPct": 60.0,
+      "minDiffP50": 5.0,
+      "lufsTarget": -14.2,
+      "lufsTol": 0.8,
+      "maxPeakDb": -0.3
+    },
+    "continuous_3d": {
+      "minLuma": 50.0,
+      "maxStaticPct": 5.0,
+      "minKineticPct": 88.0,
+      "minDiffP50": 10.0,
+      "lufsTarget": -14.2,
+      "lufsTol": 0.8,
+      "maxPeakDb": -0.3
+    },
+    "dark_noir_macro": {
+      "minLuma": 40.0,
+      "maxStaticPct": 12.0,
+      "minKineticPct": 70.0,
+      "minDiffP50": 6.0,
+      "lufsTarget": -14.2,
+      "lufsTol": 0.8,
+      "maxPeakDb": -0.3
+    },
+    "zack_explainer_3d": {
+      "minLuma": 55.0,
+      "maxStaticPct": 5.0,
+      "minKineticPct": 83.0,
+      "minDiffP50": 8.0,
+      "maxTrueCuts032": 4,
+      "lufsTarget": -14.2,
+      "lufsTol": 0.6,
+      "maxPeakDb": -0.5,
+      "targetLraRange": [
+        1.5,
+        2.6
+      ],
+      "maxSilencePct": 3.0,
+      "targetSubPctMax": 4.0
+    }
   },
   "universalLaws": [
     "ZERO boxed HUD cards, stat pills, or rounded subtitle containers over scenes (0/7 viral reels use them).",
@@ -24,7 +88,10 @@
     "Never reuse the exact same hero cutout prop on consecutive shots; cut every 2.6-4.3s OR fly a continuous 3D camera (86.9-100% kinetic).",
     "Lock 40-100% of fast cuts within +-180ms of a vocal/SFX transient (single-take wormhole reels rely on continuous motion instead); master audio to -14.2 +- 0.2 LUFS with genre-locked bed-to-voice gap.",
     "Blend 2.5D After-Effects cutout shots with real 3D inside-body cutaways whenever explaining internal anatomy, physics, fluid flow, or mechanics.",
-    "Always generate & validate plan/vision_board.json BEFORE writing scene code — binding real installed skills from ~/.agents/skills/ to every shot."
+    "Always generate & validate plan/vision_board.json BEFORE writing scene code — binding real installed skills from ~/.agents/skills/ to every shot.",
+    "True hard cuts (scene>0.32) in Zack D. 3D explainers stay 0-3 per video while camera/object whip/zoom bursts fire every 0.7-1.2s (zoom 4.6-18.1%/s, STATIC 0.0% on 6/9 Batch-3 reels).",
+    "NEVER use Blender by default; use Pure Three.js r187 WebGL2 + real CC BY 4.0 CT-scan GLBs (codepawl-ct engine/) on Colab Tesla T4 (10_nvidia.json EGL -> ~132ms/frame native 1080x1920 @ 30fps).",
+    "Render Hindi Devanagari captions strictly inside Chromium (HarfBuzz + Noto Sans Devanagari) — never Termux libass or Pillow without libraqm."
   ],
   "cinema3dCraftLaws": [
     "Object-in-Organ Portal Match-Cut (R3D_1): dive inside an organ cross-section (eyeball retina / heart valve), project the live next scene INSIDE that circular boundary, then fly through it directly into the live world.",
@@ -37,58 +104,213 @@
     "Corner Honesty Disclosure Badge (R3D_3/R3D_5/R3D_7): stamp a tiny subtle 'illustration' label on stylized medical/biological cutaways so realism never misleads."
   ],
   "audioMixProfiles": {
-    "immersive_3d_pov_or_split": { "bedToVoxGapDb": [8.5, 12.5], "maxSilencePct": 5.0, "lufs": -14.2, "refs": ["REF_1", "REF_2", "REF_4", "R3D_1", "R3D_2"] },
-    "hindi_editorial_science_doc": { "bedToVoxGapDb": [13.5, 18.5], "maxSilencePct": 9.5, "lufs": -14.2, "refs": ["REF_6", "REF_8", "R3D_3", "R3D_5", "R3D_7"] },
-    "clean_tactile_macro_demo": { "bedToVoxGapDb": [24.0, 33.0], "maxSilencePct": 24.0, "lufs": -14.2, "refs": ["REF_3", "REF_5"] }
+    "immersive_3d_pov_or_split": {
+      "bedToVoxGapDb": [
+        8.5,
+        12.5
+      ],
+      "maxSilencePct": 5.0,
+      "lufs": -14.2,
+      "refs": [
+        "REF_1",
+        "REF_2",
+        "REF_4",
+        "R3D_1",
+        "R3D_2"
+      ]
+    },
+    "hindi_editorial_science_doc": {
+      "bedToVoxGapDb": [
+        13.5,
+        18.5
+      ],
+      "maxSilencePct": 9.5,
+      "lufs": -14.2,
+      "refs": [
+        "REF_6",
+        "REF_8",
+        "R3D_3",
+        "R3D_5",
+        "R3D_7"
+      ]
+    },
+    "clean_tactile_macro_demo": {
+      "bedToVoxGapDb": [
+        24.0,
+        33.0
+      ],
+      "maxSilencePct": 24.0,
+      "lufs": -14.2,
+      "refs": [
+        "REF_3",
+        "REF_5"
+      ]
+    },
+    "zack_dry_explainer": {
+      "bedToVoxGapDb": [
+        10.9,
+        14.0
+      ],
+      "lraRange": [
+        1.5,
+        2.6
+      ],
+      "maxSilencePct": 1.5,
+      "lowMidPctRange": [
+        53.0,
+        61.5
+      ],
+      "subMaxPct": 3.0,
+      "cutSyncMedMs": [
+        47.0,
+        80.0
+      ],
+      "cutWithin180PctMin": 82.9,
+      "lufs": -14.2,
+      "refs": [
+        "B3_01",
+        "B3_05",
+        "B3_06",
+        "B3_07",
+        "B3_08",
+        "B3_09",
+        "B3_10",
+        "B3_11"
+      ]
+    },
+    "bts_sponsored_story": {
+      "bedToVoxGapDb": [
+        18.0,
+        22.0
+      ],
+      "lraRange": [
+        10.0,
+        14.5
+      ],
+      "maxSilencePct": 4.0,
+      "lufs": -11.8,
+      "note": "Kept separate from regular explainer profile so Epidemic Sound story music never pollutes -14.2 LUFS / LRA 1.5-2.6 formula.",
+      "refs": [
+        "B3_03"
+      ]
+    }
   },
   "typographySystems": {
     "mayank_top_left_2line": {
-      "refs": ["REF_6", "REF_8"],
+      "refs": [
+        "REF_6",
+        "REF_8"
+      ],
       "description": "Zero bottom subtitle bar. Top-left 2 lines condensed display only: small white eyebrow + giant accent punch phrase + subtle vertical paper-fold crease & left sprocket holes."
     },
     "figma_blue_keyword": {
-      "refs": ["REF_3", "REF_5", "R3D_3", "R3D_7"],
+      "refs": [
+        "REF_3",
+        "REF_5",
+        "R3D_3",
+        "R3D_7"
+      ],
       "description": "Translucent grey upcoming words turning crisp white when spoken, with a Figma-blue (#2563EB) selection box + 4 white corner handles on 1 keyword per phrase."
     },
     "bare_hairline_ingredient_callout": {
-      "refs": ["R3D_5"],
+      "refs": [
+        "R3D_5"
+      ],
       "description": "Tiny box-free white quantity/part labels ('1 clove', '1/2 lemon') anchored cleanly beside cutaway macro props + subtle tiny 'illustration' corner honesty badge."
     },
     "anmol_split_arrow": {
-      "refs": ["REF_1"],
+      "refs": [
+        "REF_1"
+      ],
       "description": "Split talking-host (bottom 45%) + animated 3D/cutout clip (top 55%) + bare 2-3 word impact label + curved yellow arrow + clean 1-line floating subtitle."
     },
     "minimal_pov_1line": {
-      "refs": ["REF_2", "REF_4", "R3D_1", "R3D_2"],
+      "refs": [
+        "REF_2",
+        "REF_4",
+        "R3D_1",
+        "R3D_2"
+      ],
       "description": "Full-bleed 3D world with zero graphics/boxes; clean 1-2 line centered white floating subtitle only."
     }
   },
   "archetypes": {
     "mayank_25d_cutout_ae": {
-      "primaryRefs": ["REF_6", "REF_8"],
+      "primaryRefs": [
+        "REF_6",
+        "REF_8"
+      ],
       "engine": "remotion_25d_chroma_cutouts",
       "computeTarget": "github_cpu_swangle",
       "aiVideoCredits": 0,
       "typeSystem": "mayank_top_left_2line",
       "audioProfile": "hindi_editorial_science_doc",
-      "targetAslSec": [2.6, 4.3],
+      "targetAslSec": [
+        2.6,
+        4.3
+      ],
       "maxStaticPct": 12.5,
       "minKineticPct": 63.0,
-      "paletteExamples": ["#CC9C3C", "#165B5E", "#3C2275", "#8C2D19", "#1B5E42", "#6B4C30"],
-      "skills": ["motion-art-direction", "animation-principles", "gsap-core", "real-sound", "taste-image-direction", "remotion-best-practices"]
+      "paletteExamples": [
+        "#CC9C3C",
+        "#165B5E",
+        "#3C2275",
+        "#8C2D19",
+        "#1B5E42",
+        "#6B4C30"
+      ],
+      "skills": [
+        "motion-art-direction",
+        "animation-principles",
+        "gsap-core",
+        "real-sound",
+        "taste-image-direction",
+        "remotion-best-practices"
+      ]
     },
     "hybrid_25d_plus_3d_inside_body": {
-      "primaryRefs": ["REF_1", "REF_6", "REF_4", "R3D_1", "R3D_5", "R3D_7"],
+      "primaryRefs": [
+        "REF_1",
+        "REF_6",
+        "REF_4",
+        "R3D_1",
+        "R3D_5",
+        "R3D_7"
+      ],
       "engine": "remotion_25d_plus_threejs_r187",
       "computeTarget": "github_cpu_swangle_or_colab_t4_for_heavy_3d",
       "aiVideoCredits": 0,
       "min3dShotRatio": 0.25,
       "typeSystem": "mayank_top_left_2line",
       "audioProfile": "immersive_3d_pov_or_split",
-      "targetAslSec": [2.8, 5.7],
+      "targetAslSec": [
+        2.8,
+        5.7
+      ],
       "maxStaticPct": 10.0,
       "minKineticPct": 75.0,
-      "benchmarkRanges": { "luma": [48.3, 118.6], "satPct": [31.5, 60.7], "diffP50": [11.47, 28.64], "diffP90": [31.88, 59.3], "bedToVoxGapDb": [9.0, 16.9] },
+      "benchmarkRanges": {
+        "luma": [
+          48.3,
+          118.6
+        ],
+        "satPct": [
+          31.5,
+          60.7
+        ],
+        "diffP50": [
+          11.47,
+          28.64
+        ],
+        "diffP90": [
+          31.88,
+          59.3
+        ],
+        "bedToVoxGapDb": [
+          9.0,
+          16.9
+        ]
+      },
       "existingModules": [
         "src/scenes/MayankHeart25DStage.tsx",
         "src/scenes/three/AnatomyXRay3D.tsx",
@@ -97,36 +319,143 @@
         "src/core/EditorialReelKit.tsx",
         "src/core/SharedShapeMatchCut.tsx"
       ],
-      "skills": ["3d-animator", "3d-high-resolution-textures", "3d-metal-material", "light-photorealistic-threejs-sets", "threejs-shaders", "shader-art-coding", "motion-art-direction", "animation-principles", "real-sound", "zack-d-3d-cinema"]
+      "skills": [
+        "3d-animator",
+        "3d-high-resolution-textures",
+        "3d-metal-material",
+        "light-photorealistic-threejs-sets",
+        "threejs-shaders",
+        "shader-art-coding",
+        "motion-art-direction",
+        "animation-principles",
+        "real-sound",
+        "zack-d-3d-cinema"
+      ]
     },
     "pure_3d_continuous_pov": {
-      "primaryRefs": ["REF_2", "REF_3", "REF_4", "REF_5", "R3D_1", "R3D_2", "R3D_3", "R3D_5"],
+      "primaryRefs": [
+        "REF_2",
+        "REF_3",
+        "REF_4",
+        "REF_5",
+        "R3D_1",
+        "R3D_2",
+        "R3D_3",
+        "R3D_5"
+      ],
       "engine": "threejs_r187_webgl2_glsl_spline",
       "computeTarget": "colab_t4_egl_recommended",
       "aiVideoCredits": 0,
       "typeSystem": "figma_blue_keyword",
       "audioProfile": "immersive_3d_pov_or_split",
-      "targetAslSec": [4.5, 22.0],
+      "targetAslSec": [
+        4.5,
+        22.0
+      ],
       "maxStaticPct": 3.0,
       "minKineticPct": 88.0,
-      "benchmarkRanges": { "luma": [48.3, 121.3], "satPct": [25.2, 75.5], "diffP50": [11.47, 28.64], "diffP90": [28.44, 59.3], "bedToVoxGapDb": [9.0, 14.8] },
-      "paletteExamples": ["#240C0C/#FCE4E4", "#6C843C/#CCCC6C", "#0CCCE4/#E4B424", "#0C0C0C/#3C3C3C/#545454", "#0C0C0C/#546C3C/#6C8454", "#0C0C0C/#842424"],
-      "skills": ["3d-animator", "3d-sky-rays", "3d-high-resolution-textures", "3d-metal-material", "light-photorealistic-threejs-sets", "shader-art-coding", "threejs-shaders", "real-sound", "documentary-master-26", "explainer-video"]
+      "benchmarkRanges": {
+        "luma": [
+          48.3,
+          121.3
+        ],
+        "satPct": [
+          25.2,
+          75.5
+        ],
+        "diffP50": [
+          11.47,
+          28.64
+        ],
+        "diffP90": [
+          28.44,
+          59.3
+        ],
+        "bedToVoxGapDb": [
+          9.0,
+          14.8
+        ]
+      },
+      "paletteExamples": [
+        "#240C0C/#FCE4E4",
+        "#6C843C/#CCCC6C",
+        "#0CCCE4/#E4B424",
+        "#0C0C0C/#3C3C3C/#545454",
+        "#0C0C0C/#546C3C/#6C8454",
+        "#0C0C0C/#842424"
+      ],
+      "skills": [
+        "3d-animator",
+        "3d-sky-rays",
+        "3d-high-resolution-textures",
+        "3d-metal-material",
+        "light-photorealistic-threejs-sets",
+        "shader-art-coding",
+        "threejs-shaders",
+        "real-sound",
+        "documentary-master-26",
+        "explainer-video"
+      ]
     }
   },
   "skillRoutingMatrix": {
-    "story_and_hooks": ["yt-script", "chekhov-dramaturgy", "documentary-master-26"],
-    "vision_board_and_motion": ["motion-art-direction", "animation-principles", "genjutsu-motion", "gsap-core", "taste-image-direction"],
-    "25d_cutout_editorial": ["remotion-best-practices", "video-shotcraft", "openmotion-design-styles", "diagram-design"],
-    "3d_inside_body_and_worlds": ["3d-animator", "3d-high-resolution-textures", "3d-metal-material", "3d-sky-rays", "light-photorealistic-threejs-sets", "3d-construction-sequence", "realistic-3d-explainers", "zack-d-3d-cinema"],
-    "shaders_and_volumetrics": ["threejs-shaders", "shader-art-coding"],
-    "audio_and_sync": ["real-sound", "rea-video-forensics"],
-    "packaging_and_qa": ["yt-package", "yt-retention", "color-grade", "reanimate"]
+    "story_and_hooks": [
+      "yt-script",
+      "chekhov-dramaturgy",
+      "documentary-master-26"
+    ],
+    "vision_board_and_motion": [
+      "motion-art-direction",
+      "animation-principles",
+      "genjutsu-motion",
+      "gsap-core",
+      "taste-image-direction"
+    ],
+    "25d_cutout_editorial": [
+      "remotion-best-practices",
+      "video-shotcraft",
+      "openmotion-design-styles",
+      "diagram-design"
+    ],
+    "3d_inside_body_and_worlds": [
+      "3d-animator",
+      "3d-high-resolution-textures",
+      "3d-metal-material",
+      "3d-sky-rays",
+      "light-photorealistic-threejs-sets",
+      "3d-construction-sequence",
+      "realistic-3d-explainers",
+      "zack-d-3d-cinema"
+    ],
+    "shaders_and_volumetrics": [
+      "threejs-shaders",
+      "shader-art-coding"
+    ],
+    "audio_and_sync": [
+      "real-sound",
+      "rea-video-forensics"
+    ],
+    "packaging_and_qa": [
+      "yt-package",
+      "yt-retention",
+      "color-grade",
+      "reanimate"
+    ]
   },
   "verifiedProofPilot": {
     "slug": "heart-mayank-pilot-15s",
     "releaseTag": "mayank-15s-v1",
-    "metrics": { "durSec": 17.0, "luma": 78.8, "diffP50": 5.92, "diffP90": 14.04, "staticPct": 6.0, "kineticPct": 70.1, "aslSec": 4.25, "lufs": -14.15, "tpDb": -1.76 },
+    "metrics": {
+      "durSec": 17.0,
+      "luma": 78.8,
+      "diffP50": 5.92,
+      "diffP90": 14.04,
+      "staticPct": 6.0,
+      "kineticPct": 70.1,
+      "aslSec": 4.25,
+      "lufs": -14.15,
+      "tpDb": -1.76
+    },
     "knownGapsToFix": [
       "Reused prop_heart.png across 4/5 beats — generate 1 distinct physical hero prop per shot on full episodes.",
       "Need real 3D inside-body cutaway shots (AnatomyXRay3D / Three.js GLSL bloodstream + valves + SA spark) blended via Hybrid 2.5D+3D archetype.",
@@ -135,17 +464,895 @@
     ]
   },
   "referenceReels": [
-    { "ref": "REF_1", "creator": "Anmol Pandey", "id": "Dhhq83nuz-N", "likes": 332464, "durSec": 73.21, "technique": "split_host_plus_3d_anatomy_cutouts", "paletteHex": ["#0C0C0C", "#0C5454", "#246C6C", "#540C0C", "#B49C84"], "luma": 91.8, "satPct": 54.1, "warmPct": 52.5, "coolPct": 26.0, "diffP50": 19.98, "diffP90": 46.36, "staticPct": 0.0, "kineticPct": 99.0, "shots": 16, "firstCutSec": 5.3, "medShotSec": 3.82, "cutSyncMs": 102.7, "cutWithin180Pct": 80.0, "bedToVoxGapDb": 9.1, "silencePct": 3.6, "bpm": 117.2, "lufs": -14.15 },
-    { "ref": "REF_2", "creator": "One Minute As…", "id": "DhacM6ozEWW", "likes": 166861, "durSec": 60.14, "technique": "first_person_3d_macro_pov", "paletteHex": ["#240C0C", "#54240C", "#FCE4E4", "#843C0C", "#CC9C6C"], "luma": 79.2, "satPct": 75.5, "warmPct": 87.2, "coolPct": 0.0, "diffP50": 19.26, "diffP90": 41.55, "staticPct": 2.1, "kineticPct": 95.0, "shots": 4, "firstCutSec": 22.3, "medShotSec": 13.15, "cutSyncMs": 24.0, "cutWithin180Pct": 66.7, "bedToVoxGapDb": 9.5, "silencePct": 3.6, "bpm": 67.0, "lufs": -14.16 },
-    { "ref": "REF_3", "creator": "Verified (Banana Tree)", "id": "DhZ3dzQPxUe", "likes": 116131, "durSec": 64.81, "technique": "continuous_3d_cutaway_simulation", "paletteHex": ["#6C843C", "#849C54", "#546C24", "#9CB46C", "#CCCC6C"], "luma": 121.3, "satPct": 51.2, "warmPct": 90.0, "coolPct": 0.5, "diffP50": 17.39, "diffP90": 29.14, "staticPct": 0.8, "kineticPct": 93.8, "shots": 4, "firstCutSec": 9.5, "medShotSec": 7.83, "cutSyncMs": 84.0, "cutWithin180Pct": 100.0, "bedToVoxGapDb": 32.3, "silencePct": 23.5, "bpm": 101.4, "lufs": -14.26 },
-    { "ref": "REF_4", "creator": "Zack D. Films", "id": "DffdYO-jxgp", "likes": 454960, "durSec": 37.42, "technique": "fast_3d_cartoon_physics_anatomy", "paletteHex": ["#0C0C0C", "#0CCCE4", "#E4B424", "#0C243C", "#24E4FC"], "luma": 118.6, "satPct": 60.7, "warmPct": 40.7, "coolPct": 50.7, "diffP50": 24.29, "diffP90": 53.13, "staticPct": 0.0, "kineticPct": 99.3, "shots": 9, "firstCutSec": 5.37, "medShotSec": 4.82, "cutSyncMs": 103.8, "cutWithin180Pct": 62.5, "bedToVoxGapDb": 9.0, "silencePct": 3.8, "bpm": 78.1, "lufs": -14.29 },
-    { "ref": "REF_5", "creator": "nutrivae.co", "id": "Dhd19nbu5ZB", "likes": 676326, "durSec": 41.41, "technique": "tactile_3d_macro_hand_demos", "paletteHex": ["#0C0C0C", "#242424", "#543C3C", "#6C2424", "#84543C"], "luma": 54.2, "satPct": 47.9, "warmPct": 56.3, "coolPct": 0.2, "diffP50": 13.51, "diffP90": 28.44, "staticPct": 0.0, "kineticPct": 98.8, "shots": 2, "firstCutSec": 4.87, "medShotSec": 20.7, "cutSyncMs": 45.3, "cutWithin180Pct": 100.0, "bedToVoxGapDb": 26.0, "silencePct": 18.5, "bpm": 70.8, "lufs": -14.24 },
-    { "ref": "REF_6", "creator": "Meanwhile Mayank (Tetanus)", "id": "DfWM4dgT7E5", "likes": 329273, "durSec": 130.08, "technique": "25d_layered_png_cutout_ae_motion", "paletteHex": ["#0C0C0C", "#242424", "#543C24", "#CC9C3C", "#B48424"], "luma": 78.4, "satPct": 55.8, "warmPct": 53.5, "coolPct": 21.3, "diffP50": 5.86, "diffP90": 31.88, "staticPct": 12.1, "kineticPct": 63.0, "shots": 30, "firstCutSec": 1.6, "medShotSec": 3.75, "cutSyncMs": 365.3, "cutWithin180Pct": 17.2, "bedToVoxGapDb": 17.6, "silencePct": 4.7, "bpm": 69.4, "lufs": -14.25 },
-    { "ref": "REF_8", "creator": "Meanwhile Mayank (Termites)", "id": "DhK7wP4zY_I", "likes": 3, "durSec": 85.63, "technique": "25d_layered_png_cutout_ae_motion", "paletteHex": ["#240C0C", "#54240C", "#843C0C", "#CC9C24", "#3C543C"], "luma": 92.1, "satPct": 68.2, "warmPct": 79.0, "coolPct": 10.9, "diffP50": 10.21, "diffP90": 37.45, "staticPct": 3.2, "kineticPct": 83.0, "shots": 27, "firstCutSec": 0.97, "medShotSec": 2.57, "cutSyncMs": 183.3, "cutWithin180Pct": 46.2, "bedToVoxGapDb": 15.4, "silencePct": 6.4, "bpm": 72.1, "lufs": -14.19 },
-    { "ref": "R3D_1", "creator": "Zack D. Films (Motion Blindness)", "id": "DfCfZfLjBAc", "likes": 150438, "comments": 1352, "durSec": 28.12, "technique": "3d_eyeball_portal_match_cut_freeze_demo", "paletteHex": ["#0C0C0C", "#242424", "#3C3C3C", "#545454", "#6C6C6C"], "luma": 85.3, "satPct": 31.5, "warmPct": 22.8, "coolPct": 23.1, "darkPxPct": 28.0, "diffP50": 28.64, "diffP90": 59.3, "staticPct": 1.8, "kineticPct": 98.2, "shots": 6, "cuts": 5, "firstCutSec": 0.03, "medShotSec": 1.71, "aslSec": 4.69, "cutSyncMs": 131.8, "cutWithin180Pct": 60.0, "bedToVoxGapDb": 12.0, "silencePct": 3.6, "bpm": 104.2, "lufs": -14.35, "tpDb": -1.45 },
-    { "ref": "R3D_2", "creator": "Zack D. Films (Time Machine)", "id": "Dhi_mnqBEHu", "likes": 62929, "comments": 912, "durSec": 46.38, "technique": "3d_wormhole_ring_portal_single_take", "paletteHex": ["#242424", "#0C0C0C", "#3C3C3C", "#545454", "#6C6C6C"], "luma": 73.5, "satPct": 25.2, "warmPct": 14.5, "coolPct": 24.5, "darkPxPct": 29.9, "diffP50": 24.69, "diffP90": 43.04, "staticPct": 0.0, "kineticPct": 99.5, "shots": 3, "cuts": 2, "firstCutSec": 42.2, "medShotSec": 2.53, "aslSec": 15.46, "cutSyncMs": 458.7, "cutWithin180Pct": 0.0, "bedToVoxGapDb": 11.2, "silencePct": 1.7, "bpm": 117.2, "lufs": -14.20, "tpDb": -1.94 },
-    { "ref": "R3D_3", "creator": "nutrivae.co (Broccoli Wash)", "id": "Dhi64pTyFJI", "likes": 3, "comments": 424, "durSec": 27.09, "technique": "3d_micro_to_cutaway_phone_cta", "paletteHex": ["#0C0C0C", "#242424", "#546C3C", "#6C8454", "#3C3C3C"], "luma": 70.3, "satPct": 38.7, "warmPct": 32.8, "coolPct": 1.1, "darkPxPct": 42.6, "diffP50": 25.25, "diffP90": 42.51, "staticPct": 0.0, "kineticPct": 100.0, "shots": 6, "cuts": 5, "firstCutSec": 2.47, "medShotSec": 4.88, "aslSec": 4.52, "cutSyncMs": 274.7, "cutWithin180Pct": 40.0, "bedToVoxGapDb": 13.6, "silencePct": 7.1, "bpm": 144.2, "lufs": -14.31, "tpDb": -0.65 },
-    { "ref": "R3D_5", "creator": "nutrivae.co (Garlic Inside Apple)", "id": "DhbPRFgSIDi", "likes": 173299, "comments": 425, "durSec": 25.11, "technique": "dark_noir_macro_artery_cutaway_hairline_labels", "paletteHex": ["#0C0C0C", "#242424", "#3C3C3C", "#842424", "#545454"], "luma": 48.3, "satPct": 35.6, "warmPct": 34.6, "coolPct": 0.3, "darkPxPct": 62.5, "diffP50": 11.47, "diffP90": 33.73, "staticPct": 1.0, "kineticPct": 86.9, "shots": 2, "cuts": 1, "firstCutSec": 4.6, "medShotSec": 12.55, "aslSec": 12.55, "cutSyncMs": 248.0, "cutWithin180Pct": 0.0, "bedToVoxGapDb": 14.8, "silencePct": 9.2, "bpm": 121.0, "lufs": -14.33, "tpDb": -0.72 },
-    { "ref": "R3D_7", "creator": "Neuro | Wellness (Gut Reset)", "id": "DhinAGwzV5E", "likes": 63326, "comments": 197, "durSec": 34.32, "technique": "tabletop_hands_to_3d_gut_cutaway", "paletteHex": ["#0C0C0C", "#543C24", "#242424", "#6C543C", "#CCCCB4"], "luma": 63.3, "satPct": 47.3, "warmPct": 53.2, "coolPct": 0.4, "darkPxPct": 48.0, "diffP50": 22.05, "diffP90": 47.2, "staticPct": 0.0, "kineticPct": 97.1, "shots": 6, "cuts": 5, "firstCutSec": 1.3, "medShotSec": 2.79, "aslSec": 5.72, "cutSyncMs": 348.0, "cutWithin180Pct": 40.0, "bedToVoxGapDb": 16.9, "silencePct": 8.2, "bpm": 69.4, "lufs": -14.40, "tpDb": -0.30 }
+    {
+      "ref": "REF_1",
+      "creator": "Anmol Pandey",
+      "id": "Dhhq83nuz-N",
+      "likes": 332464,
+      "durSec": 73.21,
+      "technique": "split_host_plus_3d_anatomy_cutouts",
+      "paletteHex": [
+        "#0C0C0C",
+        "#0C5454",
+        "#246C6C",
+        "#540C0C",
+        "#B49C84"
+      ],
+      "luma": 91.8,
+      "satPct": 54.1,
+      "warmPct": 52.5,
+      "coolPct": 26.0,
+      "diffP50": 19.98,
+      "diffP90": 46.36,
+      "staticPct": 0.0,
+      "kineticPct": 99.0,
+      "shots": 16,
+      "firstCutSec": 5.3,
+      "medShotSec": 3.82,
+      "cutSyncMs": 102.7,
+      "cutWithin180Pct": 80.0,
+      "bedToVoxGapDb": 9.1,
+      "silencePct": 3.6,
+      "bpm": 117.2,
+      "lufs": -14.15
+    },
+    {
+      "ref": "REF_2",
+      "creator": "One Minute As…",
+      "id": "DhacM6ozEWW",
+      "likes": 166861,
+      "durSec": 60.14,
+      "technique": "first_person_3d_macro_pov",
+      "paletteHex": [
+        "#240C0C",
+        "#54240C",
+        "#FCE4E4",
+        "#843C0C",
+        "#CC9C6C"
+      ],
+      "luma": 79.2,
+      "satPct": 75.5,
+      "warmPct": 87.2,
+      "coolPct": 0.0,
+      "diffP50": 19.26,
+      "diffP90": 41.55,
+      "staticPct": 2.1,
+      "kineticPct": 95.0,
+      "shots": 4,
+      "firstCutSec": 22.3,
+      "medShotSec": 13.15,
+      "cutSyncMs": 24.0,
+      "cutWithin180Pct": 66.7,
+      "bedToVoxGapDb": 9.5,
+      "silencePct": 3.6,
+      "bpm": 67.0,
+      "lufs": -14.16
+    },
+    {
+      "ref": "REF_3",
+      "creator": "Verified (Banana Tree)",
+      "id": "DhZ3dzQPxUe",
+      "likes": 116131,
+      "durSec": 64.81,
+      "technique": "continuous_3d_cutaway_simulation",
+      "paletteHex": [
+        "#6C843C",
+        "#849C54",
+        "#546C24",
+        "#9CB46C",
+        "#CCCC6C"
+      ],
+      "luma": 121.3,
+      "satPct": 51.2,
+      "warmPct": 90.0,
+      "coolPct": 0.5,
+      "diffP50": 17.39,
+      "diffP90": 29.14,
+      "staticPct": 0.8,
+      "kineticPct": 93.8,
+      "shots": 4,
+      "firstCutSec": 9.5,
+      "medShotSec": 7.83,
+      "cutSyncMs": 84.0,
+      "cutWithin180Pct": 100.0,
+      "bedToVoxGapDb": 32.3,
+      "silencePct": 23.5,
+      "bpm": 101.4,
+      "lufs": -14.26
+    },
+    {
+      "ref": "REF_4",
+      "creator": "Zack D. Films",
+      "id": "DffdYO-jxgp",
+      "likes": 454960,
+      "durSec": 37.42,
+      "technique": "fast_3d_cartoon_physics_anatomy",
+      "paletteHex": [
+        "#0C0C0C",
+        "#0CCCE4",
+        "#E4B424",
+        "#0C243C",
+        "#24E4FC"
+      ],
+      "luma": 118.6,
+      "satPct": 60.7,
+      "warmPct": 40.7,
+      "coolPct": 50.7,
+      "diffP50": 24.29,
+      "diffP90": 53.13,
+      "staticPct": 0.0,
+      "kineticPct": 99.3,
+      "shots": 9,
+      "firstCutSec": 5.37,
+      "medShotSec": 4.82,
+      "cutSyncMs": 103.8,
+      "cutWithin180Pct": 62.5,
+      "bedToVoxGapDb": 9.0,
+      "silencePct": 3.8,
+      "bpm": 78.1,
+      "lufs": -14.29
+    },
+    {
+      "ref": "REF_5",
+      "creator": "nutrivae.co",
+      "id": "Dhd19nbu5ZB",
+      "likes": 676326,
+      "durSec": 41.41,
+      "technique": "tactile_3d_macro_hand_demos",
+      "paletteHex": [
+        "#0C0C0C",
+        "#242424",
+        "#543C3C",
+        "#6C2424",
+        "#84543C"
+      ],
+      "luma": 54.2,
+      "satPct": 47.9,
+      "warmPct": 56.3,
+      "coolPct": 0.2,
+      "diffP50": 13.51,
+      "diffP90": 28.44,
+      "staticPct": 0.0,
+      "kineticPct": 98.8,
+      "shots": 2,
+      "firstCutSec": 4.87,
+      "medShotSec": 20.7,
+      "cutSyncMs": 45.3,
+      "cutWithin180Pct": 100.0,
+      "bedToVoxGapDb": 26.0,
+      "silencePct": 18.5,
+      "bpm": 70.8,
+      "lufs": -14.24
+    },
+    {
+      "ref": "REF_6",
+      "creator": "Meanwhile Mayank (Tetanus)",
+      "id": "DfWM4dgT7E5",
+      "likes": 329273,
+      "durSec": 130.08,
+      "technique": "25d_layered_png_cutout_ae_motion",
+      "paletteHex": [
+        "#0C0C0C",
+        "#242424",
+        "#543C24",
+        "#CC9C3C",
+        "#B48424"
+      ],
+      "luma": 78.4,
+      "satPct": 55.8,
+      "warmPct": 53.5,
+      "coolPct": 21.3,
+      "diffP50": 5.86,
+      "diffP90": 31.88,
+      "staticPct": 12.1,
+      "kineticPct": 63.0,
+      "shots": 30,
+      "firstCutSec": 1.6,
+      "medShotSec": 3.75,
+      "cutSyncMs": 365.3,
+      "cutWithin180Pct": 17.2,
+      "bedToVoxGapDb": 17.6,
+      "silencePct": 4.7,
+      "bpm": 69.4,
+      "lufs": -14.25
+    },
+    {
+      "ref": "REF_8",
+      "creator": "Meanwhile Mayank (Termites)",
+      "id": "DhK7wP4zY_I",
+      "likes": 3,
+      "durSec": 85.63,
+      "technique": "25d_layered_png_cutout_ae_motion",
+      "paletteHex": [
+        "#240C0C",
+        "#54240C",
+        "#843C0C",
+        "#CC9C24",
+        "#3C543C"
+      ],
+      "luma": 92.1,
+      "satPct": 68.2,
+      "warmPct": 79.0,
+      "coolPct": 10.9,
+      "diffP50": 10.21,
+      "diffP90": 37.45,
+      "staticPct": 3.2,
+      "kineticPct": 83.0,
+      "shots": 27,
+      "firstCutSec": 0.97,
+      "medShotSec": 2.57,
+      "cutSyncMs": 183.3,
+      "cutWithin180Pct": 46.2,
+      "bedToVoxGapDb": 15.4,
+      "silencePct": 6.4,
+      "bpm": 72.1,
+      "lufs": -14.19
+    },
+    {
+      "ref": "R3D_1",
+      "creator": "Zack D. Films (Motion Blindness)",
+      "id": "DfCfZfLjBAc",
+      "likes": 150438,
+      "comments": 1352,
+      "durSec": 28.12,
+      "technique": "3d_eyeball_portal_match_cut_freeze_demo",
+      "paletteHex": [
+        "#0C0C0C",
+        "#242424",
+        "#3C3C3C",
+        "#545454",
+        "#6C6C6C"
+      ],
+      "luma": 85.3,
+      "satPct": 31.5,
+      "warmPct": 22.8,
+      "coolPct": 23.1,
+      "darkPxPct": 28.0,
+      "diffP50": 28.64,
+      "diffP90": 59.3,
+      "staticPct": 1.8,
+      "kineticPct": 98.2,
+      "shots": 6,
+      "cuts": 5,
+      "firstCutSec": 0.03,
+      "medShotSec": 1.71,
+      "aslSec": 4.69,
+      "cutSyncMs": 131.8,
+      "cutWithin180Pct": 60.0,
+      "bedToVoxGapDb": 12.0,
+      "silencePct": 3.6,
+      "bpm": 104.2,
+      "lufs": -14.35,
+      "tpDb": -1.45
+    },
+    {
+      "ref": "R3D_2",
+      "creator": "Zack D. Films (Time Machine)",
+      "id": "Dhi_mnqBEHu",
+      "likes": 62929,
+      "comments": 912,
+      "durSec": 46.38,
+      "technique": "3d_wormhole_ring_portal_single_take",
+      "paletteHex": [
+        "#242424",
+        "#0C0C0C",
+        "#3C3C3C",
+        "#545454",
+        "#6C6C6C"
+      ],
+      "luma": 73.5,
+      "satPct": 25.2,
+      "warmPct": 14.5,
+      "coolPct": 24.5,
+      "darkPxPct": 29.9,
+      "diffP50": 24.69,
+      "diffP90": 43.04,
+      "staticPct": 0.0,
+      "kineticPct": 99.5,
+      "shots": 3,
+      "cuts": 2,
+      "firstCutSec": 42.2,
+      "medShotSec": 2.53,
+      "aslSec": 15.46,
+      "cutSyncMs": 458.7,
+      "cutWithin180Pct": 0.0,
+      "bedToVoxGapDb": 11.2,
+      "silencePct": 1.7,
+      "bpm": 117.2,
+      "lufs": -14.2,
+      "tpDb": -1.94
+    },
+    {
+      "ref": "R3D_3",
+      "creator": "nutrivae.co (Broccoli Wash)",
+      "id": "Dhi64pTyFJI",
+      "likes": 3,
+      "comments": 424,
+      "durSec": 27.09,
+      "technique": "3d_micro_to_cutaway_phone_cta",
+      "paletteHex": [
+        "#0C0C0C",
+        "#242424",
+        "#546C3C",
+        "#6C8454",
+        "#3C3C3C"
+      ],
+      "luma": 70.3,
+      "satPct": 38.7,
+      "warmPct": 32.8,
+      "coolPct": 1.1,
+      "darkPxPct": 42.6,
+      "diffP50": 25.25,
+      "diffP90": 42.51,
+      "staticPct": 0.0,
+      "kineticPct": 100.0,
+      "shots": 6,
+      "cuts": 5,
+      "firstCutSec": 2.47,
+      "medShotSec": 4.88,
+      "aslSec": 4.52,
+      "cutSyncMs": 274.7,
+      "cutWithin180Pct": 40.0,
+      "bedToVoxGapDb": 13.6,
+      "silencePct": 7.1,
+      "bpm": 144.2,
+      "lufs": -14.31,
+      "tpDb": -0.65
+    },
+    {
+      "ref": "R3D_5",
+      "creator": "nutrivae.co (Garlic Inside Apple)",
+      "id": "DhbPRFgSIDi",
+      "likes": 173299,
+      "comments": 425,
+      "durSec": 25.11,
+      "technique": "dark_noir_macro_artery_cutaway_hairline_labels",
+      "paletteHex": [
+        "#0C0C0C",
+        "#242424",
+        "#3C3C3C",
+        "#842424",
+        "#545454"
+      ],
+      "luma": 48.3,
+      "satPct": 35.6,
+      "warmPct": 34.6,
+      "coolPct": 0.3,
+      "darkPxPct": 62.5,
+      "diffP50": 11.47,
+      "diffP90": 33.73,
+      "staticPct": 1.0,
+      "kineticPct": 86.9,
+      "shots": 2,
+      "cuts": 1,
+      "firstCutSec": 4.6,
+      "medShotSec": 12.55,
+      "aslSec": 12.55,
+      "cutSyncMs": 248.0,
+      "cutWithin180Pct": 0.0,
+      "bedToVoxGapDb": 14.8,
+      "silencePct": 9.2,
+      "bpm": 121.0,
+      "lufs": -14.33,
+      "tpDb": -0.72
+    },
+    {
+      "ref": "R3D_7",
+      "creator": "Neuro | Wellness (Gut Reset)",
+      "id": "DhinAGwzV5E",
+      "likes": 63326,
+      "comments": 197,
+      "durSec": 34.32,
+      "technique": "tabletop_hands_to_3d_gut_cutaway",
+      "paletteHex": [
+        "#0C0C0C",
+        "#543C24",
+        "#242424",
+        "#6C543C",
+        "#CCCCB4"
+      ],
+      "luma": 63.3,
+      "satPct": 47.3,
+      "warmPct": 53.2,
+      "coolPct": 0.4,
+      "darkPxPct": 48.0,
+      "diffP50": 22.05,
+      "diffP90": 47.2,
+      "staticPct": 0.0,
+      "kineticPct": 97.1,
+      "shots": 6,
+      "cuts": 5,
+      "firstCutSec": 1.3,
+      "medShotSec": 2.79,
+      "aslSec": 5.72,
+      "cutSyncMs": 348.0,
+      "cutWithin180Pct": 40.0,
+      "bedToVoxGapDb": 16.9,
+      "silencePct": 8.2,
+      "bpm": 69.4,
+      "lufs": -14.4,
+      "tpDb": -0.3
+    },
+    {
+      "ref": "B3_01",
+      "creator": "Zack D. Films (Desert Beetle Fog)",
+      "id": "DhjNS6tBk1I",
+      "likes": 13549,
+      "comments": 116,
+      "durSec": 21.42,
+      "bitrateKbps": 1699.1,
+      "technique": "continuous_one_take_metaball_droplet_macro",
+      "paletteHex": [
+        "#0C0C0C",
+        "#FCCCB4",
+        "#E4CCB4",
+        "#E4B49C",
+        "#E4CC9C"
+      ],
+      "luma": 151.6,
+      "dynamicRange": 188.3,
+      "highlightClipPct": 0.26,
+      "dofRatio": 1.58,
+      "microTexStd": 28.78,
+      "grainSigma": 0.79,
+      "satPct": 38.3,
+      "warmPct": 45.3,
+      "coolPct": 33.2,
+      "darkPxPct": 12.1,
+      "diffP50": 11.34,
+      "diffP90": 24.66,
+      "staticPct": 0.0,
+      "kineticPct": 89.6,
+      "trueCuts032": 0,
+      "firstCut032Sec": null,
+      "madBursts": 14,
+      "camClass": "continuous_dolly_zoom",
+      "zoomPctSec": [
+        6.21,
+        15.99
+      ],
+      "zoomDir": "pull_out",
+      "lufs": -14.2,
+      "lra": 2.3,
+      "tpDb": -0.8,
+      "sub20_90Pct": 3.0,
+      "lowMid90_300Pct": 55.6,
+      "mid300_3kPct": 25.0,
+      "silencePct": 0.8,
+      "bedToVoxGapDb": 13.1,
+      "cutSyncMs": 60.0,
+      "cutWithin180Pct": 92.9,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
+    },
+    {
+      "ref": "B3_03",
+      "creator": "Zack D. Films (Giant's Last Song BTS)",
+      "id": "DhiuZMxsyE_",
+      "likes": 69792,
+      "comments": 975,
+      "durSec": 126.1,
+      "bitrateKbps": 2135.4,
+      "technique": "bts_greenscreen_mocap_and_epidemic_sponsor_story",
+      "paletteHex": [
+        "#0C0C0C",
+        "#242424",
+        "#240C0C",
+        "#24240C",
+        "#3C240C"
+      ],
+      "luma": 66.8,
+      "dynamicRange": 146.9,
+      "highlightClipPct": 2.81,
+      "dofRatio": 1.25,
+      "microTexStd": 31.41,
+      "grainSigma": 0.83,
+      "satPct": 42.7,
+      "warmPct": 35.3,
+      "coolPct": 18.5,
+      "darkPxPct": 33.8,
+      "diffP50": 10.76,
+      "diffP90": 23.99,
+      "staticPct": 7.5,
+      "kineticPct": 83.5,
+      "trueCuts032": 10,
+      "firstCut032Sec": 41.07,
+      "madBursts": 77,
+      "camClass": "kinetic_object_plus_subtle_cam",
+      "zoomPctSec": [
+        0.23,
+        0.76
+      ],
+      "zoomDir": "balanced_or_lateral",
+      "lufs": -11.8,
+      "lra": 13.6,
+      "tpDb": 2.7,
+      "sub20_90Pct": 3.0,
+      "lowMid90_300Pct": 58.1,
+      "mid300_3kPct": 20.9,
+      "silencePct": 2.3,
+      "bedToVoxGapDb": 20.6,
+      "cutSyncMs": 67.0,
+      "cutWithin180Pct": 79.2,
+      "bpm": 136.0,
+      "key": {
+        "tonic": "C",
+        "mode": "major",
+        "confidence": 0.79
+      },
+      "profile": "bts_sponsored"
+    },
+    {
+      "ref": "B3_05",
+      "creator": "Zack D. Films (Infinite Pee Stream)",
+      "id": "DhDWDJIhKN1",
+      "likes": 147267,
+      "comments": 1202,
+      "durSec": 55.44,
+      "bitrateKbps": 1740.6,
+      "technique": "circular_shirt_cutaway_and_watch_metaphor",
+      "paletteHex": [
+        "#6CB4CC",
+        "#549CCC",
+        "#545454",
+        "#6C9CCC",
+        "#84B4CC"
+      ],
+      "luma": 113.0,
+      "dynamicRange": 139.6,
+      "highlightClipPct": 0.87,
+      "dofRatio": 1.28,
+      "microTexStd": 28.84,
+      "grainSigma": 0.88,
+      "satPct": 38.7,
+      "warmPct": 28.4,
+      "coolPct": 47.5,
+      "darkPxPct": 7.2,
+      "diffP50": 12.1,
+      "diffP90": 38.01,
+      "staticPct": 1.8,
+      "kineticPct": 93.0,
+      "trueCuts032": 1,
+      "firstCut032Sec": 53.22,
+      "madBursts": 52,
+      "camClass": "kinetic_object_plus_subtle_cam",
+      "zoomPctSec": [
+        1.49,
+        4.74
+      ],
+      "zoomDir": "balanced_or_lateral",
+      "lufs": -14.1,
+      "lra": 2.4,
+      "tpDb": -1.4,
+      "sub20_90Pct": 0.8,
+      "lowMid90_300Pct": 61.5,
+      "mid300_3kPct": 25.7,
+      "silencePct": 0.4,
+      "bedToVoxGapDb": 11.5,
+      "cutSyncMs": 60.0,
+      "cutWithin180Pct": 98.1,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
+    },
+    {
+      "ref": "B3_06",
+      "creator": "Zack D. Films (Hollow Mask Illusion)",
+      "id": "DhBThCSOWvc",
+      "likes": 144629,
+      "comments": 1028,
+      "durSec": 34.45,
+      "bitrateKbps": 1440.4,
+      "technique": "3d_depth_heatmap_and_dashed_arrow_illusion",
+      "paletteHex": [
+        "#24B4E4",
+        "#B45454",
+        "#FCFCFC",
+        "#B4546C",
+        "#3CB4E4"
+      ],
+      "luma": 124.5,
+      "dynamicRange": 151.6,
+      "highlightClipPct": 4.38,
+      "dofRatio": 1.2,
+      "microTexStd": 27.55,
+      "grainSigma": 0.56,
+      "satPct": 40.9,
+      "warmPct": 54.0,
+      "coolPct": 20.5,
+      "darkPxPct": 6.1,
+      "diffP50": 10.89,
+      "diffP90": 24.42,
+      "staticPct": 0.2,
+      "kineticPct": 97.9,
+      "trueCuts032": 0,
+      "firstCut032Sec": null,
+      "madBursts": 24,
+      "camClass": "continuous_dolly_zoom",
+      "zoomPctSec": [
+        4.58,
+        11.56
+      ],
+      "zoomDir": "balanced_or_lateral",
+      "lufs": -14.2,
+      "lra": 2.6,
+      "tpDb": -2.6,
+      "sub20_90Pct": 0.9,
+      "lowMid90_300Pct": 59.5,
+      "mid300_3kPct": 19.8,
+      "silencePct": 1.5,
+      "bedToVoxGapDb": 12.8,
+      "cutSyncMs": 50.0,
+      "cutWithin180Pct": 95.8,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
+    },
+    {
+      "ref": "B3_07",
+      "creator": "Zack D. Films (The Subscriber - Alice)",
+      "id": "Dg-aPFJqOz2",
+      "likes": 134362,
+      "comments": 1007,
+      "durSec": 92.16,
+      "bitrateKbps": 1423.8,
+      "technique": "3d_tracked_ui_screens_and_high_dr_story",
+      "paletteHex": [
+        "#CCCCCC",
+        "#0C0C0C",
+        "#3C3C3C",
+        "#E4E4E4",
+        "#242424"
+      ],
+      "luma": 105.6,
+      "dynamicRange": 194.6,
+      "highlightClipPct": 1.13,
+      "dofRatio": 1.29,
+      "microTexStd": 38.73,
+      "grainSigma": 0.0,
+      "satPct": 30.0,
+      "warmPct": 19.3,
+      "coolPct": 22.7,
+      "darkPxPct": 18.2,
+      "diffP50": 8.55,
+      "diffP90": 36.57,
+      "staticPct": 4.8,
+      "kineticPct": 83.0,
+      "trueCuts032": 3,
+      "firstCut032Sec": 30.33,
+      "madBursts": 72,
+      "camClass": "kinetic_object_plus_subtle_cam",
+      "zoomPctSec": [
+        1.05,
+        2.67
+      ],
+      "zoomDir": "balanced_or_lateral",
+      "lufs": -14.2,
+      "lra": 2.6,
+      "tpDb": -0.7,
+      "sub20_90Pct": 2.2,
+      "lowMid90_300Pct": 60.4,
+      "mid300_3kPct": 23.4,
+      "silencePct": 2.8,
+      "bedToVoxGapDb": 11.5,
+      "cutSyncMs": 63.5,
+      "cutWithin180Pct": 94.4,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
+    },
+    {
+      "ref": "B3_08",
+      "creator": "Zack D. Films (Tractor Stuck In Mud)",
+      "id": "Dgn_EfThOFF",
+      "likes": 24977,
+      "comments": 124,
+      "durSec": 23.7,
+      "bitrateKbps": 4920.2,
+      "technique": "neon_target_outline_and_rope_tire_physics",
+      "paletteHex": [
+        "#846C54",
+        "#6C543C",
+        "#242424",
+        "#54543C",
+        "#9C846C"
+      ],
+      "luma": 99.2,
+      "dynamicRange": 127.0,
+      "highlightClipPct": 0.46,
+      "dofRatio": 0.89,
+      "microTexStd": 36.93,
+      "grainSigma": 6.56,
+      "satPct": 41.3,
+      "warmPct": 74.0,
+      "coolPct": 7.7,
+      "darkPxPct": 8.4,
+      "diffP50": 20.99,
+      "diffP90": 33.36,
+      "staticPct": 0.0,
+      "kineticPct": 100.0,
+      "trueCuts032": 1,
+      "firstCut032Sec": 12.25,
+      "madBursts": 25,
+      "camClass": "kinetic_object_plus_subtle_cam",
+      "zoomPctSec": [
+        1.77,
+        4.51
+      ],
+      "zoomDir": "balanced_or_lateral",
+      "lufs": -14.2,
+      "lra": 1.5,
+      "tpDb": -1.8,
+      "sub20_90Pct": 0.8,
+      "lowMid90_300Pct": 53.0,
+      "mid300_3kPct": 28.0,
+      "silencePct": 1.1,
+      "bedToVoxGapDb": 12.0,
+      "cutSyncMs": 60.0,
+      "cutWithin180Pct": 96.0,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
+    },
+    {
+      "ref": "B3_09",
+      "creator": "Zack D. Films (Obese Goalie)",
+      "id": "DgnjlirhXQt",
+      "likes": 51753,
+      "comments": 242,
+      "durSec": 44.22,
+      "bitrateKbps": 1820.6,
+      "technique": "locked_cam_geometry_demo_and_shallow_dof",
+      "paletteHex": [
+        "#B4B4B4",
+        "#0C0C0C",
+        "#CCCCCC",
+        "#2484B4",
+        "#9C9C9C"
+      ],
+      "luma": 114.8,
+      "dynamicRange": 179.9,
+      "highlightClipPct": 0.33,
+      "dofRatio": 1.73,
+      "microTexStd": 34.82,
+      "grainSigma": 0.56,
+      "satPct": 39.3,
+      "warmPct": 18.3,
+      "coolPct": 27.7,
+      "darkPxPct": 16.9,
+      "diffP50": 14.94,
+      "diffP90": 33.13,
+      "staticPct": 0.0,
+      "kineticPct": 100.0,
+      "trueCuts032": 1,
+      "firstCut032Sec": 11.54,
+      "madBursts": 44,
+      "camClass": "locked_cam_subject_action",
+      "zoomPctSec": [
+        1.46,
+        3.61
+      ],
+      "zoomDir": "balanced_or_lateral",
+      "lufs": -14.1,
+      "lra": 2.1,
+      "tpDb": -1.9,
+      "sub20_90Pct": 1.4,
+      "lowMid90_300Pct": 54.8,
+      "mid300_3kPct": 31.8,
+      "silencePct": 0.7,
+      "bedToVoxGapDb": 10.9,
+      "cutSyncMs": 47.0,
+      "cutWithin180Pct": 97.7,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
+    },
+    {
+      "ref": "B3_10",
+      "creator": "Zack D. Films (Ship Sank Rescue)",
+      "id": "DglMji7B6LZ",
+      "likes": 137500,
+      "comments": 531,
+      "durSec": 33.51,
+      "bitrateKbps": 2796.8,
+      "technique": "color_scripted_act_lighting_and_bubbles",
+      "paletteHex": [
+        "#0C0C0C",
+        "#0C0C24",
+        "#0C2424",
+        "#0C243C",
+        "#243C54"
+      ],
+      "luma": 67.4,
+      "dynamicRange": 131.5,
+      "highlightClipPct": 0.38,
+      "dofRatio": 1.32,
+      "microTexStd": 30.85,
+      "grainSigma": 0.6,
+      "satPct": 54.9,
+      "warmPct": 31.1,
+      "coolPct": 45.4,
+      "darkPxPct": 32.9,
+      "diffP50": 16.22,
+      "diffP90": 34.99,
+      "staticPct": 0.0,
+      "kineticPct": 99.8,
+      "trueCuts032": 3,
+      "firstCut032Sec": 1.1,
+      "madBursts": 41,
+      "camClass": "kinetic_object_plus_subtle_cam",
+      "zoomPctSec": [
+        1.3,
+        4.22
+      ],
+      "zoomDir": "balanced_or_lateral",
+      "lufs": -14.2,
+      "lra": 2.1,
+      "tpDb": -2.3,
+      "sub20_90Pct": 2.6,
+      "lowMid90_300Pct": 56.5,
+      "mid300_3kPct": 23.0,
+      "silencePct": 0.5,
+      "bedToVoxGapDb": 11.5,
+      "cutSyncMs": 80.0,
+      "cutWithin180Pct": 82.9,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
+    },
+    {
+      "ref": "B3_11",
+      "creator": "Zack D. Films (Hidden Magnetic Lock)",
+      "id": "DhgXVYKOCUl",
+      "likes": 28923,
+      "comments": 127,
+      "durSec": 26.84,
+      "bitrateKbps": 1453.2,
+      "technique": "push_in_cutaway_force_arrows_and_spark_arc",
+      "paletteHex": [
+        "#240C0C",
+        "#3C240C",
+        "#3C0C0C",
+        "#54240C",
+        "#E4E4CC"
+      ],
+      "luma": 100.0,
+      "dynamicRange": 190.1,
+      "highlightClipPct": 0.6,
+      "dofRatio": 1.38,
+      "microTexStd": 26.39,
+      "grainSigma": 1.35,
+      "satPct": 57.3,
+      "warmPct": 78.8,
+      "coolPct": 5.3,
+      "darkPxPct": 24.3,
+      "diffP50": 14.31,
+      "diffP90": 32.95,
+      "staticPct": 0.0,
+      "kineticPct": 99.2,
+      "trueCuts032": 1,
+      "firstCut032Sec": 3.64,
+      "madBursts": 28,
+      "camClass": "continuous_dolly_zoom",
+      "zoomPctSec": [
+        7.22,
+        18.05
+      ],
+      "zoomDir": "push_in",
+      "lufs": -14.1,
+      "lra": 2.1,
+      "tpDb": -2.9,
+      "sub20_90Pct": 0.7,
+      "lowMid90_300Pct": 58.9,
+      "mid300_3kPct": 31.5,
+      "silencePct": 1.3,
+      "bedToVoxGapDb": 14.0,
+      "cutSyncMs": 47.0,
+      "cutWithin180Pct": 100.0,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
+    }
   ]
 }

@@ -2,7 +2,7 @@
 """Pre-Production Director Vision Board (`pipeline/vision_board_v9.py`).
 
 Enforces creative & visual direction BEFORE any scene code is written:
-- Loads `config/VIRAL_REEL_DNA.json` (12 measured viral reels + 3 archetypes + 3D cinema laws + skill matrix).
+- Loads `config/VIRAL_REEL_DNA.json` (21 measured viral reels + 3 archetypes + 3D cinema laws + skill matrix).
 - Scans actual installed skills in `~/.agents/skills/` so real skills are bound to EVERY shot.
 - Automatically mixes **2.5D After-Effects cutout shots** with **real 3D inside-body/mechanism cutaways**
   (`hybrid_25d_plus_3d_inside_body`) whenever narration enters internal anatomy/physics/engineering.
@@ -143,20 +143,36 @@ def build_offline_vision_board(
         })
 
     return {
-        "schemaVersion": "vision_board.v1",
+        "schemaVersion": "vision_board.v2",
         "mode": "offline_planner",
         "slug": slug,
         "topic": topic,
         "archetype": archetype,
         "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "viralDnaSource": "config/VIRAL_REEL_DNA.json",
+        "zackDnaSource": "config/ZACK_D_3D_DNA.json",
+        "blenderAllowed": False,
+        "primaryAnatomySource": "codepawl-ct",
+        "fastThreeJsRunner": "cloud/colab_threejs_runner.py",
+        "diegeticVfxAvailable": [
+            "CircularCutawayMask",
+            "ForceArrow3D",
+            "ElectricSparkArc",
+            "NeonTargetOutline",
+            "DepthHeatmapMaterial",
+            "MetaballDropletShader",
+            "ColorScriptActLighting",
+            "TrackedScreenCard3D",
+        ],
         "audioSpec": {
-            "profile": arch.get("audioProfile", "hindi_editorial_science_doc"),
+            "profile": "zack_dry_explainer" if archetype == "pure_3d_continuous_pov" else arch.get("audioProfile", "hindi_editorial_science_doc"),
             "targetLufs": -14.2,
-            "bedToVoxGapDb": (dna["audioMixProfiles"][arch.get("audioProfile", "hindi_editorial_science_doc")]["bedToVoxGapDb"]),
-            "cutAudioSyncTargetMs": 120,
+            "targetLraRangeLu": [1.5, 2.6] if archetype == "pure_3d_continuous_pov" else None,
+            "targetSubMaxPct": 3.0 if archetype == "pure_3d_continuous_pov" else None,
+            "bedToVoxGapDb": (dna["audioMixProfiles"]["zack_dry_explainer" if archetype == "pure_3d_continuous_pov" else arch.get("audioProfile", "hindi_editorial_science_doc")]["bedToVoxGapDb"]),
+            "cutAudioSyncTargetMs": 60 if archetype == "pure_3d_continuous_pov" else 120,
         },
-        "antiSlideshowContract": dna["antiSlideshowHardThresholds"]["continuous_3d" if archetype == "pure_3d_continuous_pov" else "default"],
+        "antiSlideshowContract": dna["antiSlideshowHardThresholds"]["zack_explainer_3d" if archetype == "pure_3d_continuous_pov" else "default"],
         "installedSkillsDetected": len(installed),
         "shots": shots,
     }

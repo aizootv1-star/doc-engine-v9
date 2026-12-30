@@ -1,6 +1,6 @@
 {
   "schemaVersion": "user_video_playbook.v1",
-  "updated": "2026-12-29",
+  "updated": "2026-12-31",
   "purpose": "Permanent master memory of ALL user prompts, taste rules, video-type recipes, skips, and zero-glitch engineering standards learned across sessions. Future agents MUST consult this file automatically so the user NEVER has to repeat a prompt rule or fix.",
   "userPreferences": {
     "zeroManualCli": true,
@@ -8,17 +8,23 @@
     "chatMediaEmbed": "Always embed rendered MP4/PNG/JPG inline with no-space absolute path on its own line.",
     "defaultAudioVoice": "gemini-3.8-flash-tts Enceladus (48kHz, verbatim Hindi documentary style prompt, zero afftdn, -14.2 LUFS, <= -1.0 dBTP)",
     "darkGlassBgmRule": "Never use upbeat synth-piano pop chords (bgm_groove.mp3 = 2.5% sub-bass) on dark glass reels. Use deep sub-bass beds: bgm_ticking.mp3 (68.6% sub) or bgm_tension.mp3 (54.2% sub) + crisp whoosh & sub-bass drops.",
-    "skippedTools": ["blender", "unreal_engine", "unity"],
-    "skippedReason": "Too slow/heavy for 15-min video workflows; stay 100% pure-code (Three.js r187 + Remotion 4.0.552 + HyperFrames 29/29 + 11 Skillry + C++20 + Prisma-CPU + WGSL).",
+    "skippedTools": [
+      "blender",
+      "unreal_engine",
+      "unity"
+    ],
+    "skippedReason": "User explicitly rejected Blender on 2026-12-30 ('mere ko blender nahin chahie yaar 3 ghanta Laga'); stay 100% pure-code Three.js r187 WebGL2 + real CC BY 4.0 CT GLBs (codepawl-ct) + Colab T4 10_nvidia.json (~132ms/f).",
     "computeRouting": {
       "light2dUiAndFastStills": "GitHub Actions Cloud CPU (--gl=swangle)",
-      "heavyPhotoreal3d": "Google Colab Tesla T4 with /usr/share/glvnd/egl_vendor.d/10_nvidia.json EGL unlock (~42x faster than CPU SwiftShader)"
+      "heavyPhotoreal3d": "Google Colab Tesla T4 with /usr/share/glvnd/egl_vendor.d/10_nvidia.json EGL unlock (~42x faster than CPU SwiftShader)",
+      "githubQueueWatchdog": "If GitHub Actions ubuntu-latest remains queued with runner_name=null > 60s (seen on 52800666172/52807213507), route immediately to cloud/colab_threejs_runner.py (Colab Tesla T4 10_nvidia.json EGL, ~132ms/f)."
     },
     "honest2dVs3d": "Always state honestly upfront when organic/photoreal 3D subjects (earbuds, sneakers, Mars strata, characters, courtyards) need real .glb + Colab T4 or photoreal plates rather than pretending 2D Canvas or smooth procedural hills match them.",
     "signatureMatchCutRule": "Start every new scene with a visible shape, color, or action the viewer already saw (src/core/SharedShapeMatchCut.tsx 3-layer bridge with exact {x,y,w,h} edge lock + 6f ease-out). Pick a FRESH script-native object per video (no repeated portal cliché). Hold key numbers still until spoken end. Verify mute recognizability via vlm_art_critic.py `mute_continuity` axis.",
     "hinglishCausalStorytelling": "Link every beat with 'lekin / isliye / kyunki / phir' (never flat 'and also'); map abstract systems/body parts to relatable everyday analogies; list >=8 grounded real-world objects (size, light source, attachment) per 3D scene; place main twist near 80% and loop final line back into line 1.",
     "cc0LocalLibrary": "447 CC0 1.0 native GLBs (Quaternius/Kenney/Brazilian Fauna) + Natural Earth Public Domain land.json indexed in config/CC0_THINGS_CATALOG.json (raw binaries gitignored in assets/3d/cc0_things/ and assets/world/ for 0 MB git bloat). Best for mid/bg/stylized Three.js scenes, NOT hero macro photoreal close-ups.",
-    "licenseQuarantine": "Never copy GPL-3.0 Blender code (realistic-3d-reels kit/*.py / mpfb.tar.xz), non-code guides/sheets/videos, or unlicensed bs-live2d-stage-1.0.0.zip into doc-engine-v9 git."
+    "licenseQuarantine": "Never copy GPL-3.0 Blender code (realistic-3d-reels kit/*.py / mpfb.tar.xz), non-code guides/sheets/videos, or unlicensed bs-live2d-stage-1.0.0.zip into doc-engine-v9 git.",
+    "devanagariShapingRule": "Render Hindi Devanagari captions inside Chromium (HarfBuzz + Noto Sans Devanagari) — never Termux libass or Pillow without libraqm."
   },
   "universalZeroGlitchPipeline": [
     "1. Audit-First (L083): If a reference video is given, run `python3 factory.py ref-audit --ref <video> --start <s> --dur <d> --out <dir>` BEFORE coding (exact BPM, cuts, luma, edge detail, motion, font).",
@@ -32,8 +38,18 @@
   ],
   "videoTypeRecipes": {
     "liquid_glass_saas_reel": {
-      "refs": ["V02", "V04", "V07", "V08", "Shorts Growth v4"],
-      "modules": ["src/scenes/LiquidGlassReel.tsx", "src/core/LiquidGlassKit.tsx", "src/core/LiquidGlassShaderStage.tsx"],
+      "refs": [
+        "V02",
+        "V04",
+        "V07",
+        "V08",
+        "Shorts Growth v4"
+      ],
+      "modules": [
+        "src/scenes/LiquidGlassReel.tsx",
+        "src/core/LiquidGlassKit.tsx",
+        "src/core/LiquidGlassShaderStage.tsx"
+      ],
       "configRef": "config/LIQUID_GLASS_SYSTEM.json",
       "mustHave": [
         "Silky #021214 -> #042224 ocean-teal gradient + radial light blobs (ZERO fungus-like FBM blotches, L070)",
@@ -48,8 +64,15 @@
       ]
     },
     "product_hardware_cutout_oled": {
-      "refs": ["V01 Earbuds", "V05 Nike Volt", "Quantum Colder Than Space"],
-      "modules": ["src/scenes/EarbudsShowcaseReel.tsx", "src/scenes/QuantumShowcaseReel.tsx"],
+      "refs": [
+        "V01 Earbuds",
+        "V05 Nike Volt",
+        "Quantum Colder Than Space"
+      ],
+      "modules": [
+        "src/scenes/EarbudsShowcaseReel.tsx",
+        "src/scenes/QuantumShowcaseReel.tsx"
+      ],
       "mustHave": [
         "Real .glb + Colab T4 transmission OR photoreal AI plates for physical hardware; dynamic beat.visualData.mediaDir (zero hardcoded episodes/ paths)",
         "Code-owned OLED overlays with flexShrink: 0 and whiteSpace: 'nowrap' so gauges never squash and units like '0.015 K' never wrap (L071)",
@@ -57,8 +80,12 @@
       ]
     },
     "pdoom_mixed_media_music_video": {
-      "refs": ["full.mp4 (130.4 BPM)"],
-      "modules": ["src/scenes/PDoomMusicVideo60.tsx"],
+      "refs": [
+        "full.mp4 (130.4 BPM)"
+      ],
+      "modules": [
+        "src/scenes/PDoomMusicVideo60.tsx"
+      ],
       "mustHave": [
         "60fps hard-cut sync (±0.05s) at 130.4 BPM, wide V9Montserrat (NOT tall Anton), mean luma 41-56",
         "Dense geometry (58-ring funnel, 54-ring vortex, stacked extrusion UPPING, hollow neon OO glass-shatter FOOM, 3D Chinese Room vents/books, 112-row engraved Shoggoth)",
@@ -68,8 +95,12 @@
       ]
     },
     "ai_risk_kinetic_typography": {
-      "refs": ["User Prompt 3"],
-      "modules": ["src/scenes/PDoomTypographyReel.tsx"],
+      "refs": [
+        "User Prompt 3"
+      ],
+      "modules": [
+        "src/scenes/PDoomTypographyReel.tsx"
+      ],
       "mustHave": [
         "Palette #0B0B0B bg, #EDEAE4 text, #FF5A1F signal orange, #6E6E6E muted gray linework",
         "Fonts: JetBrainsMono (HUD/terminal), Anton (condensed headlines), PlayfairDisplay (serif poetic lines)",
@@ -79,8 +110,12 @@
       ]
     },
     "water_caustics_webgl": {
-      "refs": ["User Prompt 4"],
-      "modules": ["src/scenes/three/WaterCaustics3D.tsx"],
+      "refs": [
+        "User Prompt 4"
+      ],
+      "modules": [
+        "src/scenes/three/WaterCaustics3D.tsx"
+      ],
       "mustHave": [
         "1:1 square continuous camera (zero cuts), oblique -> straight-down -> horizon tilt-up",
         "Palette #1E4A4A deep teal, #3F7F74 sea green, #BFE8D8 caustic mint, #1A2A28 pebble shadow, #FFFFFF glints, #9FB3B5 hazy horizon",
@@ -88,8 +123,13 @@
       ]
     },
     "space_earth_mars_3d": {
-      "refs": ["Earth/Mars/Universe 3D user feedback"],
-      "modules": ["src/scenes/three/SpaceCinema3D.tsx", "src/scenes/three/GlobeChokepoint3D.tsx"],
+      "refs": [
+        "Earth/Mars/Universe 3D user feedback"
+      ],
+      "modules": [
+        "src/scenes/three/SpaceCinema3D.tsx",
+        "src/scenes/three/GlobeChokepoint3D.tsx"
+      ],
       "mustHave": [
         "Equirectangular 2:1 planet maps validated by GATE-02 (never square cropped photos)",
         "fog=0.0 and dustMode='none' in vacuum_space; zero milky haze",
@@ -98,8 +138,13 @@
       ]
     },
     "documentary_explainer_long_short": {
-      "refs": ["Main / Science / Geopolitics / Crime"],
-      "modules": ["factory.py plan", "Dual-Department Remotion + HyperFrames"],
+      "refs": [
+        "Main / Science / Geopolitics / Crime"
+      ],
+      "modules": [
+        "factory.py plan",
+        "Dual-Department Remotion + HyperFrames"
+      ],
       "mustHave": [
         "claim_ledger.json crossVerified=true via Pass 1 + Pass 2 search_web",
         "Enceladus VO-first (-14.2 LUFS, zero afftdn, >=260px bottom Shorts / >=92px Long safe Devanagari captions, 0.90em, letterSpacing: 0)",
@@ -107,8 +152,12 @@
       ]
     },
     "voxel_block_lyrics_reel": {
-      "refs": ["minecraft-lyrics viral prompt"],
-      "modules": ["Three.js r187 voxel scene (original designs, no Minecraft IP/logos)"],
+      "refs": [
+        "minecraft-lyrics viral prompt"
+      ],
+      "modules": [
+        "Three.js r187 voxel scene (original designs, no Minecraft IP/logos)"
+      ],
       "mustHave": [
         "Default 1080x1080 30fps 30s (or 1080x1920 reel, faces/words centered); bevelled cubes, distinct hero color + one returning story object",
         "Demucs vocal separation + forced word alignment (never trust raw ASR timestamps); Devanagari via HarfBuzz shaping; cream normal / gold strong / red 'no' words; max 2 short rows",
@@ -117,38 +166,56 @@
       ]
     },
     "jungle_ai_promo_ui": {
-      "refs": ["User Prompt 1 (73s 16:9)"],
+      "refs": [
+        "User Prompt 1 (73s 16:9)"
+      ],
       "mustHave": [
         "Palette: jacket #1E4FD8, jungle #2F4A2A/#6FA04A, water #1FA89A, dark frosted prompt #1A1F24@70%, orange send #F08A5D, yellow pixel code #F2C14E, white card #FAFAFA",
         "Needs real character/action plates or .glb + code-owned UI overlays (prompt bars, pixel expressions, chat bubbles)"
       ]
     },
     "personal_ai_agent_launch": {
-      "refs": ["User Prompt 2 (83s 16:9)"],
+      "refs": [
+        "User Prompt 2 (83s 16:9)"
+      ],
       "mustHave": [
         "White canvas w/ soft peach #F7B58C + pale cyan #A8E0F0 corner gradients, #111111 text, #2BD4F0 cyan accents, bold geometric sans",
         "Word-by-word spring scale-ins, floating email/chat cards, cyan checkmarks around 'All in one place' pill, bottom scrolling ticker, 110 BPM light electronic + soft pops"
       ]
     },
     "stylized_courtyard_splat_shift": {
-      "refs": ["User Prompt 5 (23s 16:9)"],
+      "refs": [
+        "User Prompt 5 (23s 16:9)"
+      ],
       "mustHave": [
         "Photoreal daylight -> stylized painted shift (teal #2FA79A, red-orange #D9502E, scooter #F08A3C, deep blue #2B3F8C, lantern #FFB65C)",
         "Smooth eased orbits -> overhead sweep -> archway push -> pull-back dissolve into floating splats on black (needs real splat/Colab T4 or photoreal plate input)"
       ]
     },
     "data_chart_receipt_explainer": {
-      "refs": ["Finance / Business / Tech"],
-      "modules": ["src/scenes/ChartDataRaceStage.tsx", "src/scenes/ThermalReceiptPrinter.tsx"],
+      "refs": [
+        "Finance / Business / Tech"
+      ],
+      "modules": [
+        "src/scenes/ChartDataRaceStage.tsx",
+        "src/scenes/ThermalReceiptPrinter.tsx"
+      ],
       "mustHave": [
         "ChartDataRaceStage reads visualData.items (not chartRows) and preserves decimals (0.3 km, 11.4 km)",
         "ThermalReceiptPrinter locks dark #0F172A ink on white paper slip; zero fake 'EXHIBIT 01' placeholders"
       ]
     },
     "mayank_25d_cutout_ae": {
-      "refs": ["REF_6 Meanwhile Mayank Tetanus (329K)", "REF_8 Termites"],
+      "refs": [
+        "REF_6 Meanwhile Mayank Tetanus (329K)",
+        "REF_8 Termites"
+      ],
       "configRef": "config/VIRAL_REEL_DNA.json",
-      "modules": ["src/scenes/MayankHeart25DStage.tsx", "src/core/EditorialReelKit.tsx", "pipeline/chroma_cutout_v9.py"],
+      "modules": [
+        "src/scenes/MayankHeart25DStage.tsx",
+        "src/core/EditorialReelKit.tsx",
+        "pipeline/chroma_cutout_v9.py"
+      ],
       "mustHave": [
         "ZERO AI video; 100% pure-code 2.5D layered chroma-matted RGBA cutouts (chroma_cutout_v9.py, zero green halo) with directional drop shadows",
         "Shift rich mid-key textured backdrops every 2.6-4.3s (mustard #CC9C3C, teal #165B5E, violet #3C2275, terracotta #9A321B, emerald #1B5E42 — NEVER monotone dark void)",
@@ -157,9 +224,21 @@
       ]
     },
     "hybrid_25d_plus_3d_inside_body": {
-      "refs": ["REF_1 Anmol Pandey (332K)", "REF_6 Meanwhile Mayank (329K)", "REF_4 Zack D Films (455K)", "R3D_1 Motion Blindness (150K)", "R3D_5 Garlic Apple (173K)", "R3D_7 Gut Reset (63K)"],
+      "refs": [
+        "REF_1 Anmol Pandey (332K)",
+        "REF_6 Meanwhile Mayank (329K)",
+        "REF_4 Zack D Films (455K)",
+        "R3D_1 Motion Blindness (150K)",
+        "R3D_5 Garlic Apple (173K)",
+        "R3D_7 Gut Reset (63K)"
+      ],
       "configRef": "config/VIRAL_REEL_DNA.json",
-      "modules": ["src/scenes/MayankHeart25DStage.tsx", "src/scenes/three/AnatomyXRay3D.tsx", "src/scenes/three/CutawayMatrix3D.tsx", "src/core/EditorialReelKit.tsx"],
+      "modules": [
+        "src/scenes/MayankHeart25DStage.tsx",
+        "src/scenes/three/AnatomyXRay3D.tsx",
+        "src/scenes/three/CutawayMatrix3D.tsx",
+        "src/core/EditorialReelKit.tsx"
+      ],
       "mustHave": [
         "Mandatory `factory.py vision-board build --archetype hybrid_25d_plus_3d_inside_body` BEFORE coding",
         "At least 25% real 3D inside-body/mechanism cutaway shots (Three.js r187 / GLSL shaders / AnatomyXRay3D / CutawayMatrix3D) whenever narration explains interior anatomy or physics",
@@ -168,9 +247,20 @@
       ]
     },
     "pure_3d_continuous_pov": {
-      "refs": ["REF_2 One Minute As WBC (167K)", "REF_3 Banana Tree (116K)", "REF_5 nutrivae.co (676K)", "R3D_1 Motion Blindness (150K)", "R3D_2 Time Machine (63K)", "R3D_3 Broccoli Wash (424 cmts)", "R3D_5 Garlic Apple (173K)"],
+      "refs": [
+        "REF_2 One Minute As WBC (167K)",
+        "REF_3 Banana Tree (116K)",
+        "REF_5 nutrivae.co (676K)",
+        "R3D_1 Motion Blindness (150K)",
+        "R3D_2 Time Machine (63K)",
+        "R3D_3 Broccoli Wash (424 cmts)",
+        "R3D_5 Garlic Apple (173K)"
+      ],
       "configRef": "config/VIRAL_REEL_DNA.json",
-      "modules": ["src/core/EditorialReelKit.tsx", "Three.js r187 WebGL2/GLSL + Colab Tesla T4 10_nvidia.json"],
+      "modules": [
+        "src/core/EditorialReelKit.tsx",
+        "Three.js r187 WebGL2/GLSL + Colab Tesla T4 10_nvidia.json"
+      ],
       "mustHave": [
         "0-5 hard cuts, continuous 3D camera flythrough/wormhole-ring/cutaway simulation, KINETIC>=88% (dark_noir_macro>=70%, LUMA>=40), STATIC<=5%, diff_p50>=10.0",
         "Muted overcast cinema grading (SAT 25-32%, LUMA 73-85) allowed for dramatic 3D explainers alongside rich mid-key palettes",
@@ -179,14 +269,36 @@
       ]
     },
     "zack_d_multi_scale_3d": {
-      "refs": ["REF_4 Zack D Physics (455K)", "R3D_1 Motion Blindness (150K)", "R3D_2 Time Machine (63K)"],
+      "refs": [
+        "REF_4",
+        "R3D_1",
+        "R3D_2",
+        "B3_01",
+        "B3_03(BTS)",
+        "B3_05",
+        "B3_06",
+        "B3_07",
+        "B3_08",
+        "B3_09",
+        "B3_10",
+        "B3_11"
+      ],
       "configRef": "config/ZACK_D_3D_DNA.json",
-      "modules": ["src/scenes/three/AnatomyXRay3D.tsx", "src/core/zackCinemaMath.ts", "src/core/EditorialReelKit.tsx", "src/scenes/three/SpaceCinema3D.tsx", "src/scenes/three/GlobeChokepoint3D.tsx"],
+      "modules": [
+        "src/core/ctOrganicTissueKit.ts",
+        "src/core/DiegeticVfxKit.tsx",
+        "src/scenes/three/AnatomyXRay3D.tsx",
+        "src/core/zackCinemaMath.ts",
+        "src/core/EditorialReelKit.tsx",
+        "cloud/colab_threejs_runner.py",
+        "cloud/anatomy_fetcher.py"
+      ],
       "mustHave": [
-        "Replaces deprecated standalone claude-animation-skills-zach / zach-3d-films cartoon capsule kit",
-        "Supports all 7 scaleLadder bands (quantum_micro -> inside_body_anatomy -> tabletop_macro_demo -> human_action_room -> street_city_engineering -> earth_atmosphere_orbital -> deep_space_cosmic)",
-        "Uses overcast_cinema_zack / bright_physics_cyan / dark_noir_macro / deep_space_vacuum lighting, portalRing wormhole jumps, freezeDemo ramps, and red impactRippleState shockwaves",
-        "ZERO boxed HUD cards (ZackMinimalCaption + HairlineCallout + IllustrationBadge); ZERO toy CapsuleGeometry human fallbacks"
+        "ZERO Blender default; pure Three.js r187 + real CC BY 4.0 codepawl-ct engine/*.glb on Colab T4 10_nvidia.json (~132ms/f)",
+        "0-3 true hard cuts (scene>0.32) + 0.7-1.2s whip/zoom bursts (zoom 4.6-18.1%/s, STATIC 0-3%, KINETIC 83-100%)",
+        "Audio preset zack_dry_explainer: -14.2 LUFS, LRA 1.5-2.6 LU, silence<=1.5%, bed->vox 10.9-14.0 dB, low-mid 53-61.5%, sub<=3%, +-47-67ms sync",
+        "DiegeticVfxKit: circular cutaway window, depth heatmap + dashed arrows, neon outline, 3D force arrow + spark arc, metaball droplets, color-script act lighting, tracked 3D UI cards",
+        "Chromium HarfBuzz Devanagari shaping + safe caption clearance away from lower organ/aorta + IllustrationBadge + ZERO boxed HUD cards + ZERO CapsuleGeometry human fallbacks"
       ]
     }
   }

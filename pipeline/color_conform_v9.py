@@ -164,7 +164,16 @@ def build_conform_command(
 
     is_android = "ANDROID_ROOT" in os.environ or "ai.antigem" in os.getcwd()
     resampler = "aresample=48000" if is_android else "aresample=48000:resampler=soxr:precision=28"
-    af = f"{resampler},alimiter=limit=0.82:attack=5:release=50:level=false,apad=pad_dur=0.034"
+    audio_preset = str(os.environ.get("V9_AUDIO_PRESET", "standard")).strip()
+    if audio_preset == "zack_dry_explainer":
+        # Measured Zack D. Batch-3 explainer blueprint: dry chest warmth, sub<=3%, LRA 1.5-2.6 LU, TP<=-1.5 dBTP
+        af = (
+            f"{resampler},highpass=f=85,acompressor=threshold=-18dB:ratio=2.4:attack=5:release=60,"
+            "loudnorm=I=-14.2:LRA=2.2:TP=-1.5,"
+            "alimiter=limit=0.82:attack=5:release=50:level=false,apad=pad_dur=0.034"
+        )
+    else:
+        af = f"{resampler},alimiter=limit=0.82:attack=5:release=50:level=false,apad=pad_dur=0.034"
 
     if halation_opacity > 0.005:
         op = max(0.02, min(0.45, float(halation_opacity)))

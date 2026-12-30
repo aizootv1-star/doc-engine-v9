@@ -65,6 +65,17 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
         if not clean_cuts or c - clean_cuts[-1] >= 0.35:
             clean_cuts.append(c)
 
+    sc_hard = subprocess.run(
+        ["ffmpeg", "-v", "info", "-i", str(mp4_path), "-vf", "select='gt(scene,0.32)',showinfo", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+    )
+    pts_hard = [float(x) for x in re.findall(r"pts_time:([0-9.]+)", sc_hard.stderr)]
+    hard_cuts: list[float] = []
+    for c in pts_hard:
+        if not hard_cuts or c - hard_cuts[-1] >= 0.35:
+            hard_cuts.append(c)
+
     ln = subprocess.run(
         ["ffmpeg", "-v", "info", "-i", str(mp4_path), "-af", "loudnorm=print_format=json", "-f", "null", "-"],
         capture_output=True,
@@ -88,9 +99,11 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
         failures.append(f"LUFS {lufs:.2f} outside {thresholds['lufsTarget']} +- {thresholds['lufsTol']}")
     if tp_db is not None and tp_db > float(thresholds["maxPeakDb"]):
         failures.append(f"TRUE_PEAK {tp_db:.2f} dB > {thresholds['maxPeakDb']:.2f} dB")
+    if "maxTrueCuts032" in thresholds and len(hard_cuts) > int(thresholds["maxTrueCuts032"]):
+        failures.append(f"TRUE_CUTS_032 {len(hard_cuts)} > {int(thresholds['maxTrueCuts032'])} (too choppy vs Zack D. 0-3 continuous flow)")
 
     return {
-        "schemaVersion": "reel_motion_gate.v1",
+        "schemaVersion": "reel_motion_gate.v2",
         "file": str(mp4_path),
         "mode": mode,
         "ok": len(failures) == 0,
@@ -102,6 +115,7 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
             "staticPct": round(static_pct, 1),
             "kineticPct": round(kinetic_pct, 1),
             "cutsAt018": len(clean_cuts),
+            "hardCutsAt032": len(hard_cuts),
             "aslSec": round(dur / max(1, len(clean_cuts) + 1), 2),
             "lufs": lufs,
             "truePeakDb": tp_db,
@@ -114,7 +128,7 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Viral-DNA Anti-Slideshow Motion/Luma/Loudness Gate.")
     ap.add_argument("mp4", type=Path)
-    ap.add_argument("--mode", choices=["default", "continuous_3d", "dark_noir_macro"], default="default")
+    ap.add_argument("--mode", choices=["default", "continuous_3d", "dark_noir_macro", "zack_explainer_3d"], default="default")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
 

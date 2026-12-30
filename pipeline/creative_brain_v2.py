@@ -45,10 +45,14 @@ def _load_viral_dna_digest() -> str:
         scales = ", ".join(f"{s['id']}({s['rangeLabel']})" for s in (zdna.get("scaleLadder") or []))
         cam_ids = ", ".join(c["id"] for c in (zdna.get("cameraGrammar") or []))
         zack_block = (
-            f"\n[Zack D. 3D Cinema DNA ({zdna.get('schemaVersion')}, skill=zack-d-3d-cinema)]\n"
+            f"\n[Zack D. 3D Cinema DNA ({zdna.get('schemaVersion')}, skill=zack-d-3d-cinema, 12 measured Zack D. reels)]\n"
             f"- 7-Scale Ladder (microscope->space): {scales}\n"
             f"- Camera Grammar: {cam_ids}\n"
-            "- ZERO plastic CapsuleGeometry humans; ZERO boxed HUD cards; attach IllustrationBadge on stylized cutaways.\n"
+            "- Hard-Cut & Burst Grammar (Batch-3): 0-3 TRUE hard cuts (scene>0.32) per video; drive pacing via continuous zoom/dolly/whip bursts every 0.7-1.2s (zoom 4.6-18.1%/s, STATIC 0.0% target).\n"
+            "- Audio Blueprint (`zack_dry_explainer`): -14.2 LUFS, LRA 1.5-2.6 LU, silence<=1.5%, bed->vox 10.9-14.0 dB, warm chest low-mid 53-61.5%, sub<=3%, +-47-67ms sync.\n"
+            "- Diegetic VFX Kit (`src/core/DiegeticVfxKit.tsx`): CircularCutawayMask (b3_05), DepthHeatmapMaterial (b3_06), NeonTargetOutline (b3_08), ForceArrow3D + ElectricSparkArc (b3_08/11), MetaballDropletShader (b3_01), ColorScriptActLighting (b3_10), TrackedScreenCard3D (b3_07).\n"
+            "- Real Mesh & Zero-Blender Lock: NEVER invoke Blender; load CC BY 4.0 `codepawl-ct` `engine/*.glb` with `ctOrganicTissueKit.ts` and render heavy 3D on Colab T4 `cloud/colab_threejs_runner.py` (`10_nvidia.json` EGL, ~132ms/f native 1080x1920@30fps).\n"
+            "- Devanagari Shaping: Chromium HarfBuzz + Noto Sans Devanagari ONLY (never Termux libass/Pillow). ZERO plastic CapsuleGeometry humans; ZERO boxed HUD cards.\n"
         )
     return (
         f"\n[Viral Reel DNA ({dna.get('schemaVersion')}, {n_refs} measured IG reels; archetypes: {archs})]\n"

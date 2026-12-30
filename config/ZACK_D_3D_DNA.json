@@ -1,9 +1,13 @@
 {
-  "schemaVersion": "zack_d_3d_dna.v1",
-  "updated": "2026-12-30",
+  "schemaVersion": "zack_d_3d_dna.v2",
+  "updated": "2026-12-31",
   "skillId": "zack-d-3d-cinema",
-  "replaces": ["claude-animation-skills-zach", "zach-3d-films", "zach-d-films"],
-  "purpose": "Universal multi-scale 3D explainer DNA (microscope -> body -> tabletop -> room -> street -> Earth orbit -> deep space) distilled from 3 measured Zack D. Films reels (REF_4, R3D_1, R3D_2) plus 6 companion 3D science reels (REF_2, REF_3, REF_5, R3D_3, R3D_5, R3D_7). Consumed by creative_brain_v2.py, vision_board_v9.py, omni_director_v9.py, AnatomyXRay3D.tsx, and all Three.js r187 3D scenes.",
+  "replaces": [
+    "claude-animation-skills-zach",
+    "zach-3d-films",
+    "zach-d-films"
+  ],
+  "purpose": "Universal multi-scale 3D explainer DNA (1 nm -> cosmic horizon) distilled from ALL 12 unique measured Zack D. Films reels (11 explainers: REF_4, R3D_1, R3D_2, B3_01, B3_05..B3_11 + 1 BTS sponsored story: B3_03) plus 6 companion 3D science reels. Enforces ZERO Blender, pure Three.js r187 + real CC BY 4.0 CT GLBs (codepawl-ct engine/) on Colab Tesla T4 (132ms/f), and Diegetic Explain-By-Showing VFX.",
   "corePhilosophy": {
     "oneLineRule": "Any topic, any scale (1 um to cosmic horizon): show the invisible mechanism physically in continuous 3D motion, ZERO boxed HUD clutter, ZERO plastic capsule-human fallback.",
     "zeroCartoonCapsuleRule": "Never substitute Lathe/CapsuleGeometry toy humans for photoreal human/street shots. Use photoreal plates/2.5D cutouts or real rigged GLBs (Colab Tesla T4), and dedicate real Three.js/GLSL 3D to cross-sections, mechanisms, physics, portals, and cosmic flythroughs.",
@@ -73,27 +77,486 @@
       "bedToVoxGapDb": 11.2,
       "silencePct": 1.7,
       "bpm": 117.2,
-      "lufs": -14.20
+      "lufs": -14.2
     },
     "targetEnvelope": {
-      "lumaRange": [73.5, 118.6],
-      "satPctRange": [25.2, 60.7],
+      "lumaRange": [
+        73.5,
+        118.6
+      ],
+      "satPctRange": [
+        25.2,
+        60.7
+      ],
       "minDiffP50": 18.0,
-      "targetDiffP50": [24.29, 28.64],
-      "targetDiffP90": [43.04, 59.3],
+      "targetDiffP50": [
+        24.29,
+        28.64
+      ],
+      "targetDiffP90": [
+        43.04,
+        59.3
+      ],
       "maxStaticPct": 2.0,
       "minKineticPct": 95.0,
-      "bedToVoxGapDbRange": [9.0, 12.0],
+      "bedToVoxGapDbRange": [
+        9.0,
+        12.0
+      ],
       "maxSilencePct": 4.0,
       "lufsTarget": -14.2,
       "lufsTol": 0.5
+    },
+    "B3_01": {
+      "ref": "B3_01",
+      "creator": "Zack D. Films (Desert Beetle Fog)",
+      "id": "DhjNS6tBk1I",
+      "likes": 13549,
+      "comments": 116,
+      "durSec": 21.42,
+      "bitrateKbps": 1699.1,
+      "technique": "continuous_one_take_metaball_droplet_macro",
+      "paletteHex": [
+        "#0C0C0C",
+        "#FCCCB4",
+        "#E4CCB4",
+        "#E4B49C",
+        "#E4CC9C"
+      ],
+      "luma": 151.6,
+      "dynamicRange": 188.3,
+      "highlightClipPct": 0.26,
+      "dofRatio": 1.58,
+      "microTexStd": 28.78,
+      "grainSigma": 0.79,
+      "satPct": 38.3,
+      "warmPct": 45.3,
+      "coolPct": 33.2,
+      "darkPxPct": 12.1,
+      "diffP50": 11.34,
+      "diffP90": 24.66,
+      "staticPct": 0.0,
+      "kineticPct": 89.6,
+      "trueCuts032": 0,
+      "firstCut032Sec": null,
+      "madBursts": 14,
+      "camClass": "continuous_dolly_zoom",
+      "zoomPctSec": [
+        6.21,
+        15.99
+      ],
+      "zoomDir": "pull_out",
+      "lufs": -14.2,
+      "lra": 2.3,
+      "tpDb": -0.8,
+      "sub20_90Pct": 3.0,
+      "lowMid90_300Pct": 55.6,
+      "mid300_3kPct": 25.0,
+      "silencePct": 0.8,
+      "bedToVoxGapDb": 13.1,
+      "cutSyncMs": 60.0,
+      "cutWithin180Pct": 92.9,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
+    },
+    "B3_05": {
+      "ref": "B3_05",
+      "creator": "Zack D. Films (Infinite Pee Stream)",
+      "id": "DhDWDJIhKN1",
+      "likes": 147267,
+      "comments": 1202,
+      "durSec": 55.44,
+      "bitrateKbps": 1740.6,
+      "technique": "circular_shirt_cutaway_and_watch_metaphor",
+      "paletteHex": [
+        "#6CB4CC",
+        "#549CCC",
+        "#545454",
+        "#6C9CCC",
+        "#84B4CC"
+      ],
+      "luma": 113.0,
+      "dynamicRange": 139.6,
+      "highlightClipPct": 0.87,
+      "dofRatio": 1.28,
+      "microTexStd": 28.84,
+      "grainSigma": 0.88,
+      "satPct": 38.7,
+      "warmPct": 28.4,
+      "coolPct": 47.5,
+      "darkPxPct": 7.2,
+      "diffP50": 12.1,
+      "diffP90": 38.01,
+      "staticPct": 1.8,
+      "kineticPct": 93.0,
+      "trueCuts032": 1,
+      "firstCut032Sec": 53.22,
+      "madBursts": 52,
+      "camClass": "kinetic_object_plus_subtle_cam",
+      "zoomPctSec": [
+        1.49,
+        4.74
+      ],
+      "zoomDir": "balanced_or_lateral",
+      "lufs": -14.1,
+      "lra": 2.4,
+      "tpDb": -1.4,
+      "sub20_90Pct": 0.8,
+      "lowMid90_300Pct": 61.5,
+      "mid300_3kPct": 25.7,
+      "silencePct": 0.4,
+      "bedToVoxGapDb": 11.5,
+      "cutSyncMs": 60.0,
+      "cutWithin180Pct": 98.1,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
+    },
+    "B3_06": {
+      "ref": "B3_06",
+      "creator": "Zack D. Films (Hollow Mask Illusion)",
+      "id": "DhBThCSOWvc",
+      "likes": 144629,
+      "comments": 1028,
+      "durSec": 34.45,
+      "bitrateKbps": 1440.4,
+      "technique": "3d_depth_heatmap_and_dashed_arrow_illusion",
+      "paletteHex": [
+        "#24B4E4",
+        "#B45454",
+        "#FCFCFC",
+        "#B4546C",
+        "#3CB4E4"
+      ],
+      "luma": 124.5,
+      "dynamicRange": 151.6,
+      "highlightClipPct": 4.38,
+      "dofRatio": 1.2,
+      "microTexStd": 27.55,
+      "grainSigma": 0.56,
+      "satPct": 40.9,
+      "warmPct": 54.0,
+      "coolPct": 20.5,
+      "darkPxPct": 6.1,
+      "diffP50": 10.89,
+      "diffP90": 24.42,
+      "staticPct": 0.2,
+      "kineticPct": 97.9,
+      "trueCuts032": 0,
+      "firstCut032Sec": null,
+      "madBursts": 24,
+      "camClass": "continuous_dolly_zoom",
+      "zoomPctSec": [
+        4.58,
+        11.56
+      ],
+      "zoomDir": "balanced_or_lateral",
+      "lufs": -14.2,
+      "lra": 2.6,
+      "tpDb": -2.6,
+      "sub20_90Pct": 0.9,
+      "lowMid90_300Pct": 59.5,
+      "mid300_3kPct": 19.8,
+      "silencePct": 1.5,
+      "bedToVoxGapDb": 12.8,
+      "cutSyncMs": 50.0,
+      "cutWithin180Pct": 95.8,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
+    },
+    "B3_07": {
+      "ref": "B3_07",
+      "creator": "Zack D. Films (The Subscriber - Alice)",
+      "id": "Dg-aPFJqOz2",
+      "likes": 134362,
+      "comments": 1007,
+      "durSec": 92.16,
+      "bitrateKbps": 1423.8,
+      "technique": "3d_tracked_ui_screens_and_high_dr_story",
+      "paletteHex": [
+        "#CCCCCC",
+        "#0C0C0C",
+        "#3C3C3C",
+        "#E4E4E4",
+        "#242424"
+      ],
+      "luma": 105.6,
+      "dynamicRange": 194.6,
+      "highlightClipPct": 1.13,
+      "dofRatio": 1.29,
+      "microTexStd": 38.73,
+      "grainSigma": 0.0,
+      "satPct": 30.0,
+      "warmPct": 19.3,
+      "coolPct": 22.7,
+      "darkPxPct": 18.2,
+      "diffP50": 8.55,
+      "diffP90": 36.57,
+      "staticPct": 4.8,
+      "kineticPct": 83.0,
+      "trueCuts032": 3,
+      "firstCut032Sec": 30.33,
+      "madBursts": 72,
+      "camClass": "kinetic_object_plus_subtle_cam",
+      "zoomPctSec": [
+        1.05,
+        2.67
+      ],
+      "zoomDir": "balanced_or_lateral",
+      "lufs": -14.2,
+      "lra": 2.6,
+      "tpDb": -0.7,
+      "sub20_90Pct": 2.2,
+      "lowMid90_300Pct": 60.4,
+      "mid300_3kPct": 23.4,
+      "silencePct": 2.8,
+      "bedToVoxGapDb": 11.5,
+      "cutSyncMs": 63.5,
+      "cutWithin180Pct": 94.4,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
+    },
+    "B3_08": {
+      "ref": "B3_08",
+      "creator": "Zack D. Films (Tractor Stuck In Mud)",
+      "id": "Dgn_EfThOFF",
+      "likes": 24977,
+      "comments": 124,
+      "durSec": 23.7,
+      "bitrateKbps": 4920.2,
+      "technique": "neon_target_outline_and_rope_tire_physics",
+      "paletteHex": [
+        "#846C54",
+        "#6C543C",
+        "#242424",
+        "#54543C",
+        "#9C846C"
+      ],
+      "luma": 99.2,
+      "dynamicRange": 127.0,
+      "highlightClipPct": 0.46,
+      "dofRatio": 0.89,
+      "microTexStd": 36.93,
+      "grainSigma": 6.56,
+      "satPct": 41.3,
+      "warmPct": 74.0,
+      "coolPct": 7.7,
+      "darkPxPct": 8.4,
+      "diffP50": 20.99,
+      "diffP90": 33.36,
+      "staticPct": 0.0,
+      "kineticPct": 100.0,
+      "trueCuts032": 1,
+      "firstCut032Sec": 12.25,
+      "madBursts": 25,
+      "camClass": "kinetic_object_plus_subtle_cam",
+      "zoomPctSec": [
+        1.77,
+        4.51
+      ],
+      "zoomDir": "balanced_or_lateral",
+      "lufs": -14.2,
+      "lra": 1.5,
+      "tpDb": -1.8,
+      "sub20_90Pct": 0.8,
+      "lowMid90_300Pct": 53.0,
+      "mid300_3kPct": 28.0,
+      "silencePct": 1.1,
+      "bedToVoxGapDb": 12.0,
+      "cutSyncMs": 60.0,
+      "cutWithin180Pct": 96.0,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
+    },
+    "B3_09": {
+      "ref": "B3_09",
+      "creator": "Zack D. Films (Obese Goalie)",
+      "id": "DgnjlirhXQt",
+      "likes": 51753,
+      "comments": 242,
+      "durSec": 44.22,
+      "bitrateKbps": 1820.6,
+      "technique": "locked_cam_geometry_demo_and_shallow_dof",
+      "paletteHex": [
+        "#B4B4B4",
+        "#0C0C0C",
+        "#CCCCCC",
+        "#2484B4",
+        "#9C9C9C"
+      ],
+      "luma": 114.8,
+      "dynamicRange": 179.9,
+      "highlightClipPct": 0.33,
+      "dofRatio": 1.73,
+      "microTexStd": 34.82,
+      "grainSigma": 0.56,
+      "satPct": 39.3,
+      "warmPct": 18.3,
+      "coolPct": 27.7,
+      "darkPxPct": 16.9,
+      "diffP50": 14.94,
+      "diffP90": 33.13,
+      "staticPct": 0.0,
+      "kineticPct": 100.0,
+      "trueCuts032": 1,
+      "firstCut032Sec": 11.54,
+      "madBursts": 44,
+      "camClass": "locked_cam_subject_action",
+      "zoomPctSec": [
+        1.46,
+        3.61
+      ],
+      "zoomDir": "balanced_or_lateral",
+      "lufs": -14.1,
+      "lra": 2.1,
+      "tpDb": -1.9,
+      "sub20_90Pct": 1.4,
+      "lowMid90_300Pct": 54.8,
+      "mid300_3kPct": 31.8,
+      "silencePct": 0.7,
+      "bedToVoxGapDb": 10.9,
+      "cutSyncMs": 47.0,
+      "cutWithin180Pct": 97.7,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
+    },
+    "B3_10": {
+      "ref": "B3_10",
+      "creator": "Zack D. Films (Ship Sank Rescue)",
+      "id": "DglMji7B6LZ",
+      "likes": 137500,
+      "comments": 531,
+      "durSec": 33.51,
+      "bitrateKbps": 2796.8,
+      "technique": "color_scripted_act_lighting_and_bubbles",
+      "paletteHex": [
+        "#0C0C0C",
+        "#0C0C24",
+        "#0C2424",
+        "#0C243C",
+        "#243C54"
+      ],
+      "luma": 67.4,
+      "dynamicRange": 131.5,
+      "highlightClipPct": 0.38,
+      "dofRatio": 1.32,
+      "microTexStd": 30.85,
+      "grainSigma": 0.6,
+      "satPct": 54.9,
+      "warmPct": 31.1,
+      "coolPct": 45.4,
+      "darkPxPct": 32.9,
+      "diffP50": 16.22,
+      "diffP90": 34.99,
+      "staticPct": 0.0,
+      "kineticPct": 99.8,
+      "trueCuts032": 3,
+      "firstCut032Sec": 1.1,
+      "madBursts": 41,
+      "camClass": "kinetic_object_plus_subtle_cam",
+      "zoomPctSec": [
+        1.3,
+        4.22
+      ],
+      "zoomDir": "balanced_or_lateral",
+      "lufs": -14.2,
+      "lra": 2.1,
+      "tpDb": -2.3,
+      "sub20_90Pct": 2.6,
+      "lowMid90_300Pct": 56.5,
+      "mid300_3kPct": 23.0,
+      "silencePct": 0.5,
+      "bedToVoxGapDb": 11.5,
+      "cutSyncMs": 80.0,
+      "cutWithin180Pct": 82.9,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
+    },
+    "B3_11": {
+      "ref": "B3_11",
+      "creator": "Zack D. Films (Hidden Magnetic Lock)",
+      "id": "DhgXVYKOCUl",
+      "likes": 28923,
+      "comments": 127,
+      "durSec": 26.84,
+      "bitrateKbps": 1453.2,
+      "technique": "push_in_cutaway_force_arrows_and_spark_arc",
+      "paletteHex": [
+        "#240C0C",
+        "#3C240C",
+        "#3C0C0C",
+        "#54240C",
+        "#E4E4CC"
+      ],
+      "luma": 100.0,
+      "dynamicRange": 190.1,
+      "highlightClipPct": 0.6,
+      "dofRatio": 1.38,
+      "microTexStd": 26.39,
+      "grainSigma": 1.35,
+      "satPct": 57.3,
+      "warmPct": 78.8,
+      "coolPct": 5.3,
+      "darkPxPct": 24.3,
+      "diffP50": 14.31,
+      "diffP90": 32.95,
+      "staticPct": 0.0,
+      "kineticPct": 99.2,
+      "trueCuts032": 1,
+      "firstCut032Sec": 3.64,
+      "madBursts": 28,
+      "camClass": "continuous_dolly_zoom",
+      "zoomPctSec": [
+        7.22,
+        18.05
+      ],
+      "zoomDir": "push_in",
+      "lufs": -14.1,
+      "lra": 2.1,
+      "tpDb": -2.9,
+      "sub20_90Pct": 0.7,
+      "lowMid90_300Pct": 58.9,
+      "mid300_3kPct": 31.5,
+      "silencePct": 1.3,
+      "bedToVoxGapDb": 14.0,
+      "cutSyncMs": 47.0,
+      "cutWithin180Pct": 100.0,
+      "bpm": null,
+      "key": null,
+      "profile": "explainer"
     }
   },
   "scaleLadder": [
     {
       "id": "quantum_micro",
       "rangeLabel": "1 nm -> 1 mm",
-      "keywords": ["atom", "quantum", "molecule", "dna", "cell", "bacteria", "virus", "aphid", "bug", "floret", "micro", "neuron", "synapse", "transistor", "nanometer", "कोशिका", "कीटाणु", "अणु", "सूक्ष्म"],
+      "keywords": [
+        "atom",
+        "quantum",
+        "molecule",
+        "dna",
+        "cell",
+        "bacteria",
+        "virus",
+        "aphid",
+        "bug",
+        "floret",
+        "micro",
+        "neuron",
+        "synapse",
+        "transistor",
+        "nanometer",
+        "कोशिका",
+        "कीटाणु",
+        "अणु",
+        "सूक्ष्म"
+      ],
       "environmentClass": "macro_tabletop",
       "fog": 0.0,
       "dustMode": "none",
@@ -107,7 +570,37 @@
     {
       "id": "inside_body_anatomy",
       "rangeLabel": "1 mm -> 20 cm",
-      "keywords": ["heart", "valve", "artery", "vein", "blood", "rbc", "lung", "brain", "cortex", "retina", "eyeball", "optic", "nerve", "kidney", "liver", "gut", "stomach", "bone", "skull", "plaque", "inside", "organ", "anatomy", "दिल", "दिमाग", "नस", "खून", "फेफड़ा", "आंत"],
+      "keywords": [
+        "heart",
+        "valve",
+        "artery",
+        "vein",
+        "blood",
+        "rbc",
+        "lung",
+        "brain",
+        "cortex",
+        "retina",
+        "eyeball",
+        "optic",
+        "nerve",
+        "kidney",
+        "liver",
+        "gut",
+        "stomach",
+        "bone",
+        "skull",
+        "plaque",
+        "inside",
+        "organ",
+        "anatomy",
+        "दिल",
+        "दिमाग",
+        "नस",
+        "खून",
+        "फेफड़ा",
+        "आंत"
+      ],
       "environmentClass": "cleanroom_iso1",
       "fog": 0.0,
       "dustMode": "none",
@@ -116,14 +609,43 @@
       "cameraMove": "orbit-dive straight into moist cross-section cavity + glowing nerve/blood path",
       "worldPreset": "stratosphere-noon",
       "illustrationBadge": true,
-      "preferredModules": ["AnatomyXRay3D", "CutawayMatrix3D"],
+      "preferredModules": [
+        "AnatomyXRay3D",
+        "CutawayMatrix3D"
+      ],
       "realGlbNote": "Attach real CC BY 4.0 BodyParts3D / HuBMAP .glb via glbPropPath when hero anatomy shot needs anatomical fidelity.",
       "computeTarget": "colab_t4_egl_or_swangle"
     },
     {
       "id": "tabletop_macro_demo",
       "rangeLabel": "5 cm -> 1 m",
-      "keywords": ["cup", "glass", "water", "pour", "salt", "broccoli", "apple", "garlic", "blender", "lemon", "timer", "clock", "tool", "magnet", "bullet", "armor", "table", "bottle", "ginger", "pan", "stove", "पानी", "गिलास", "नमक", "सेब"],
+      "keywords": [
+        "cup",
+        "glass",
+        "water",
+        "pour",
+        "salt",
+        "broccoli",
+        "apple",
+        "garlic",
+        "blender",
+        "lemon",
+        "timer",
+        "clock",
+        "tool",
+        "magnet",
+        "bullet",
+        "armor",
+        "table",
+        "bottle",
+        "ginger",
+        "pan",
+        "stove",
+        "पानी",
+        "गिलास",
+        "नमक",
+        "सेब"
+      ],
       "environmentClass": "macro_tabletop",
       "fog": 0.0,
       "dustMode": "none",
@@ -132,13 +654,38 @@
       "cameraMove": "tactile 3/4 tabletop dolly + cutaway cross-section + bare hairline quantity callout",
       "worldPreset": "obsidian-stage",
       "illustrationBadge": false,
-      "preferredModules": ["CutawayMatrix3D", "StudioHero3D"],
+      "preferredModules": [
+        "CutawayMatrix3D",
+        "StudioHero3D"
+      ],
       "computeTarget": "colab_t4_egl_recommended"
     },
     {
       "id": "human_action_room",
       "rangeLabel": "0.5 m -> 8 m",
-      "keywords": ["room", "person", "man", "woman", "doctor", "hand", "sitting", "walking", "falling", "sleep", "bedroom", "lab", "office", "kitchen", "door", "window", "mirror", "आदमी", "कमरा", "हाथ", "डॉक्टर"],
+      "keywords": [
+        "room",
+        "person",
+        "man",
+        "woman",
+        "doctor",
+        "hand",
+        "sitting",
+        "walking",
+        "falling",
+        "sleep",
+        "bedroom",
+        "lab",
+        "office",
+        "kitchen",
+        "door",
+        "window",
+        "mirror",
+        "आदमी",
+        "कमरा",
+        "हाथ",
+        "डॉक्टर"
+      ],
       "environmentClass": "interior_studio",
       "fog": 0.0,
       "dustMode": "subtle_shaft",
@@ -153,7 +700,28 @@
     {
       "id": "street_city_engineering",
       "rangeLabel": "5 m -> 500 m",
-      "keywords": ["street", "road", "car", "traffic", "city", "building", "bridge", "tower", "dam", "tunnel", "ship", "plane", "train", "rocket launch", "earthquake", "explosion", "सड़क", "कार", "शहर", "पुल"],
+      "keywords": [
+        "street",
+        "road",
+        "car",
+        "traffic",
+        "city",
+        "building",
+        "bridge",
+        "tower",
+        "dam",
+        "tunnel",
+        "ship",
+        "plane",
+        "train",
+        "rocket launch",
+        "earthquake",
+        "explosion",
+        "सड़क",
+        "कार",
+        "शहर",
+        "पुल"
+      ],
       "environmentClass": "exterior_vista",
       "fogStartRatio": 1.6,
       "dustMode": "atmospheric_haze",
@@ -162,13 +730,37 @@
       "cameraMove": "low-angle tracking dolly + banking whip turn + slow-mo impact shockwave",
       "worldPreset": "overcast-slate",
       "illustrationBadge": false,
-      "preferredModules": ["CityScaleCubes3D", "IsometricDiorama3D", "TerrainMap3D"],
+      "preferredModules": [
+        "CityScaleCubes3D",
+        "IsometricDiorama3D",
+        "TerrainMap3D"
+      ],
       "computeTarget": "colab_t4_egl_recommended"
     },
     {
       "id": "earth_atmosphere_orbital",
       "rangeLabel": "1 km -> 40,000 km",
-      "keywords": ["earth", "globe", "planet", "ocean", "continent", "satellite", "orbit", "iss", "atmosphere", "hurricane", "storm", "volcano", "mars", "moon", "gravity", "पृथ्वी", "मंगल", "चाँद", "उपग्रह"],
+      "keywords": [
+        "earth",
+        "globe",
+        "planet",
+        "ocean",
+        "continent",
+        "satellite",
+        "orbit",
+        "iss",
+        "atmosphere",
+        "hurricane",
+        "storm",
+        "volcano",
+        "mars",
+        "moon",
+        "gravity",
+        "पृथ्वी",
+        "मंगल",
+        "चाँद",
+        "उपग्रह"
+      ],
       "environmentClass": "vacuum_space",
       "fog": 0.0,
       "dustMode": "none",
@@ -178,13 +770,38 @@
       "worldPreset": "orbital-terminator",
       "illustrationBadge": false,
       "mapContract": "Strict 2:1 equirectangular textures validated by GATE-02 (never square crops).",
-      "preferredModules": ["GlobeChokepoint3D", "SpaceCinema3D", "GeoLayers3DFlight"],
+      "preferredModules": [
+        "GlobeChokepoint3D",
+        "SpaceCinema3D",
+        "GeoLayers3DFlight"
+      ],
       "computeTarget": "colab_t4_egl_recommended"
     },
     {
       "id": "deep_space_cosmic",
       "rangeLabel": "10^5 km -> Cosmic Horizon",
-      "keywords": ["space", "galaxy", "black hole", "wormhole", "portal", "time machine", "star", "sun", "supernova", "nebula", "universe", "light year", "cosmos", "asteroid", "comet", "अंतरिक्ष", "ब्लैक होल", "तारा", "ब्रह्मांड", "टाइम मशीन"],
+      "keywords": [
+        "space",
+        "galaxy",
+        "black hole",
+        "wormhole",
+        "portal",
+        "time machine",
+        "star",
+        "sun",
+        "supernova",
+        "nebula",
+        "universe",
+        "light year",
+        "cosmos",
+        "asteroid",
+        "comet",
+        "अंतरिक्ष",
+        "ब्लैक होल",
+        "तारा",
+        "ब्रह्मांड",
+        "टाइम मशीन"
+      ],
       "environmentClass": "vacuum_space",
       "fog": 0.0,
       "dustMode": "none",
@@ -193,15 +810,24 @@
       "cameraMove": "glowing ring wormhole single-take flythrough straight into destination era/world",
       "worldPreset": "deep-cosmos",
       "illustrationBadge": true,
-      "preferredModules": ["SpaceCinema3D", "CutawayMatrix3D"],
+      "preferredModules": [
+        "SpaceCinema3D",
+        "CutawayMatrix3D"
+      ],
       "computeTarget": "colab_t4_egl_recommended"
     }
   ],
   "lightingPresets": {
     "overcast_cinema_zack": {
       "description": "Modern Zack D. (R3D_1 / R3D_2) neutral overcast filmic grading — NOT neon cartoon.",
-      "targetLuma": [73, 86],
-      "targetSatPct": [25, 35],
+      "targetLuma": [
+        73,
+        86
+      ],
+      "targetSatPct": [
+        25,
+        35
+      ],
       "toneMapping": "agx_punchy",
       "fog": 0.0,
       "ambientColor": "#94A3B8",
@@ -213,8 +839,14 @@
     },
     "bright_physics_cyan": {
       "description": "High-clarity explainer look (REF_4 455K likes) with bright cyan/amber contrast.",
-      "targetLuma": [95, 122],
-      "targetSatPct": [48, 62],
+      "targetLuma": [
+        95,
+        122
+      ],
+      "targetSatPct": [
+        48,
+        62
+      ],
       "toneMapping": "agx_punchy",
       "fog": 0.0,
       "ambientColor": "#BAE6FD",
@@ -226,8 +858,14 @@
     },
     "dark_noir_macro": {
       "description": "Empirically validated dark wood tabletop & arterial macro (R3D_5 173K likes, LUMA 48.3).",
-      "targetLuma": [40, 62],
-      "targetSatPct": [32, 46],
+      "targetLuma": [
+        40,
+        62
+      ],
+      "targetSatPct": [
+        32,
+        46
+      ],
       "toneMapping": "agx_punchy",
       "fog": 0.0,
       "ambientColor": "#451A1A",
@@ -239,8 +877,14 @@
     },
     "deep_space_vacuum": {
       "description": "Crisp zero-fog orbital/cosmic look honoring REALISM_CONSTITUTION vacuum_space law.",
-      "targetLuma": [28, 70],
-      "targetSatPct": [22, 55],
+      "targetLuma": [
+        28,
+        70
+      ],
+      "targetSatPct": [
+        22,
+        55
+      ],
       "toneMapping": "agx_punchy",
       "fog": 0.0,
       "ambientColor": "#1E293B",
@@ -252,29 +896,351 @@
     }
   },
   "cameraGrammar": [
-    { "id": "instant_hook_cut_0.03s", "ref": "R3D_1", "rule": "Open inside the weird object/skull/cell at 0.03s-0.7s with zero fade-in logo or title card." },
-    { "id": "organ_portal_match_cut", "ref": "R3D_1", "rule": "Render the live next world INSIDE a circular organ/lens boundary (eyeball retina / valve / microscope eyepiece), then dolly straight through the circle." },
-    { "id": "wormhole_ring_single_take", "ref": "R3D_2", "rule": "Frame the destination era/scale inside a glowing 3D ring portal so the camera flies continuously through with 0.0% static and ~99.5% kinetic." },
-    { "id": "freeze_frame_phenomenon_demo", "ref": "R3D_1", "rule": "Freeze particles/water/motion mid-air while orbiting the camera around the scene to visually demonstrate invisible physics or brain perception." },
-    { "id": "slow_mo_impact_shockwave", "ref": "REF_4", "rule": "Ramp physics time down to 0.15x at contact, trigger micro camera shake + expanding red force-ripple ring (`impactRippleState`), then snap back to 1.0x." },
-    { "id": "continuous_scale_dive", "ref": "R3D_3,R3D_5", "rule": "Chain adjacent scaleLadder bands (e.g., microscopic -> tabletop -> organ cutaway -> street -> orbit -> deep space) with seamless velocity-matched pushes." }
+    {
+      "id": "instant_hook_cut_0.03s",
+      "ref": "R3D_1",
+      "rule": "Open inside the weird object/skull/cell at 0.03s-0.7s with zero fade-in logo or title card."
+    },
+    {
+      "id": "organ_portal_match_cut",
+      "ref": "R3D_1",
+      "rule": "Render the live next world INSIDE a circular organ/lens boundary (eyeball retina / valve / microscope eyepiece), then dolly straight through the circle."
+    },
+    {
+      "id": "wormhole_ring_single_take",
+      "ref": "R3D_2",
+      "rule": "Frame the destination era/scale inside a glowing 3D ring portal so the camera flies continuously through with 0.0% static and ~99.5% kinetic."
+    },
+    {
+      "id": "freeze_frame_phenomenon_demo",
+      "ref": "R3D_1",
+      "rule": "Freeze particles/water/motion mid-air while orbiting the camera around the scene to visually demonstrate invisible physics or brain perception."
+    },
+    {
+      "id": "slow_mo_impact_shockwave",
+      "ref": "REF_4",
+      "rule": "Ramp physics time down to 0.15x at contact, trigger micro camera shake + expanding red force-ripple ring (`impactRippleState`), then snap back to 1.0x."
+    },
+    {
+      "id": "continuous_scale_dive",
+      "ref": "R3D_3,R3D_5",
+      "rule": "Chain adjacent scaleLadder bands (e.g., microscopic -> tabletop -> organ cutaway -> street -> orbit -> deep space) with seamless velocity-matched pushes."
+    }
   ],
   "whatIfStoryArc": [
-    { "step": "1_hook", "sharePct": 10, "rule": "Start mid-action with an impossible visual question ('If you injured…', 'What if you dropped…'). Zero intro fluff." },
-    { "step": "2_everyday_demo", "sharePct": 18, "rule": "Show a concrete familiar test (pouring a cup, crossing a street, soaking broccoli) so anyone instantly feels the stakes." },
-    { "step": "3_but_twist", "sharePct": 10, "rule": "Sharp 'But / Lekin' turn using organ_portal_match_cut or wormhole_ring_single_take into the hidden scale." },
-    { "step": "4_inside_mechanism", "sharePct": 34, "rule": "Longest section: real 3D cross-section cutaway + glowing signal/fluid flow + red force-ripple or freeze-frame simulation." },
-    { "step": "5_escalation_scale_jump", "sharePct": 16, "rule": "Jump 1-2 scale bands outward or inward to prove the full consequence (micro -> full body, room -> city -> planet)." },
-    { "step": "6_payoff_cta", "sharePct": 12, "rule": "Crisp practical takeaway ('So if you…') ending on a seamless loop back to frame 0 or subtle phone-screen preview CTA." }
+    {
+      "step": "1_hook",
+      "sharePct": 10,
+      "rule": "Start mid-action with an impossible visual question ('If you injured…', 'What if you dropped…'). Zero intro fluff."
+    },
+    {
+      "step": "2_everyday_demo",
+      "sharePct": 18,
+      "rule": "Show a concrete familiar test (pouring a cup, crossing a street, soaking broccoli) so anyone instantly feels the stakes."
+    },
+    {
+      "step": "3_but_twist",
+      "sharePct": 10,
+      "rule": "Sharp 'But / Lekin' turn using organ_portal_match_cut or wormhole_ring_single_take into the hidden scale."
+    },
+    {
+      "step": "4_inside_mechanism",
+      "sharePct": 34,
+      "rule": "Longest section: real 3D cross-section cutaway + glowing signal/fluid flow + red force-ripple or freeze-frame simulation."
+    },
+    {
+      "step": "5_escalation_scale_jump",
+      "sharePct": 16,
+      "rule": "Jump 1-2 scale bands outward or inward to prove the full consequence (micro -> full body, room -> city -> planet)."
+    },
+    {
+      "step": "6_payoff_cta",
+      "sharePct": 12,
+      "rule": "Crisp practical takeaway ('So if you…') ending on a seamless loop back to frame 0 or subtle phone-screen preview CTA."
+    }
   ],
   "portedMathModules": {
     "tsHelper": "src/core/zackCinemaMath.ts",
-    "functions": ["solveTwoBoneIk", "impactRippleState", "freezeRampProgress", "wormholePortalScale", "pickScaleBandFromText"],
+    "functions": [
+      "solveTwoBoneIk",
+      "impactRippleState",
+      "freezeRampProgress",
+      "wormholePortalScale",
+      "pickScaleBandFromText"
+    ],
     "note": "Clean deterministic math ported into doc-engine-v9 (zero Math.random, zero Date.now, zero standalone Playwright render bypass)."
   },
   "typographyContract": {
     "primary": "ZackMinimalCaption (1-3 centered bold white words, soft shadow only, ZERO box/pill)",
     "secondary": "FigmaKeywordCaption (#2563EB selection on 1 keyword) or HairlineCallout ('1 clove', 'SA Node', ZERO box)",
     "disclosure": "IllustrationBadge (tiny subtle 'illustration' corner label on stylized medical/micro/cosmic cutaways)"
+  },
+  "btsSponsoredRef": {
+    "B3_03": {
+      "ref": "B3_03",
+      "creator": "Zack D. Films (Giant's Last Song BTS)",
+      "id": "DhiuZMxsyE_",
+      "likes": 69792,
+      "comments": 975,
+      "durSec": 126.1,
+      "bitrateKbps": 2135.4,
+      "technique": "bts_greenscreen_mocap_and_epidemic_sponsor_story",
+      "paletteHex": [
+        "#0C0C0C",
+        "#242424",
+        "#240C0C",
+        "#24240C",
+        "#3C240C"
+      ],
+      "luma": 66.8,
+      "dynamicRange": 146.9,
+      "highlightClipPct": 2.81,
+      "dofRatio": 1.25,
+      "microTexStd": 31.41,
+      "grainSigma": 0.83,
+      "satPct": 42.7,
+      "warmPct": 35.3,
+      "coolPct": 18.5,
+      "darkPxPct": 33.8,
+      "diffP50": 10.76,
+      "diffP90": 23.99,
+      "staticPct": 7.5,
+      "kineticPct": 83.5,
+      "trueCuts032": 10,
+      "firstCut032Sec": 41.07,
+      "madBursts": 77,
+      "camClass": "kinetic_object_plus_subtle_cam",
+      "zoomPctSec": [
+        0.23,
+        0.76
+      ],
+      "zoomDir": "balanced_or_lateral",
+      "lufs": -11.8,
+      "lra": 13.6,
+      "tpDb": 2.7,
+      "sub20_90Pct": 3.0,
+      "lowMid90_300Pct": 58.1,
+      "mid300_3kPct": 20.9,
+      "silencePct": 2.3,
+      "bedToVoxGapDb": 20.6,
+      "cutSyncMs": 67.0,
+      "cutWithin180Pct": 79.2,
+      "bpm": 136.0,
+      "key": {
+        "tonic": "C",
+        "mode": "major",
+        "confidence": 0.79
+      },
+      "profile": "bts_sponsored"
+    },
+    "studioFindings": [
+      "On-camera green-screen X+ tracked markers + sculpted 3D characters + real close-mic VO + Epidemic Sound 136 BPM C-major score.",
+      "Proves honest boundary: pure procedural Three.js primitives cannot match sculpted Pixar human micro-expressions or dynamic cloth/rope sims.",
+      "Isolated from explainer targetEnvelope so -11.8 LUFS / LRA 13.6 never contaminates regular -14.2 LUFS / LRA 1.5-2.6 explainers."
+    ]
+  },
+  "hardCutAndBurstGrammar": {
+    "trueHardCuts032Range": [
+      0,
+      3
+    ],
+    "madBurstIntervalSec": [
+      0.7,
+      1.2
+    ],
+    "continuousZoomPctSecRange": [
+      4.58,
+      18.05
+    ],
+    "staticPctZeroOn": "6/9 Batch-3 reels (0.0% static)",
+    "kineticPctRange": [
+      83.0,
+      100.0
+    ],
+    "rule": "Never build slideshow hard cuts. Use 0-3 true scene cuts and drive pacing with continuous zoom/dolly/whip bursts every 0.7-1.2s."
+  },
+  "audioSpectrumBlueprint": {
+    "lufsTarget": -14.2,
+    "lufsMeasuredRange": [
+      -14.2,
+      -14.1
+    ],
+    "lraRangeLu": [
+      1.5,
+      2.6
+    ],
+    "silencePctRange": [
+      0.4,
+      1.5
+    ],
+    "bedToVoxGapDbRange": [
+      10.9,
+      14.0
+    ],
+    "lowMid90_300PctRange": [
+      53.0,
+      61.5
+    ],
+    "mid300_3kPctRange": [
+      19.8,
+      31.8
+    ],
+    "sub20_90PctRange": [
+      0.7,
+      3.0
+    ],
+    "cutSyncMedMsRange": [
+      47.0,
+      80.0
+    ],
+    "cutWithin180PctRange": [
+      82.9,
+      100.0
+    ],
+    "ffmpegPresetName": "zack_dry_explainer",
+    "ffmpegFilterSummary": "highpass=f=85,acompressor=threshold=-18dB:ratio=2.4,loudnorm=I=-14.2:LRA=2.2:TP=-1.5,alimiter=limit=0.82:attack=5:release=50:level=false"
+  },
+  "realismMathEnvelope": {
+    "dynamicRange": [
+      127.0,
+      194.6
+    ],
+    "highlightClipPct": [
+      0.26,
+      1.13
+    ],
+    "dofCenterToEdgeRatio": [
+      1.2,
+      1.73
+    ],
+    "microTextureStd": [
+      26.39,
+      38.73
+    ],
+    "grainSigma": [
+      0.56,
+      1.35
+    ],
+    "subtitleLock": "0/9 reels use boxed HUD/pills/emoji containers; bare 1-3 word bold centered white caption w/ thin dark shadow only."
+  },
+  "diegeticVfxLibrary": [
+    {
+      "id": "circular_cutaway_window",
+      "ref": "B3_05",
+      "component": "CircularCutawayMask",
+      "use": "Punch clean circular reveal into shirt/skin exposing bladder/organ inside."
+    },
+    {
+      "id": "physical_metaphor_overlay",
+      "ref": "B3_05",
+      "component": "HairlineCallout/Overlay",
+      "use": "Place wristwatch directly over glowing kidneys instead of text box saying time delay."
+    },
+    {
+      "id": "depth_heatmap_dashed_arrows",
+      "ref": "B3_06",
+      "component": "DepthHeatmapMaterial",
+      "use": "Paint green/blue/yellow depth overlay + yellow dashed arrows proving concave vs convex."
+    },
+    {
+      "id": "neon_target_outline",
+      "ref": "B3_08",
+      "component": "NeonTargetOutline",
+      "use": "Highlight active problem object (sack/lever/valve) with crisp emissive shell."
+    },
+    {
+      "id": "force_arrow_3d_and_spark",
+      "ref": "B3_08,B3_11",
+      "component": "ForceArrow3D+ElectricSparkArc",
+      "use": "Cyan/pink 3D directional vectors + crackling electric arc discharge."
+    },
+    {
+      "id": "metaball_droplet_coalesce",
+      "ref": "B3_01",
+      "component": "MetaballDropletShader",
+      "use": "Coalescing glossy cyan water droplets pulling together smoothly."
+    },
+    {
+      "id": "color_script_act_lighting",
+      "ref": "B3_10",
+      "component": "ColorScriptActLighting",
+      "use": "Shift full world palette per story act: cyan_flood -> amber_deck -> emergency_red -> moonlit_navy -> daylight_helipad."
+    },
+    {
+      "id": "tracked_screen_card_3d",
+      "ref": "B3_07",
+      "component": "TrackedScreenCard3D",
+      "use": "Mount Claude/phone/TV UI planes inside 3D perspective space instead of flat 2D popups."
+    }
+  ],
+  "colorScriptActPresets": {
+    "cyan_flood": {
+      "bg": "#0A2A3B",
+      "ambient": "#7DD3FC",
+      "key": "#E0F2FE",
+      "rim": "#22D3EE"
+    },
+    "amber_deck": {
+      "bg": "#2B190C",
+      "ambient": "#FDBA74",
+      "key": "#FEF3C7",
+      "rim": "#F59E0B"
+    },
+    "emergency_red": {
+      "bg": "#2A0A0D",
+      "ambient": "#FCA5A5",
+      "key": "#FEE2E2",
+      "rim": "#EF4444"
+    },
+    "moonlit_navy": {
+      "bg": "#081224",
+      "ambient": "#60A5FA",
+      "key": "#E2E8F0",
+      "rim": "#38BDF8"
+    },
+    "daylight_helipad": {
+      "bg": "#3A5468",
+      "ambient": "#E2E8F0",
+      "key": "#FFFFFF",
+      "rim": "#93C5FD"
+    }
+  },
+  "realAnatomyAndRenderPipeline": {
+    "blenderPolicy": "BANNED_BY_DEFAULT (user explicitly rejected 3-hour Blender waits on 2026-12-30).",
+    "primaryAnatomySource": "codepawl-ct (TotalSegmentator v2.0.1, CC BY 4.0, Wasserthal et al.) via cloud/anatomy_fetcher.py --source codepawl-ct",
+    "preferredGlbTier": "engine/*.glb (uncompressed, zero Meshopt WASM overhead)",
+    "hubmapNote": "jsDelivr @nirmitee/human-body@0.2.0 fallback returned HTTP 404 on 2026-12-30; Human-Organ3D has no root LICENSE (never default).",
+    "glPatientOffsetNote": "Each codepawl-ct GLB grounds min_y/min_z to 0.0 independently; seat aorta relative to heart (~y=-0.32 raw m for s0690) and hide disconnected stubs (iliac/femoral/subclavian/carotid/inferior_vena/brachiocephalic_vein/pulmonary_vein).",
+    "tissueShaderKit": "src/core/ctOrganicTissueKit.ts (UV-free 3D FBM vertex colors + MeshPhysicalMaterial clearcoat 0.92 + crimson sheen 0.48 + PMREM softbox cards + AgXToneMapping).",
+    "fastRenderer": "cloud/colab_threejs_runner.py (Colab Tesla T4 + 10_nvidia.json EGL + 14 apt libs + JPEG image2pipe -> ffmpeg + Noto Devanagari in Chromium).",
+    "githubQueueWatchdogSec": 60,
+    "verifiedBenchmarks20261230": {
+      "blenderCyclesCpuOidn": {
+        "fps": 24,
+        "res": "1080x1920",
+        "secPerFrame": 68.0,
+        "est120fSec": 8160,
+        "note": "Slow + SUBSURF OOM on 78k CT tris + CUDA/OPTIX conflict"
+      },
+      "blenderCyclesOptixNoOidn": {
+        "fps": 24,
+        "res": "720x1280->1080x1920",
+        "frames": 120,
+        "totalSec": 334.8,
+        "note": "5.5 min, still rejected vs Three.js speed"
+      },
+      "threejsR187ColabT4Egl": {
+        "fps": 30,
+        "res": "1080x1920",
+        "frames": 150,
+        "renderSec": 19.87,
+        "msPerFrame": 132,
+        "reelGate": "PASS (luma=73.8, diff_p50=6.95, static=0.0%, kinetic=100.0%, lufs=-14.33, tp=-1.7)",
+        "speedupVsOptix": "17x",
+        "speedupVsCpuOidn": "~440x"
+      }
+    },
+    "captionClearanceRule": "Keep bare ZackMinimalCaption clear of centered lower-organ/aorta mesh silhouettes (left-safe or upper-lower-third offset when bbox overlaps bottom 260px).",
+    "devanagariShapingRule": "Always render Devanagari inside Chromium DOM/Canvas2D with fonts-noto-core (HarfBuzz) — never Termux libass or Pillow without libraqm."
   }
 }

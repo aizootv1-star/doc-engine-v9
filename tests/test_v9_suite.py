@@ -5282,6 +5282,70 @@ class V9UltimateSuiteTests(unittest.TestCase):
         for sym in ("ZackMinimalCaption", "IllustrationBadge", "HairlineCallout"):
             self.assertIn(sym, kit)
 
+    def test_103_zack_d_v2_all_21_reels_and_zero_blender_pipeline(self) -> None:
+        """Verify L094-L097: 21 unique reels (12 Zack D.), zero-Blender T4 Three.js runner, DiegeticVfxKit, codepawl-ct default."""
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import creative_brain_v2 as cb2  # type: ignore
+        import vision_board_v9 as vb  # type: ignore
+
+        vd = load_json(ROOT_DIR / "config" / "VIRAL_REEL_DNA.json")
+        self.assertEqual(vd["schemaVersion"], "viral_reel_dna.v2")
+        self.assertEqual(len(vd["referenceReels"]), 21)
+        self.assertIn("zack_explainer_3d", vd["antiSlideshowHardThresholds"])
+        self.assertIn("zack_dry_explainer", vd["audioMixProfiles"])
+        self.assertIn("bts_sponsored_story", vd["audioMixProfiles"])
+
+        zd = load_json(ROOT_DIR / "config" / "ZACK_D_3D_DNA.json")
+        self.assertEqual(zd["schemaVersion"], "zack_d_3d_dna.v2")
+        self.assertEqual(len([k for k in zd["measuredZackBenchmarks"] if k != "targetEnvelope"]), 11)
+        self.assertIn("B3_03", zd["btsSponsoredRef"])
+        self.assertEqual(zd["hardCutAndBurstGrammar"]["trueHardCuts032Range"], [0, 3])
+        self.assertEqual(zd["audioSpectrumBlueprint"]["sub20_90PctRange"], [0.7, 3.0])
+        self.assertEqual(len(zd["diegeticVfxLibrary"]), 8)
+        self.assertIn("BANNED_BY_DEFAULT", zd["realAnatomyAndRenderPipeline"]["blenderPolicy"])
+
+        runner = (ROOT_DIR / "cloud" / "colab_threejs_runner.py").read_text(encoding="utf-8")
+        for tok in ("10_nvidia.json", "fonts-noto-core", "assert_hardware_gpu", "zack_dry_explainer"):
+            self.assertIn(tok, runner)
+        self.assertNotIn("|| true", runner)
+
+        fetcher = (ROOT_DIR / "cloud" / "anatomy_fetcher.py").read_text(encoding="utf-8")
+        self.assertIn('default="codepawl-ct"', fetcher)
+        self.assertIn("s0690HeartPreset", fetcher)
+
+        tissue = (ROOT_DIR / "src" / "core" / "ctOrganicTissueKit.ts").read_text(encoding="utf-8")
+        for fn in ("paintOrganicTissueColors", "createWetTissueMaterial", "makeEvansFungRbcGeo", "attachMedicalStudioPmrem"):
+            self.assertIn(f"export function {fn}", tissue)
+        self.assertNotIn("Math.random", tissue)
+
+        vfx = (ROOT_DIR / "src" / "core" / "DiegeticVfxKit.tsx").read_text(encoding="utf-8")
+        for sym in (
+            "ColorScriptActLighting",
+            "ForceArrow3D",
+            "ElectricSparkArc",
+            "NeonTargetOutline",
+            "TrackedScreenCard3D",
+            "createDepthHeatmapMaterial",
+            "createMetaballDropletMaterial",
+            "CircularCutawayMask",
+        ):
+            self.assertIn(sym, vfx)
+
+        zmath = (ROOT_DIR / "src" / "core" / "zackCinemaMath.ts").read_text(encoding="utf-8")
+        self.assertIn("export function resolveCaptionClearance", zmath)
+
+        digest = cb2.load_cinematography_digest()
+        self.assertIn("12 measured Zack D. reels", digest)
+        self.assertIn("NEVER invoke Blender", digest)
+
+        board = vb.build_offline_vision_board("Hidden magnetic lock", "zdna-v2-test", archetype="pure_3d_continuous_pov", target_sec=18.0)
+        self.assertEqual(board["schemaVersion"], "vision_board.v2")
+        self.assertFalse(board["blenderAllowed"])
+        self.assertEqual(board["primaryAnatomySource"], "codepawl-ct")
+        self.assertEqual(board["audioSpec"]["profile"], "zack_dry_explainer")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

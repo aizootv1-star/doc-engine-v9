@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Anatomical 3D GLB Asset Fetcher (MIT @nirmitee/human-body CC BY 4.0 + optional Human-Organ3D).
+"""Anatomical 3D GLB Asset Fetcher (Primary: codepawl-ct TotalSegmentator v2.0.1 CC BY 4.0).
 
-Downloads verified 3D human anatomy `.glb` assets ONLY into cache / cloud working dirs
-(never bloats local git `main`). Default source `hubmap-mit` provides commercially safe
-BodyParts3D & HuBMAP CC BY 4.0 meshes; falls back to jsDelivr CDN `@nirmitee/human-body@0.2.0`
-if git sparse-checkout yields zero `.glb` files.
+Downloads verified real hospital CT-scan 3D human anatomy `.glb` assets ONLY into cache / cloud
+working dirs (never bloats local git `main`).
+- Primary default `codepawl-ct` provides commercially cleared CC BY 4.0 TotalSegmentator v2.0.1
+  meshes (`engine/*.glb` uncompressed tier — zero Meshopt WASM overhead!).
+- Secondary `hubmap-mit` attempts BodyParts3D/HuBMAP sparse-checkout (note: jsDelivr
+  `@nirmitee/human-body@0.2.0` fallback returned HTTP 404 on 2026-12-30).
+- Optional `human-organ3d` is explicitly flagged as having NO root LICENSE file (non-default).
 """
 
 from __future__ import annotations
@@ -29,14 +32,43 @@ JSDELIVR_HUBMAP_FILES = (
     "female/skeleton.glb",
 )
 
+# Verified patient-space alignment notes for `codepawl/ct-anatomy-glb` (s0690)
+CT_ALIGNMENT_NOTES = {
+    "source": "TotalSegmentator v2.0.1 (Wasserthal et al., CC BY 4.0) via codepawl/ct-anatomy-glb",
+    "preferredTier": "engine/*.glb (uncompressed glTF, exts: [], zero Meshopt WASM needed)",
+    "groundingNote": "Each GLB grounds its own min_y/min_z to 0.0 independently; apply vertical offset when stacking aorta/ribcage over heart.",
+    "s0690HeartPreset": {
+        "heartFile": "s0690_heart_engine.glb",
+        "aortaFile": "s0690_aorta_engine.glb",
+        "ribcageFile": "s0690_ribcage_engine.glb",
+        "aortaOffsetInHeartRawMetersYUp": [0.010, -0.320, 0.012],
+        "hideFragmentaryNodes": [
+            "iliac",
+            "femoral",
+            "subclavian",
+            "carotid",
+            "inferior_vena",
+            "brachiocephalic_vein",
+            "pulmonary",
+        ],
+    },
+    "attribution": "illustration · TotalSegmentator CT (CC BY 4.0) — Not for clinical diagnosis.",
+}
+
 
 def probe_anatomy_cache(cache_dir: Path = DEFAULT_CACHE) -> dict[str, object]:
+    ct_dir = cache_dir / "codepawl-ct"
     hubmap_dir = cache_dir / "human-body"
     organ_dir = cache_dir / "Human-Organ3D"
+    ct_files = sorted(p.name for p in ct_dir.glob("*.glb")) if ct_dir.is_dir() else []
     return {
+        "primary_source": "codepawl-ct",
+        "codepawl_ct_ready": len(ct_files) > 0,
+        "codepawl_ct_files": ct_files,
         "hubmap_mit_ready": hubmap_dir.is_dir() and any(hubmap_dir.rglob("*.glb")),
         "human_organ3d_ready": organ_dir.is_dir() and any(organ_dir.glob("*.glb")),
         "cache_dir": str(cache_dir),
+        "alignment": CT_ALIGNMENT_NOTES,
     }
 
 
@@ -60,6 +92,18 @@ def _download_jsdelivr_fallback(dest: Path) -> int:
 
 def fetch_anatomy_source(source: str, out_dir: Path = DEFAULT_CACHE) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
+    if source == "codepawl-ct":
+        dest = out_dir / "codepawl-ct"
+        dest.mkdir(parents=True, exist_ok=True)
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+        from asset_harvester_v9 import fetch_codepawl_glb, search_codepawl_glbs  # type: ignore
+
+        found = search_codepawl_glbs("ct-anatomy-glb", query="", limit=30)
+        for item in found.get("items") or []:
+            fetch_codepawl_glb("ct-anatomy-glb", item["repoPath"], out_dir=out_dir)
+        print("ATTRIBUTION (CC BY 4.0): TotalSegmentator v2.0.1 (Wasserthal et al.) via codepawl/ct-anatomy-glb. Not for clinical diagnosis.")
+        return dest
+
     if source == "hubmap-mit":
         dest = out_dir / "human-body"
         if not (dest / ".git").is_dir():
@@ -84,21 +128,12 @@ def fetch_anatomy_source(source: str, out_dir: Path = DEFAULT_CACHE) -> Path:
         if not any(dest.rglob("*.glb")):
             n = _download_jsdelivr_fallback(dest)
             if n == 0:
-                raise RuntimeError("Failed to fetch any CC BY 4.0 anatomy GLB via git or jsDelivr @nirmitee/human-body@0.2.0")
+                raise RuntimeError(
+                    "Failed to fetch HuBMAP GLB via git or jsDelivr @nirmitee/human-body@0.2.0 (HTTP 404 observed 2026-12-30). "
+                    "Use primary `--source codepawl-ct` instead."
+                )
             print(f"[ANATOMY] Downloaded {n} GLBs via jsDelivr @nirmitee/human-body@0.2.0 fallback.")
         print("ATTRIBUTION (CC BY 4.0): BodyParts3D (DBCLS) & HuBMAP Human Reference Atlas.")
-        return dest
-
-    if source == "codepawl-ct":
-        dest = out_dir / "codepawl-ct"
-        dest.mkdir(parents=True, exist_ok=True)
-        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
-        from asset_harvester_v9 import fetch_codepawl_glb, search_codepawl_glbs  # type: ignore
-
-        found = search_codepawl_glbs("ct-anatomy-glb", query="", limit=30)
-        for item in found.get("items") or []:
-            fetch_codepawl_glb("ct-anatomy-glb", item["repoPath"], out_dir=out_dir)
-        print("ATTRIBUTION (CC BY 4.0): TotalSegmentator v2.0.1 (Wasserthal et al.) via codepawl/ct-anatomy-glb. Not for clinical diagnosis.")
         return dest
 
     if source == "human-organ3d":
@@ -110,7 +145,7 @@ def fetch_anatomy_source(source: str, out_dir: Path = DEFAULT_CACHE) -> Path:
             )
         print(
             "NOTICE: yihalem123/Human-Organ3D has no root LICENSE file and contains Sketchfab-tagged GLBs. "
-            "Verify rights before commercial monetization; prefer `--source hubmap-mit` for cleared CC BY 4.0 meshes."
+            "Do NOT use for commercial monetization; use primary `--source codepawl-ct` (CC BY 4.0)."
         )
         return dest
 
@@ -118,9 +153,9 @@ def fetch_anatomy_source(source: str, out_dir: Path = DEFAULT_CACHE) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Cloud/Cache Anatomical 3D GLB Fetcher.")
+    p = argparse.ArgumentParser(description="Cloud/Cache Anatomical 3D GLB Fetcher (CC BY 4.0 codepawl-ct primary).")
     p.add_argument("--probe", action="store_true")
-    p.add_argument("--source", choices=("hubmap-mit", "codepawl-ct", "human-organ3d"), default="hubmap-mit")
+    p.add_argument("--source", choices=("codepawl-ct", "hubmap-mit", "human-organ3d"), default="codepawl-ct")
     p.add_argument("--out-dir", type=Path, default=DEFAULT_CACHE)
     args = p.parse_args(argv)
 

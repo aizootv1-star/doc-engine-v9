@@ -163,3 +163,18 @@ export function lightingColorsForPreset(preset: ZackLightingPreset): {
       return { bg: "#101824", key: "#F1F5F9", rim: "#38BDF8", accent: "#7DD3FC" };
   }
 }
+
+/**
+ * Safe caption placement helper (avoids overlapping centered lower aorta / organ silhouettes).
+ */
+export function resolveCaptionClearance(
+  meshBottomNormY: number,
+  isVertical: boolean,
+): { bottomPx: number; alignLeft: boolean } {
+  const defaultBottom = isVertical ? 260 : 88;
+  // If hero mesh extends below 72% down frame, lift or shift caption cleanly out of silhouette
+  if (meshBottomNormY >= 0.72) {
+    return { bottomPx: isVertical ? 172 : 58, alignLeft: isVertical };
+  }
+  return { bottomPx: defaultBottom, alignLeft: false };
+}

@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { HairlineCallout, IllustrationBadge } from "../../core/EditorialReelKit";
+import { createWetTissueMaterial, paintOrganicTissueColors } from "../../core/ctOrganicTissueKit";
+import { ForceArrow3D } from "../../core/DiegeticVfxKit";
 import { createGltfLoader } from "../../core/gltfLoaderFactory";
 import { HinglishText } from "../../core/HinglishTypography";
 import { PhysicalWorld3D } from "../../core/PhysicalWorld3D";
@@ -68,6 +70,26 @@ const GlbAnatomyOverlay: React.FC<{ glbPath: string; xraySlice: boolean; sliceP:
               mats.push(mat);
             }
           });
+        } else {
+          // Real wet organic tissue shader for non-sliced CC BY 4.0 CT-scan GLBs (ctOrganicTissueKit)
+          const tissueMat = createWetTissueMaterial("heart_myocardium");
+          const arteryMat = createWetTissueMaterial("artery");
+          const veinMat = createWetTissueMaterial("vein");
+          root.traverse((child) => {
+            if ((child as THREE.Mesh).isMesh) {
+              const mesh = child as THREE.Mesh;
+              const nm = mesh.name.toLowerCase();
+              const preset =
+                nm.includes("vein") || nm.includes("vena") || nm.includes("cava")
+                  ? "vein"
+                  : nm.includes("aorta") || nm.includes("artery") || nm.includes("trunk")
+                    ? "artery"
+                    : "heart_myocardium";
+              paintOrganicTissueColors(mesh.geometry, preset);
+              mesh.material = preset === "vein" ? veinMat : preset === "artery" ? arteryMat : tissueMat;
+            }
+          });
+          mats.push(tissueMat, arteryMat, veinMat);
         }
         xrayMatsRef.current = mats;
         setGroup(root);
@@ -233,6 +255,10 @@ const ProceduralAnatomyInner: React.FC<{
           <torusGeometry args={[1.38, 0.042, 16, 64]} />
           <meshBasicMaterial color={accentHex} transparent opacity={portal.glowOpacity} />
         </mesh>
+      )}
+      {/* Optional Diegetic 3D Flow Vector Arrow (b3_08 / b3_11 explain-by-showing) */}
+      {impactRipple && !portalRing && (
+        <ForceArrow3D from={[-0.92, -0.45, 0.85]} to={[-0.45, 0.58, 0.85]} color={accentHex} radius={0.032} pulseSec={sec} />
       )}
     </group>
   );

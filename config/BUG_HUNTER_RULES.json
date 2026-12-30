@@ -314,6 +314,50 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Keep alimiter=limit=0.82:attack=5:release=50:level=false before AAC encode in color_conform_v9.py to prevent inter-sample clipping (L093)."
+    },
+    {
+      "id": "BH-031",
+      "lessonId": "L095",
+      "severity": "HIGH",
+      "globs": ["cloud/colab_threejs_runner.py"],
+      "pattern": "10_nvidia.json",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep NVIDIA EGL ICD unlock (10_nvidia.json) inside cloud/colab_threejs_runner.py so Three.js runs on real Tesla T4 (132ms/f), never silent SwiftShader (L095)."
+    },
+    {
+      "id": "BH-032",
+      "lessonId": "L095",
+      "severity": "HIGH",
+      "globs": ["cloud/anatomy_fetcher.py"],
+      "pattern": "default=\"codepawl-ct\"",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep CC BY 4.0 codepawl-ct (TotalSegmentator v2.0.1) as primary default in cloud/anatomy_fetcher.py (hubmap CDN 404, Human-Organ3D unlicensed) (L095)."
+    },
+    {
+      "id": "BH-033",
+      "lessonId": "L094",
+      "severity": "HIGH",
+      "globs": ["config/ZACK_D_3D_DNA.json"],
+      "pattern": "zack_d_3d_dna.v2",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep all 12 measured Zack D. reels (Batch 1+2+3) and zero-Blender benchmarks locked in ZACK_D_3D_DNA.json v2 (L094)."
+    },
+    {
+      "id": "BH-034",
+      "lessonId": "L097",
+      "severity": "CRITICAL",
+      "globs": ["cloud/colab_threejs_runner.py"],
+      "pattern": "playwright install-deps chromium > /dev/null 2>&1 || true",
+      "isRegex": false,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Never swallow missing Chromium shared-lib errors with `|| true`; install the 14 apt libs + fonts-noto-core fail-fast (L097)."
     }
   ]
 }
