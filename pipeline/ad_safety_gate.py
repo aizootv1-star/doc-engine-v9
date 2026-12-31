@@ -54,6 +54,15 @@ HIGH_CPM_FINANCE_TERMS = (
     "import",
 )
 
+SEBI_INDIA_MARKET_RE = re.compile(
+    r"\b(?:sebi|nse|bse|nifty|sensex|share\s+price|stock\s+price|stock\s+tip|target\s+price|multibagger|ipo\s+listing)\b",
+    re.I,
+)
+SEBI_LAG_DISCLAIMER_RE = re.compile(
+    r"(?:30[\s-]*day|thirty[\s-]*day|lagged\s+data|delayed\s+data|educational\s+purposes?\s+only|not\s+(?:sebi[- ]registered|investment\s+advice))",
+    re.I,
+)
+
 
 def sanitize_for_ypp(text: str) -> str:
     """Replace yellow-dollar documentary words with advertiser-safe high-CPM equivalents."""
@@ -107,6 +116,15 @@ def validate_ad_safety_detailed(
         warnings.append(
             f"Low high-CPM finance/supply-chain keyword density in Title+Description ({cpm_hits} < 2 recommended)."
         )
+
+    # India SEBI May 2026 (eff. July 1, 2026) uniform 30-day educational market-price data lag check
+    full_text = " ".join(txt for _, txt in text_blobs)
+    niche_l = str(episode.get("niche") or episode.get("channel") or "").lower()
+    if (niche_l in {"wealth", "business", "postmortem", "finance"} or SEBI_INDIA_MARKET_RE.search(full_text)) and SEBI_INDIA_MARKET_RE.search(full_text):
+        if not SEBI_LAG_DISCLAIMER_RE.search(full_text):
+            warnings.append(
+                "SEBI_30DAY_LAG_CHECK: Script references Indian securities/market prices without a 30-day data-lag or 'educational only / not investment advice' disclosure (SEBI May 2026 circular, eff. July 1, 2026)."
+            )
 
     if packaging and "midRollBreaksSec" in packaging:
         errors.extend(validate_midroll_breaks(episode, packaging["midRollBreaksSec"]))

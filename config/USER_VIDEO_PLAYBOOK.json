@@ -41,7 +41,7 @@
   "universalZeroGlitchPipeline": [
     "1. Audit-First (L083): If a reference video is given, run `python3 factory.py ref-audit --ref <video> --start <s> --dur <d> --out <dir>` BEFORE coding (exact BPM, cuts, luma, edge detail, motion, font).",
     "2. Style & Skill Routing: Select from full 1,087 styles + config/SKILL_PACK_MAP.json (42 pins + 8 packs; zero quarantined skills).",
-    "3. Bug-Hunt Pre-Check (L084): Run `python3 factory.py bug-hunt --strict` (20 BH-001..BH-020 rules + ruff + oxlint) -> MUST be 0/0.",
+    "3. Bug-Hunt Pre-Check (L084): Run `python3 factory.py bug-hunt --strict` (49 BH-001..BH-049 rules + ruff + oxlint) -> MUST be 0/0.",
     "4. Realism & Color Locks (L062): unified agx_punchy (base renderer NoToneMapping under EffectComposer), n8ao.gammaCorrection=false, PCFShadowMap, fog=0.0 in vacuum/cleanroom/macro, zero double-grain/double-grade, bt709 tv SAR 1:1 CFR.",
     "5. Stills-First Gate (L081 GATE-06): Render `stills_only=true` first, inspect PNGs side-by-side against ref with read_file, then run `factory.py approve-stills` before full MP4 render.",
     "6. Math-Coupled Geometry & Zero Flicker (L074/L082): Atomic multi-map PBR texture settle + full material keys (WALL-09 alternating-strobe check), labels bound to exact proj3(...) corners, continuous capsule SDFs (never s += 2).",
@@ -276,7 +276,7 @@
       "mustHave": [
         "0-5 hard cuts, continuous 3D camera flythrough/wormhole-ring/cutaway simulation, KINETIC>=88% (dark_noir_macro>=70%, LUMA>=40), STATIC<=5%, diff_p50>=10.0",
         "Muted overcast cinema grading (SAT 25-32%, LUMA 73-85) allowed for dramatic 3D explainers alongside rich mid-key palettes",
-        "Use `FigmaKeywordCaption` (#2563EB selection box + 4 white corner handles), bare hairline labels, or clean 1-line floating subtitle + subtle 'illustration' corner tag — ZERO boxed HUD cards",
+        "Use bare non-box `HairlineCallout`, `bare_centered_devanagari`, or clean 1-line floating subtitle + subtle 'illustration' corner tag (boxAllowed: false) — ZERO boxed HUD cards",
         "Bind 3d-animator, 3d-high-resolution-textures, 3d-metal-material, light-photorealistic-threejs-sets, shader-art-coding, threejs-shaders, zack-d-3d-cinema & real-sound"
       ]
     },

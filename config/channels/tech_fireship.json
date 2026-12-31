@@ -26,7 +26,7 @@
   "crtScanlines": true,
   "captionPreset": "minimal_doc",
   "fps": 30,
-  "ttsPreferred": "kokoro-local",
+  "ttsPreferred": "gemini-3.8-flash-tts",
   "cutPaceMedianSec": 2.2,
   "preferredFamilies": [
     "TechnicalDiagram",

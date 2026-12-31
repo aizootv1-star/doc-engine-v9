@@ -6,10 +6,15 @@ from __future__ import annotations
 import datetime as dt
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from v9_common import EPISODES_DIR, atomic_write_json, load_json
 
 DEFAULT_LEDGER_PATH = EPISODES_DIR / ".quota_ledger.json"
+try:
+    _PT_TZ: dt.tzinfo = ZoneInfo("America/Los_Angeles")
+except ZoneInfoNotFoundError:
+    _PT_TZ = dt.timezone.utc
 
 # 2026 verified YouTube Data API v3 isolated daily buckets + internal safety caps
 DAILY_LIMITS: dict[str, int] = {
@@ -35,7 +40,8 @@ class QuotaGuard:
             self.limits.update(limits)
 
     def _today(self) -> str:
-        return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+        # YouTube Data API v3 daily quotas reset at midnight Pacific Time (PT), not UTC.
+        return dt.datetime.now(_PT_TZ).strftime("%Y-%m-%d")
 
     def _load(self) -> dict[str, Any]:
         today = self._today()

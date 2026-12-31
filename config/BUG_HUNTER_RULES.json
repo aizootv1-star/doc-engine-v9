@@ -457,6 +457,72 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Keep Apache-2.0 canonical SajayR/omniasr-ctc-300m-forced-aligner (native Devanagari, no --romanize) as primary forced aligner (L101)."
+    },
+    {
+      "id": "BH-044",
+      "lessonId": "L102",
+      "severity": "CRITICAL",
+      "globs": ["src/runtime/stage_engine.js"],
+      "pattern": "2\\.51 \\* x \\+ 0\\.03",
+      "isRegex": true,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Never replace Minimal AgX (cgAgxPunchy, display-referred sRGB) with Narkowicz ACES approximation + double gamma pow(1/2.2) in stage_engine.js (L102)."
+    },
+    {
+      "id": "BH-045",
+      "lessonId": "L102",
+      "severity": "CRITICAL",
+      "globs": ["cloud/colab_threejs_runner.py"],
+      "pattern": "\"-shortest\"",
+      "isRegex": false,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Never use -shortest in colab_threejs_runner.py mux commands; use apad=whole_dur=<v_dur> + -t <v_dur> + AV drift verification (L102)."
+    },
+    {
+      "id": "BH-046",
+      "lessonId": "L102",
+      "severity": "CRITICAL",
+      "globs": [".github/workflows/*.yml"],
+      "pattern": "--source hubmap-mit",
+      "isRegex": false,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "hubmap-mit jsDelivr endpoint returns HTTP 404; use codepawl-ct primary (+ humanatlas-hra opt-in) in workflows (L102)."
+    },
+    {
+      "id": "BH-047",
+      "lessonId": "L102",
+      "severity": "HIGH",
+      "globs": ["pipeline/gemini_client_v9.py"],
+      "pattern": "gemini-(?:2\\.5|3\\.5|3\\.7)-flash(?=[\\\"'])",
+      "isRegex": true,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Use live GA 2026 fallback chain (gemini-3.6-flash, gemini-3.5-flash-lite, gemini-3.1-flash-lite) in gemini_client_v9.py (L102)."
+    },
+    {
+      "id": "BH-048",
+      "lessonId": "L102",
+      "severity": "HIGH",
+      "globs": ["pipeline/hindi_align_bridge.py"],
+      "pattern": "windows = plan_audio_chunks(",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep chunked 10-min window invocation (plan_audio_chunks) active inside align_audio_words() for long-form Hindi alignment (L102)."
+    },
+    {
+      "id": "BH-049",
+      "lessonId": "L103",
+      "severity": "HIGH",
+      "globs": ["pipeline/*.py", "config/channels/*.json"],
+      "pattern": "\"(?:captionPreset|preset)\":\\s*\"high_contrast_pill\"|\"ttsPreferred\":\\s*\"kokoro-local\"",
+      "isRegex": true,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Converge directors & channels onto non-box caption presets (bare_centered_devanagari/minimal_doc) and gemini-3.8-flash-tts (L103)."
     }
   ]
 }

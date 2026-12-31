@@ -588,7 +588,11 @@ def build_unified_plan(
         "fps": 30,
         "renderMode": "hybrid",
         "formatPack": ch_cfg.get("formatPack", "omni-neutral-16x9"),
-        "captionPreset": "high_contrast_pill",
+        "captionPreset": (
+            str(ch_cfg.get("captionPreset"))
+            if str(ch_cfg.get("captionPreset") or "") not in {"", "hormozi_pop", "high_contrast_pill"}
+            else "bare_centered_devanagari"
+        ),
         "channelPalette": ch_cfg.get("palette"),
         "postProcessing": {
             "lutPreset": ch_cfg.get("lutPreset", "clean_daylight"),

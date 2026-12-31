@@ -972,7 +972,7 @@
   },
   "typographyContract": {
     "primary": "ZackMinimalCaption (1-3 centered bold white words, soft shadow only, ZERO box/pill)",
-    "secondary": "FigmaKeywordCaption (#2563EB selection on 1 keyword) or HairlineCallout ('1 clove', 'SA Node', ZERO box)",
+    "secondary": "HairlineCallout ('1 clove', 'SA Node', ZERO box, boxAllowed: false) or bare_centered_devanagari",
     "disclosure": "IllustrationBadge (tiny subtle 'illustration' corner label on stylized medical/micro/cosmic cutaways)"
   },
   "btsSponsoredRef": {

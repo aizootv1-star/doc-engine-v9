@@ -61,6 +61,10 @@ AUDIO_PRESETS = {
         "aresample=48000,loudnorm=I=-14.2:LRA=5.2:TP=-1.5,"
         "aresample=192000,alimiter=limit=0.84:attack=3:release=40:asc=true:level=disabled,aresample=48000"
     ),
+    "dark_glass": (
+        "aresample=48000,loudnorm=I=-14.2:LRA=4.2:TP=-1.5,"
+        "aresample=192000,alimiter=limit=0.84:attack=3:release=40:asc=true:level=disabled,aresample=48000"
+    ),
     "standard": (
         "aresample=48000,loudnorm=I=-14.2:LRA=4.0:TP=-1.5,"
         "aresample=192000,alimiter=limit=0.84:attack=3:release=40:asc=true:level=disabled,aresample=48000"
@@ -68,7 +72,62 @@ AUDIO_PRESETS = {
     "copy_master": (
         "aresample=192000,alimiter=limit=0.84:attack=3:release=40:asc=true:level=disabled,aresample=48000"
     ),
+    "auto": "",
 }
+
+
+def resolve_audio_filter(audio_preset: str, audio_path: Path | None, video_dur_sec: float) -> tuple[str, str]:
+    """Pick audio filter chain with exact apad=whole_dur (ZERO -shortest!)."""
+    chosen = audio_preset
+    if chosen == "auto":
+        name_l = (audio_path.name.lower() if audio_path else "")
+        chosen = "copy_master" if "master_v9" in name_l else "zack_dry_explainer"
+    base_af = AUDIO_PRESETS.get(chosen) or AUDIO_PRESETS["zack_dry_explainer"]
+    af = f"{base_af},apad=whole_dur={max(0.1, video_dur_sec):.4f}"
+    return chosen, af
+
+
+def _probe_stream_duration(media_path: Path, stream_sel: str = "v:0") -> float:
+    try:
+        out = subprocess.check_output(
+            [
+                "ffprobe", "-v", "error",
+                "-select_streams", stream_sel,
+                "-show_entries", "stream=duration",
+                "-of", "default=nw=1:nk=1",
+                str(media_path),
+            ],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        return float(out) if out and out != "N/A" else 0.0
+    except Exception:
+        return 0.0
+
+
+def _verify_post_aac_tp(mp4_path: Path, max_tp_db: float = -1.0) -> float:
+    """Measure final encoded AAC true-peak via ebur128=peak=true (reusing color_conform_v9 when importable)."""
+    try:
+        pipe_dir = str(Path(__file__).resolve().parent.parent / "pipeline")
+        if pipe_dir not in sys.path:
+            sys.path.insert(0, pipe_dir)
+        from color_conform_v9 import verify_post_aac_tp as _cc_tp  # type: ignore
+
+        return float(_cc_tp(mp4_path, max_tp_db=max_tp_db))
+    except ImportError:
+        import re
+
+        proc = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-nostats", "-i", str(mp4_path), "-af", "ebur128=peak=true", "-f", "null", "-"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        matches = re.findall(r"Peak:\s*(-?[0-9.]+)\s*dBFS", proc.stderr)
+        tp = float(matches[-1]) if matches else -99.0
+        if tp > max_tp_db:
+            raise RuntimeError(f"POST_AAC_TP_FAIL: {mp4_path.name} Peak {tp:.2f} dBFS > {max_tp_db:.2f} dBTP")
+        return tp
 
 
 def _sha256_file(path: Path) -> str:
@@ -287,10 +346,15 @@ def render_threejs_scene(
                 concat_txt = seg_root / "concat.txt"
                 concat_txt.write_text("".join(f"file '{seg_root / m['file']}'\n" for m in manifest), encoding="utf-8")
                 out_path.parent.mkdir(parents=True, exist_ok=True)
+                v_dur = frames / float(max(1, fps))
                 mux_cmd = ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(concat_txt)]
                 if audio_path and audio_path.is_file():
-                    af = AUDIO_PRESETS.get(audio_preset, AUDIO_PRESETS["zack_dry_explainer"])
-                    mux_cmd += ["-i", str(audio_path), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-af", af, "-shortest"]
+                    _, af = resolve_audio_filter(audio_preset, audio_path, v_dur)
+                    mux_cmd += [
+                        "-i", str(audio_path), "-map", "0:v", "-map", "1:a",
+                        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+                        "-af", af, "-t", f"{v_dur:.4f}",
+                    ]
                 else:
                     mux_cmd += ["-c:v", "copy"]
                 mux_cmd += ["-movflags", "+faststart", str(out_path)]
@@ -299,18 +363,18 @@ def render_threejs_scene(
                 browser.close()
             else:
                 out_path.parent.mkdir(parents=True, exist_ok=True)
+                v_dur = frames / float(max(1, fps))
                 ff_cmd = [
                     "ffmpeg", "-y", "-v", "error",
                     "-f", "image2pipe", "-vcodec", "mjpeg", "-r", str(fps), "-i", "-",
                 ]
                 if audio_path and audio_path.is_file():
-                    af = AUDIO_PRESETS.get(audio_preset, AUDIO_PRESETS["zack_dry_explainer"])
+                    _, af = resolve_audio_filter(audio_preset, audio_path, v_dur)
                     ff_cmd += [
                         "-i", str(audio_path),
                         "-map", "0:v", "-map", "1:a",
                         "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
-                        "-af", af,
-                        "-shortest",
+                        "-af", af, "-t", f"{v_dur:.4f}",
                     ]
                 ff_cmd += [
                     "-c:v", "libx264", "-preset", "fast", "-crf", "18",
@@ -325,9 +389,17 @@ def render_threejs_scene(
                 for i in range(frames):
                     if capture == "screenshot":
                         page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", i)
+                        if i == 0:
+                            audit_res = page.evaluate("() => (typeof window.__STAGE_AUDIT__ === 'function' ? window.__STAGE_AUDIT__() : null)")
+                            if isinstance(audit_res, dict) and audit_res.get("ok") is False:
+                                raise RuntimeError(f"STAGE_AUDIT_FAIL: {audit_res}")
                         ff.stdin.write(page.screenshot(type="jpeg", quality=92))
                     else:
                         data_url = page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", i)
+                        if i == 0:
+                            audit_res = page.evaluate("() => (typeof window.__STAGE_AUDIT__ === 'function' ? window.__STAGE_AUDIT__() : null)")
+                            if isinstance(audit_res, dict) and audit_res.get("ok") is False:
+                                raise RuntimeError(f"STAGE_AUDIT_FAIL: {audit_res}")
                         ff.stdin.write(base64.b64decode(data_url.split(",", 1)[1]))
                     if i == 0 or (i + 1) % 30 == 0 or (i + 1) == frames:
                         el = time.time() - t_ren
@@ -341,6 +413,18 @@ def render_threejs_scene(
     finally:
         httpd.shutdown()
 
+    post_aac_tp_db: float | None = None
+    av_drift_ms: float | None = None
+    if mode == "anim" and audio_path and audio_path.is_file() and out_path.is_file():
+        post_aac_tp_db = round(_verify_post_aac_tp(out_path, max_tp_db=-1.0), 2)
+        out_v = _probe_stream_duration(out_path, "v:0")
+        out_a = _probe_stream_duration(out_path, "a:0")
+        if out_v > 0.0 and out_a > 0.0:
+            drift_s = abs(out_v - out_a)
+            av_drift_ms = round(drift_s * 1000.0, 1)
+            if drift_s > 0.05:
+                raise RuntimeError(f"AV_SYNC_DRIFT_FAIL: |v={out_v:.3f}s - a={out_a:.3f}s| = {drift_s:.3f}s > 0.05s")
+
     return {
         "ok": out_path.is_file() and out_path.stat().st_size > 1024,
         "out": str(out_path),
@@ -351,6 +435,8 @@ def render_threejs_scene(
         "renderSec": round(render_sec, 2),
         "totalSec": round(time.time() - t0, 2),
         "msPerFrame": round((render_sec / max(1, 1 if mode == "still" else frames)) * 1000, 1),
+        "postAacTruePeakDb": post_aac_tp_db,
+        "avDriftMs": av_drift_ms,
     }
 
 

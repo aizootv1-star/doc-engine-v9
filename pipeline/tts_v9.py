@@ -385,6 +385,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--whisper-model", default=None, help="Override faster-whisper model size (e.g. tiny, small).")
     parser.add_argument("--fast-align", action="store_true", help="Zero-CPU instant proportional alignment (default on Android phone).")
     parser.add_argument("--whisper", action="store_true", help="Force Whisper neural alignment even on Android phone.")
+    parser.add_argument(
+        "--aligner",
+        choices=("auto", "omniasr", "whisper", "fast"),
+        default="auto",
+        help="Word-alignment backend: auto (Termux=fast, Cloud=omniasr->whisper->fast), omniasr, whisper, or fast.",
+    )
     parser.add_argument("--max-words-per-chunk", type=int, default=360, help="Chapter-chunk size for 15-20 min episodes.")
     parser.add_argument("-q", "--compact", action="store_true", help="Low-token compact summary output.")
     args = parser.parse_args(argv)
@@ -478,18 +484,53 @@ def main(argv: list[str] | None = None) -> int:
             print("TTS stage:", res_tts)
 
     is_android = "ANDROID_ROOT" in os.environ or "com.termux" in os.environ.get("PREFIX", "")
-    use_fast = (args.fast_align or is_android) and not args.whisper
+    if args.fast_align:
+        selected_aligner = "fast"
+    elif args.whisper:
+        selected_aligner = "whisper"
+    elif args.aligner != "auto":
+        selected_aligner = args.aligner
+    elif is_android:
+        selected_aligner = "fast"
+    else:
+        from hindi_align_bridge import probe_aligners
+
+        probe = probe_aligners()
+        if probe.get("ctc_forced_aligner_cli"):
+            selected_aligner = "omniasr"
+        elif probe.get("faster_whisper_py"):
+            selected_aligner = "whisper"
+        else:
+            selected_aligner = "fast"
+
+    def _run_align() -> dict[str, Any]:
+        if selected_aligner == "fast":
+            return fast_duration_align(raw_wav, ep, ts_json)
+        if selected_aligner == "omniasr":
+            from hindi_align_bridge import align_audio_words
+
+            tx_path = ep_dir / "audio" / "_vo_transcript.txt"
+            tx_path.parent.mkdir(parents=True, exist_ok=True)
+            tx_path.write_text(full_script, encoding="utf-8")
+            ep_lang = str(ep.get("language") or "hin").lower()
+            ctc_lang = "eng" if ep_lang.startswith("en") else "hin"
+            chunks_p = ep_dir / "audio" / "tts_chunks.json"
+            return align_audio_words(
+                raw_wav,
+                transcript_txt=tx_path,
+                lang=ctc_lang,
+                out_json=ts_json,
+                whisper_model=whisper_model,
+                chunks_manifest=chunks_p if chunks_p.is_file() else None,
+            )
+        return extract_word_timestamps(raw_wav, ts_json, model_size=whisper_model)
 
     res_align = dag.run_stage(
         "whisper_align",
-        inputs=[raw_wav, full_script, "fast" if use_fast else "whisper"],
+        inputs=[raw_wav, full_script, selected_aligner],
         outputs=[ts_json],
-        fn=lambda: (
-            fast_duration_align(raw_wav, ep, ts_json)
-            if use_fast
-            else extract_word_timestamps(raw_wav, ts_json, model_size=whisper_model)
-        ),
-        params={"whisper_model": "fast_phone" if use_fast else whisper_model},
+        fn=_run_align,
+        params={"aligner": selected_aligner, "whisper_model": "fast_phone" if selected_aligner == "fast" else whisper_model},
         force=args.force,
     )
     if not args.compact:

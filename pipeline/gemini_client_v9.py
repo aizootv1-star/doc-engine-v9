@@ -142,7 +142,7 @@ def _post_with_rotation(
 
     url = "https://generativelanguage.googleapis.com/v1beta/interactions"
     model_chain: list[str] = [model_id]
-    for fb in ("gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash"):
+    for fb in ("gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
         if fb not in model_chain:
             model_chain.append(fb)
 
@@ -219,7 +219,8 @@ def generate_json(
 ) -> dict[str, Any]:
     """Call Gemini `/v1beta/interactions` expecting a JSON object, with 8-key rotation + 503 model fallback."""
     resolved_model = model_id or load_models_config()["llm"]["reasoning_deep"]
-    ck = hashlib.sha256(f"json|{resolved_model}|{temperature}|{system_instruction}|{prompt}".encode("utf-8")).hexdigest()[:20]
+    temp = max(0.0, min(1.0, float(temperature)))
+    ck = hashlib.sha256(f"json|{resolved_model}|{temp}|{system_instruction}|{prompt}".encode("utf-8")).hexdigest()[:20]
     if use_cache:
         cached = _cache_read(ck, cache_dir)
         if cached is not None:
@@ -229,7 +230,7 @@ def generate_json(
     payload: dict[str, Any] = {
         "model": resolved_model,
         "input": [{"type": "text", "text": f"{full_prompt}\n\nReturn ONLY a valid JSON object (no prose)."}],
-        "generation_config": {"temperature": temperature},
+        "generation_config": {"temperature": temp},
     }
 
     body = _post_with_rotation(resolved_model, payload, repo_root=repo_root)
@@ -252,7 +253,8 @@ def critique_images(
 ) -> dict[str, Any]:
     """Send 1+ local PNG/JPG images + prompt to Gemini Vision `/v1beta/interactions` expecting JSON critique."""
     resolved_model = model_id or load_models_config()["llm"]["reasoning_deep"]
-    hasher = hashlib.sha256(f"vlm|{resolved_model}|{temperature}|{system_instruction}|{prompt}".encode("utf-8"))
+    temp = max(0.0, min(1.0, float(temperature)))
+    hasher = hashlib.sha256(f"vlm|{resolved_model}|{temp}|{system_instruction}|{prompt}".encode("utf-8"))
     items: list[dict[str, Any]] = []
     if system_instruction.strip():
         items.append({"type": "text", "text": system_instruction.strip()})
@@ -273,7 +275,7 @@ def critique_images(
     payload: dict[str, Any] = {
         "model": resolved_model,
         "input": items,
-        "generation_config": {"temperature": temperature},
+        "generation_config": {"temperature": temp},
     }
 
     body = _post_with_rotation(resolved_model, payload, quota_bucket="gemini_llm_calls", repo_root=repo_root)
@@ -292,7 +294,7 @@ def probe_gemini_client(repo_root: Path = PROJECT_ROOT) -> dict[str, Any]:
         "defaultModel": cfg["llm"]["reasoning_deep"],
         "endpoint": "/v1beta/interactions",
         "apiRevision": "2026-05-20",
-        "fallbackModels": ["gemini-3.5-flash", "gemini-3.1-flash-lite"],
+        "fallbackModels": ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
         "transport": "stdlib_urllib_rest",
         "maxConcurrency": 1,
         "minIntervalSec": _MIN_REQ_INTERVAL_S,

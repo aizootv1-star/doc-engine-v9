@@ -39,6 +39,11 @@ on:
         required: false
         type: boolean
         default: false
+      require_ticket:
+        description: "Enforce GATE-10 HMAC render_ticket.json check (auto-enables when shot_plan.json or render_ticket.json exists)"
+        required: false
+        type: boolean
+        default: false
       realism_profile:
         description: "Universal 8-Law PBR Realism profile (swangle_cpu_cinema | swangle_cpu_hero | colab_t4_imax)"
         required: false
@@ -147,7 +152,13 @@ jobs:
           if [ "${{ inputs.stills_only }}" != "true" ] && [ "${{ inputs.allow_unapproved_render }}" != "true" ]; then
             RECEIPT_FLAG="--require-stills-receipt"
           fi
-          python3 pipeline/factory_gate.py --episode "$EP_DIR/episode.v9.json" $DEMO_FLAG $RECEIPT_FLAG
+          TICKET_FLAG=""
+          if [ "${{ inputs.stills_only }}" != "true" ] && [ "${{ inputs.allow_unapproved_render }}" != "true" ]; then
+            if [ "${{ inputs.require_ticket }}" = "true" ] || [ -f "$EP_DIR/plan/render_ticket.json" ] || [ -f "$EP_DIR/plan/shot_plan.json" ]; then
+              TICKET_FLAG="--require-ticket"
+            fi
+          fi
+          python3 pipeline/factory_gate.py --episode "$EP_DIR/episode.v9.json" $DEMO_FLAG $RECEIPT_FLAG $TICKET_FLAG
 
       - name: Verify Strict Colab GPU Barrier (if required)
         env:
@@ -359,7 +370,10 @@ jobs:
           echo "Cloud auto-sync flags: SHOTCRAFT=$SYNC_SHOTCRAFT IMG2THREEJS=$SYNC_IMG2THREEJS MENGTO=$SYNC_MENGTO"
           SYNC_SHOTCRAFT=$SYNC_SHOTCRAFT SYNC_IMG2THREEJS=$SYNC_IMG2THREEJS SYNC_MENGTO=$SYNC_MENGTO bash scripts/sync_cloud_engines.sh auto
           if grep -q '"AnatomyXRay3D"' "$EP_DIR/episode.v9.json"; then
-            python3 cloud/anatomy_fetcher.py --source hubmap-mit
+            python3 cloud/anatomy_fetcher.py --source codepawl-ct
+            if grep -qiE 'humanatlas|3d-vh-' "$EP_DIR/episode.v9.json" "$EP_DIR/render_plan.json" 2>/dev/null; then
+              python3 cloud/anatomy_fetcher.py --source humanatlas-hra
+            fi
           fi
           python3 - << 'PY'
           import concurrent.futures, json, os, pathlib, shutil, subprocess, threading, time
@@ -1015,6 +1029,13 @@ jobs:
               args.extend(["--grain", str(int(pp["grainStrength"]))])
           if pp.get("crtScanlines"):
               args.append("--crt-scanlines")
+          if pp.get("alreadyGrained"):
+              args.append("--already-grained")
+          if pp.get("gradeMode"):
+              args.extend(["--grade-mode", str(pp["gradeMode"])])
+          tk_p = pathlib.Path("episodes/${{ inputs.episode_slug }}/plan/render_ticket.json")
+          if tk_p.is_file():
+              args.extend(["--ticket", str(tk_p)])
           print(" ".join(args))
           PY
           )

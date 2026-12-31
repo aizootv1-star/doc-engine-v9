@@ -299,6 +299,11 @@ def main(argv: list[str] | None = None) -> int:
     p_sn = sub.add_parser("snapcn", help="MIT snapcn motion-check, anti-patterns & music analyzer")
     p_sn.add_argument("args", nargs=argparse.REMAINDER)
 
+    p_tk = sub.add_parser("ticket", help="Mint or verify v10 HMAC plan/render_ticket.json (exit 42 on drift/tamper)")
+    p_tk.add_argument("action", choices=["mint", "verify"])
+    p_tk.add_argument("--episode-dir", type=Path, required=True)
+    p_tk.add_argument("--ticket", type=Path, default=None)
+
     ns = ap.parse_args(argv)
     if ns.cmd == "status":
         rc1 = _py("doctor_v9.py", ["--compact"])
@@ -622,6 +627,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if ns.cmd in {"ui-sfx", "mocap", "motion-recreate", "open-edits", "snapcn"}:
         return _py("vendor_tools_bridge.py", [ns.cmd, *list(ns.args or [])])
+
+    if ns.cmd == "ticket":
+        if ns.action == "mint":
+            return _py("ticket_mint.py", ["mint", "--episode-dir", str(ns.episode_dir)])
+        tk_path = ns.ticket or (ns.episode_dir / "plan" / "render_ticket.json")
+        return _py("ticket_mint.py", ["verify", "--ticket", str(tk_path), "--episode-dir", str(ns.episode_dir)])
 
     return 1
 

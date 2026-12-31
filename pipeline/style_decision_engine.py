@@ -7,9 +7,9 @@ Solves "1,038 style catalog mein kab kahan kaunsa style use karein?" with ZERO c
   Axis 3: Semantic Domain + Full `1,038`-Entry Catalog Match (+5.0/token + mood/domain priors)
   Axis 4: Anti-Slop Diversity & Live-Engine Readiness (zero repeats, zero unavailable stubs!)
 
-ALL 7 catalog pools (`remotion-v9`, `explainer-video`, `cpp-3d`, `3d-animator-look`,
-`video-shotcraft`, `deepesh-style`, `img2threejs-pbr`) genuinely compete on a unified
-leaderboard for EVERY channel and EVERY act. Logs `whyChosen`, `topOverall`, and
+ALL 9 catalog pools (`remotion-v9`, `explainer-video`, `cpp-3d`, `3d-animator-look`,
+`video-shotcraft`, `deepesh-style`, `img2threejs-pbr`, `hyperframes`, `skillry-motion`) genuinely compete on a unified
+leaderboard for EVERY channel and EVERY act (`1,087` total styles). Logs `whyChosen`, `topOverall`, and
 `outsideChannelPool` so every cross-channel pick is transparent.
 """
 
@@ -34,6 +34,8 @@ LIVE_CATALOG_ENGINES = frozenset({
     "video-shotcraft",
     "deepesh-style",
     "img2threejs-pbr",
+    "hyperframes",
+    "skillry-motion",
 })
 
 
@@ -241,7 +243,7 @@ def decide_beat_style(
         tag = " [OUTSIDE_CHANNEL_POOL]" if outside else ""
         dom_lbl = best_domain["domain"] if best_domain else "general"
         reason = (
-            f"open-1038 winner={render_engine}/{engine_style_id} score={win_score:.1f}"
+            f"open-1087 winner={render_engine}/{engine_style_id} score={win_score:.1f}"
             f"{tag} domain={dom_lbl}({matched_dom_kws[:3]}) tok={win_ov[:4]} act={act}"
         )
     elif top_rem:

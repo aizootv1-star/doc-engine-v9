@@ -5554,6 +5554,140 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn("imax_cinematic", am9.AUDIO_PRESETS)
         self.assertEqual(am9.AUDIO_PRESETS["zack_dry_explainer"]["bgm_highpass_hz"], 95)
 
+    def test_108_v10_1_waveA_agx_sync_omniasr_and_models(self) -> None:
+        """Verify L102: verbatim cgAgxPunchy (no double gamma), border/tofu guards, zero -shortest, omniasr & 2026 GA fallback."""
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        _sys.path.insert(0, str(ROOT_DIR / "cloud"))
+        import colab_threejs_runner as c3r  # type: ignore
+        import hindi_align_bridge as hab  # type: ignore
+        import gemini_client_v9 as gc9  # type: ignore
+
+        se = (ROOT_DIR / "src" / "runtime" / "stage_engine.js").read_text(encoding="utf-8")
+        self.assertIn("vec3 cgAgxPunchy(vec3 col)", se)
+        self.assertIn("this.renderer.toneMapping = THREE.NoToneMapping;", se)
+        self.assertNotIn("2.51 * x + 0.03", se)
+        self.assertNotIn("pow(c, vec3(1.0 / 2.2))", se)
+        self.assertIn("has4SideBorder", se)
+        self.assertIn("FATAL_FONT_TOFU", se)
+
+        # Colab runner: zero -shortest, dark_glass/auto presets, apad+ -t + TP/AV drift
+        c3_src = (ROOT_DIR / "cloud" / "colab_threejs_runner.py").read_text(encoding="utf-8")
+        self.assertNotIn('"-shortest"', c3_src)
+        self.assertIn("dark_glass", c3r.AUDIO_PRESETS)
+        self.assertIn("auto", c3r.AUDIO_PRESETS)
+        chosen_auto, af_auto = c3r.resolve_audio_filter("auto", Path("/ep/audio/master_v9.wav"), 12.5)
+        self.assertEqual(chosen_auto, "copy_master")
+        self.assertIn("apad=whole_dur=12.5000", af_auto)
+        self.assertIn("postAacTruePeakDb", c3_src)
+        self.assertIn("avDriftMs", c3_src)
+
+        # omniasr: --split_size word, flat+nested segment parser, chunk invocation
+        cmd = hab.build_ctc_command("ctc-forced-aligner", Path("a.wav"), Path("t.txt"))
+        self.assertIn("--split_size", cmd)
+        self.assertIn("word", cmd)
+        flat_words = hab.parse_ctc_word_segments(
+            {"segments": [{"start": 0.1, "end": 0.4, "text": "दिल"}, {"start": 0.4, "end": 0.9, "text": "धड़कता"}]},
+            offset_sec=10.0,
+        )
+        self.assertEqual(len(flat_words), 2)
+        self.assertAlmostEqual(flat_words[0]["start"], 10.1, places=3)
+        nested_words = hab.parse_ctc_word_segments(
+            {"segments": [{"words": [{"start": 0.0, "end": 0.25, "text": "एक"}]}]},
+        )
+        self.assertEqual(nested_words, [{"word": "एक", "start": 0.0, "end": 0.25}])
+        hab_src = (ROOT_DIR / "pipeline" / "hindi_align_bridge.py").read_text(encoding="utf-8")
+        self.assertIn("windows = plan_audio_chunks(", hab_src)
+        tts_src = (ROOT_DIR / "pipeline" / "tts_v9.py").read_text(encoding="utf-8")
+        self.assertIn('"--aligner"', tts_src)
+
+        # Workflow: codepawl-ct (no 404 hubmap-mit), --require-ticket, --ticket forwarding
+        wf = (ROOT_DIR / ".github" / "workflows" / "v9-factory.yml").read_text(encoding="utf-8")
+        self.assertNotIn("--source hubmap-mit", wf)
+        self.assertIn("--source codepawl-ct", wf)
+        self.assertIn("--require-ticket", wf)
+        self.assertIn("--already-grained", wf)
+        self.assertIn('"--ticket"', wf)
+
+        # Gemini 2026 GA fallback chain + temperature clamp
+        probe = gc9.probe_gemini_client()
+        self.assertEqual(probe["fallbackModels"], ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"])
+        gc_src = (ROOT_DIR / "pipeline" / "gemini_client_v9.py").read_text(encoding="utf-8")
+        self.assertNotIn('"gemini-2.5-flash"', gc_src)
+        self.assertNotIn('"gemini-3.5-flash"', gc_src)
+        self.assertIn("max(0.0, min(1.0, float(temperature)))", gc_src)
+
+    def test_109_v10_1_waveBC_directors_yt2026_and_sebi(self) -> None:
+        """Verify L103 & L104: ticket CLI, 9-engine 1,087 style pool, non-box presets, PT quota, 50MB/C2PA YT & SEBI lag."""
+        import importlib.util
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import ad_safety_gate as asg  # type: ignore
+        import quota_guard as qg  # type: ignore
+        import style_decision_engine as sde  # type: ignore
+
+        self.assertIn("hyperframes", sde.LIVE_CATALOG_ENGINES)
+        self.assertIn("skillry-motion", sde.LIVE_CATALOG_ENGINES)
+        self.assertEqual(len(sde.LIVE_CATALOG_ENGINES), 9)
+
+        fireship = json.loads((ROOT_DIR / "config" / "channels" / "tech_fireship.json").read_text(encoding="utf-8"))
+        self.assertEqual(fireship["ttsPreferred"], "gemini-3.8-flash-tts")
+        self.assertEqual(fireship["stylePolicy"], "open_1038_catalog")  # legacy invariant preserved
+
+        fac_src = (ROOT_DIR / "factory.py").read_text(encoding="utf-8")
+        self.assertIn('add_parser("ticket"', fac_src)
+        self.assertIn('return _py("ticket_mint.py"', fac_src)
+
+        # Quota reset timezone is Pacific Time (America/Los_Angeles)
+        self.assertIn("America/Los_Angeles", (ROOT_DIR / "pipeline" / "quota_guard.py").read_text(encoding="utf-8"))
+        self.assertRegex(qg.QuotaGuard(ledger_path=Path(tempfile.gettempdir()) / "q_none.json")._today(), r"^\d{4}-\d{2}-\d{2}$")
+
+        # 2026 YT upload API: 50MB limit, containsSyntheticMedia, paidProductPlacementDetails
+        yu_spec = importlib.util.spec_from_file_location("yt_upload_test", ROOT_DIR / "vendor" / "yt_editor_extras" / "yt_upload.py")
+        assert yu_spec and yu_spec.loader
+        yu = importlib.util.module_from_spec(yu_spec)
+        yu_spec.loader.exec_module(yu)
+        body = yu.build_body({
+            "title": "Test Title",
+            "containsSyntheticMedia": True,
+            "hasPaidProductPlacement": False,
+        })
+        self.assertTrue(body["status"]["containsSyntheticMedia"])
+        self.assertEqual(body["paidProductPlacementDetails"], {"hasPaidProductPlacement": False})
+        self.assertIn("50 * 1024 * 1024", (ROOT_DIR / "vendor" / "yt_editor_extras" / "yt_upload.py").read_text(encoding="utf-8"))
+
+        # Termux-safe thumbnail analyzer (PIL fallback + under_50mb)
+        at_spec = importlib.util.spec_from_file_location("analyze_thumb_test", ROOT_DIR / "vendor" / "youtube_auto" / "scripts" / "analyze_thumbnail.py")
+        assert at_spec and at_spec.loader
+        at = importlib.util.module_from_spec(at_spec)
+        at_spec.loader.exec_module(at)
+        with tempfile.TemporaryDirectory() as td:
+            tp = Path(td) / "thumb.png"
+            arr = np.zeros((720, 1280, 3), dtype=np.uint8)
+            arr[:, :640] = [18, 24, 32]
+            arr[:, 640:] = [235, 240, 245]
+            Image.fromarray(arr).save(tp)
+            rep = at._analyze_with_pil(tp)
+            self.assertEqual(rep["backend"], "pil_numpy_fallback")
+            self.assertTrue(rep["under_50mb"])
+            self.assertTrue(rep["meets_1280x720"])
+
+        # SEBI 30-day lag warning
+        _, warns_no_disc = asg.validate_ad_safety_detailed({
+            "title": "NSE Stock Price Analysis",
+            "niche": "wealth",
+            "beats": [{"id": "b1", "durationSec": 5.0, "narration": "Aaj NIFTY aur Reliance share price ka breakdown."}],
+        })
+        self.assertTrue(any("SEBI_30DAY_LAG_CHECK" in w for w in warns_no_disc), warns_no_disc)
+        _, warns_with_disc = asg.validate_ad_safety_detailed({
+            "title": "NSE Stock Price Analysis",
+            "niche": "wealth",
+            "beats": [{"id": "b1", "durationSec": 5.0, "narration": "30-day lagged data used for educational purposes only. NIFTY analysis."}],
+        })
+        self.assertFalse(any("SEBI_30DAY_LAG_CHECK" in w for w in warns_with_disc), warns_with_disc)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

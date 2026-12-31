@@ -232,7 +232,11 @@ def compile_visual_script_to_episode(vdoc: dict[str, Any]) -> dict[str, Any]:
         "fps": int(vdoc.get("fps") or 30),
         "renderMode": "hybrid",
         "formatPack": ch_cfg.get("formatPack", "omni-neutral-16x9"),
-        "captionPreset": "high_contrast_pill",
+        "captionPreset": (
+            str(ch_cfg.get("captionPreset"))
+            if str(ch_cfg.get("captionPreset") or "") not in {"", "hormozi_pop", "high_contrast_pill"}
+            else "bare_centered_devanagari"
+        ),
         "channelPalette": ch_cfg.get("palette"),
         "postProcessing": {
             "lutPreset": vdoc["macroSheets"]["continuityBible"]["baseLutLabel"],

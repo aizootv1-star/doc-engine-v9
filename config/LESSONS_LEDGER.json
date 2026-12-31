@@ -1080,6 +1080,39 @@
       "fix": "Created src/runtime/stage_engine.js (kill-switches, ImmutableHarfBuzzCaptionLayer letterSpacing=0px, 4-subframe Halton motion blur + AgX/grain), added createDepthRaymarch2LayerMaterial (GLSL3 gl_FragDepth + RG16), upgraded cutout_depth_prep.py (CUDA ONNX, save_depth_rg16, 37x NumPy _fast_dilate, extract_plate_lighting, optional BiRefNet-lite MIT hook), added SSS & createRibcageGlassCageMaterial in ctOrganicTissueKit.ts, switched hindi_align_bridge.py to canonical Apache-2.0 SajayR/omniasr-ctc-300m-forced-aligner (native Devanagari, --star_frequency edges, 10-min chunks), and upgraded audio_master_v9.py + color_conform_v9.py (preset LRA, <120Hz split sidechain, -150ms J-cut world ambience, 0.45s twist vacuum, dynamic _ffmpeg_has_soxr, 4x 192kHz alimiter=0.84:level=disabled, ticket hdr_post_applied skip & verify_post_aac_tp).",
       "checkType": "file_exists",
       "target": "src/runtime/stage_engine.js"
+    },
+    {
+      "id": "L102",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "doc-engine-v10.1 Wave A: real cgAgxPunchy (no double gamma), box-border/tofu guards, zero -shortest Colab mux, omniasr chunked word parser, Cloud ticket+codepawl-ct & 2026 GA Gemini fallback",
+      "rootCause": "Neon High cross-audit against main @ d25dca3 found Narkowicz ACES + double pow(1/2.2) in stage_engine.js, border-radius:0 box/tofu misses, -shortest + missing dark_glass/auto/verify_post_aac_tp in colab_threejs_runner.py, dead plan_audio_chunks & nested-only word parser in hindi_align_bridge.py (never called by tts_v9.py), HTTP-404 hubmap-mit + missing --require-ticket/--ticket in v9-factory.yml, and deprecated gemini-3.5-flash/2.5-flash fallbacks.",
+      "fix": "Replaced agxPunchy with verbatim display-referred cgAgxPunchy + NoToneMapping, border/alpha>=0.08 box guard & Devanagari tofu ink probe in stage_engine.js; added dark_glass/auto presets, apad+ -t mux, __STAGE_AUDIT__, verify_post_aac_tp & AV-drift check in colab_threejs_runner.py; added 16k mono normalization, --split_size word, flat+nested parser & invoked plan_audio_chunks in hindi_align_bridge.py; wired --aligner auto|omniasr|whisper|fast into tts_v9.py; updated v9-factory.yml (codepawl-ct + auto humanatlas-hra, --require-ticket, --already-grained/--grade-mode/--ticket); updated gemini_client_v9.py to (gemini-3.6-flash, gemini-3.5-flash-lite, gemini-3.1-flash-lite) + [0,1] temperature clamp; locked BH-044..BH-048.",
+      "checkType": "code_note",
+      "target": "src/runtime/stage_engine.js",
+      "requiredPattern": "cgAgxPunchy"
+    },
+    {
+      "id": "L103",
+      "date": "2026-12-31",
+      "severity": "HIGH",
+      "title": "doc-engine-v10.1 Wave B: factory.py ticket CLI, single-director non-box caption convergence, tech_fireship TTS & 9-engine 1,087-style competition",
+      "rootCause": "factory.py lacked a ticket subcommand, factory_director.py/visual_script_critic.py/glass_reel_planner.py still hardcoded high_contrast_pill, tech_fireship.json cited kokoro-local, style_decision_engine.py omitted hyperframes & skillry-motion (1,038/7 instead of 1,087/9), and CHARACTER_ACTING_STACK/ZACK_D_3D_DNA/USER_VIDEO_PLAYBOOK retained stale Meta MMS & FigmaKeywordCaption box references.",
+      "fix": "Added factory.py ticket mint|verify; switched directors/glass planner off high_contrast_pill to channel-safe non-box presets; set tech_fireship ttsPreferred=gemini-3.8-flash-tts; added hyperframes & skillry-motion to LIVE_CATALOG_ENGINES (open-1087 while preserving stylePolicy=open_1038_catalog test invariant); synced CHARACTER_ACTING_STACK (Apache-2.0 omniasr), ZACK_D_3D_DNA/USER_VIDEO_PLAYBOOK (non-box HairlineCallout), FACTORY_AGENTS.md & FACTORY_BIBLE.md; locked BH-049.",
+      "checkType": "code_note",
+      "target": "pipeline/style_decision_engine.py",
+      "requiredPattern": "skillry-motion"
+    },
+    {
+      "id": "L104",
+      "date": "2026-12-31",
+      "severity": "HIGH",
+      "title": "doc-engine-v10.1 Wave C: 2026 YouTube PT quota reset, 50MB thumbnails, C2PA/paid-placement API, SEBI 30-day lag & Termux PIL thumbnail fallback",
+      "rootCause": "quota_guard.py reset daily caps on UTC instead of Pacific Time midnight; yt_upload.py capped thumbnails at 2 MB and lacked containsSyntheticMedia/paidProductPlacementDetails; analyze_thumbnail.py crashed without cv2 on Termux and missed under_50mb; ad_safety_gate.py lacked India SEBI May 2026 (eff. July 1, 2026) 30-day educational price-data lag warning.",
+      "fix": "Switched quota_guard._today() to ZoneInfo('America/Los_Angeles') with UTC fallback; upgraded yt_upload.py (50 MB thumbnail cap, optional containsSyntheticMedia & paidProductPlacementDetails part, 2026 Shorts note); added _analyze_with_pil Termux fallback + under_50mb in analyze_thumbnail.py; added SEBI_30DAY_LAG_CHECK warning in ad_safety_gate.py; pruned 96 dangling blender-skills symlinks from ~/.claude/skills.",
+      "checkType": "code_note",
+      "target": "pipeline/quota_guard.py",
+      "requiredPattern": "America/Los_Angeles"
     }
   ]
 }

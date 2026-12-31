@@ -108,7 +108,7 @@ def build_glass_reel_episode(
                 "typography": {
                     "headline": head,
                     "subline": narr,
-                    "preset": "high_contrast_pill",
+                    "preset": "minimal_doc",
                 },
                 "visualData": {
                     "renderEngine": "remotion-v9",

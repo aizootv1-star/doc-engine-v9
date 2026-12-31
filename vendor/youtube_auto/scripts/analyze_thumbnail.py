@@ -14,19 +14,64 @@ import sys
 from pathlib import Path
 
 
-def analyze(path: Path) -> dict:
-    try:
-        import cv2  # type: ignore
-        import numpy as np
-    except ImportError:
-        return {"error": "opencv-python + numpy required. pip install opencv-python numpy"}
+def _analyze_with_pil(path: Path) -> dict:
+    """Termux-safe PIL + NumPy fallback when opencv-python (`cv2`) is not installed."""
+    import numpy as np
+    from PIL import Image
 
-    img = cv2.imread(str(path))
-    if img is None:
-        return {"error": f"Could not read image: {path}"}
-    h, w = img.shape[:2]
-    size_bytes = path.stat().st_size
-    result: dict = {
+    with Image.open(path) as im:
+        rgb_im = im.convert("RGB")
+        w, h = rgb_im.size
+        size_bytes = path.stat().st_size
+        arr = np.asarray(rgb_im, dtype=np.float32)
+        gray = 0.2126 * arr[..., 0] + 0.7152 * arr[..., 1] + 0.0722 * arr[..., 2]
+
+        # Dominant colors via deterministic median-cut quantization (3 clusters)
+        q_im = rgb_im.resize((min(240, w), min(240, h))).quantize(colors=3)
+        pal = q_im.getpalette() or []
+        hist = q_im.histogram()
+        top = sorted([(cnt, i) for i, cnt in enumerate(hist[:3]) if cnt > 0], reverse=True)
+        tot = max(1, sum(c for c, _ in top))
+        dom_bgr = [
+            {"bgr": [pal[i * 3 + 2], pal[i * 3 + 1], pal[i * 3]], "share": round(c / tot, 3)}
+            for c, i in top
+            if len(pal) >= (i + 1) * 3
+        ]
+        dom_hex = ["#{:02X}{:02X}{:02X}".format(c["bgr"][2], c["bgr"][1], c["bgr"][0]) for c in dom_bgr]
+
+        previews_dir = Path.home() / "yt-analysis" / "thumb_previews"
+        previews_dir.mkdir(parents=True, exist_ok=True)
+        if h > w:
+            preview_sizes = (("68x120", 68, 120), ("138x246", 138, 246), ("270x480", 270, 480))
+            orient = "vertical"
+        elif abs((w / max(1, h)) - 1.0) < 0.08:
+            preview_sizes = (("120x120", 120, 120), ("246x246", 246, 246), ("480x480", 480, 480))
+            orient = "square"
+        else:
+            preview_sizes = (("120x68", 120, 68), ("246x138", 246, 138), ("480x270", 480, 270))
+            orient = "landscape"
+
+        preview_paths = {}
+        for size_name, sw, sh in preview_sizes:
+            p = previews_dir / f"{path.stem}_{size_name}.jpg"
+            rgb_im.resize((sw, sh), Image.Resampling.LANCZOS).save(p, quality=90)
+            preview_paths[size_name] = str(p)
+
+    contrast = round(float(gray.std()), 2)
+    luma = round(float(gray.mean()), 2)
+    verdicts = []
+    under_50mb = size_bytes < 50 * 1024 * 1024
+    if not under_50mb:
+        verdicts.append("OVER 50MB — compress thumbnail below YouTube 2026 50MB limit.")
+    if not (w >= 1280 and h >= 720) and w > h:
+        verdicts.append("LOW RES — landscape thumbnails should be at least 1280x720.")
+    if contrast < 40:
+        verdicts.append("LOW CONTRAST — luminance stddev < 40; boost figure-ground separation for 120px mobile feeds.")
+    else:
+        verdicts.append("GOOD CONTRAST — strong tonal range for mobile feeds.")
+
+    return {
+        "backend": "pil_numpy_fallback",
         "path": str(path),
         "file_size_bytes": size_bytes,
         "width": w,
@@ -34,6 +79,41 @@ def analyze(path: Path) -> dict:
         "aspect_ratio": round(w / h, 3) if h else None,
         "meets_1280x720": w >= 1280 and h >= 720,
         "under_2mb": size_bytes < 2 * 1024 * 1024,
+        "under_50mb": under_50mb,
+        "dominant_colors_bgr": dom_bgr,
+        "dominant_colors_hex": dom_hex,
+        "contrast_stddev": contrast,
+        "mean_luminance": luma,
+        "face_count": None,
+        "face_detection_note": "cv2 unavailable; Haar face & MSER text detection skipped (PIL+NumPy fallback)",
+        "orientation": orient,
+        "preview_paths": preview_paths,
+        "verdicts": verdicts,
+    }
+
+
+def analyze(path: Path) -> dict:
+    try:
+        import cv2  # type: ignore
+        import numpy as np
+    except ImportError:
+        return _analyze_with_pil(path)
+
+    img = cv2.imread(str(path))
+    if img is None:
+        return {"error": f"Could not read image: {path}"}
+    h, w = img.shape[:2]
+    size_bytes = path.stat().st_size
+    result: dict = {
+        "backend": "opencv",
+        "path": str(path),
+        "file_size_bytes": size_bytes,
+        "width": w,
+        "height": h,
+        "aspect_ratio": round(w / h, 3) if h else None,
+        "meets_1280x720": w >= 1280 and h >= 720,
+        "under_2mb": size_bytes < 2 * 1024 * 1024,
+        "under_50mb": size_bytes < 50 * 1024 * 1024,
     }
 
     pixels = img.reshape(-1, 3).astype("float32")
@@ -99,8 +179,8 @@ def analyze(path: Path) -> dict:
         pass
 
     verdicts = []
-    if not result["under_2mb"]:
-        verdicts.append("OVER 2MB — compress thumbnail below 2MB before uploading to YouTube Studio.")
+    if not result["under_50mb"]:
+        verdicts.append("OVER 50MB — compress thumbnail below YouTube 2026 50MB limit before uploading to Studio.")
     if not result["meets_1280x720"] and w > h:
         verdicts.append("LOW RES — landscape thumbnails should be at least 1280x720.")
     if result["contrast_stddev"] < 40:

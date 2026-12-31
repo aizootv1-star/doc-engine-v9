@@ -87,21 +87,23 @@ def validate(plan: dict) -> list[str]:
         tp = rp(thumb)
         if not tp.exists():
             errs.append(f"thumbnail not found: {thumb}")
-        elif tp.stat().st_size > 2 * 1024 * 1024:
-            errs.append(f"thumbnail is {tp.stat().st_size / 1e6:.1f} MB (YouTube max 2 MB) — use a JPG")
+        elif tp.stat().st_size > 50 * 1024 * 1024:
+            errs.append(f"thumbnail is {tp.stat().st_size / 1e6:.1f} MB (YouTube 2026 max 50 MB)")
     if plan.get("publishAt") and plan.get("privacy", "private") != "private":
         errs.append("publishAt requires privacy=private (YouTube holds it private until that time)")
     return errs
 
 
 def build_body(plan: dict) -> dict:
-    status = {
+    status: dict = {
         "privacyStatus": plan.get("privacy", "private"),
         "selfDeclaredMadeForKids": bool(plan.get("madeForKids", False)),
     }
     if plan.get("publishAt"):
         status["publishAt"] = plan["publishAt"]
-    return {
+    if "containsSyntheticMedia" in plan:
+        status["containsSyntheticMedia"] = bool(plan["containsSyntheticMedia"])
+    body: dict = {
         "snippet": {
             "title": plan["title"],
             "description": plan.get("description", ""),
@@ -110,6 +112,11 @@ def build_body(plan: dict) -> dict:
         },
         "status": status,
     }
+    if "hasPaidProductPlacement" in plan:
+        body["paidProductPlacementDetails"] = {
+            "hasPaidProductPlacement": bool(plan["hasPaidProductPlacement"])
+        }
+    return body
 
 
 def preview(plan: dict, body: dict) -> None:
@@ -158,7 +165,8 @@ def do_upload(plan: dict) -> None:
     yt = service()
     body = build_body(plan)
     media = MediaFileUpload(str(rp(plan["video"])), chunksize=8 * 1024 * 1024, resumable=True)
-    req = yt.videos().insert(part="snippet,status", body=body, media_body=media)
+    parts = "snippet,status,paidProductPlacementDetails" if "paidProductPlacementDetails" in body else "snippet,status"
+    req = yt.videos().insert(part=parts, body=body, media_body=media)
 
     print("uploading… (resumable)")
     resp = None
@@ -183,10 +191,7 @@ def do_upload(plan: dict) -> None:
             from googleapiclient.http import MediaFileUpload as MFU
             yt.thumbnails().set(videoId=vid, media_body=MFU(str(rp(thumb)))).execute()
             print(f"• thumbnail API call sent: {thumb}")
-            print("  ⚠ SHORTS CAVEAT: for a vertical ≤3-min video YouTube usually IGNORES this —")
-            print("    the call returns success but the cover stays blank. If Studio shows")
-            print("    'change the thumbnail in the YouTube mobile app', set the cover in the")
-            print("    YouTube MOBILE APP (upload the .jpg). Desktop Studio + API can't do Shorts covers.")
+            print("  • 2026 API NOTE: YouTube supports custom thumbnails up to 50 MB (incl. Shorts thumbnails.set); verify cover in Studio.")
         except HttpError as e:
             print(f"! thumbnail upload failed ({e.resp.status}) — set it in the YouTube mobile app.")
     print(f"\nNext: open Studio, review, then Publish or Schedule.\n  https://studio.youtube.com/video/{vid}/edit")

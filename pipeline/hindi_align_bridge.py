@@ -45,9 +45,65 @@ def build_ctc_command(
         "--language", lang,
         "--alignment_model", alignment_model,
         "--star_frequency", "edges",
+        "--split_size", "word",
     ]
     # Native Devanagari directly — NEVER pass --romanize with omniasr-ctc-300m!
     return cmd
+
+
+def _probe_audio_duration(audio_path: Path) -> float:
+    try:
+        out = subprocess.check_output(
+            [
+                "ffprobe", "-v", "error", "-select_streams", "a:0",
+                "-show_entries", "stream=duration", "-of", "default=nw=1:nk=1",
+                str(audio_path),
+            ],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        return float(out) if out and out != "N/A" else 0.0
+    except Exception:
+        return 0.0
+
+
+def _to_16k_mono_wav(audio_path: Path, dst_wav: Path) -> Path:
+    """Normalize input audio to 16 kHz mono PCM WAV required by ctc-forced-aligner / omniasr."""
+    dst_wav.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-v", "error", "-i", str(audio_path),
+            "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(dst_wav),
+        ],
+        check=True,
+    )
+    return dst_wav
+
+
+def parse_ctc_word_segments(data: dict[str, Any], offset_sec: float = 0.0) -> list[dict[str, Any]]:
+    """Parse BOTH nested `seg['words']` AND flat `segments: [{start,end,text}]` emitted by `--split_size word`."""
+    segs = data.get("segments") or []
+    words: list[dict[str, Any]] = []
+    for seg in segs:
+        nested = seg.get("words") or []
+        if nested:
+            for w in nested:
+                txt = str(w.get("text", "")).strip()
+                if txt:
+                    words.append({
+                        "word": txt,
+                        "start": round(float(w.get("start", 0.0)) + offset_sec, 3),
+                        "end": round(float(w.get("end", 0.0)) + offset_sec, 3),
+                    })
+        else:
+            txt = str(seg.get("text", "")).strip()
+            if txt:
+                words.append({
+                    "word": txt,
+                    "start": round(float(seg.get("start", 0.0)) + offset_sec, 3),
+                    "end": round(float(seg.get("end", 0.0)) + offset_sec, 3),
+                })
+    return words
 
 
 def plan_audio_chunks(duration_sec: float, max_chunk_sec: float = MAX_CHUNK_SEC) -> list[tuple[float, float]]:
@@ -92,39 +148,96 @@ def align_audio_words(
     out_json: Path | None = None,
     whisper_model: str = "small",
     alignment_model: str = DEFAULT_OMNIASR_MODEL,
+    chunks_manifest: Path | None = None,
 ) -> dict[str, Any]:
     """Extract word-level timestamps using Apache-2.0 `omniasr-ctc-300m` or `faster-whisper`."""
+    import tempfile
+
     ctc_bin = shutil.which("ctc-forced-aligner")
     if ctc_bin and transcript_txt and transcript_txt.is_file():
         tmp_dir = out_json.parent if out_json else audio_path.parent
-        cmd = build_ctc_command(ctc_bin, audio_path, transcript_txt, lang=lang, alignment_model=alignment_model)
-        subprocess.run(cmd, check=True)
-        raw_out = audio_path.with_suffix(".json")
-        if raw_out.is_file():
-            data = json.loads(raw_out.read_text(encoding="utf-8"))
-            segs = data.get("segments") or []
-            words = [
-                {
-                    "word": str(w.get("text", "")).strip(),
-                    "start": round(float(w.get("start", 0.0)), 3),
-                    "end": round(float(w.get("end", 0.0)), 3),
-                }
-                for seg in segs
-                for w in (seg.get("words") or [])
-            ]
-            rep: dict[str, Any] = {
-                "engine": "ctc_forced_aligner_omniasr",
-                "alignmentModel": alignment_model,
-                "license": "apache-2.0",
-                "romanized": False,
-                "starFrequency": "edges",
-                "lang": lang,
-                "words": words,
-                "outHint": str(tmp_dir),
-            }
-            if out_json is not None:
-                atomic_write_json(out_json, rep)
-            return rep
+        dur_sec = _probe_audio_duration(audio_path)
+        all_words: list[dict[str, Any]] = []
+        chunk_count = 0
+
+        with tempfile.TemporaryDirectory(prefix="omniasr_") as td:
+            tdp = Path(td)
+            manifest_chunks: list[dict[str, Any]] = []
+            if chunks_manifest and chunks_manifest.is_file():
+                try:
+                    manifest_chunks = list(json.loads(chunks_manifest.read_text(encoding="utf-8")).get("chunks") or [])
+                except Exception:
+                    manifest_chunks = []
+
+            if manifest_chunks and all((audio_path.parent / str(c.get("wav", ""))).is_file() for c in manifest_chunks):
+                full_words_list = transcript_txt.read_text(encoding="utf-8").split()
+                total_w = max(1, len(full_words_list))
+                total_d = max(0.1, sum(float(c.get("durationSec", 0.0)) for c in manifest_chunks))
+                t_off = 0.0
+                w_cursor = 0
+                for idx, ch in enumerate(manifest_chunks):
+                    c_dur = float(ch.get("durationSec", 0.0))
+                    c_wav = _to_16k_mono_wav(audio_path.parent / str(ch["wav"]), tdp / f"ch_{idx:02d}_16k.wav")
+                    w_end = total_w if idx == len(manifest_chunks) - 1 else min(total_w, w_cursor + max(1, round(total_w * c_dur / total_d)))
+                    c_txt = tdp / f"ch_{idx:02d}.txt"
+                    c_txt.write_text(" ".join(full_words_list[w_cursor:w_end]), encoding="utf-8")
+                    subprocess.run(build_ctc_command(ctc_bin, c_wav, c_txt, lang=lang, alignment_model=alignment_model), check=True)
+                    raw_out = c_wav.with_suffix(".json")
+                    if raw_out.is_file():
+                        all_words.extend(parse_ctc_word_segments(json.loads(raw_out.read_text(encoding="utf-8")), offset_sec=t_off))
+                    t_off += c_dur + (0.5 if idx < len(manifest_chunks) - 1 else 0.0)
+                    w_cursor = w_end
+                    chunk_count += 1
+            else:
+                windows = plan_audio_chunks(dur_sec if dur_sec > 0.0 else 0.0, MAX_CHUNK_SEC)
+                raw_text = transcript_txt.read_text(encoding="utf-8").strip()
+                text_words = raw_text.split()
+                if len(windows) <= 1:
+                    wav_16k = _to_16k_mono_wav(audio_path, tdp / "audio_16k.wav")
+                    subprocess.run(build_ctc_command(ctc_bin, wav_16k, transcript_txt, lang=lang, alignment_model=alignment_model), check=True)
+                    raw_out = wav_16k.with_suffix(".json")
+                    if raw_out.is_file():
+                        all_words = parse_ctc_word_segments(json.loads(raw_out.read_text(encoding="utf-8")), offset_sec=0.0)
+                    chunk_count = 1
+                else:
+                    total_d = max(0.1, dur_sec)
+                    w_cursor = 0
+                    for idx, (t0, t1) in enumerate(windows):
+                        w_dur = max(0.1, t1 - t0)
+                        c_wav = tdp / f"win_{idx:02d}_16k.wav"
+                        subprocess.run(
+                            [
+                                "ffmpeg", "-y", "-v", "error",
+                                "-ss", f"{t0:.3f}", "-t", f"{w_dur:.3f}",
+                                "-i", str(audio_path), "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(c_wav),
+                            ],
+                            check=True,
+                        )
+                        w_end = len(text_words) if idx == len(windows) - 1 else min(len(text_words), w_cursor + max(1, round(len(text_words) * w_dur / total_d)))
+                        c_txt = tdp / f"win_{idx:02d}.txt"
+                        c_txt.write_text(" ".join(text_words[w_cursor:w_end]), encoding="utf-8")
+                        subprocess.run(build_ctc_command(ctc_bin, c_wav, c_txt, lang=lang, alignment_model=alignment_model), check=True)
+                        raw_out = c_wav.with_suffix(".json")
+                        if raw_out.is_file():
+                            all_words.extend(parse_ctc_word_segments(json.loads(raw_out.read_text(encoding="utf-8")), offset_sec=t0))
+                        w_cursor = w_end
+                        chunk_count += 1
+
+        rep: dict[str, Any] = {
+            "engine": "ctc_forced_aligner_omniasr",
+            "alignmentModel": alignment_model,
+            "license": "apache-2.0",
+            "romanized": False,
+            "starFrequency": "edges",
+            "splitSize": "word",
+            "chunksAligned": chunk_count,
+            "lang": lang,
+            "words": all_words,
+            "outHint": str(tmp_dir),
+        }
+        if out_json is not None:
+            atomic_write_json(out_json, rep)
+        return rep
 
     if importlib.util.find_spec("faster_whisper") is None:
         raise RuntimeError("Neither ctc-forced-aligner nor faster_whisper is installed on this host.")

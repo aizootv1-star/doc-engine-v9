@@ -84,13 +84,31 @@ export function assertNonFlatDepthTexture(depthStats, shotId) {
 
 export function assertNoBoxedHudDom(rootEl, allowedDiegeticRects = []) {
   if (!rootEl) return;
+  const vw = (typeof window !== "undefined" && window.innerWidth) || 1080;
+  const vh = (typeof window !== "undefined" && window.innerHeight) || 1920;
+  const exemptTags = new Set(["CANVAS", "VIDEO", "IMG", "SVG", "PATH", "CIRCLE", "RECT", "LINE", "POLYLINE", "POLYGON", "G", "DEFS"]);
+  const parseAlpha = (cssColor) => {
+    const s = String(cssColor || "").trim().toLowerCase();
+    if (!s || s === "transparent") return 0;
+    const rgba = s.match(/rgba?\(([^)]+)\)/);
+    if (!rgba) return 1;
+    const parts = rgba[1].split(/[\s,/]+/).filter(Boolean);
+    return parts.length >= 4 ? parseFloat(parts[3]) : 1;
+  };
   for (const el of rootEl.querySelectorAll("*")) {
+    if (exemptTags.has(el.tagName) || el.id === "root" || el.dataset?.allowBox === "true") continue;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 4 || r.height <= 4) continue; // Ignore thin hairlines/rules/empty nodes
+    if (r.width >= vw * 0.95 && r.height >= vh * 0.95) continue; // Ignore full-bleed backdrop wrappers
     const cs = getComputedStyle(el);
-    const radius = parseFloat(cs.borderTopLeftRadius || "0");
-    const bg = cs.backgroundColor || "rgba(0, 0, 0, 0)";
-    const isOpaqueBg = bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent";
-    if (radius > 1 && isOpaqueBg) {
-      const r = el.getBoundingClientRect();
+    const bgAlpha = parseAlpha(cs.backgroundColor);
+    const has4SideBorder =
+      parseFloat(cs.borderTopWidth || "0") >= 1 &&
+      parseFloat(cs.borderRightWidth || "0") >= 1 &&
+      parseFloat(cs.borderBottomWidth || "0") >= 1 &&
+      parseFloat(cs.borderLeftWidth || "0") >= 1 &&
+      parseAlpha(cs.borderTopColor) >= 0.12;
+    if (bgAlpha >= 0.08 || has4SideBorder) {
       const insideBezel = allowedDiegeticRects.some(
         (b) =>
           r.left >= b.left + 48 &&
@@ -100,7 +118,7 @@ export function assertNoBoxedHudDom(rootEl, allowedDiegeticRects = []) {
       );
       if (!insideBezel) {
         throw new Error(
-          `FATAL_BOX_HUD_VIOLATION: Rounded opaque box <${el.tagName}> outside real monitor bezel (>=48px padding).`,
+          `FATAL_BOX_HUD_VIOLATION: Boxed/bordered <${el.tagName}> (bgAlpha=${bgAlpha.toFixed(2)}, border=${has4SideBorder}) outside real monitor bezel (>=48px padding).`,
         );
       }
     }
@@ -128,6 +146,36 @@ export class ImmutableHarfBuzzCaptionLayer {
     const ok = document.fonts.check(`700 64px "${this.fontFamily}"`);
     if (!ok) {
       throw new Error(`FATAL_FONT_MISSING: Chromium HarfBuzz font '${this.fontFamily}' not loaded!`);
+    }
+    if (typeof document.createElement === "function" && /devanagari/i.test(this.fontFamily)) {
+      const probe = document.createElement("canvas");
+      probe.width = 320;
+      probe.height = 96;
+      const pctx = probe.getContext("2d");
+      if (pctx && typeof pctx.getImageData === "function") {
+        const renderSample = (txt) => {
+          pctx.clearRect(0, 0, probe.width, probe.height);
+          pctx.font = `700 52px "${this.fontFamily}"`;
+          pctx.letterSpacing = "0px";
+          pctx.fillStyle = "#FFFFFF";
+          pctx.textBaseline = "middle";
+          pctx.fillText(txt, 12, 48);
+          return pctx.getImageData(0, 0, probe.width, probe.height).data;
+        };
+        const dev = renderSample("धड़कन");
+        const tofu = renderSample("\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD");
+        let inkAlpha = 0;
+        let l1Diff = 0;
+        for (let i = 3; i < dev.length; i += 4) {
+          inkAlpha += dev[i];
+          l1Diff += Math.abs(dev[i] - tofu[i]);
+        }
+        if (inkAlpha < 5000 || l1Diff < 1200) {
+          throw new Error(
+            `FATAL_FONT_TOFU: Font '${this.fontFamily}' failed Devanagari glyph check (ink=${inkAlpha}, tofuDiff=${l1Diff}).`,
+          );
+        }
+      }
     }
   }
 
@@ -198,6 +246,7 @@ export class ImmutableHarfBuzzCaptionLayer {
 export class TemporalMotionBlurRenderer {
   constructor(renderer, width, height) {
     this.renderer = renderer;
+    this.renderer.toneMapping = THREE.NoToneMapping; // Single-pass AgX Punchy owned by finalMat (no double-tonemap)
     this.width = width;
     this.height = height;
     const rtOpts = {
@@ -251,12 +300,28 @@ export class TemporalMotionBlurRenderer {
         uniform float uFrameSeed;
         varying vec2 vUv;
 
-        vec3 agxPunchy(vec3 x) {
-          x = max(x, vec3(0.0));
-          vec3 a = x * (2.51 * x + 0.03);
-          vec3 b = x * (2.43 * x + 0.59) + 0.14;
-          vec3 c = clamp(a / b, 0.0, 1.0);
-          return pow(c, vec3(1.0 / 2.2));
+        /** AgX Punchy look (Benjamin Wrensch Minimal AgX, MIT; verbatim cgAgxPunchy from cleanGlslLib.ts).
+         *  Output is already display-referred ~2.2-gamma sRGB — NEVER apply pow(c, 1/2.2) afterward! */
+        vec3 cgAgxPunchy(vec3 col) {
+          const mat3 agxIn = mat3(
+            0.842479062253094, 0.0423282422610123, 0.0423756549057051,
+            0.0784335999999992, 0.878468636469772, 0.0784336,
+            0.0792237451477643, 0.0791661274605434, 0.879142973793104
+          );
+          const mat3 agxOut = mat3(
+            1.19687900512017, -0.0528968517574562, -0.0529716355144438,
+            -0.0980208811401368, 1.15190312990417, -0.0980434501171241,
+            -0.0990297440797205, -0.0989611768448433, 1.15107367264116
+          );
+          vec3 v = max(agxIn * max(col, vec3(0.0)), vec3(1e-6));
+          v = clamp((log2(v) + 12.47393) / 16.5, 0.0, 1.0);
+          vec3 v2 = v * v;
+          vec3 v4 = v2 * v2;
+          v = 15.5 * v4 * v2 - 40.14 * v4 * v + 31.96 * v4 - 6.868 * v2 * v + 0.4298 * v2 + 0.1191 * v - 0.00232;
+          v = pow(max(v, vec3(0.0)), vec3(1.35));
+          float grey = dot(v, vec3(0.2126, 0.7152, 0.0722));
+          v = vec3(grey) + (v - vec3(grey)) * 1.4;
+          return clamp(agxOut * max(v, vec3(0.0)), 0.0, 1.0);
         }
 
         float hash12(vec2 p) {
@@ -267,7 +332,7 @@ export class TemporalMotionBlurRenderer {
 
         void main() {
           vec3 hdr = max(texture2D(uHdr, vUv).rgb, uBlackFloor);
-          vec3 srgb = agxPunchy(hdr);
+          vec3 srgb = cgAgxPunchy(hdr);
           float g = (hash12(gl_FragCoord.xy) - 0.5) * uGrainStrength;
           gl_FragColor = vec4(clamp(srgb + g, 0.0, 1.0), 1.0);
         }`,

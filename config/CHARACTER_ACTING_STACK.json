@@ -18,9 +18,9 @@
           "role": "Multi-pose sprite cutout rig (host_anchor, char_shocked, char_pointing_side) with eye->head->torso staggered follow-through"
         },
         {
-          "name": "faster-whisper (int8) / MahmoudAshraf97/ctc-forced-aligner (BSD-2)",
-          "license": "MIT / BSD-2-Clause",
-          "role": "Exact Hindi/Hinglish word boundaries via Meta MMS (1,100+ langs) for caption pops & stressed-syllable energy cues"
+          "name": "faster-whisper (int8) / ctc-forced-aligner (BSD-2) + SajayR/omniasr-ctc-300m-forced-aligner (Apache-2.0)",
+          "license": "MIT / BSD-2-Clause / Apache-2.0",
+          "role": "Exact Hindi/Hinglish word boundaries via Apache-2.0 native-Devanagari omniasr-ctc-300m (--star_frequency edges, --split_size word, no --romanize)"
         },
         {
           "name": "DanielSWolf/rhubarb-lip-sync (optional CLI)",
