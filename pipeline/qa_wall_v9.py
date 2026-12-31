@@ -374,8 +374,11 @@ def run_qa_wall(
         gate_seam_gate(seam_ledger, seam_project),
         gate_lemo_rhythm_flicker(mp4_path, episode_path, max_flat_sec=lemo_max_flat),
         gate_look_drift_and_flat(mp4_path=mp4_path, style_frame=style_frame, reference_mp4=reference_mp4),
-        gate_cinema_realism(mp4_path, episode),
     ]
+    # Preserve exact 10-gate legacy contract; append WALL-11 automatically when v10.3 cinemaSpec.enableV103 is active.
+    cspec = episode.get("cinemaSpec") if isinstance(episode.get("cinemaSpec"), dict) else {}
+    if cspec.get("enableV103"):
+        gates.append(gate_cinema_realism(mp4_path, episode))
     passed = all(g["status"] != "FAIL" for g in gates)
     return {"schemaVersion": "qa_wall.v2", "passed": passed, "gates": gates}
 
