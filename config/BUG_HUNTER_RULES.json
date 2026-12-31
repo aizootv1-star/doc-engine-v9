@@ -379,7 +379,40 @@
       "isRegex": false,
       "mode": "require",
       "exclude": [],
-      "fixHint": "Keep act-to-act worldDiversity / distinctActs / thumbDiv checks in reel_motion_gate_v9.py so 30s single-organ-in-void spins fail loudly (L098)."
+      "fixHint": "Keep act-to-act worldDiversity / distinctActs / structDiv checks in reel_motion_gate_v9.py so 30s single-organ-in-void spins fail loudly (L098)."
+    },
+    {
+      "id": "BH-037",
+      "lessonId": "L099",
+      "severity": "CRITICAL",
+      "globs": ["config/channels/medical_zach_3d.json"],
+      "pattern": "\"hormozi_pop\"|\"aiVideoAllowed\":\\s*true",
+      "isRegex": true,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Keep bare_centered_devanagari captions and aiVideoAllowed=false on medical/Zack/IMAX channels (L099)."
+    },
+    {
+      "id": "BH-038",
+      "lessonId": "L099",
+      "severity": "HIGH",
+      "globs": ["pipeline/vlm_art_critic.py"],
+      "pattern": "anti_box_anti_cartoon",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep anti_box_anti_cartoon and photoreal_organ_coherence axes in VLM Art Critic rubric (L099)."
+    },
+    {
+      "id": "BH-039",
+      "lessonId": "L099",
+      "severity": "HIGH",
+      "globs": ["cloud/colab_threejs_runner.py"],
+      "pattern": "stills-multi",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep --mode stills-multi and --capture screenshot in colab_threejs_runner.py for per-world stills checks & DOM HarfBuzz Devanagari (L099)."
     }
   ]
 }

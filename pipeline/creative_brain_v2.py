@@ -51,15 +51,16 @@ def _load_viral_dna_digest() -> str:
             "- Hard-Cut & Burst Grammar (Batch-3): 0-3 TRUE hard cuts (scene>0.32) per video; drive pacing via continuous zoom/dolly/whip bursts every 0.7-1.2s (zoom 4.6-18.1%/s, STATIC 0.0% target).\n"
             "- Audio Blueprint (`zack_dry_explainer`): -14.2 LUFS, LRA 1.5-2.6 LU, silence<=1.5%, bed->vox 10.9-14.0 dB, warm chest low-mid 53-61.5%, sub<=3%, +-47-67ms sync.\n"
             "- Diegetic VFX Kit (`src/core/DiegeticVfxKit.tsx`): CircularCutawayMask (b3_05), DepthHeatmapMaterial (b3_06), NeonTargetOutline (b3_08), ForceArrow3D + ElectricSparkArc (b3_08/11), MetaballDropletShader (b3_01), ColorScriptActLighting (b3_10), TrackedScreenCard3D (b3_07).\n"
-            "- Real Mesh & Zero-Blender Lock: NEVER invoke Blender; load CC BY 4.0 `codepawl-ct` `engine/*.glb` with `ctOrganicTissueKit.ts` and render heavy 3D on Colab T4 `cloud/colab_threejs_runner.py` (`10_nvidia.json` EGL, ~132ms/f native 1080x1920@30fps).\n"
-            "- Devanagari Shaping: Chromium HarfBuzz + Noto Sans Devanagari ONLY (never Termux libass/Pillow). ZERO plastic CapsuleGeometry humans; ZERO boxed HUD cards.\n"
+            "- Real Mesh & Zero-Blender / Zero-AI-Video Lock (L095-L099): NEVER invoke Blender and NEVER generate AI video. Use photoreal 9:16 still plates + live WebGL2/Canvas VFX + CC BY 4.0 `codepawl-ct` `s0690_ribcage_engine.glb` as a translucent 3D glass architectural cage (anterior orientation `rotation.set(-PI/2,0,0)`). Do NOT put smoothed raw CT heart blobs (`s0690_heart_engine.glb`) next to photoreal macro plates — pair 3D glass ribs with sharp feathered photoreal macro organ plates + systolic squeeze deformation (`heart_30s_imax_hybrid` winning blueprint).\n"
+            "- Anti-Box / Anti-Cartoon / Anti-Single-Void Rules (L098-L099): ZERO boxed HUD cards, stat pills, opaque caption boxes, `hormozi_pop` boxes, or plastic `CapsuleGeometry` toy humans. Every 20s+ reel MUST span >=4 distinct visual worlds (max 2 consecutive identical worlds) matched literally to spoken nouns. Keep captions bare, HarfBuzz-shaped (`Noto Sans Devanagari`), and >=0.85 opacity across short cross-dissolves.\n"
+            "- Render heavy hybrid 2.5D+3D on Colab T4 `cloud/colab_threejs_runner.py --capture screenshot` (`10_nvidia.json` EGL, ~132-229ms/f native 1080x1920@30fps, chunked 1MB up / 3MB down on mobile).\n"
         )
     return (
         f"\n[Viral Reel DNA ({dna.get('schemaVersion')}, {n_refs} measured IG reels; archetypes: {archs})]\n"
         f"{laws}\n"
         f"{c3d_block}"
         f"{zack_block}"
-        "- Hard visual gate: LUMA>=50 (dark_noir_macro>=40), STATIC<=15%, KINETIC>=60%, diff_p50>=5.0, LUFS=-14.2+-0.8, ZERO boxed HUD cards.\n"
+        "- Hard visual gate (`hybrid_imax_no_ai`): luma>=40, static<=6%, kinetic>=72%, p50>=6.5, relMotionPct>=16%, exposure-invariant structDiv>=0.48, distinctActs>=4/8, LUFS=-14.2+-0.8, ZERO boxed HUD cards.\n"
         "- Always blend 2.5D cutout shots with real 3D inside-body cutaways (`AnatomyXRay3D`/`CutawayMatrix3D`/Three.js GLSL) when explaining internal mechanics.\n"
         "- Bind real installed skills from `~/.agents/skills/` (`3d-animator`, `3d-high-resolution-textures`, `3d-metal-material`, `light-photorealistic-threejs-sets`, `shader-art-coding`, `threejs-shaders`, `motion-art-direction`, `animation-principles`, `real-sound`, `zack-d-3d-cinema`)."
     )

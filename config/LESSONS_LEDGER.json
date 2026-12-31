@@ -1050,6 +1050,16 @@
       "fix": "Upgraded vision_board_v9.py to v3 (aiVideoAllowed=false, worldKey diversity >=4 worlds/20s, max 2 consecutive identical worlds, NOUN_WORLD_RULES coverage), upgraded reel_motion_gate_v9.py to v3 (exposure-invariant z-normalized cosine structDiv + relMotionPct + distinctActs across 8 interior windows + hybrid_imax_no_ai mode: OLD FAIL 0.255/2of8/11.4% vs NEW PASS 0.667/6of8/24.0%), updated USER_VIDEO_PLAYBOOK.json, and locked BH-035/BH-036.",
       "checkType": "file_exists",
       "target": "pipeline/reel_motion_gate_v9.py"
+    },
+    {
+      "id": "L099",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "System-wide Anti-Box / Anti-Cartoon / Anti-CT-Blob Hybrid-IMAX lock (heart_30s_imax_hybrid winner)",
+      "rootCause": "User approved heart_30s_imax_hybrid.mp4 ('Ye best tha') and requested locking every anti-box/anti-cartoon lesson across the whole repo. Audits found FACTORY_AGENTS.md stale (12 recipes/20 BH rules), medical_zach_3d.json still using hormozi_pop, missing config/TASTE_VERDICTS.jsonl, no explicit warning against smoothed raw CT pink-potato heart blobs next to photoreal plates, and colab_threejs_runner.py missing --capture screenshot & --mode stills-multi.",
+      "fix": "Created config/TASTE_VERDICTS.jsonl, synced FACTORY_AGENTS.md & docs/skills/zack-d-3d-cinema/SKILL.md & USER_VIDEO_PLAYBOOK.json (antiBoxAntiCartoonConstitution), upgraded medical_zach_3d.json (bare_centered_devanagari, aiVideoAllowed=false, ribcage_glass_cage_plus_photoreal_organ_plate), creative_brain_v2.py, vlm_art_critic.py (11 axes incl. anti_box_anti_cartoon & photoreal_organ_coherence), vision_board_v9.py (expanded BANNED_HUD_WORDS_RE + captionPreset guard), colab_threejs_runner.py (--capture screenshot + --mode stills-multi), and locked BH-037..BH-039.",
+      "checkType": "file_exists",
+      "target": "config/TASTE_VERDICTS.jsonl"
     }
   ]
 }

@@ -1,7 +1,13 @@
 # `FACTORY_AGENTS.md` — Unified 5-Stage Production Team Handbook (`doc-engine-v9`)
 
 > Consolidates `agents/01..05_*.md` + Deepesh `CREATIVE_DIRECTOR.md` / `COMPULSORY_ASSET_DENSITY_STANDARD.md` / `CRIME_DOCUMENTARY_STANDARD.md` + `youtube-automation/skills/` (7 SEO/Thumbnail/Upload guides) into **one sequential contract**.
-> **MANDATORY PRE-READ:** Also read `config/USER_VIDEO_PLAYBOOK.json` (ALL 12 user video-type recipes, skips, audio/glass/3D laws & zero-manual-CLI pipeline) and run `python3 factory.py bug-hunt --strict` (`20` `BH-*` rules + `ruff` + `oxlint`) BEFORE every push/render. Whenever a bug is fixed, auto-run `python3 factory.py learn`.
+> **MANDATORY PRE-READ:** Also read `config/USER_VIDEO_PLAYBOOK.json` (`17` user video-type recipes, skips, audio/glass/3D laws & zero-manual-CLI pipeline), `config/TASTE_VERDICTS.jsonl` (user likes/rejects/bans), and run `python3 factory.py bug-hunt --strict` (`39` `BH-*` rules + `ruff` + `oxlint`) BEFORE every push/render. Whenever a bug is fixed, auto-run `python3 factory.py learn`.
+>
+> **PERMANENT ANTI-BOX / ANTI-CARTOON / NO-BLENDER / NO-AI-VIDEO LAWS (`L095`–`L099`):**
+> - **ZERO boxed HUD cards, stat pills, opaque caption boxes, `hormozi_pop` boxes, or plastic `CapsuleGeometry` toy humans.** Use bare HarfBuzz-shaped floating text with soft radial shadow, thin hairline pointers, and diegetic screens (live waveforms painted INSIDE real blank monitor bezels with generous edge margins).
+> - **ZERO single-void spinning:** run `python3 factory.py vision-board build` & `validate` (`v3`: `>= 4` distinct worlds per `20s+`, max `2` consecutive identical worlds, `NOUN_WORLD_RULES` coverage) BEFORE coding, and validate finished MP4s with `python3 factory.py reel-gate --mode hybrid_imax_no_ai` (`structDiv >= 0.48`, `distinctActs >= 4/8`, `relMotionPct >= 16%`).
+> - **ZERO blobby raw CT organ hero close-ups:** smoothed CT heart/organ blobs (`s0690_heart_engine.glb`) look like pink potatoes next to photoreal plates. Use **`s0690_ribcage_engine.glb`** as a translucent 3D architectural glass cage paired with **sharp feathered photoreal macro organ plates + systolic squeeze** (verified winner: `heart_30s_imax_hybrid.mp4`, `sdiv=0.665, acts=6/8, rel=24.0%, p90=26.61`).
+> - **ZERO Blender & ZERO AI video:** route fast hybrid 2.5D+3D (`--capture screenshot` for DOM HarfBuzz Devanagari + Canvas2D + WebGL2 alpha) to Colab T4 `cloud/colab_threejs_runner.py` (`10_nvidia.json` EGL, `~132–229 ms/f`, chunked 1 MB upload / 3 MB download on mobile). Always keep captions `>= 0.85` opacity across short cross-dissolves so text never looks dim mid-transition.
 
 ---
 
@@ -26,7 +32,7 @@
    - **Light:** 1 focal point/beat (rest `>= 30%` darker), consistent key + rim + soft pool, 3 depth layers, core-only glow, `blenderPostFx.ts` (`N8AO + Bloom + DOF + AgX`) on hero 3D.
    - **Camera:** **real >= 2 intentional camera modes** (not just curve swaps!), push-in tension / punch-in hit, bg parallax `20–40%`, **1 cohesive transition style per video** (+ max 1 twist accent), safe zones respected.
    - **Sound:** hit cues on EVERY major entrance/impact/reveal (`±1f`) from `config/audio_bank_catalog.json` (`274` curated SFX/music — `assets/audio_mit/` auto-preferred) or `sfx_synth_v9.py`; `-20..-24 dB` ducked bed + 1-beat silence before climax.
-4. **Stills-First Mandatory Gate:** Render & visually inspect real preview PNG stills (`read_file`) before ANY multi-shard MP4 video render.
+4. **Stills-First Per-World Mandatory Gate (`L081`/`L098`/`L099`):** Generate `1` hero still per distinct world (`colab_threejs_runner.py --mode stills-multi --stills ...` or `stills_only=true`) and visually inspect ALL stills (`read_file`) for ghost cutouts, bezel text clipping, smooth CT blobs, boxed UI, plastic humans, or mid-dissolve dim captions BEFORE ANY full MP4 render.
 
 ## Stage 4 — YouTube Packaging, SEO, Thumbnails & MeiGen (`Agent 04` + `youtube-automation`)
 1. **CTR + Watch-Time-Share (`pipeline/youtube_seo_bridge.py` + `package_youtube_v9.py`):** Generate 3 title angles (curiosity gap, contradiction, wallet-stakes), high-RPM keyword tags, pinned comment hook, bilingual `hi-Latn.srt` & `en-US.srt`.

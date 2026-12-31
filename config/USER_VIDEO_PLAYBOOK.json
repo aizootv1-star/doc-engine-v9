@@ -16,6 +16,15 @@
     ],
     "noAiVideo": true,
     "antiSingleVoidSpinRule": "NEVER spin 1 lonely organ/prop inside a monotone void for 15-30s. Always generate & validate plan/vision_board.json FIRST (>=4 distinct worlds for 20s+, max 2 consecutive beats per world, every spoken noun matched to a real visible world/action), and inspect 1 hero still per world side-by-side against references BEFORE full renders (L098).",
+    "antiBoxAntiCartoonConstitution": {
+      "zeroBoxedHud": "NEVER render boxed HUD cards, stat pills, rounded dashboard boxes, opaque subtitle pills, or hormozi_pop caption boxes on science/doc/IMAX/Zack reels. Use bare HarfBuzz floating text with soft radial shadow, hairline leader pointers, and diegetic waveforms painted INSIDE real blank monitor bezels (>=48px inner padding).",
+      "zeroPlasticHumans": "NEVER substitute CapsuleGeometry/Lathe toy humans for photoreal people; use photoreal plates or feathered 2.5D cutouts.",
+      "zeroRawCtBlobHero": "NEVER place smoothed raw CT heart/organ blobs (e.g. s0690_heart_engine.glb) in hero macro close-ups next to photoreal plates — they look like pink potatoes. Use s0690_ribcage_engine.glb as a translucent 3D glass architectural cage (anterior rotation.set(-PI/2,0,0)) paired with sharp feathered photoreal macro organ plates + systolic squeeze deformation.",
+      "cutoutAndShaderCraft": "Mask detached hologram organs with tight feathered ellipses + screen blend and wash the source cavity dark (alpha ~0.98) so zero ghost duplicate appears. Shade organic wet 3D RBCs deep crimson (roughness 0.28, clearcoat 0.65) orbiting around a clear tunnel core (rad >= 0.44).",
+      "captionCrossDissolveLock": "Render Devanagari strictly in Chromium HarfBuzz (--capture screenshot on colab_threejs_runner.py) and keep caption opacity fast (<=0.10s fade) or >=0.85 across cross-dissolves so text never looks dim mid-transition.",
+      "tasteLedgerRef": "config/TASTE_VERDICTS.jsonl",
+      "mobileColabTransfer": "Chunk mobile uploads <=1MB and downloads <=3MB with SHA-256 verification; run long renders detached (start_new_session=True); terminate VM immediately after download."
+    },
     "skippedReason": "User explicitly rejected Blender on 2026-12-30 ('mere ko blender nahin chahie yaar 3 ghanta Laga') AND explicitly prohibited AI video generation on 2026-12-31 ('no problem. NO ai video'); stay 100% photoreal still plates + pure-code Three.js r187 WebGL2 + real CC BY 4.0 CT GLBs (codepawl-ct) + Colab T4 10_nvidia.json (~132-165ms/f).",
     "computeRouting": {
       "light2dUiAndFastStills": "GitHub Actions Cloud CPU (--gl=swangle)",
@@ -307,18 +316,20 @@
     "hybrid_imax_no_ai_plates_3d": {
       "refs": [
         "REF1_veo_medical_visual_grammar",
-        "REF2_veo_medical_visual_grammar"
+        "REF2_veo_medical_visual_grammar",
+        "heart_30s_imax_hybrid.mp4 (user loved: 'Ye best tha', sdiv=0.665, acts=6/8, rel=24.0%, p90=26.61, 0% AI video, 0% Blender)"
       ],
       "modules": [
         "pipeline/vision_board_v9.py",
         "pipeline/reel_motion_gate_v9.py",
         "cloud/colab_threejs_runner.py",
+        "pipeline/vlm_art_critic.py",
         "src/core/ctOrganicTissueKit.ts"
       ],
       "mustHave": [
-        "0% AI video, 0% Blender — combine photoreal 9:16 still plates + live WebGL2/Canvas overlays (live ECG monitor waveform, additive SA starburst + Purkinje lightning) + real s0690 CT-scan 3D cutaways + 40+ real 3D Evans-Fung RBCs rushing past the lens inside arterial lumen tunnel",
-        ">=4 distinct visual worlds per 20s+ (max 2 consecutive beats per world), literal spoken-noun -> world action coverage, mandatory 1-hero-still-per-world visual check BEFORE full MP4 render",
-        "Passes reel-gate --mode hybrid_imax_no_ai (luma>=40, diff_p50>=10, motionMean>=12, thumbDiv>=0.13, worldDiversity>=0.28, distinctActs>=4, -14.2+-0.8 LUFS, TP<=-0.5 dBTP)"
+        "0% AI video, 0% Blender — combine photoreal 9:16 still plates + live WebGL2/Canvas overlays (live ECG monitor waveform inside blank bezel w/ >=48px margin, additive SA starburst + Purkinje lightning) + translucent 3D s0690_ribcage_engine.glb glass cage paired with sharp feathered macro heart plate (NO raw CT pink-blob heart close-up!) + 38 organic 3D Evans-Fung RBCs rushing around arterial tunnel core",
+        ">=4 distinct visual worlds per 20s+ (max 2 consecutive beats per world), literal spoken-noun -> world action coverage, mandatory 1-hero-still-per-world visual check (--mode stills-multi --capture screenshot) BEFORE full MP4 render, ZERO boxed HUD/stat pills/hormozi_pop",
+        "Passes reel-gate --mode hybrid_imax_no_ai (luma>=40, static<=6%, kinetic>=72%, p50>=6.5, relMotionPct>=16%, exposure-invariant structDiv>=0.48, distinctActs>=4/8, -14.2+-0.8 LUFS, TP<=-0.5 dBTP); verified heart_30s_imax_hybrid.mp4 PASS vs old heart_30s_zack_v2.mp4 FAIL"
       ]
     }
   }

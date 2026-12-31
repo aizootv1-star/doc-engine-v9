@@ -5388,6 +5388,50 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertTrue(pb["userPreferences"]["noAiVideo"])
         self.assertIn("hybrid_imax_no_ai_plates_3d", pb["videoTypeRecipes"])
 
+    def test_105_l099_anti_box_anti_cartoon_system_lock(self) -> None:
+        """Verify L099: system-wide anti-box, anti-cartoon, anti-CT-blob & screenshot stills-multi locks."""
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import vlm_art_critic as vac  # type: ignore
+        import vision_board_v9 as vb  # type: ignore
+        import creative_brain_v2 as cb2  # type: ignore
+
+        taste_p = ROOT_DIR / "config" / "TASTE_VERDICTS.jsonl"
+        self.assertTrue(taste_p.is_file())
+        taste_txt = taste_p.read_text(encoding="utf-8")
+        self.assertIn("heart_30s_imax_hybrid", taste_txt)
+        self.assertIn("s0690_ribcage_engine.glb", taste_txt)
+
+        ch = load_json(ROOT_DIR / "config" / "channels" / "medical_zach_3d.json")
+        self.assertEqual(ch["captionPreset"], "bare_centered_devanagari")
+        self.assertFalse(ch["aiVideoAllowed"])
+        self.assertTrue(ch["antiBoxHud"])
+        self.assertTrue(ch["antiRawCtBlobHero"])
+        self.assertEqual(ch["reelGateMode"], "hybrid_imax_no_ai")
+
+        self.assertIn("anti_box_anti_cartoon", vac.RUBRIC_AXES)
+        self.assertIn("photoreal_organ_coherence", vac.RUBRIC_AXES)
+
+        bad_cap = vb.build_offline_vision_board("Heart test", "bad-cap", target_sec=30.0)
+        bad_cap["captionPreset"] = "hormozi_pop"
+        bad_cap["shots"][0]["physicalAction"] = "Show pink potato raw ct blob inside cartoon capsule"
+        errs, _ = vb.validate_vision_board(bad_cap)
+        joined = "\n".join(errs)
+        self.assertIn("hormozi_pop", joined)
+        self.assertIn("banned boxed HUD", joined)
+
+        runner = (ROOT_DIR / "cloud" / "colab_threejs_runner.py").read_text(encoding="utf-8")
+        self.assertIn("stills-multi", runner)
+        self.assertIn('choices=("canvas", "screenshot")', runner)
+
+        pb = load_json(ROOT_DIR / "config" / "USER_VIDEO_PLAYBOOK.json")
+        self.assertIn("antiBoxAntiCartoonConstitution", pb["userPreferences"])
+
+        digest = cb2.load_cinematography_digest()
+        self.assertIn("s0690_ribcage_engine.glb", digest)
+        self.assertIn("ZERO boxed HUD", digest)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

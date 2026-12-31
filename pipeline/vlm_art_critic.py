@@ -32,6 +32,8 @@ RUBRIC_AXES = (
     "clutter_safe_zone",
     "cross_shot_continuity",
     "mute_continuity",
+    "anti_box_anti_cartoon",
+    "photoreal_organ_coherence",
 )
 
 
@@ -89,8 +91,10 @@ def evaluate_stills_with_vlm(
 
     sys_inst = (
         "You are a brutally honest Film Art Director & Finishing Supervisor. "
-        "Do NOT give polite 9/10 scores to flat, cramped, muddy, or cheap UI frames. "
-        "Judge strictly from pixels: identify exact flaws (fungus blotches, text collisions, flat light, dead margins, inconsistent style)."
+        "Do NOT give polite 9/10 scores to flat, cramped, muddy, boxy, or cartoon-looking frames. "
+        "STRICTLY FAIL any frame with boxed HUD/stat pills, opaque subtitle containers, plastic CapsuleGeometry toy humans, "
+        "smooth pink-potato raw CT organ blobs next to photoreal plates, ghost duplicate cutouts, bezel-clipped monitor text, "
+        "mid-dissolve dim captions (<0.7 opacity), single-void repetition, fungus blotches, text collisions, or flat light."
     )
     prompt = (
         f"{ref_note}\nCreative Goal: {creative_goal or 'Broadcast-grade video still'}\n"

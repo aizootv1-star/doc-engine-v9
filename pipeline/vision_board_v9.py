@@ -46,7 +46,12 @@ INSIDE_3D_RE = re.compile(
     r"tunnel|underground|root|node|chamber|andar|nas|khoon|dimaag|dil|dhadkan|हड्डी|दिमाग|दिल|नस|खून|कोशिका)\b",
     re.I,
 )
-BANNED_HUD_WORDS_RE = re.compile(r"\b(stat pill|kpi card|rounded box|dashboard box|hud panel|badge card)\b", re.I)
+BANNED_HUD_WORDS_RE = re.compile(
+    r"\b(stat pill|kpi card|rounded box|dashboard box|hud panel|badge card|"
+    r"subtitle box|caption box|caption pill|glass box caption|opaque card|"
+    r"cartoon capsule|plastic human|capsulegeometry|hormozi[_ ]pop|raw ct blob|pink potato)\b",
+    re.I,
+)
 
 NO_AI_VIDEO_DEFAULT = True
 
@@ -178,6 +183,8 @@ def build_offline_vision_board(
         "zackDnaSource": "config/ZACK_D_3D_DNA.json",
         "blenderAllowed": False,
         "aiVideoAllowed": not no_ai_video,
+        "antiBoxAntiCartoonLock": True,
+        "ctHeroPolicy": "ribcage_glass_cage_plus_photoreal_organ_plate",
         "actHeroStillsRequired": True,
         "primaryAnatomySource": "codepawl-ct",
         "fastThreeJsRunner": "cloud/colab_threejs_runner.py",
@@ -241,6 +248,9 @@ def validate_vision_board(board: dict[str, Any]) -> tuple[list[str], list[str]]:
         errors.append("aiVideoAllowed=true is forbidden by permanent user policy (L098: NO AI video).")
     if board.get("blenderAllowed") is True:
         errors.append("blenderAllowed=true is forbidden by permanent user policy (L095: NO Blender).")
+    cap_preset = str(board.get("captionPreset") or "").lower()
+    if cap_preset in {"hormozi_pop", "boxed_pill", "card_caption"} and str(board.get("niche") or "") != "cartoon_story":
+        errors.append(f"captionPreset='{cap_preset}' is forbidden on non-cartoon documentary/IMAX/Zack reels (L099).")
 
     arch = str(board.get("archetype") or "")
     dna = load_json(DNA_PATH)

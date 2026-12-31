@@ -112,6 +112,8 @@ def render_threejs_scene(
     fps: int = 30,
     mode: str = "anim",
     still_frame: int = 0,
+    stills_csv: str = "",
+    capture: str = "canvas",
     audio_preset: str = "zack_dry_explainer",
     allow_software: bool = False,
     port: int = 8765,
@@ -157,10 +159,45 @@ def render_threejs_scene(
 
             if mode == "still":
                 t_ren = time.time()
-                data_url = page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", still_frame)
-                raw = base64.b64decode(data_url.split(",", 1)[1])
                 out_path.parent.mkdir(parents=True, exist_ok=True)
-                out_path.write_bytes(raw)
+                if capture == "screenshot":
+                    page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", still_frame)
+                    page.screenshot(path=str(out_path), type="jpeg", quality=92)
+                else:
+                    data_url = page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", still_frame)
+                    out_path.write_bytes(base64.b64decode(data_url.split(",", 1)[1]))
+                render_sec = time.time() - t_ren
+                browser.close()
+            elif mode == "stills-multi":
+                t_ren = time.time()
+                stills_dir = out_path.parent
+                stills_dir.mkdir(parents=True, exist_ok=True)
+                idxs = [int(x.strip()) for x in stills_csv.split(",") if x.strip()]
+                saved: list[Path] = []
+                for idx in idxs:
+                    sp = stills_dir / f"f{idx:04d}.jpg"
+                    if capture == "screenshot":
+                        page.evaluate("(i) => window.__RENDER_FRAME__(i)", idx)
+                        page.screenshot(path=str(sp), type="jpeg", quality=92)
+                    else:
+                        data_url = page.evaluate("(i) => window.__RENDER_FRAME__(i)", idx)
+                        sp.write_bytes(base64.b64decode(data_url.split(",", 1)[1]))
+                    saved.append(sp)
+                    print(f"STILL {sp.name} saved", flush=True)
+                if saved:
+                    ins: list[str] = []
+                    use = saved[:8]
+                    for sp in use:
+                        ins += ["-i", str(sp)]
+                    fc = "".join(f"[{i}:v]scale=360:640[v{i}];" for i in range(len(use)))
+                    if len(use) >= 8:
+                        fc += "[v0][v1][v2][v3]hstack=4[r0];[v4][v5][v6][v7]hstack=4[r1];[r0][r1]vstack=2[out]"
+                    else:
+                        fc += "".join(f"[v{i}]" for i in range(len(use))) + f"hstack={len(use)}[out]"
+                    subprocess.run(
+                        ["ffmpeg", "-y", "-v", "error", *ins, "-filter_complex", fc, "-map", "[out]", "-q:v", "3", str(out_path)],
+                        check=True,
+                    )
                 render_sec = time.time() - t_ren
                 browser.close()
             else:
@@ -189,8 +226,12 @@ def render_threejs_scene(
                 assert ff.stdin is not None
                 t_ren = time.time()
                 for i in range(frames):
-                    data_url = page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", i)
-                    ff.stdin.write(base64.b64decode(data_url.split(",", 1)[1]))
+                    if capture == "screenshot":
+                        page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", i)
+                        ff.stdin.write(page.screenshot(type="jpeg", quality=92))
+                    else:
+                        data_url = page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", i)
+                        ff.stdin.write(base64.b64decode(data_url.split(",", 1)[1]))
                     if i == 0 or (i + 1) % 30 == 0 or (i + 1) == frames:
                         el = time.time() - t_ren
                         print(f"FRAME {i + 1}/{frames} elapsed={el:.2f}s ({(el / (i + 1)) * 1000:.0f} ms/f)", flush=True)
@@ -228,8 +269,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--height", type=int, default=1920)
     ap.add_argument("--frames", type=int, default=150)
     ap.add_argument("--fps", type=int, default=30)
-    ap.add_argument("--mode", choices=("still", "anim"), default="anim")
+    ap.add_argument("--mode", choices=("still", "stills-multi", "anim"), default="anim")
     ap.add_argument("--still-frame", type=int, default=0)
+    ap.add_argument("--stills", default="", help="Comma-separated frame indices for --mode stills-multi.")
+    ap.add_argument("--capture", choices=("canvas", "screenshot"), default="canvas", help="Use 'screenshot' to composite DOM HarfBuzz Devanagari + Canvas2D + WebGL2 alpha.")
     ap.add_argument("--audio-preset", choices=tuple(AUDIO_PRESETS.keys()), default="zack_dry_explainer")
     ap.add_argument("--allow-software", action="store_true")
     args = ap.parse_args(argv)
@@ -258,6 +301,8 @@ def main(argv: list[str] | None = None) -> int:
         fps=args.fps,
         mode=args.mode,
         still_frame=args.still_frame,
+        stills_csv=args.stills,
+        capture=args.capture,
         audio_preset=args.audio_preset,
         allow_software=args.allow_software,
     )
