@@ -349,7 +349,34 @@ def align_episode_beats_to_audio(episode_json: Path, timestamps_json: Path, min_
     return ep
 
 
-def plan_tts_chunks(beats: list[dict[str, Any]], max_words_per_chunk: int = 360) -> list[dict[str, Any]]:
+def _normalize_preserve_vocal_tags(text: str) -> str:
+    """Run Stage #01 TTS normalization while preserving Gemini 3.8 native vocal tags (`<short pause>`, `<breath>`, `<sigh>`)."""
+    import re
+
+    tags: list[str] = []
+
+    def _stash(m: re.Match[str]) -> str:
+        tags.append(m.group(0))
+        return f"ZXQVOCALTAG{len(tags) - 1}ZXQ"
+
+    stashed = re.sub(r"<(?:short pause|breath|sigh|long pause)>", _stash, text, flags=re.I)
+    try:
+        from script_audit_v9 import normalize_tts_spoken_text  # type: ignore
+
+        norm = normalize_tts_spoken_text(stashed, lang="hinglish")
+    except Exception:
+        norm = re.sub(r"\[CLAIM:[A-Za-z0-9_-]+\]", "", stashed).strip()
+    for i, tag in enumerate(tags):
+        norm = norm.replace(f"ZXQVOCALTAG{i}ZXQ", tag)
+    return re.sub(r"\s{2,}", " ", norm).strip()
+
+
+def compute_style_hash(model_id: str = "gemini-3.8-flash-tts", voice_id: str = "Enceladus") -> str:
+    """Deterministic style+model+voice fingerprint so prompt edits invalidate cached TTS audio."""
+    return hashlib.sha256(f"{model_id}|{voice_id}|{VOICE_STYLE_PROMPT}".encode("utf-8")).hexdigest()[:12]
+
+
+def plan_tts_chunks(beats: list[dict[str, Any]], max_words_per_chunk: int = 360, *, normalize: bool = True) -> list[dict[str, Any]]:
     """Group beats cleanly on chapterReset / natural boundaries for reliable 15-20 min chunked TTS."""
     import re
 
@@ -359,7 +386,10 @@ def plan_tts_chunks(beats: list[dict[str, Any]], max_words_per_chunk: int = 360)
     cur_words = 0
 
     for idx, b in enumerate(beats):
-        clean = re.sub(r"\[CLAIM:[A-Za-z0-9_-]+\]", "", str(b.get("ttsPhoneticText") or b.get("narration") or "")).strip()
+        raw_txt = str(b.get("ttsSpokenText") or b.get("ttsPhoneticText") or b.get("narration") or "").strip()
+        if not raw_txt:
+            continue
+        clean = _normalize_preserve_vocal_tags(raw_txt) if normalize else re.sub(r"\[CLAIM:[A-Za-z0-9_-]+\]", "", raw_txt).strip()
         if not clean:
             continue
         w_cnt = len(clean.split())
@@ -391,6 +421,7 @@ def main(argv: list[str] | None = None) -> int:
         default="auto",
         help="Word-alignment backend: auto (Termux=fast, Cloud=omniasr->whisper->fast), omniasr, whisper, or fast.",
     )
+    parser.add_argument("--raw-tts", action="store_true", help="Skip Stage #01 normalize_tts_spoken_text preprocessing.")
     parser.add_argument("--max-words-per-chunk", type=int, default=360, help="Chapter-chunk size for 15-20 min episodes.")
     parser.add_argument("-q", "--compact", action="store_true", help="Low-token compact summary output.")
     args = parser.parse_args(argv)
@@ -400,11 +431,12 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_models_config()
     model_id = cfg["tts"]["production"]
     voice_id = _load_gemini_voice(cfg["tts"]["voice_id"])
+    style_hash = compute_style_hash(model_id=model_id, voice_id=voice_id)
     whisper_model = args.whisper_model or cfg["whisper"]["model"].replace("faster-whisper-", "")
 
     raw_wav = ep_dir / "audio" / "vo_raw.wav"
     ts_json = ep_dir / "audio" / "word_timestamps.json"
-    chunks = plan_tts_chunks(ep.get("beats", []), max_words_per_chunk=max(120, args.max_words_per_chunk))
+    chunks = plan_tts_chunks(ep.get("beats", []), max_words_per_chunk=max(120, args.max_words_per_chunk), normalize=not args.raw_tts)
     full_script = " ".join(c["text"] for c in chunks)
 
     dag = V9DagRunner(ep_dir)
@@ -413,7 +445,8 @@ def main(argv: list[str] | None = None) -> int:
             import subprocess
             audio_dir = ep_dir / "audio"
             audio_dir.mkdir(parents=True, exist_ok=True)
-            trim_af = "silenceremove=stop_periods=-1:stop_duration=0.26:stop_threshold=-42dB:stop_silence=0.17"
+            # Preserves intentional documentary pauses while trimming dead trailing silence
+            trim_af = "silenceremove=stop_periods=-1:stop_duration=0.32:stop_threshold=-42dB:stop_silence=0.20"
 
             if len(chunks) <= 1:
                 raw_tmp = audio_dir / "vo_raw_untrimmed.wav"
@@ -441,11 +474,11 @@ def main(argv: list[str] | None = None) -> int:
             for idx, ch in enumerate(chunks):
                 ch_raw = audio_dir / f"vo_chunk_{idx:02d}_raw.wav"
                 ch_clean = audio_dir / f"vo_chunk_{idx:02d}.wav"
-                ch_hash = hashlib.sha256(ch["text"].encode("utf-8")).hexdigest()[:12]
+                ch_hash = hashlib.sha256(f"{model_id}|{voice_id}|{style_hash}|{ch['text']}".encode("utf-8")).hexdigest()[:12]
                 if args.force or not ch_clean.exists() or chunk_hashes.get(ch_clean.name) != ch_hash:
                     call_gemini_tts(ch["text"], ch_raw, model_id=model_id, voice_name=voice_id)
                     subprocess.run(
-                        ["ffmpeg", "-y", "-v", "error", "-i", str(ch_raw), "-af", trim_af, "-c:a", "pcm_s16le", "-ar", "24000", str(ch_clean)],
+                        ["ffmpeg", "-y", "-v", "error", "-i", str(ch_raw), "-af", f"{trim_af},afade=t=in:d=0.012", "-c:a", "pcm_s16le", "-ar", "24000", str(ch_clean)],
                         check=True,
                     )
                     if ch_raw.exists():
@@ -477,7 +510,7 @@ def main(argv: list[str] | None = None) -> int:
             inputs=[full_script],
             outputs=[raw_wav],
             fn=_synth_and_trim,
-            params={"model": model_id, "voice": voice_id},
+            params={"model": model_id, "voice": voice_id, "styleHash": style_hash},
             force=args.force,
         )
         if not args.compact:
@@ -558,6 +591,24 @@ def main(argv: list[str] | None = None) -> int:
         build_vo_rig_track(raw_wav, vo_rig_json, fps=ep_fps)
         if not args.compact:
             print(f"Built real vo_rig_track.json ({vo_rig_json}, fps={ep_fps})")
+
+    # Emit single-clock plan/audio_timeline.json when timestamps exist
+    if raw_wav.is_file() and ts_json.is_file():
+        ep_sync = load_json(args.episode)
+        ts_data = load_json(ts_json)
+        tl_p = ep_dir / "plan" / "audio_timeline.json"
+        tl_p.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write_json(tl_p, {
+            "schemaVersion": "audio_timeline.v2",
+            "episodeId": str(ep_sync.get("slug") or ep_dir.name),
+            "fps": int(ep_sync.get("fps") or 30),
+            "sampleRate": 48000,
+            "aligner": str(ts_data.get("engine") or ts_data.get("mode") or selected_aligner),
+            "exactTimestamps": bool(ts_data.get("exactTimestamps", selected_aligner != "fast")),
+            "duration_sec": round(float(ts_data.get("durationSec") or 0.0), 3),
+            "voSha256": hashlib.sha256(raw_wav.read_bytes()).hexdigest(),
+            "styleHash": style_hash,
+        })
     return 0
 
 

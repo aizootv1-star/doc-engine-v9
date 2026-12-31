@@ -360,6 +360,59 @@ def extract_vo_rig_track(
     return payload
 
 
+def audit_master_audio(wav_path: Path, preset: str = "standard", *, out_json: Path | None = None) -> dict[str, Any]:
+    """Pure-NumPy spectral, mono-correlation & dynamics audit for mastered 48kHz audio (zero cv2/soxr)."""
+    with wave.open(str(wav_path), "rb") as wf:
+        sr = wf.getframerate()
+        nch = wf.getnchannels()
+        raw = wf.readframes(wf.getnframes())
+    pcm = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    if nch >= 2 and len(pcm) >= 2:
+        st = pcm.reshape(-1, nch)
+        left, right = st[:, 0], st[:, 1]
+        mono = 0.5 * (left + right)
+        denom = float(np.sqrt(np.sum(left * left) * np.sum(right * right)) + 1e-12)
+        stereo_corr = round(float(np.sum(left * right) / denom), 4)
+    else:
+        mono = pcm
+        stereo_corr = 1.0
+
+    # FFT spectral ratios (sub 20-90 Hz, low-mid 90-300 Hz)
+    n = min(len(mono), sr * 30)
+    win = mono[:n] * np.hanning(n).astype(np.float32) if n >= 256 else mono
+    spec = np.abs(np.fft.rfft(win)) ** 2 if len(win) >= 16 else np.zeros(8, dtype=np.float32)
+    freqs = np.fft.rfftfreq(len(win), d=1.0 / max(1, sr)) if len(win) >= 16 else np.zeros(8, dtype=np.float32)
+    tot_pow = float(np.sum(spec[(freqs >= 20.0) & (freqs <= 20000.0)]) + 1e-12)
+    sub_pct = round(float(np.sum(spec[(freqs >= 20.0) & (freqs < 90.0)]) / tot_pow * 100.0), 2)
+    low_mid_pct = round(float(np.sum(spec[(freqs >= 90.0) & (freqs < 300.0)]) / tot_pow * 100.0), 2)
+    peak_db = round(float(20.0 * math.log10(max(1e-7, float(np.max(np.abs(pcm)))))), 2) if len(pcm) else -99.0
+    rms_db = round(float(20.0 * math.log10(max(1e-7, float(np.sqrt(np.mean(mono * mono)))))), 2) if len(mono) else -99.0
+
+    issues: list[str] = []
+    if preset == "zack_dry_explainer" and sub_pct > 3.5:
+        issues.append(f"zack_dry_explainer subBassPct={sub_pct}% > 3.5% limit")
+    if preset == "dark_glass" and sub_pct < 18.0:
+        issues.append(f"dark_glass subBassPct={sub_pct}% < 18.0% target")
+    if stereo_corr < 0.0:
+        issues.append(f"stereo_corr={stereo_corr} < 0.0 (phase cancellation risk on mobile speakers)")
+
+    report = {
+        "preset": preset,
+        "sampleRateHz": sr,
+        "channels": nch,
+        "subBassPct": sub_pct,
+        "lowMidPct": low_mid_pct,
+        "samplePeakDb": peak_db,
+        "rmsDb": rms_db,
+        "stereoCorrelation": stereo_corr,
+        "issues": issues,
+        "pass": len(issues) == 0,
+    }
+    if out_json is not None:
+        atomic_write_json(out_json, report)
+    return report
+
+
 def _decode_sfx_to_48k_stereo(sfx_path: Path, apply_hpf_35: bool = False) -> np.ndarray:
     """Decode any vault MP3/WAV into a clean 48kHz stereo float32 array via ffmpeg."""
     cmd = ["ffmpeg", "-v", "error", "-i", str(sfx_path)]
@@ -403,6 +456,16 @@ def shape_sfx_instance(
         shaped = np.column_stack((ch0, ch1))
     else:
         shaped = clip
+
+    # Transient boost (+3 dB) for short percussive clips <=150ms + 3ms edge micro-ramps (zero clicks!)
+    if len(shaped) <= int(0.15 * 48000):
+        gain_delta_db += 3.0
+    ramp = min(int(0.003 * 48000), len(shaped) // 4)
+    if ramp > 1:
+        r_in = np.linspace(0.0, 1.0, ramp, dtype=np.float32)[:, None]
+        shaped = shaped.copy()
+        shaped[:ramp] *= r_in
+        shaped[-ramp:] *= r_in[::-1]
 
     persp = str(perspective or "close").lower()
     if persp == "obstructed" and len(shaped) >= 5:
@@ -790,7 +853,8 @@ def build_audio_master(
     stats = measure_loudness(master_wav)
     rig = extract_vo_rig_track(vo_clean, vo_rig_json, fps=fps)
 
-    # QA-AUD-01 verification
+    # QA-AUD-01 verification + pure-NumPy spectral/stereo audit
+    spec_rep = audit_master_audio(master_wav, preset=preset_key, out_json=out_dir / "audio_master_report.json")
     if not (-15.2 <= stats["input_i"] <= -13.2):
         raise RuntimeError(f"QA-AUD-01 FAIL: integrated loudness {stats['input_i']:.2f} LUFS out of [-15.2, -13.2]")
     if stats["input_tp"] > -0.8:
@@ -804,6 +868,8 @@ def build_audio_master(
         "lufs": stats["input_i"],
         "truePeakDb": stats["input_tp"],
         "lra": stats["input_lra"],
+        "subBassPct": spec_rep["subBassPct"],
+        "stereoCorrelation": spec_rep["stereoCorrelation"],
         "rigFrames": len(rig["frames"]),
         "audioSourcesUsed": {
             "bgm": sorted(set(used_bgm_files)),

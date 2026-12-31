@@ -10,6 +10,7 @@ Exact output schema matches `VoRigTrack` in `src/types/episode.v9.ts`.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import wave
@@ -93,18 +94,24 @@ def build_vo_rig_track(
     else:
         rms_smooth = rms_norm
 
+    win_6 = max(2, int(round(fps * 0.20)))
     frames: list[dict[str, Any]] = []
     blink_len = max(2, int(round(fps * 0.11)))
     prev_r = 0.0
     for f in range(total_frames):
         rn = float(rms_smooth[f])
         zc = float(zcr_arr[f])
+        roll_mean = float(np.mean(rms_smooth[max(0, f - win_6) : f + 1]))
+        stress_peak = (rn - roll_mean) > 0.18
         vis = _classify_viseme(rn, zc, prev_r)
         frames.append({
             "f": f,
             "rms": round(rn, 4),
+            "rmsNorm": round(rn, 4),
             "zcr": round(zc, 4),
             "viseme": vis,
+            "isSpeaking": rn >= 0.08,
+            "stressPeak": bool(stress_peak),
             "blink": False,
         })
         prev_r = rn
@@ -122,12 +129,14 @@ def build_vo_rig_track(
         else:
             f += 1
 
+    vo_sha = hashlib.sha256(wav_path.read_bytes()).hexdigest()
     payload: dict[str, Any] = {
         "schemaVersion": "v9.0",
         "fps": fps,
         "sampleRateHz": sr,
         "durationSec": round(duration_sec, 3),
         "sourceWav": wav_path.name,
+        "voSha256": vo_sha,
         "mode": "real_audio_rms_zcr",
         "frames": frames,
     }

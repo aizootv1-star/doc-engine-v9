@@ -57,6 +57,10 @@ def _validate_vision_and_shots(
     dur = float(audio_tl.get("duration_sec", 0.0))
     if dur <= 0.0:
         errors.append("AUDIO_CLOCK_MISSING: audio_timeline.duration_sec <= 0.")
+    if "truePeakDb" in audio_tl and float(audio_tl["truePeakDb"]) > -1.0:
+        errors.append(f"AUDIO_TRUE_PEAK_CLIP: truePeakDb={audio_tl['truePeakDb']} > -1.0 dBTP.")
+    if "lufs" in audio_tl and abs(float(audio_tl["lufs"]) - (-14.2)) > 0.8:
+        errors.append(f"AUDIO_LUFS_DRIFT: lufs={audio_tl['lufs']} outside [-15.0, -13.4].")
 
     shots = shot_plan.get("shots", [])
     if not shots:

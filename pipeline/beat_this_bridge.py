@@ -62,15 +62,45 @@ def _numpy_spectral_beats(wav_path: Path) -> dict[str, Any]:
             diff = mag - prev_mag
             onset[i] = float(np.sum(np.maximum(0.0, diff)))
         prev_mag = mag
-    onset = onset - float(np.mean(onset))
-    onset = np.maximum(0.0, onset)
+    onset_mean = float(np.mean(onset))
+    onset_std = float(np.std(onset))
+    onset = np.maximum(0.0, onset - onset_mean)
     fps_o = sr / float(hop)
 
-    # Tempo autocorrelation in 70..175 BPM band
+    # Energy-normalized flux gate: flat tones/sines have phase-beating ripple (< 1.5% relative flux)
+    if onset_std < 0.25 or float(np.max(onset)) < 0.8:
+        return {
+            "engine": "numpy_spectral_fallback",
+            "hasBeatGrid": False,
+            "rhythmicConfidence": 0.0,
+            "durationSec": round(dur, 3),
+            "bpm": 0.0,
+            "beatsSec": [],
+            "downbeatsSec": [],
+            "burstCueSec": [],
+        }
+
+    # Tempo autocorrelation in 70..175 BPM band with rhythmic confidence gate (never hallucinate BPM on dry VO!)
     ac = np.correlate(onset, onset, mode="full")[n_frames - 1 :]
     lag_min = max(1, int(round(fps_o * 60.0 / 175.0)))
     lag_max = min(len(ac) - 1, int(round(fps_o * 60.0 / 70.0)))
-    best_lag = lag_min + int(np.argmax(ac[lag_min : lag_max + 1])) if lag_max > lag_min else int(round(fps_o * 0.5))
+    if lag_max <= lag_min:
+        return {"engine": "numpy_spectral_fallback", "hasBeatGrid": False, "durationSec": round(dur, 3), "bpm": 0.0, "beatsSec": [], "downbeatsSec": [], "burstCueSec": []}
+    band = ac[lag_min : lag_max + 1]
+    best_lag = lag_min + int(np.argmax(band))
+    med = float(np.median(band))
+    peak_to_median = float(ac[best_lag]) / max(1e-6, med)
+    if peak_to_median < 1.8:
+        return {
+            "engine": "numpy_spectral_fallback",
+            "hasBeatGrid": False,
+            "rhythmicConfidence": round(peak_to_median, 3),
+            "durationSec": round(dur, 3),
+            "bpm": 0.0,
+            "beatsSec": [],
+            "downbeatsSec": [],
+            "burstCueSec": [],
+        }
     bpm = round(60.0 * fps_o / max(1, best_lag), 1)
     period_s = 60.0 / max(1.0, bpm)
 
@@ -89,12 +119,19 @@ def _numpy_spectral_beats(wav_path: Path) -> dict[str, Any]:
         beats.append(round(t, 3))
         t += period_s
     downbeats = [b for idx, b in enumerate(beats) if idx % 4 == 0]
+    burst_cues: list[float] = []
+    for db in downbeats:
+        if not burst_cues or (db - burst_cues[-1]) >= 0.7:
+            burst_cues.append(db)
     return {
         "engine": "numpy_spectral_fallback",
+        "hasBeatGrid": True,
+        "rhythmicConfidence": round(peak_to_median, 3),
         "durationSec": round(dur, 3),
         "bpm": bpm,
         "beatsSec": beats,
         "downbeatsSec": downbeats,
+        "burstCueSec": burst_cues,
     }
 
 
@@ -117,7 +154,7 @@ def extract_beats(media_path: Path, out_json: Path | None = None, *, prefer_neur
             tmp_out.unlink(missing_ok=True)
         diffs = [b - a for a, b in zip(beats, beats[1:]) if b > a]
         bpm = round(60.0 / float(np.median(diffs)), 1) if diffs else 0.0
-        res: dict[str, Any] = {"engine": "cpjku_beat_this", "bpm": bpm, "beatsSec": beats, "downbeatsSec": downbeats}
+        res: dict[str, Any] = {"engine": "cpjku_beat_this", "hasBeatGrid": len(beats) > 0, "bpm": bpm, "beatsSec": beats, "downbeatsSec": downbeats, "burstCueSec": downbeats}
     else:
         import tempfile
 

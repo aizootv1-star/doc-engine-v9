@@ -19,12 +19,51 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
+import unicodedata
 from pathlib import Path
 from typing import Any
 
 from v9_common import atomic_write_json
+
+_DEVA_COMBINING_RE = re.compile(r"^[\u0900-\u0903\u093A-\u094F\u0951-\u0957\u0962-\u0963]+$")
+_ALIGN_TAG_RE = re.compile(r"\[(?:CLAIM|ACT|CHEKHOV_|BGM_DROP_MS)[^\]]*\]|<(?:short pause|long pause|breath|sigh)>", re.I)
+
+
+def _sanitize_align_text(text: str) -> str:
+    """Strip editorial/vocal tags & NFC-normalize Devanagari nukta/matra before forced alignment."""
+    cleaned = _ALIGN_TAG_RE.sub(" ", text)
+    return re.sub(r"\s{2,}", " ", unicodedata.normalize("NFC", cleaned)).strip()
+
+
+def sanitize_word_timestamps(words: list[dict[str, Any]], audio_dur: float | None = None) -> list[dict[str, Any]]:
+    """Merge stray Devanagari combining marks & enforce strict monotonic non-overlapping spans."""
+    out: list[dict[str, Any]] = []
+    max_t = float(audio_dur) if (audio_dur is not None and audio_dur > 0) else 1e9
+    prev_end = 0.0
+    # Preserve transcript word order so stray Devanagari combining marks attach to their true preceding word!
+    for item in words:
+        tok = unicodedata.normalize("NFC", str(item.get("word") or item.get("text") or "").strip())
+        if not tok:
+            continue
+        if _DEVA_COMBINING_RE.match(tok) and out:
+            out[-1]["word"] = unicodedata.normalize("NFC", out[-1]["word"] + tok)
+            out[-1]["end"] = round(min(max_t, max(float(out[-1]["end"]), float(item.get("end", 0.0)))), 3)
+            prev_end = float(out[-1]["end"])
+            continue
+        if _DEVA_COMBINING_RE.match(tok):
+            continue
+        start = max(prev_end, max(0.0, float(item.get("start", 0.0))))
+        if audio_dur is not None and start >= max_t:
+            start = max(0.0, max_t - 0.04)
+        end = max(start + 0.04, float(item.get("end", start + 0.04)))
+        if audio_dur is not None:
+            end = min(max_t, max(start + 0.001, end))
+        out.append({"word": tok, "start": round(start, 3), "end": round(end, 3)})
+        prev_end = round(end, 3)
+    return out
 
 DEFAULT_OMNIASR_MODEL = "SajayR/omniasr-ctc-300m-forced-aligner"
 MAX_CHUNK_SEC = 600.0  # 10-min chunks limit emission matrix memory (~1.2 GB worst case)
@@ -228,11 +267,12 @@ def align_audio_words(
             "alignmentModel": alignment_model,
             "license": "apache-2.0",
             "romanized": False,
+            "exactTimestamps": True,
             "starFrequency": "edges",
             "splitSize": "word",
             "chunksAligned": chunk_count,
             "lang": lang,
-            "words": all_words,
+            "words": sanitize_word_timestamps(all_words, audio_dur=dur_sec if dur_sec > 0 else None),
             "outHint": str(tmp_dir),
         }
         if out_json is not None:

@@ -6432,6 +6432,115 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertGreaterEqual(v_cc0["catalogCount"], 447)
         self.assertTrue(v_cc0["gitignored"])
 
+    def test_117_stage06_tts_stylehash_nfc_spectral_beat_and_ticket(self) -> None:
+        """Verify Stage #06 (L115): ttsSpokenText, styleHash, NFC monotonic Devanagari, spectral audit, beat gate & ticket audio check."""
+        import math as _math
+        import struct as _struct
+        import sys as _sys
+        import wave as _wave
+        from unittest import mock
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import audio_master_v9 as am  # type: ignore
+        import beat_this_bridge as btb  # type: ignore
+        import hindi_align_bridge as hab  # type: ignore
+        import ticket_mint as tm  # type: ignore
+        import tts_v9  # type: ignore
+        import vo_rig_builder as vrb  # type: ignore
+
+        # 1. ttsSpokenText selection, <short pause> preservation & styleHash invalidation
+        chunks = tts_v9.plan_tts_chunks([{
+            "narration": "₹42,000 Cr ICU [CLAIM:C01]",
+            "ttsSpokenText": "बयालीस हज़ार करोड़ रुपये <short pause> ICU [CLAIM:C01]",
+        }])
+        self.assertEqual(len(chunks), 1)
+        self.assertIn("बयालीस हज़ार करोड़ रुपये", chunks[0]["text"])
+        self.assertIn("<short pause>", chunks[0]["text"])
+        self.assertIn("I C U", chunks[0]["text"])
+        self.assertNotIn("[CLAIM:", chunks[0]["text"])
+        h1 = tts_v9.compute_style_hash()
+        with mock.patch.object(tts_v9, "VOICE_STYLE_PROMPT", tts_v9.VOICE_STYLE_PROMPT + " tweak"):
+            h2 = tts_v9.compute_style_hash()
+        self.assertNotEqual(h1, h2)
+
+        # 2. Devanagari NFC & monotonic matra-safe timestamp sanitizer
+        clean_tx = hab._sanitize_align_text("दिल\u0921\u093C <short pause> [CLAIM:C01]")
+        self.assertNotIn("<short pause>", clean_tx)
+        self.assertNotIn("[CLAIM:", clean_tx)
+        words = hab.sanitize_word_timestamps([
+            {"word": "दिल", "start": 0.5, "end": 0.9},
+            {"word": "ा", "start": 0.85, "end": 0.85},
+            {"word": "धड़कता", "start": 0.8, "end": 1.3},
+        ], audio_dur=2.0)
+        self.assertEqual(len(words), 2)
+        self.assertTrue(words[0]["word"].startswith("दिला"))
+        self.assertGreaterEqual(words[1]["start"], words[0]["end"])
+        self.assertGreater(words[1]["end"], words[1]["start"])
+
+        # 3. Spectral sub-bass audit + vo_rig v2 + non-hallucinating beat_this gate
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            sr = 48000
+            sub_wav = td_p / "sub40.wav"
+            with _wave.open(str(sub_wav), "wb") as wf:
+                wf.setnchannels(2)
+                wf.setsampwidth(2)
+                wf.setframerate(sr)
+                buf = bytearray()
+                for i in range(sr * 2):
+                    val = int(0.45 * 32767.0 * _math.sin(2.0 * _math.pi * 40.0 * i / sr))
+                    buf.extend(_struct.pack("<hh", val, val))
+                wf.writeframes(bytes(buf))
+            r_dry = am.audit_master_audio(sub_wav, preset="zack_dry_explainer")
+            r_dark = am.audit_master_audio(sub_wav, preset="dark_glass")
+            self.assertFalse(r_dry["pass"])
+            self.assertGreater(r_dry["subBassPct"], 50.0)
+            self.assertTrue(r_dark["pass"])
+            self.assertGreaterEqual(r_dark["stereoCorrelation"], 0.99)
+
+            rig = vrb.build_vo_rig_track(sub_wav, td_p / "vo_rig.json", fps=30)
+            self.assertEqual(rig["schemaVersion"], "v9.0")
+            self.assertTrue(rig["voSha256"])
+            self.assertIn("rmsNorm", rig["frames"][0])
+            self.assertIn("stressPeak", rig["frames"][0])
+            self.assertIn("isSpeaking", rig["frames"][0])
+
+            # Flat steady tone has zero rhythmic periodicity -> hasBeatGrid must be False
+            flat_wav = td_p / "flat.wav"
+            with _wave.open(str(flat_wav), "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(22050)
+                buf = bytearray()
+                for i in range(22050 * 3):
+                    val = int(0.2 * 32767.0 * _math.sin(2.0 * _math.pi * 220.0 * i / 22050))
+                    buf.extend(_struct.pack("<h", val))
+                wf.writeframes(bytes(buf))
+            brep = btb._numpy_spectral_beats(flat_wav)
+            self.assertFalse(brep["hasBeatGrid"])
+            self.assertEqual(brep["bpm"], 0.0)
+
+            # 4. ticket_mint rejects clipped audio_timeline.json (truePeakDb > -1.0)
+            ep_dir = td_p / "ep_s06"
+            (ep_dir / "plan").mkdir(parents=True)
+            (ep_dir / "qa").mkdir()
+            (ep_dir / "stills").mkdir()
+            for wk in ("w1", "w2"):
+                (ep_dir / "stills" / f"{wk}.png").write_bytes(f"\x89PNG\r\n\x1a\n{wk}".encode())
+            (ep_dir / "plan" / "audio_timeline.json").write_text(json.dumps({"duration_sec": 8.0, "truePeakDb": -0.2, "lufs": -14.2}), encoding="utf-8")
+            (ep_dir / "plan" / "vision_board.json").write_text(json.dumps({"shots": [{"id": "s1", "worldKey": "w1"}, {"id": "s2", "worldKey": "w2"}]}), encoding="utf-8")
+            (ep_dir / "plan" / "shot_plan.json").write_text(json.dumps({
+                "episode_id": "ep_s06", "compute_target": "colab_t4_stage_engine",
+                "ai_video_allowed": False, "caption_policy": {"box_or_pill_allowed": False},
+                "shots": [{"shot_id": "s1", "world_key": "w1", "start_sec": 0.0, "end_sec": 4.0}, {"shot_id": "s2", "world_key": "w2", "start_sec": 4.0, "end_sec": 8.0}],
+            }), encoding="utf-8")
+            (ep_dir / "qa" / "stills_verdict.json").write_text(json.dumps({
+                "worlds": {wk: {"axes": {"craft": 9.0, "anti_box_anti_cartoon": 9.5, "photoreal_organ_coherence": 9.0}} for wk in ("w1", "w2")}
+            }), encoding="utf-8")
+            with self.assertRaises(SystemExit) as syse:
+                tm.mint_ticket(ep_dir)
+            self.assertIn("AUDIO_TRUE_PEAK_CLIP", str(syse.exception))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

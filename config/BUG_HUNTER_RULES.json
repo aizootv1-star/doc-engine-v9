@@ -919,6 +919,61 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Keep flow_manifest.py strictly still-plates-only rejecting AI/video files (L114)."
+    },
+    {
+      "id": "BH-086",
+      "lessonId": "L115",
+      "severity": "HIGH",
+      "globs": ["pipeline/tts_v9.py"],
+      "pattern": "ttsSpokenText",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep tts_v9.py reading normalized Stage #01 ttsSpokenText before falling back to narration (L115)."
+    },
+    {
+      "id": "BH-087",
+      "lessonId": "L115",
+      "severity": "HIGH",
+      "globs": ["pipeline/tts_v9.py"],
+      "pattern": "styleHash",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Hash VOICE_STYLE_PROMPT into TTS DAG params and chunk hashes so style edits invalidate stale WAVs (L115)."
+    },
+    {
+      "id": "BH-088",
+      "lessonId": "L115",
+      "severity": "HIGH",
+      "globs": ["pipeline/hindi_align_bridge.py"],
+      "pattern": "sanitize_word_timestamps",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep NFC + monotonic matra-safe sanitize_word_timestamps active in hindi_align_bridge.py (L115)."
+    },
+    {
+      "id": "BH-089",
+      "lessonId": "L115",
+      "severity": "CRITICAL",
+      "globs": ["pipeline/audio_master_v9.py", "pipeline/earshot_bridge.py"],
+      "pattern": "-shortest",
+      "isRegex": false,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Never truncate final audio/video tails using FFmpeg shortest flag (L115)."
+    },
+    {
+      "id": "BH-090",
+      "lessonId": "L115",
+      "severity": "HIGH",
+      "globs": ["pipeline/audio_master_v9.py"],
+      "pattern": "audit_master_audio",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep pure-NumPy spectral sub-bass & stereo correlation audit_master_audio active in audio_master_v9.py (L115)."
     }
   ]
 }

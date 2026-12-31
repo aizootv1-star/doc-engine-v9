@@ -1214,6 +1214,16 @@
       "fix": "Hardened cloud/anatomy_fetcher.py (codepawl-ct + humanatlas-hra only, SSRF/atomic/validate_glb/.license.json), asset_harvester_v9.py (_assert_safe_url, retry-backoff, atomic write, .credit.json), cutout_depth_prep.py (_numpy_inpaint_masked + depthStats.passesStageEngine), cutout_gate.py & chroma_cutout_v9.py (push_interior_rgb_to_edges, fake-checkerboard, subjectBboxNorm), flow_manifest.py (POLICY_VIOLATION_AI_VIDEO_FORBIDDEN, C2PA scan, CREDITS.md), cc0_things_catalog.py (verify + mid_bg_stylized), and ticket_mint.py (asset_manifest_sha256); locked BH-081..BH-085.",
       "checkType": "file_exists",
       "target": "pipeline/flow_manifest.py"
+    },
+    {
+      "id": "L115",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "Stage #06 Audio, TTS (Enceladus), Forced Alignment, Beat-Track & Foley: ttsSpokenText, styleHash, NFC monotonic words, spectral audit & non-hallucinating BPM",
+      "rootCause": "tts_v9 ignored ttsSpokenText and omitted VOICE_STYLE_PROMPT from chunk/DAG hashes, hindi_align_bridge lacked NFC & monotonic combining-mark sanitization, vo_rig_builder lacked rmsNorm/stressPeak/voSha256, audio_master_v9 lacked pure-NumPy spectral sub-bass/mono correlation auditing and short-transient boost, beat_this_bridge hallucinated BPM on flat noise, and ticket_mint didn't enforce audio truePeakDb/lufs.",
+      "fix": "Upgraded tts_v9.py (ttsSpokenText + normalize preserving <short pause>, styleHash, 12ms fade-in chunk seams, plan/audio_timeline.json emission), hindi_align_bridge.py (_sanitize_align_text + sanitize_word_timestamps), vo_rig_builder.py (rmsNorm/stressPeak/isSpeaking/voSha256 keeping schemaVersion v9.0), beat_this_bridge.py (peak_to_median >= 1.8 hasBeatGrid gate + burstCueSec), audio_master_v9.py (audit_master_audio + +3dB short-transient & 3ms micro-ramps), ticket_mint.py (truePeakDb/lufs gate), and locked BH-086..BH-090.",
+      "checkType": "file_exists",
+      "target": "pipeline/audio_master_v9.py"
     }
   ]
 }
