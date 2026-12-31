@@ -2,7 +2,7 @@
 """Pass 1 Draft Visual Script Generator (`pipeline/visual_script_v10.py`).
 
 ZERO-DUPLICATION design: REUSES existing verified engines rather than cloning them:
-  - `factory_director.build_unified_plan` (chunking, open 1,038-style routing, Deepesh variety, 232 SFX bank)
+  - `factory_director.build_unified_plan` (chunking, open 1,087-style routing across 9 engines, Deepesh variety, 274 SFX bank)
   - `style_decision_engine` (single source of truth for primary transition & LUT->FFmpeg grade)
   - `ffmpeg_grade_presets.FFMPEG_GRADE_PRESETS` (16 real FFmpeg cinema grades)
   - `hinglish_hookscore.score_hook` (real Devanagari/Hinglish/English hook audit)
@@ -608,7 +608,7 @@ def generate_visual_script_pass1(
     # 2. Optional OpenMontage playbook summary (reuses vendor/openmontage_lib/playbook_generator.py)
     om_playbook = generate_playbook(
         name=f"{slug}_playbook",
-        context={"channel": channel, "format": fmt_key, "language": lang, "style": "open_1038_catalog"},
+        context={"channel": channel, "format": fmt_key, "language": lang, "style": "open_1087_catalog", "hasBrainHandoff": False},
     )
 
     scenes: list[dict[str, Any]] = []

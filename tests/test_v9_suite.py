@@ -5688,6 +5688,119 @@ class V9UltimateSuiteTests(unittest.TestCase):
         })
         self.assertFalse(any("SEBI_30DAY_LAG_CHECK" in w for w in warns_with_disc), warns_with_disc)
 
+    def test_110_v10_2_handoff_bare_captions_manifest_and_cloud_prep(self) -> None:
+        """Verify L105 & L106: bare_centered_devanagari, style_picker_manifest (1087/9), brain_handoff_v9 & prep-cloud."""
+        import sys as _sys
+        import yaml  # type: ignore
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import brain_handoff_v9 as bh  # type: ignore
+
+        # 1. Live bare_centered_devanagari fix (TS union + zero-box MuseumSubtitleBar)
+        ep_ts = (ROOT_DIR / "src" / "types" / "episode.v9.ts").read_text(encoding="utf-8")
+        msb = (ROOT_DIR / "src" / "core" / "MuseumSubtitleBar.tsx").read_text(encoding="utf-8")
+        self.assertIn('"bare_centered_devanagari"', ep_ts)
+        self.assertIn('preset === "bare_centered_devanagari"', msb)
+        self.assertIn("backgroundColor: \"transparent\"", msb)
+
+        # 2. style_picker_manifest.json totals 1,087 across 9 engines
+        man = bh.load_style_manifest()
+        self.assertEqual(man["totalStyles"], 1087)
+        self.assertEqual(man["engineCount"], 9)
+        self.assertIn("bs-motion-cta-hardware-key-pro", man["engines"]["skillry-motion"]["imagesRequired"])
+        self.assertIn("bs-heading-smash-title", man["engines"]["skillry-motion"]["presenterMediaRequired"])
+        self.assertIn("liquid-metal", man["engines"]["hyperframes"]["webGpuOnly"])
+
+        # 3. Full round-trip: export-brief -> import-mind -> compile -> import-critique -> ticket mint!
+        with tempfile.TemporaryDirectory() as td:
+            ep = Path(td) / "ep_v10_2"
+            (ep / "plan").mkdir(parents=True)
+            (ep / "stills").mkdir()
+            _, pkt = bh.export_brief(ep, "How the human heart beats", channel="medical_zach_3d", aspect="9:16", target_sec=24.0)
+            self.assertEqual(pkt["state"], "BRIEF_READY")
+            self.assertLessEqual(len(pkt["top25CandidateStyles"]), 25)
+
+            worlds_keys = ["vagus_torso_glass", "sa_node_starburst", "ct_ribcage_glass", "artery_tunnel_rbc"]
+            for wk in worlds_keys:
+                (ep / "stills" / f"{wk}.png").write_bytes(f"\x89PNG\r\n\x1a\n{wk}".encode())
+
+            # Invalid style ID must hard-fail
+            bad_plan = {
+                "winningConcept": "Test",
+                "lookProfile": "medical_clinical_3d",
+                "captionPreset": "bare_centered_devanagari",
+                "audioPreset": "zack_dry_explainer",
+                "computeSpine": "colab_t4_stage_engine",
+                "primaryStyle": {"engine": "remotion-v9", "styleId": "NonExistentStyleXYZ"},
+                "worlds": [{
+                    "worldKey": "w1", "spokenLine": "Heart beats", "spokenNounAnchor": "heart",
+                    "stylePick": {"engine": "remotion-v9", "styleId": "AnatomyXRay3D"},
+                    "plateOrMesh": "ribcage_glass_cage_plus_plate", "cameraMotivation": "push in", "lightingSpec": "cool rim",
+                }],
+            }
+            with self.assertRaises(ValueError):
+                bh.import_mind_plan(ep, bad_plan)
+
+            # Presenter-required Skillry shot without hasPresenterMedia=true must hard-fail
+            pres_plan = dict(bad_plan)
+            pres_plan["primaryStyle"] = {"engine": "skillry-motion", "styleId": "bs-heading-smash-title"}
+            with self.assertRaises(ValueError):
+                bh.import_mind_plan(ep, pres_plan)
+
+            # Valid 4-world plan -> compile -> import-critique -> ticket mint
+            good_plan = {
+                "winningConcept": "4-world heart cutaway journey",
+                "lookProfile": "medical_clinical_3d",
+                "captionPreset": "bare_centered_devanagari",
+                "audioPreset": "zack_dry_explainer",
+                "computeSpine": "colab_t4_stage_engine",
+                "primaryStyle": {"engine": "remotion-v9", "styleId": "AnatomyXRay3D"},
+                "worlds": [
+                    {
+                        "worldKey": wk,
+                        "spokenLine": f"Dil ka {wk} hissa bina ruke kaam karta hai.",
+                        "spokenNounAnchor": "heart",
+                        "stylePick": {"engine": "remotion-v9", "styleId": "AnatomyXRay3D"},
+                        "plateOrMesh": "ribcage_glass_cage_plus_plate" if "ribcage" in wk else "photoreal_plate",
+                        "cameraMotivation": "push in toward focal valve",
+                        "lightingSpec": "cool 6500K rim + dark negative fill",
+                        "bridgeOut": {"type": "shape", "object": "pulse ring"},
+                    }
+                    for wk in worlds_keys
+                ],
+            }
+            bh.import_mind_plan(ep, good_plan)
+            (ep / "plan" / "audio_timeline.json").write_text(json.dumps({
+                "duration_sec": 24.0,
+                "aligner": "omniasr_ctc_300m",
+            }), encoding="utf-8")
+            comp = bh.compile_from_audio_clock(ep)
+            self.assertTrue(comp["ok"])
+            self.assertEqual(comp["state"], "AUDIO_LOCKED")
+            ep_compiled = json.loads((ep / "episode.v9.json").read_text(encoding="utf-8"))
+            self.assertTrue(ep_compiled["userApprovedLock"])
+            self.assertEqual(ep_compiled["orchestrator"], "brain_handoff.v1")
+            self.assertEqual(ep_compiled["captionPreset"], "bare_centered_devanagari")
+
+            crit = {
+                "verdict": "APPROVE_FOR_TICKET",
+                "worlds": {
+                    wk: {"axes": {"craft": 8.9, "anti_box_anti_cartoon": 9.5, "photoreal_organ_coherence": 9.0}}
+                    for wk in worlds_keys
+                },
+            }
+            final_doc = bh.import_critique(ep, crit, mint=True)
+            self.assertEqual(final_doc["state"], "TICKETED")
+            self.assertTrue((ep / "plan" / "render_ticket.json").is_file())
+
+        # 4. Zero-phone Cloud Prep workflow & ship_and_fetch plan/ copy
+        pc_wf = yaml.safe_load((ROOT_DIR / ".github" / "workflows" / "prep-cloud.yml").read_text(encoding="utf-8"))
+        self.assertIn("cloud-prep", pc_wf["jobs"])
+        ship_sh = (ROOT_DIR / "scripts" / "ship_and_fetch_v9.sh").read_text(encoding="utf-8")
+        self.assertIn('$EP_DIR/plan', ship_sh)
+        self.assertIn('$EP_DIR/stills', ship_sh)
+        self.assertIn('$EP_DIR/qa', ship_sh)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -1113,6 +1113,27 @@
       "checkType": "code_note",
       "target": "pipeline/quota_guard.py",
       "requiredPattern": "America/Los_Angeles"
+    },
+    {
+      "id": "L105",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "Fix Python↔TS bare_centered_devanagari CaptionPreset mismatch & box-free HarfBuzz renderer",
+      "rootCause": "Wave B switched factory_director.py & visual_script_critic.py to emit 'bare_centered_devanagari', but src/types/episode.v9.ts omitted it from CaptionPreset and src/core/MuseumSubtitleBar.tsx fell through to the opaque #FBF8F0 museum paper box with hard border.",
+      "fix": "Added 'bare_centered_devanagari' to CaptionPreset union and implemented an explicit box-free, border-free, letterSpacing=0px HarfBuzz Devanagari branch (>=0.85 opacity across cuts, #FACC15 active-word text color only, soft radial shadow) in src/core/MuseumSubtitleBar.tsx; locked BH-050/BH-051.",
+      "checkType": "code_note",
+      "target": "src/core/MuseumSubtitleBar.tsx",
+      "requiredPattern": "bare_centered_devanagari"
+    },
+    {
+      "id": "L106",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "v10.2 single-spine Mind↔Harness wiring (brain_handoff_v9.py), 1,087 style_picker_manifest, zero-phone prep-cloud.yml & ship_and_fetch plan/ copy",
+      "rootCause": "plan/brain_handoff.v1.json had 0 code references across 5 fragmented directors; Neon High lacked a compact capability-tagged 1,087-style picker manifest (risking presenter_required/WebGPU traps); run_episode_v9.py lacked a zero-phone-load handoff mode; scripts/ship_and_fetch_v9.sh omitted plan/, stills/, and qa/ from Cloud stage worktrees (breaking GATE-06/GATE-10); brain_bridge.py hit Gemini's hidden y<0 zero-state input fragment.",
+      "fix": "Added config/brain_handoff.schema.json, config/style_picker_manifest.json (built via style_catalog_v9.py manifest across all 1,087 styles/9 engines), pipeline/brain_handoff_v9.py (export-brief/import-mind/compile/import-critique/validate/status/next-prompt, userApprovedLock=True), factory.py handoff CLI, --v10-handoff zero-phone guard in run_episode_v9.py, .github/workflows/prep-cloud.yml (GH Release ep-relay), plan/stills/qa copy in scripts/ship_and_fetch_v9.sh, synced visual_script_v10.py to 1,087, and fixed brain_bridge.py visible-input focus/poll; locked BH-052..BH-055.",
+      "checkType": "file_exists",
+      "target": "pipeline/brain_handoff_v9.py"
     }
   ]
 }

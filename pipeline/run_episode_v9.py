@@ -60,8 +60,11 @@ def run_serial_pipeline(
     compact: bool = False,
     fetch_data: bool = False,
     allow_template_demo: bool = False,
+    v10_handoff: bool = False,
 ) -> None:
     ep_dir = EPISODES_DIR / slug
+    handoff_p = ep_dir / "plan" / "brain_handoff.v1.json"
+    use_handoff = v10_handoff or handoff_p.is_file()
     i_start = STEPS.index(from_step)
     i_end = STEPS.index(to_step)
     if i_start > i_end:
@@ -90,7 +93,11 @@ def run_serial_pipeline(
     if "draft" in active:
         if not compact:
             print("\n[Step 3/8] DRAFT — Schema & Episode Generation")
-        if script_file or force or not ep_json.exists() or len(load_json(ep_json).get("beats", [])) <= 1:
+        if use_handoff and handoff_p.is_file():
+            if not compact:
+                print("  (v10.2 single-spine active: compiling plan/brain_handoff.v1.json; bypassing legacy heuristic directors)")
+            _run(["python3", "pipeline/brain_handoff_v9.py", "compile", "--episode-dir", str(ep_dir)], compact=compact)
+        elif script_file or force or not ep_json.exists() or len(load_json(ep_json).get("beats", [])) <= 1:
             rm = "auto" if render_mode == "off" else render_mode
             draft_cmd = ["python3", "pipeline/v9_draft.py", "--episode-dir", str(ep_dir), "--niche", niche, "--render-mode", rm]
             if zero_credit_3d:
@@ -191,6 +198,11 @@ def run_serial_pipeline(
     if "audio" in active:
         if not compact:
             print("\n[Step 5/8] AUDIO — TTS Alignment & Two-Pass 48kHz Mastering")
+        if use_handoff and live_tts:
+            raise RuntimeError(
+                "ZERO_PHONE_LOAD: Local --live-tts is blocked in --v10-handoff mode. "
+                "Dispatch `.github/workflows/prep-cloud.yml` (8-key GH Cloud / x64 libsoxr / omniasr) instead."
+            )
         vo_raw = ep_dir / "audio" / "vo_raw.wav"
         if live_tts:
             tts_cmd = ["python3", "pipeline/tts_v9.py", "--episode", str(ep_json)]
@@ -294,6 +306,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--force", action="store_true", help="Bypass DAG stage caches and re-run active steps.")
     parser.add_argument("--fetch-data", action="store_true", help="Auto-enrich beats using 30 verified zero-key public APIs (cached, offline-safe).")
     parser.add_argument("--allow-template-demo", action="store_true", help="R&D only: allow raw explainer-video/cpp-3d demo scenes without custom source_file.")
+    parser.add_argument("--v10-handoff", action="store_true", help="Enable v10.2 Mind↔Harness single-spine mode (zero heavy phone load; auto-enables when plan/brain_handoff.v1.json exists).")
     parser.add_argument("-q", "--compact", action="store_true", help="Low-token compact summary output for AI agents.")
     args = parser.parse_args(argv)
 
@@ -317,6 +330,7 @@ def main(argv: list[str] | None = None) -> int:
         compact=args.compact,
         fetch_data=args.fetch_data,
         allow_template_demo=args.allow_template_demo,
+        v10_handoff=args.v10_handoff,
     )
     if args.compact:
         print(f"PIPELINE_OK: slug={args.slug} steps={args.from_step}..{args.to_step}")

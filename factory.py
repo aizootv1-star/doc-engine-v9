@@ -304,6 +304,9 @@ def main(argv: list[str] | None = None) -> int:
     p_tk.add_argument("--episode-dir", type=Path, required=True)
     p_tk.add_argument("--ticket", type=Path, default=None)
 
+    p_ho = sub.add_parser("handoff", help="Single-spine Mind↔Harness controller (v10.2 brain_handoff.v1.json)")
+    p_ho.add_argument("args", nargs=argparse.REMAINDER)
+
     ns = ap.parse_args(argv)
     if ns.cmd == "status":
         rc1 = _py("doctor_v9.py", ["--compact"])
@@ -633,6 +636,9 @@ def main(argv: list[str] | None = None) -> int:
             return _py("ticket_mint.py", ["mint", "--episode-dir", str(ns.episode_dir)])
         tk_path = ns.ticket or (ns.episode_dir / "plan" / "render_ticket.json")
         return _py("ticket_mint.py", ["verify", "--ticket", str(tk_path), "--episode-dir", str(ns.episode_dir)])
+
+    if ns.cmd == "handoff":
+        return _py("brain_handoff_v9.py", list(ns.args or ["--help"]))
 
     return 1
 

@@ -26,6 +26,8 @@ from v9_common import CONFIG_DIR, PROJECT_ROOT, atomic_write_json
 
 HOME = Path.home()
 OUT_PATH = CONFIG_DIR / "style_catalog_index.json"
+MANIFEST_PATH = CONFIG_DIR / "style_picker_manifest.json"
+DEPT_PATH = CONFIG_DIR / "ENGINE_DEPARTMENTS.json"
 
 STOPWORDS = frozenset({
     "the", "and", "for", "with", "from", "that", "this", "into", "over", "under", "your", "our",
@@ -305,10 +307,88 @@ def match_styles(query: str, engine: str | None = None, top_k: int = 8, catalog:
     return [{**e, "score": sc} for sc, e in scored[:top_k]]
 
 
+def build_style_picker_manifest(catalog: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Emit compact capability-tagged manifest for all 1,087 styles across 9 engines (zero ~/.cache dep)."""
+    cat = catalog or json.loads(OUT_PATH.read_text(encoding="utf-8"))
+    dept = json.loads(DEPT_PATH.read_text(encoding="utf-8")) if DEPT_PATH.is_file() else {}
+    hf_cfg = (dept.get("departments") or {}).get("hyperframes") or {}
+    webgpu_only = set(hf_cfg.get("webGpuBlocks") or [])
+    presenter_req = set(hf_cfg.get("skillryPresenterBlocks") or [])
+    img_req = set(hf_cfg.get("skillryImageRequiredBlocks") or [])
+
+    engine_meta: dict[str, dict[str, Any]] = {
+        "remotion-v9": {"compute": "gh_cpu_or_colab", "customSource": False, "role": "scene_module"},
+        "explainer-video": {"compute": "gh_cpu_or_colab", "customSource": True, "role": "scene_style"},
+        "cpp-3d": {"compute": "gh_cpu_or_colab", "customSource": True, "role": "scene_style"},
+        "3d-animator-look": {"compute": "gh_cpu_or_colab", "customSource": False, "role": "look_preset"},
+        "video-shotcraft": {"compute": "gh_cpu", "customSource": True, "role": "shot_card"},
+        "hyperframes": {"compute": "gh_cpu", "customSource": True, "role": "html_block"},
+        "skillry-motion": {"compute": "gh_cpu", "customSource": True, "role": "html_block"},
+        "img2threejs-pbr": {"compute": "gh_cpu_or_colab", "customSource": False, "role": "material_prior_only"},
+        "deepesh-style": {"compute": "gh_cpu", "customSource": False, "role": "editorial_pack"},
+    }
+
+    engines_summary: dict[str, dict[str, Any]] = {}
+    out_entries: list[dict[str, Any]] = []
+    for e in cat.get("entries") or []:
+        eng = str(e.get("engine") or "")
+        sid = str(e.get("id") or "")
+        meta = engine_meta.get(eng, {"compute": "gh_cpu", "customSource": False, "role": "scene_style"})
+        needs_pres = bool(e.get("needsPresenter")) or sid in presenter_req
+        req_imgs = len(e.get("requiredImages") or []) if isinstance(e.get("requiredImages"), list) else int(bool(e.get("requiredImages")))
+        if sid in img_req and req_imgs == 0:
+            req_imgs = 1
+        req_wgpu = bool(e.get("requiresWebGpu")) or sid in webgpu_only
+        auto_ok = (not needs_pres) and (req_imgs == 0) and (not req_wgpu)
+        out_entries.append({
+            "key": f"{eng}/{sid}",
+            "engine": eng,
+            "id": sid,
+            "title": str(e.get("title") or sid)[:72],
+            "compute": meta["compute"],
+            "role": meta["role"],
+            "needsCustomSource": bool(meta["customSource"]),
+            "needsPresenterMedia": needs_pres,
+            "requiredImages": req_imgs,
+            "requiresWebGpu": req_wgpu,
+            "autoRoutable": auto_ok,
+            "antiBoxSafe": sid not in {"hormozi_pop", "high_contrast_pill"},
+            "keywords": list(e.get("keywords") or [])[:12],
+        })
+        es = engines_summary.setdefault(eng, {
+            "count": 0,
+            "compute": meta["compute"],
+            "customSource": bool(meta["customSource"]),
+            "role": meta["role"],
+            "autoRoutable": 0,
+            "webGpuOnly": [],
+            "presenterMediaRequired": [],
+            "imagesRequired": [],
+        })
+        es["count"] += 1
+        if auto_ok:
+            es["autoRoutable"] += 1
+        if req_wgpu:
+            es["webGpuOnly"].append(sid)
+        if needs_pres:
+            es["presenterMediaRequired"].append(sid)
+        if req_imgs > 0:
+            es["imagesRequired"].append(sid)
+
+    return {
+        "schemaVersion": "style_picker_manifest.v1",
+        "totalStyles": len(out_entries),
+        "engineCount": len(engines_summary),
+        "engines": engines_summary,
+        "entries": out_entries,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Build or query the full multi-engine style catalog.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("build")
+    sub.add_parser("manifest")
     p_m = sub.add_parser("match")
     p_m.add_argument("query")
     p_m.add_argument("--engine", default=None)
@@ -318,7 +398,14 @@ def main(argv: list[str] | None = None) -> int:
     if ns.cmd == "build":
         cat = build_catalog()
         atomic_write_json(OUT_PATH, cat)
-        print(json.dumps({"ok": True, "path": str(OUT_PATH), "totalEntries": cat["totalEntries"], "countsByEngine": cat["countsByEngine"]}, indent=2))
+        man = build_style_picker_manifest(cat)
+        atomic_write_json(MANIFEST_PATH, man)
+        print(json.dumps({"ok": True, "path": str(OUT_PATH), "manifest": str(MANIFEST_PATH), "totalEntries": cat["totalEntries"], "countsByEngine": cat["countsByEngine"]}, indent=2))
+        return 0
+    if ns.cmd == "manifest":
+        man = build_style_picker_manifest()
+        atomic_write_json(MANIFEST_PATH, man)
+        print(json.dumps({"ok": True, "manifest": str(MANIFEST_PATH), "totalStyles": man["totalStyles"], "engineCount": man["engineCount"]}, indent=2))
         return 0
     if ns.cmd == "match":
         res = match_styles(ns.query, engine=ns.engine, top_k=ns.top)

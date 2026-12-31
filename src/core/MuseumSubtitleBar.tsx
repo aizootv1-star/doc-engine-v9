@@ -97,10 +97,100 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
   // Use clean spelled words from beat narration paired with real Whisper word boundaries when present
   const cleanWords = cleanText.split(/\s+/).filter(Boolean);
   const validTimings = wordTimings && wordTimings.length > 0 ? wordTimings : null;
+  const isBareCentered = preset === "bare_centered_devanagari";
   const isHormozi = preset === "hormozi_pop";
   const isMinimalDoc = preset === "minimal_doc";
   const isHighContrastPill = preset === "high_contrast_pill";
-  const isModernDark = isHormozi || isMinimalDoc || isHighContrastPill;
+  const isModernDark = isBareCentered || isHormozi || isMinimalDoc || isHighContrastPill;
+
+  if (isBareCentered) {
+    // L105: Zero-box, HarfBuzz letterSpacing=0px centered Devanagari/Hinglish caption (>=0.85 opacity across cuts).
+    const bareFadeFrames = 2;
+    const bareAlpha = Math.min(
+      1,
+      Math.max(0.85, (frame + 1) / bareFadeFrames),
+      Math.max(0.85, (durationInFrames - frame) / bareFadeFrames),
+    );
+    const bareWords = cleanWords;
+    const bareActiveIdx = resolveActiveWordIndex(bareWords, validTimings, currentSec, durationInFrames / fps);
+    const bareChunks = buildClauseChunks(bareWords, isVertical ? 4 : 7);
+    let bOff = 0;
+    let bStart = 0;
+    let bChunk = bareChunks[0] || bareWords;
+    for (const c of bareChunks) {
+      if (bareActiveIdx < bOff + c.length) {
+        bChunk = c;
+        bStart = bOff;
+        break;
+      }
+      bOff += c.length;
+      bChunk = c;
+      bStart = bOff - c.length;
+    }
+    return (
+      <div
+        style={{
+          position: "absolute",
+          left: isVertical ? "8%" : "12%",
+          right: isVertical ? "8%" : "12%",
+          bottom: isVertical ? 290 : 84,
+          display: "flex",
+          justifyContent: "center",
+          zIndex: 60,
+          opacity: bareAlpha,
+          backgroundColor: "transparent",
+          border: "none",
+          borderRadius: 0,
+          boxShadow: "none",
+          backdropFilter: "none",
+          pointerEvents: "none",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: isVertical ? "4px 12px" : "4px 10px",
+            textAlign: "center",
+            fontFamily: `${V9_FONTS.devanagari}, ${V9_FONTS.sans}, sans-serif`,
+            fontSize: isVertical ? 54 : 38,
+            fontWeight: 800,
+            lineHeight: 1.38,
+            letterSpacing: 0,
+            textTransform: "none",
+            fontVariantNumeric: "tabular-nums",
+            backgroundColor: "transparent",
+          }}
+        >
+          {bChunk.map((wStr, idx) => {
+            const gIdx = bStart + idx;
+            const isAct = gIdx === bareActiveIdx;
+            const isDeva = DEVANAGARI_TEST_RE.test(wStr);
+            return (
+              <span
+                key={`${gIdx}-${wStr}`}
+                style={{
+                  display: "inline-block",
+                  color: isAct ? "#FACC15" : "#F8FAFC",
+                  backgroundColor: "transparent",
+                  fontFamily: isDeva ? V9_FONTS.devanagari : V9_FONTS.sans,
+                  fontSize: isDeva ? "0.90em" : "1em",
+                  letterSpacing: 0,
+                  textShadow: isAct
+                    ? "0 4px 22px rgba(0,0,0,0.92), 0 1px 4px rgba(0,0,0,0.96), 0 0 16px rgba(250,204,21,0.28)"
+                    : "0 4px 22px rgba(0,0,0,0.90), 0 1px 4px rgba(0,0,0,0.95)",
+                }}
+              >
+                {wStr}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
 
   let content: React.ReactNode;
   if (cleanWords.length > 0) {

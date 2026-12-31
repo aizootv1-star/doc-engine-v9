@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://doc-engine-v9.local/schemas/brain_handoff.schema.json",
+  "title": "doc-engine-v10.2 Brain Handoff Contract",
+  "type": "object",
+  "required": ["schemaVersion", "episodeId", "state", "benchmarkFloor", "policyLocks", "brief"],
+  "properties": {
+    "schemaVersion": { "const": "brain_handoff.v1" },
+    "episodeId": { "type": "string", "minLength": 1 },
+    "mindSource": {
+      "type": "string",
+      "enum": ["gemini_neon_high", "gemini_api_8key", "manual"]
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "BRIEF_READY",
+        "MIND_PLANNED",
+        "AUDIO_LOCKED",
+        "STILLS_READY",
+        "MIND_APPROVED",
+        "TICKETED",
+        "RENDERED",
+        "DELIVERED",
+        "ROLLED_BACK"
+      ]
+    },
+    "benchmarkFloor": { "type": "string", "minLength": 1 },
+    "policyLocks": {
+      "type": "object",
+      "required": [
+        "blenderAllowed",
+        "aiVideoAllowed",
+        "boxedHudAllowed",
+        "capsuleHumanAllowed",
+        "rawCtOrganHeroAllowed"
+      ],
+      "properties": {
+        "blenderAllowed": { "const": false },
+        "aiVideoAllowed": { "const": false },
+        "boxedHudAllowed": { "const": false },
+        "capsuleHumanAllowed": { "const": false },
+        "rawCtOrganHeroAllowed": { "const": false }
+      }
+    },
+    "brief": {
+      "type": "object",
+      "required": ["topic", "channel", "lang", "aspect", "targetSec"],
+      "properties": {
+        "topic": { "type": "string", "minLength": 2 },
+        "channel": { "type": "string", "minLength": 1 },
+        "lang": { "type": "string", "minLength": 2 },
+        "aspect": { "type": "string", "enum": ["9:16", "16:9", "1:1"] },
+        "targetSec": { "type": "number", "exclusiveMinimum": 0 },
+        "relayTag": { "type": "string" }
+      }
+    },
+    "mindPlan": {
+      "type": "object",
+      "required": [
+        "winningConcept",
+        "lookProfile",
+        "captionPreset",
+        "audioPreset",
+        "computeSpine",
+        "primaryStyle",
+        "worlds"
+      ],
+      "properties": {
+        "winningConcept": { "type": "string", "minLength": 3 },
+        "lookProfile": { "type": "string", "minLength": 2 },
+        "captionPreset": {
+          "type": "string",
+          "enum": ["bare_centered_devanagari", "minimal_doc", "museum_bar"]
+        },
+        "audioPreset": {
+          "type": "string",
+          "enum": ["zack_dry_explainer", "imax_cinematic", "dark_glass", "standard", "auto"]
+        },
+        "computeSpine": {
+          "type": "string",
+          "enum": ["colab_t4_stage_engine", "gh_20shard_remotion"]
+        },
+        "primaryStyle": { "$ref": "#/$defs/stylePick" },
+        "worlds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/worldItem" }
+        }
+      }
+    },
+    "harnessAudio": {
+      "type": "object",
+      "properties": {
+        "audioTimelinePath": { "type": "string" },
+        "sha256": { "type": "string" },
+        "durationSec": { "type": "number", "minimum": 0 },
+        "aligner": { "type": "string" },
+        "lufs": { "type": "number" },
+        "postAacTpDb": { "type": "number" }
+      }
+    },
+    "harnessStills": {
+      "type": "object",
+      "properties": {
+        "worlds": { "type": "array" }
+      }
+    },
+    "mindCritique": {
+      "type": "object",
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["APPROVE_FOR_TICKET", "SURGICAL_REVISE", "HARD_ROLLBACK"]
+        },
+        "scores": { "type": "object" },
+        "defects": { "type": "array" }
+      }
+    },
+    "ticket": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string" },
+        "hmacSha256": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "stylePick": {
+      "type": "object",
+      "required": ["engine", "styleId"],
+      "properties": {
+        "engine": { "type": "string", "minLength": 1 },
+        "styleId": { "type": "string", "minLength": 1 },
+        "hasPresenterMedia": { "type": "boolean" },
+        "providedImages": { "type": "integer", "minimum": 0 },
+        "allowWebGpu": { "type": "boolean" }
+      }
+    },
+    "worldItem": {
+      "type": "object",
+      "required": [
+        "worldKey",
+        "spokenLine",
+        "spokenNounAnchor",
+        "stylePick",
+        "plateOrMesh",
+        "cameraMotivation",
+        "lightingSpec"
+      ],
+      "properties": {
+        "worldKey": { "type": "string", "minLength": 2 },
+        "spokenLine": { "type": "string", "minLength": 2 },
+        "ttsSpokenText": { "type": "string" },
+        "spokenNounAnchor": { "type": "string", "minLength": 1 },
+        "stylePick": { "$ref": "#/$defs/stylePick" },
+        "plateOrMesh": { "type": "string", "minLength": 2 },
+        "cameraMotivation": { "type": "string", "minLength": 3 },
+        "lightingSpec": { "type": "string", "minLength": 3 },
+        "bridgeOut": {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "enum": ["shape", "color", "action"] },
+            "object": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

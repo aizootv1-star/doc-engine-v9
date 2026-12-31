@@ -523,6 +523,72 @@
       "mode": "forbid",
       "exclude": [],
       "fixHint": "Converge directors & channels onto non-box caption presets (bare_centered_devanagari/minimal_doc) and gemini-3.8-flash-tts (L103)."
+    },
+    {
+      "id": "BH-050",
+      "lessonId": "L105",
+      "severity": "CRITICAL",
+      "globs": ["src/types/episode.v9.ts"],
+      "pattern": "\"bare_centered_devanagari\"",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep 'bare_centered_devanagari' inside CaptionPreset union in src/types/episode.v9.ts to prevent Python↔TS drift (L105)."
+    },
+    {
+      "id": "BH-051",
+      "lessonId": "L105",
+      "severity": "CRITICAL",
+      "globs": ["src/core/MuseumSubtitleBar.tsx"],
+      "pattern": "bare_centered_devanagari",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep box-free HarfBuzz 'bare_centered_devanagari' renderer in src/core/MuseumSubtitleBar.tsx (L105)."
+    },
+    {
+      "id": "BH-052",
+      "lessonId": "L106",
+      "severity": "HIGH",
+      "globs": ["pipeline/brain_handoff_v9.py"],
+      "pattern": "style_picker_manifest.json",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep live 1,087-style validation against config/style_picker_manifest.json inside brain_handoff_v9.py (L106)."
+    },
+    {
+      "id": "BH-053",
+      "lessonId": "L106",
+      "severity": "HIGH",
+      "globs": ["pipeline/brain_handoff_v9.py"],
+      "pattern": "userApprovedLock",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep userApprovedLock=True stamping inside brain_handoff_v9.py compile so legacy directors never overwrite Mind beats (L106)."
+    },
+    {
+      "id": "BH-054",
+      "lessonId": "L106",
+      "severity": "HIGH",
+      "globs": ["pipeline/visual_script_v10.py"],
+      "pattern": "1,038",
+      "isRegex": false,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Keep visual_script_v10.py synced to 1,087 styles across 9 engines (L106)."
+    },
+    {
+      "id": "BH-055",
+      "lessonId": "L106",
+      "severity": "CRITICAL",
+      "globs": ["scripts/ship_and_fetch_v9.sh"],
+      "pattern": "$EP_DIR/plan",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Stage worktree MUST copy $EP_DIR/plan, stills & qa so GATE-06 stills_approved.json and GATE-10 render_ticket.json arrive on Cloud (L106)."
     }
   ]
 }

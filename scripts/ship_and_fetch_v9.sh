@@ -58,7 +58,7 @@ trap cleanup EXIT
 echo "==> Staging episode bundle in isolated worktree ($STAGE_BRANCH)..."
 git worktree add -B "$STAGE_BRANCH" "$WORKTREE_DIR" HEAD
 
-mkdir -p "$WORKTREE_DIR/$EP_DIR/audio" "$WORKTREE_DIR/$EP_DIR/assets_cutout" "$WORKTREE_DIR/$EP_DIR/assets_depth" "$WORKTREE_DIR/$EP_DIR/assets_raw" "$WORKTREE_DIR/$EP_DIR/engine_shots" "$WORKTREE_DIR/$EP_DIR/thumbnails"
+mkdir -p "$WORKTREE_DIR/$EP_DIR/audio" "$WORKTREE_DIR/$EP_DIR/assets_cutout" "$WORKTREE_DIR/$EP_DIR/assets_depth" "$WORKTREE_DIR/$EP_DIR/assets_raw" "$WORKTREE_DIR/$EP_DIR/engine_shots" "$WORKTREE_DIR/$EP_DIR/thumbnails" "$WORKTREE_DIR/$EP_DIR/plan" "$WORKTREE_DIR/$EP_DIR/stills" "$WORKTREE_DIR/$EP_DIR/qa"
 cp -f "$EP_DIR/episode.v9.json" "$EP_DIR/claim_ledger.json" "$EP_DIR/packaging.json" "$WORKTREE_DIR/$EP_DIR/"
 for meta_opt in hi-Latn.srt en-US.srt render_plan.json gpu_manifest_request.json gpu_manifest_DONE.json; do
   [ -f "$EP_DIR/$meta_opt" ] && cp -f "$EP_DIR/$meta_opt" "$WORKTREE_DIR/$EP_DIR/"
@@ -66,6 +66,9 @@ done
 for f in vo_raw.wav master_v9.wav vo_rig_track.json word_timestamps.json; do
   [ -f "$EP_DIR/audio/$f" ] && cp -f "$EP_DIR/audio/$f" "$WORKTREE_DIR/$EP_DIR/audio/"
 done
+[ -d "$EP_DIR/plan" ] && cp -rf "$EP_DIR/plan/"* "$WORKTREE_DIR/$EP_DIR/plan/" 2>/dev/null || true
+[ -d "$EP_DIR/stills" ] && cp -rf "$EP_DIR/stills/"* "$WORKTREE_DIR/$EP_DIR/stills/" 2>/dev/null || true
+[ -d "$EP_DIR/qa" ] && cp -rf "$EP_DIR/qa/"* "$WORKTREE_DIR/$EP_DIR/qa/" 2>/dev/null || true
 [ -d "$EP_DIR/assets_cutout" ] && cp -rf "$EP_DIR/assets_cutout/"* "$WORKTREE_DIR/$EP_DIR/assets_cutout/" 2>/dev/null || true
 [ -d "$EP_DIR/assets_depth" ] && cp -rf "$EP_DIR/assets_depth/"* "$WORKTREE_DIR/$EP_DIR/assets_depth/" 2>/dev/null || true
 [ -d "$EP_DIR/assets_raw" ] && cp -rf "$EP_DIR/assets_raw/"* "$WORKTREE_DIR/$EP_DIR/assets_raw/" 2>/dev/null || true

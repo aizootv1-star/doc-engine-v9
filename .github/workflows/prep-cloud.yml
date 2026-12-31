@@ -1,0 +1,107 @@
+name: V9 Zero-Phone Cloud Prep & Relay
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode_slug:
+        description: "Episode slug inside episodes/<slug>"
+        required: true
+      stage_ref:
+        description: "Staging branch containing episode.v9.json & plan/brain_handoff.v1.json"
+        required: true
+      dispatch_uuid:
+        description: "Unique dispatch ID"
+        required: true
+      aligner:
+        description: "Word aligner: auto | whisper | fast"
+        required: false
+        default: "auto"
+      relay_tag:
+        description: "Ephemeral GitHub Release tag for zero-phone binary relay (default: ep-relay-<slug>-<uuid>)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  cloud-prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.stage_ref }}
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg (x64 libsoxr) & Python deps
+        run: |
+          for attempt in 1 2 3; do
+            timeout 180 sudo apt-get -o Acquire::Retries=3 update -qq \
+              && timeout 180 sudo apt-get install -y -qq ffmpeg fonts-noto-core \
+              && break
+            sleep 4
+          done
+          python3 -m pip install -q numpy pillow scipy faster-whisper jsonschema
+
+      - name: Synthesize TTS (8-key rotation), Align & Master Audio (48kHz / 4x 192kHz TP)
+        env:
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          EP_DIR="episodes/${{ inputs.episode_slug }}"
+          mkdir -p "$EP_DIR/audio" "$EP_DIR/plan"
+          if [ ! -f "$EP_DIR/audio/vo_raw.wav" ]; then
+            python3 pipeline/tts_v9.py --episode "$EP_DIR/episode.v9.json" --aligner "${{ inputs.aligner }}"
+          else
+            python3 pipeline/tts_v9.py --episode "$EP_DIR/episode.v9.json" --align-only --aligner "${{ inputs.aligner }}"
+          fi
+          python3 pipeline/audio_master_v9.py \
+            --vo-raw "$EP_DIR/audio/vo_raw.wav" \
+            --out-dir "$EP_DIR/audio" \
+            --episode "$EP_DIR/episode.v9.json"
+          python3 - << 'PY'
+          import hashlib, json, pathlib, wave
+          ep_dir = pathlib.Path("episodes/${{ inputs.episode_slug }}")
+          wav_p = ep_dir / "audio" / "master_v9.wav"
+          ts_p = ep_dir / "audio" / "word_timestamps.json"
+          dur = 0.0
+          if wav_p.is_file():
+              with wave.open(str(wav_p), "rb") as wf:
+                  dur = wf.getnframes() / float(wf.getframerate())
+          ts = json.loads(ts_p.read_text(encoding="utf-8")) if ts_p.is_file() else {}
+          words = ts.get("words") or []
+          tl = {
+              "schemaVersion": "audio_timeline.v1",
+              "duration_sec": round(dur, 3),
+              "audio_path": "audio/master_v9.wav",
+              "audio_sha256": hashlib.sha256(wav_p.read_bytes()).hexdigest() if wav_p.is_file() else "",
+              "aligner": str(ts.get("engine") or "${{ inputs.aligner }}"),
+              "word_count": len(words),
+              "words": words,
+          }
+          (ep_dir / "plan" / "audio_timeline.json").write_text(json.dumps(tl, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(f"AUDIO_TIMELINE_OK dur={dur:.3f}s words={len(words)}")
+          PY
+
+      - name: Upload Zero-Phone Relay Bundle to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EP_DIR="episodes/${{ inputs.episode_slug }}"
+          RELAY_TAG="${{ inputs.relay_tag }}"
+          if [ -z "$RELAY_TAG" ]; then
+            RELAY_TAG="ep-relay-${{ inputs.episode_slug }}-${{ inputs.dispatch_uuid }}"
+          fi
+          tar -czf /tmp/prep_bundle.tar.gz "$EP_DIR/audio" "$EP_DIR/plan/audio_timeline.json"
+          gh release delete "$RELAY_TAG" --yes 2>/dev/null || true
+          gh release create "$RELAY_TAG" \
+            /tmp/prep_bundle.tar.gz \
+            "$EP_DIR/plan/audio_timeline.json" \
+            --title "Relay: ${{ inputs.episode_slug }} (${{ inputs.dispatch_uuid }})" \
+            --notes "Zero-phone Cloud prep bundle (audio + audio_timeline.json). Ephemeral relay."
+          echo "RELAY_READY=$RELAY_TAG"
