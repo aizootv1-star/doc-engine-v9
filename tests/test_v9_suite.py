@@ -6541,6 +6541,110 @@ class V9UltimateSuiteTests(unittest.TestCase):
                 tm.mint_ticket(ep_dir)
             self.assertIn("AUDIO_TRUE_PEAK_CLIP", str(syse.exception))
 
+    def test_118_stage07_runtime_payload_cfr_audit_and_box_guard(self) -> None:
+        """Verify Stage #07 (L116): runtime payload plumbing, frame-0 audit, non-box guard, Skillry meta & FFmpeg 9.x CFR."""
+        import subprocess
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "cloud"))
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import colab_threejs_runner as c3r  # type: ignore
+        import prisma_runner as pr  # type: ignore
+        import skillry_motion_bridge as smb  # type: ignore
+
+        for rf in (
+            "src/runtime/stage_engine.js",
+            "src/runtime/film_grade_stack.js",
+            "src/runtime/dof_optics_pass.js",
+            "src/runtime/cinema_lighting_rig.js",
+            "src/runtime/world_realism_kit.js",
+            "src/runtime/physics_camera_kit.js",
+            "cloud/hyperframes_runner.mjs",
+        ):
+            subprocess.run(["node", "--check", str(ROOT_DIR / rf)], check=True)
+
+        # 1. Pure Node ESM stage_engine.js payload & audit checks + hyperframes CFR/safety checks
+        js_res = subprocess.run(
+            [
+                "node", "--input-type=module", "-e",
+                (
+                    "import { normalizeRuntimePayload, buildStageAuditReport } from './src/runtime/stage_engine.js';"
+                    "import { buildConformFfmpegArgs, scanHtmlSafety } from './cloud/hyperframes_runner.mjs';"
+                    "const leg = normalizeRuntimePayload({});"
+                    "const v103 = normalizeRuntimePayload({"
+                    "  cinemaSpec: { lookProfile: 'crime_noir_dossier', halation: { enabled: true, strength: 0.9 }, atmosphere: { environmentClass: 'macro_tabletop', fog: true, tyndallBeams: true } },"
+                    "  plateLighting: { blackFloorRgb: [0.01, 0.02, 0.03], depthStats: { std_dev: 0.02 } },"
+                    "  beatGrid: { hasBeatGrid: true, bpm: 120, burstCueSec: [0.5, 1.25] }"
+                    "});"
+                    "const badBox = buildStageAuditReport({ v103Active: true, boxedHudViolations: 1 });"
+                    "const badTm = buildStageAuditReport({ v103Active: true, rendererToneMapping: 'ACESFilmicToneMapping' });"
+                    "const badMsaa = buildStageAuditReport({ v103Active: true, subRtSamples: 4 });"
+                    "const good = buildStageAuditReport({ v103Active: true, subRtSamples: 0, rendererToneMapping: 'NoToneMapping' });"
+                    "const hfArgs = buildConformFfmpegArgs('in.mp4', 'out.mp4', 1080, 1920, 30);"
+                    "const sf = scanHtmlSafety('<script src=\"https://cdn.jsdelivr.net/npm/x.js\"></script>Math.random()');"
+                    "const ok = !leg.enableV103 && leg.schemaVersion === 'runtime_payload.v1'"
+                    "  && v103.enableV103 && v103.cinemaSpec.halation.strength === 0.18"
+                    "  && !v103.cinemaSpec.atmosphere.fog && !v103.cinemaSpec.atmosphere.tyndallBeams"
+                    "  && !v103.plateLighting.depthValid && v103.beatGrid.burstCueSec.length === 2"
+                    "  && !badBox.ok && !badTm.ok && !badMsaa.ok && good.ok && good.schemaVersion === 'stage_audit.v1'"
+                    "  && hfArgs.includes('-fps_mode') && hfArgs.includes('cfr') && !hfArgs.includes('-vsync') && !hfArgs.includes('-shortest')"
+                    "  && !sf.ok && sf.externalCdnUrls.length === 1 && sf.rawMathRandomHits === 1;"
+                    "if (!ok) { console.error({ leg, v103, badBox, badTm, badMsaa, good, hfArgs, sf }); process.exit(1); }"
+                    "console.log('STAGE07_NODE_OK');"
+                ),
+            ],
+            cwd=str(ROOT_DIR),
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(js_res.returncode, 0, js_res.stdout + js_res.stderr)
+        self.assertIn("STAGE07_NODE_OK", js_res.stdout)
+
+        # 2. Colab runner auto-discovers Stage #03/#05/#06 artifacts + FFmpeg 9.x CFR/VUI
+        with tempfile.TemporaryDirectory() as td:
+            ep = Path(td) / "ep_s07"
+            (ep / "plan").mkdir(parents=True)
+            (ep / "audio").mkdir()
+            (ep / "assets_depth").mkdir()
+            (ep / "plan" / "shot_plan.json").write_text(json.dumps({"cinemaSpec": {"enableV103": True, "drtMode": "agx_punchy"}}), encoding="utf-8")
+            (ep / "plan" / "beat_grid.json").write_text(json.dumps({"hasBeatGrid": True, "bpm": 118.0, "burstCueSec": [0.8, 1.9]}), encoding="utf-8")
+            (ep / "audio" / "vo_rig_track.json").write_text(json.dumps({"fps": 30, "voSha256": "abc", "frames": [{"stressPeak": 0.4}]}), encoding="utf-8")
+            (ep / "assets_depth" / "heart_plate_lighting.json").write_text(json.dumps({"blackFloorRgb": [0.01, 0.01, 0.02], "keyDirectionVec3": [0.4, 0.8, 0.4]}), encoding="utf-8")
+            pl = c3r.build_runtime_payload(episode_dir=ep, fps=30, seed=42)
+            self.assertTrue(pl["enableV103"])
+            self.assertEqual(pl["deterministicSeed"], 42)
+            self.assertIsNotNone(pl["cinemaSpec"])
+            self.assertIsNotNone(pl["plateLighting"])
+            self.assertIsNotNone(pl["beatGrid"])
+            self.assertEqual(pl["voRig"]["framesCount"], 1)  # type: ignore[index]
+
+            # Skillry audit detects external CDN & accepts clean HTML
+            bad_h = ep / "bad.html"
+            bad_h.write_text('<link href="https://fonts.googleapis.com/css2?family=Inter" rel="stylesheet">', encoding="utf-8")
+            self.assertFalse(smb.audit_built_html(bad_h)["ok"])
+            ok_h = ep / "ok.html"
+            ok_h.write_text("<html><body>local</body></html>", encoding="utf-8")
+            self.assertTrue(smb.audit_built_html(ok_h)["ok"])
+
+        c3_ff = c3r.build_ffmpeg_video_args(30)
+        self.assertIn("-fps_mode", c3_ff)
+        self.assertIn("cfr", c3_ff)
+        self.assertIn("colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off", c3_ff)
+        self.assertNotIn("-vsync", c3_ff)
+        self.assertNotIn("-shortest", c3_ff)
+
+        pr_ff = pr._bt709_encode_args()
+        self.assertIn("-fps_mode", pr_ff)
+        self.assertIn("cfr", pr_ff)
+
+        # 3. MuseumSubtitleBar non-box guard + Skillry 20-shot meta flags
+        msb = (ROOT_DIR / "src" / "core" / "MuseumSubtitleBar.tsx").read_text(encoding="utf-8")
+        self.assertIn("allowLegacyBoxedCaptions = false", msb)
+        self.assertIn("effectivePreset", msb)
+        meta = smb.list_shots_meta()
+        self.assertEqual(len(meta), 20)
+        self.assertTrue(all("antiBoxSafe" in m and "uiSaasOnly" in m for m in meta))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

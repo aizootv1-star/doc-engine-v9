@@ -10,6 +10,7 @@ export interface MuseumSubtitleBarProps {
   accentColor: string;
   wordTimings?: WordTiming[];
   preset?: CaptionPreset;
+  allowLegacyBoxedCaptions?: boolean;
 }
 
 const CLAIM_TAG_STRIP_RE = /\[CLAIM:[A-Za-z0-9_-]+\]/g;
@@ -84,6 +85,7 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
   accentColor,
   wordTimings,
   preset = "museum_bar",
+  allowLegacyBoxedCaptions = false,
 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height, durationInFrames } = useVideoConfig();
@@ -91,16 +93,22 @@ export const MuseumSubtitleBar: React.FC<MuseumSubtitleBarProps> = ({
   const cleanText = narration.replace(CLAIM_TAG_STRIP_RE, "").replace(/\s{2,}/g, " ").trim();
   if (!cleanText) return null;
 
-  const p = getCurveProgress(frame, fps, preset === "hormozi_pop" ? "POP_OVER" : "TACTILE_SNAP", 10, 0);
+  // Stage #07 anti-box policy guard: route banned boxed pill presets cleanly to bare_centered_devanagari unless explicitly opted in.
+  const effectivePreset: CaptionPreset =
+    !allowLegacyBoxedCaptions && (preset === "hormozi_pop" || preset === "high_contrast_pill")
+      ? "bare_centered_devanagari"
+      : preset;
+
+  const p = getCurveProgress(frame, fps, effectivePreset === "hormozi_pop" ? "POP_OVER" : "TACTILE_SNAP", 10, 0);
   const currentSec = frame / fps;
 
   // Use clean spelled words from beat narration paired with real Whisper word boundaries when present
   const cleanWords = cleanText.split(/\s+/).filter(Boolean);
   const validTimings = wordTimings && wordTimings.length > 0 ? wordTimings : null;
-  const isBareCentered = preset === "bare_centered_devanagari";
-  const isHormozi = preset === "hormozi_pop";
-  const isMinimalDoc = preset === "minimal_doc";
-  const isHighContrastPill = preset === "high_contrast_pill";
+  const isBareCentered = preset === "bare_centered_devanagari" || effectivePreset === "bare_centered_devanagari";
+  const isHormozi = effectivePreset === "hormozi_pop";
+  const isMinimalDoc = effectivePreset === "minimal_doc";
+  const isHighContrastPill = effectivePreset === "high_contrast_pill";
   const isModernDark = isBareCentered || isHormozi || isMinimalDoc || isHighContrastPill;
 
   if (isBareCentered) {

@@ -974,6 +974,61 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Keep pure-NumPy spectral sub-bass & stereo correlation audit_master_audio active in audio_master_v9.py (L115)."
+    },
+    {
+      "id": "BH-091",
+      "lessonId": "L116",
+      "severity": "CRITICAL",
+      "globs": ["cloud/colab_threejs_runner.py", "cloud/hyperframes_runner.mjs", "cloud/prisma_runner.py"],
+      "pattern": "-vsync",
+      "isRegex": false,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "FFmpeg 9.x removed -vsync; use -fps_mode cfr across all Stage #07 runners (L116)."
+    },
+    {
+      "id": "BH-092",
+      "lessonId": "L116",
+      "severity": "HIGH",
+      "globs": ["cloud/colab_threejs_runner.py"],
+      "pattern": "__V9_RUNTIME_PAYLOAD__",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep Stage #03/#05/#06 runtime payload injected via add_init_script into Colab T4 Playwright (L116)."
+    },
+    {
+      "id": "BH-093",
+      "lessonId": "L116",
+      "severity": "HIGH",
+      "globs": ["cloud/colab_threejs_runner.py"],
+      "pattern": "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Enforce explicit Rec.709 tv x264 VUI tags on Colab T4 MP4 encodes (L116)."
+    },
+    {
+      "id": "BH-094",
+      "lessonId": "L116",
+      "severity": "HIGH",
+      "globs": ["cloud/hyperframes_runner.mjs"],
+      "pattern": "addInitScript",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep deterministic mulberry32 Math.random + virtual clock addInitScript in hyperframes_runner.mjs (L116)."
+    },
+    {
+      "id": "BH-095",
+      "lessonId": "L116",
+      "severity": "HIGH",
+      "globs": ["src/runtime/stage_engine.js"],
+      "pattern": "normalizeRuntimePayload",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep pure-ESM normalizeRuntimePayload and buildStageAuditReport exported from stage_engine.js (L116)."
     }
   ]
 }

@@ -130,6 +130,139 @@ def _verify_post_aac_tp(mp4_path: Path, max_tp_db: float = -1.0) -> float:
         return tp
 
 
+def _read_json_if_file(path: Path | None) -> dict[str, object] | None:
+    if path is None or not path.is_file():
+        return None
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        return raw if isinstance(raw, dict) else None
+    except Exception:
+        return None
+
+
+def build_runtime_payload(
+    *,
+    episode_dir: Path | None = None,
+    enable_v103: bool = False,
+    cinema_spec_path: Path | None = None,
+    beat_grid_path: Path | None = None,
+    vo_rig_path: Path | None = None,
+    plate_lighting_path: Path | None = None,
+    runtime_payload_path: Path | None = None,
+    width: int = 1080,
+    height: int = 1920,
+    fps: int = 30,
+    seed: int = 1337,
+) -> dict[str, object]:
+    """Assemble canonical `window.__V9_RUNTIME_PAYLOAD__` (`runtime_payload.v1`) from CLI flags or episode dir."""
+    if runtime_payload_path is not None:
+        loaded = _read_json_if_file(runtime_payload_path)
+        if loaded is None:
+            raise ValueError(f"--runtime-payload missing or invalid JSON object: {runtime_payload_path}")
+        base = dict(loaded)
+        base.setdefault("schemaVersion", "runtime_payload.v1")
+        base.setdefault("deterministicSeed", int(seed))
+        base.setdefault("fps", int(fps))
+        base.setdefault("width", int(width))
+        base.setdefault("height", int(height))
+        if enable_v103:
+            base["enableV103"] = True
+        return base
+
+    cinema_spec = _read_json_if_file(cinema_spec_path)
+    beat_grid = _read_json_if_file(beat_grid_path)
+    vo_rig = _read_json_if_file(vo_rig_path)
+    plate_lighting = _read_json_if_file(plate_lighting_path)
+    ep_id = episode_dir.name if episode_dir is not None else ""
+
+    if episode_dir is not None and episode_dir.is_dir():
+        if cinema_spec is None:
+            sp = _read_json_if_file(episode_dir / "plan" / "shot_plan.json")
+            if sp:
+                if isinstance(sp.get("cinemaSpec"), dict):
+                    cinema_spec = dict(sp["cinemaSpec"])
+                elif isinstance(sp.get("shots"), list) and sp["shots"] and isinstance(sp["shots"][0], dict) and isinstance(sp["shots"][0].get("cinemaSpec"), dict):
+                    cinema_spec = dict(sp["shots"][0]["cinemaSpec"])
+        if cinema_spec is None:
+            bh = _read_json_if_file(episode_dir / "plan" / "brain_handoff.v1.json")
+            if bh:
+                ep_id = str(bh.get("episodeId") or ep_id)
+                mp = bh.get("mindPlan")
+                if isinstance(mp, dict) and isinstance(mp.get("cinemaSpec"), dict):
+                    cinema_spec = dict(mp["cinemaSpec"])
+        if beat_grid is None:
+            beat_grid = _read_json_if_file(episode_dir / "plan" / "beat_grid.json")
+        if vo_rig is None:
+            vo_rig = _read_json_if_file(episode_dir / "audio" / "vo_rig_track.json")
+        if plate_lighting is None:
+            direct_pl = episode_dir / "assets_depth" / "plate_lighting.json"
+            if direct_pl.is_file():
+                plate_lighting = _read_json_if_file(direct_pl)
+            elif (episode_dir / "assets_depth").is_dir():
+                cands = sorted((episode_dir / "assets_depth").glob("*_plate_lighting.json"))
+                if cands:
+                    plate_lighting = _read_json_if_file(cands[0])
+
+    # Keep payload compact while preserving full stress/rms frames for deterministic impulse sampling
+    vo_out: dict[str, object] | None = None
+    if vo_rig is not None:
+        raw_frames = vo_rig.get("frames") if isinstance(vo_rig.get("frames"), list) else []
+        vo_out = {
+            "fps": vo_rig.get("fps", fps),
+            "voSha256": str(vo_rig.get("voSha256", "")),
+            "framesCount": len(raw_frames),
+            "frames": raw_frames,
+        }
+
+    return {
+        "schemaVersion": "runtime_payload.v1",
+        "episodeId": ep_id,
+        "enableV103": bool(enable_v103 or (cinema_spec is not None and bool(cinema_spec.get("enableV103")))),
+        "deterministicSeed": int(seed),
+        "fps": int(fps),
+        "width": int(width),
+        "height": int(height),
+        "cinemaSpec": cinema_spec,
+        "plateLighting": plate_lighting,
+        "beatGrid": beat_grid,
+        "voRig": vo_out,
+    }
+
+
+def build_ffmpeg_video_args(fps: int, *, crf: int = 18, preset: str = "fast") -> list[str]:
+    """FFmpeg 9.x safe CFR + Rec.709 tv SAR 1:1 + explicit x264 VUI flags (no deprecated frame-sync or tail truncation)."""
+    return [
+        "-fps_mode", "cfr",
+        "-r", str(fps),
+        "-vf", "setsar=1,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv",
+        "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
+        "-pix_fmt", "yuv420p",
+        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+        "-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off",
+        "-movflags", "+faststart",
+    ]
+
+
+def _check_stage_audit(page: object) -> dict[str, object] | None:
+    """Enforce hard Frame-0 window.__STAGE_AUDIT__() gate before burning GPU frames."""
+    audit_res = page.evaluate(  # type: ignore[attr-defined]
+        "() => (typeof window.__STAGE_AUDIT__ === 'function' ? window.__STAGE_AUDIT__() : null)"
+    )
+    if not isinstance(audit_res, dict):
+        return None
+    if audit_res.get("ok") is False:
+        raise RuntimeError(f"STAGE_AUDIT_FAIL: {audit_res}")
+    for key in ("boxedHudViolations", "capsuleViolations", "ctBlobViolations", "flatDepthViolations"):
+        if int(audit_res.get(key, 0) or 0) > 0:
+            raise RuntimeError(f"STAGE_AUDIT_FAIL ({key}={audit_res.get(key)}): {audit_res}")
+    if audit_res.get("v103Active") is True:
+        if int(audit_res.get("subRtSamples", 0) or 0) != 0:
+            raise RuntimeError(f"STAGE_AUDIT_FAIL (subRtSamples!=0): {audit_res}")
+        if str(audit_res.get("rendererToneMapping", "NoToneMapping")) != "NoToneMapping":
+            raise RuntimeError(f"STAGE_AUDIT_FAIL (double tonemap risk): {audit_res}")
+    return audit_res
+
+
 def _sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -220,6 +353,7 @@ def render_threejs_scene(
     segment_frames: int = 0,
     resume_from_segment: int = 0,
     segments_dir: Path | None = None,
+    runtime_payload: dict[str, object] | None = None,
 ) -> dict[str, object]:
     if not allow_software:
         ensure_nvidia_egl_icd()
@@ -234,6 +368,7 @@ def render_threejs_scene(
     t0 = time.time()
     renderer_str = ""
     render_sec = 0.0
+    stage_audit: dict[str, object] | None = None
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(
@@ -250,6 +385,23 @@ def render_threejs_scene(
             page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
             page.on("console", lambda m: print("CON:", m.type, m.text, flush=True) if m.type == "error" else None)
             page.on("pageerror", lambda e: print("PAGEERR:", e, flush=True))
+            if runtime_payload is not None:
+                payload_json = json.dumps(runtime_payload, ensure_ascii=False)
+                seed_int = int(runtime_payload.get("deterministicSeed", 1337) or 1337) & 0xFFFFFFFF
+                page.add_init_script(
+                    f"""
+                    window.__V9_RUNTIME_PAYLOAD__ = {payload_json};
+                    (() => {{
+                      let s = {seed_int} >>> 0 || 1;
+                      Math.random = function() {{
+                        s = (s + 0x6D2B79F5) >>> 0;
+                        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+                        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+                      }};
+                    }})();
+                    """
+                )
             page.goto(f"http://127.0.0.1:{port}/{html_name}", wait_until="domcontentloaded", timeout=60000)
             page.wait_for_function("() => window.__READY__ === true || Boolean(window.__ERR__)", timeout=60000)
             err = page.evaluate("() => window.__ERR__ || null")
@@ -320,10 +472,7 @@ def render_threejs_scene(
                     seg_cmd = [
                         "ffmpeg", "-y", "-v", "error",
                         "-f", "image2pipe", "-vcodec", "mjpeg", "-r", str(fps), "-i", "-",
-                        "-c:v", "libx264", "-preset", "fast", "-crf", "14",
-                        "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
-                        "-color_trc", "bt709", "-color_range", "tv",
-                        "-movflags", "+faststart",
+                        *build_ffmpeg_video_args(fps, crf=14, preset="fast"),
                         str(seg_mp4),
                     ]
                     ff = subprocess.Popen(seg_cmd, stdin=subprocess.PIPE)
@@ -331,9 +480,13 @@ def render_threejs_scene(
                     for i in range(f0, f1):
                         if capture == "screenshot":
                             page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", i)
+                            if seg_idx == 0 and i == f0:
+                                stage_audit = _check_stage_audit(page)
                             ff.stdin.write(page.screenshot(type="jpeg", quality=94))
                         else:
                             data_url = page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", i)
+                            if seg_idx == 0 and i == f0:
+                                stage_audit = _check_stage_audit(page)
                             ff.stdin.write(base64.b64decode(data_url.split(",", 1)[1]))
                     ff.stdin.close()
                     rc = ff.wait()
@@ -377,10 +530,7 @@ def render_threejs_scene(
                         "-af", af, "-t", f"{v_dur:.4f}",
                     ]
                 ff_cmd += [
-                    "-c:v", "libx264", "-preset", "fast", "-crf", "18",
-                    "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
-                    "-color_trc", "bt709", "-color_range", "tv",
-                    "-movflags", "+faststart",
+                    *build_ffmpeg_video_args(fps, crf=18, preset="fast"),
                     str(out_path),
                 ]
                 ff = subprocess.Popen(ff_cmd, stdin=subprocess.PIPE)
@@ -390,16 +540,12 @@ def render_threejs_scene(
                     if capture == "screenshot":
                         page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", i)
                         if i == 0:
-                            audit_res = page.evaluate("() => (typeof window.__STAGE_AUDIT__ === 'function' ? window.__STAGE_AUDIT__() : null)")
-                            if isinstance(audit_res, dict) and audit_res.get("ok") is False:
-                                raise RuntimeError(f"STAGE_AUDIT_FAIL: {audit_res}")
+                            stage_audit = _check_stage_audit(page)
                         ff.stdin.write(page.screenshot(type="jpeg", quality=92))
                     else:
                         data_url = page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", i)
                         if i == 0:
-                            audit_res = page.evaluate("() => (typeof window.__STAGE_AUDIT__ === 'function' ? window.__STAGE_AUDIT__() : null)")
-                            if isinstance(audit_res, dict) and audit_res.get("ok") is False:
-                                raise RuntimeError(f"STAGE_AUDIT_FAIL: {audit_res}")
+                            stage_audit = _check_stage_audit(page)
                         ff.stdin.write(base64.b64decode(data_url.split(",", 1)[1]))
                     if i == 0 or (i + 1) % 30 == 0 or (i + 1) == frames:
                         el = time.time() - t_ren
@@ -437,6 +583,7 @@ def render_threejs_scene(
         "msPerFrame": round((render_sec / max(1, 1 if mode == "still" else frames)) * 1000, 1),
         "postAacTruePeakDb": post_aac_tp_db,
         "avDriftMs": av_drift_ms,
+        "stageAudit": stage_audit,
     }
 
 
@@ -463,6 +610,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--segment-frames", type=int, default=0, help="If >0 (e.g. 150), render resumable 5s segments with SHA-256 manifest.")
     ap.add_argument("--resume-from-segment", type=int, default=0)
     ap.add_argument("--segments-dir", type=Path, default=None)
+    ap.add_argument("--enable-v103", action="store_true", help="Enable v10.3 cinema pipeline in window.__V9_RUNTIME_PAYLOAD__.")
+    ap.add_argument("--cinema-spec", type=Path, default=None)
+    ap.add_argument("--beat-grid", type=Path, default=None)
+    ap.add_argument("--vo-rig", type=Path, default=None)
+    ap.add_argument("--plate-lighting", type=Path, default=None)
+    ap.add_argument("--runtime-payload", type=Path, default=None)
+    ap.add_argument("--seed", type=int, default=1337, help="Deterministic mulberry32 Math.random seed injected into Chromium.")
     ap.add_argument("--allow-software", action="store_true")
     args = ap.parse_args(argv)
 
@@ -482,6 +636,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.install_deps:
         install_colab_chromium_deps()
 
+    runtime_payload = build_runtime_payload(
+        episode_dir=args.episode_dir,
+        enable_v103=args.enable_v103,
+        cinema_spec_path=args.cinema_spec,
+        beat_grid_path=args.beat_grid,
+        vo_rig_path=args.vo_rig,
+        plate_lighting_path=args.plate_lighting,
+        runtime_payload_path=args.runtime_payload,
+        width=args.width,
+        height=args.height,
+        fps=args.fps,
+        seed=args.seed,
+    )
+
     rep = render_threejs_scene(
         html_name=args.html,
         web_dir=args.web_dir,
@@ -500,6 +668,7 @@ def main(argv: list[str] | None = None) -> int:
         segment_frames=args.segment_frames,
         resume_from_segment=args.resume_from_segment,
         segments_dir=args.segments_dir,
+        runtime_payload=runtime_payload,
     )
     print(json.dumps(rep, indent=2), flush=True)
     return 0 if rep["ok"] else 1

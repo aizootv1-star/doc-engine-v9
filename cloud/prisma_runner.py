@@ -295,6 +295,7 @@ def _guard_phone_budget(width: int, height: int, spp: int, frames: int, allow_lo
 
 def _bt709_encode_args(crf: int = 14) -> list[str]:
     return [
+        "-fps_mode", "cfr",
         "-c:v", "libx264",
         "-preset", "medium",
         "-crf", str(crf),
@@ -326,7 +327,7 @@ def encode_frames_bt709(frames_dir: Path, out_mp4: Path, fps: float, *, crf: int
         ffmpeg, "-y", "-v", "error",
         "-framerate", str(fps),
         "-i", str(frames_dir / "frame-%04d.png"),
-        "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos,setsar=1,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv",
+        "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos,setsar=1,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv",
         *_bt709_encode_args(crf=crf),
         str(out_mp4),
     ]
@@ -377,7 +378,7 @@ def still_to_motion_clip(
     vf = (
         f"scale={up_w}:{up_h}:flags=lanczos,"
         f"zoompan=z='{z_expr}':x='{x_expr}':y='{y_expr}':d={total_f}:s={width}x{height}:fps={fps},"
-        f"setsar=1,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv"
+        f"setsar=1,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv"
     )
     cmd = [ffmpeg, "-y", "-v", "error", "-i", str(png_path), "-vf", vf, "-frames:v", str(total_f), *_bt709_encode_args(crf=crf), str(out_mp4)]
     subprocess.run(cmd, check=True)

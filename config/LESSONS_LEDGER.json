@@ -1224,6 +1224,16 @@
       "fix": "Upgraded tts_v9.py (ttsSpokenText + normalize preserving <short pause>, styleHash, 12ms fade-in chunk seams, plan/audio_timeline.json emission), hindi_align_bridge.py (_sanitize_align_text + sanitize_word_timestamps), vo_rig_builder.py (rmsNorm/stressPeak/isSpeaking/voSha256 keeping schemaVersion v9.0), beat_this_bridge.py (peak_to_median >= 1.8 hasBeatGrid gate + burstCueSec), audio_master_v9.py (audit_master_audio + +3dB short-transient & 3ms micro-ramps), ticket_mint.py (truePeakDb/lufs gate), and locked BH-086..BH-090.",
       "checkType": "file_exists",
       "target": "pipeline/audio_master_v9.py"
+    },
+    {
+      "id": "L116",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "Stage #07 Scene Engines, Runtime, Remotion, HyperFrames, Skillry, Prisma & Colab T4: runtime payload plumbing, frame-0 audit, non-box caption guard & FFmpeg 9.x CFR",
+      "rootCause": "colab_threejs_runner lacked __V9_RUNTIME_PAYLOAD__ injection, segment-mode frame-0 __STAGE_AUDIT__(), mulberry32 determinism, -fps_mode cfr, setsar=1, and explicit BT.709 x264 VUI flags; stage_engine lacked normalizeRuntimePayload/buildStageAuditReport binding plateLighting/beatGrid/voRig/environmentClass; MuseumSubtitleBar still exposed boxed hormozi_pop/high_contrast_pill by default; hyperframes_runner and prisma_runner omitted -fps_mode cfr and Playwright PRNG/clock determinism; skillry_motion_bridge lacked antiBoxSafe/uiSaasOnly metadata and built-HTML CDN checks.",
+      "fix": "Upgraded src/runtime/stage_engine.js (normalizeRuntimePayload, buildStageAuditReport, createCinemaPipeline binding plateLighting/beatGrid/voRig/fog), src/core/MuseumSubtitleBar.tsx (non-box guard routing hormozi_pop/high_contrast_pill to bare_centered_devanagari unless allowLegacyBoxedCaptions), cloud/colab_threejs_runner.py (build_runtime_payload, add_init_script payload+mulberry32, build_ffmpeg_video_args CFR+BT.709 VUI, hard frame-0 audit in both modes), cloud/hyperframes_runner.mjs (scanHtmlSafety, buildConformFfmpegArgs with -fps_mode cfr, mulberry32+virtual clock addInitScript), pipeline/skillry_motion_bridge.py (list_shots_meta + audit_built_html), cloud/prisma_runner.py (-fps_mode cfr + format=yuv420p), and locked BH-091..BH-095.",
+      "checkType": "file_exists",
+      "target": "cloud/colab_threejs_runner.py"
     }
   ]
 }

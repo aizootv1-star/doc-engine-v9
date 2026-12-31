@@ -414,34 +414,164 @@ export class TemporalMotionBlurRenderer {
  * Wires `samples: 0` + `NearestFilter` DepthTexture -> 16-tap Vogel Bokeh DoF -> Dual-Kawase bloom / gated halation
  * -> `cgAgxPunchy` / `cgKhronosNeutral` DRT + 3D LUT + CA + cos^4 vignette + dye-cloud grain + IGN/TPDF.
  */
-export function buildStageAuditSnapshot(info = {}) {
+const ZERO_FOG_ENVS = new Set(["vacuum_space", "cleanroom_iso1", "macro_tabletop"]);
+
+/**
+ * Pure-ESM Stage #07 normalizer for `window.__V9_RUNTIME_PAYLOAD__` (testable in Node without WebGL).
+ * Connects Stage #03 `cinemaSpec`, Stage #05 `plateLighting`, and Stage #06 `beatGrid`/`voRig`.
+ */
+export function normalizeRuntimePayload(raw = null) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const hasExplicitSpec = Boolean(src.cinemaSpec && typeof src.cinemaSpec === "object");
+  const enableV103 = Boolean(src.enableV103 || src.cinemaProfile || hasExplicitSpec);
+  const rawSpec = hasExplicitSpec ? src.cinemaSpec : {};
+  const envClass = String(rawSpec.atmosphere?.environmentClass || rawSpec.environmentClass || "interior_studio");
+  const isZeroFogEnv = ZERO_FOG_ENVS.has(envClass);
+  const halCfg = resolveHalationConfig(rawSpec);
+  const focalMm = Math.max(12, Math.min(200, Number(rawSpec.focalMm ?? 50)));
+  const fStop = Math.max(1.2, Math.min(22, Number(rawSpec.fStop ?? 2.8)));
+  const focusDistM = Math.max(0.15, Number(rawSpec.focusDistM ?? 2.4));
+
+  const rawPlate = src.plateLighting && typeof src.plateLighting === "object" ? src.plateLighting : null;
+  const bf = rawPlate && Array.isArray(rawPlate.blackFloorRgb) && rawPlate.blackFloorRgb.length === 3
+    ? rawPlate.blackFloorRgb.map((v) => Math.max(0, Math.min(0.12, Number(v) || 0)))
+    : [0.008, 0.010, 0.012];
+  const kd = rawPlate && Array.isArray(rawPlate.keyDirectionVec3) && rawPlate.keyDirectionVec3.length === 3
+    ? rawPlate.keyDirectionVec3.map((v) => Number(v) || 0)
+    : [0.45, 0.78, 0.43];
+  const dStd = rawPlate && rawPlate.depthStats ? Number(rawPlate.depthStats.std_dev ?? NaN) : NaN;
+  const depthValid = !Number.isFinite(dStd) || dStd >= 0.08;
+
+  const rawBeat = src.beatGrid && typeof src.beatGrid === "object" ? src.beatGrid : null;
+  const burstCueSec = rawBeat && rawBeat.hasBeatGrid && Array.isArray(rawBeat.burstCueSec)
+    ? rawBeat.burstCueSec.map((t) => Number(t)).filter((t) => Number.isFinite(t) && t >= 0)
+    : [];
+
+  const rawVo = src.voRig && typeof src.voRig === "object" ? src.voRig : null;
+  const voFrames = rawVo && Array.isArray(rawVo.frames) ? rawVo.frames : [];
+
   return {
-    ok: info.boxedHudViolations === 0 && info.capsuleViolations === 0 && info.ctBlobViolations === 0 && info.subRtSamples === 0,
-    v103Active: Boolean(info.v103Active),
+    schemaVersion: "runtime_payload.v1",
+    episodeId: String(src.episodeId || ""),
+    enableV103,
+    deterministicSeed: Number.isFinite(Number(src.deterministicSeed)) ? Math.trunc(Number(src.deterministicSeed)) : 1337,
+    fps: Math.max(1, Math.min(120, Number(src.fps ?? 30))),
+    width: Math.max(16, Math.round(Number(src.width ?? 1080))),
+    height: Math.max(16, Math.round(Number(src.height ?? 1920))),
+    cinemaSpec: {
+      ...rawSpec,
+      qaProfile: String(rawSpec.qaProfile || "imax_medical_hybrid"),
+      lookProfile: String(rawSpec.lookProfile || ""),
+      drtMode: rawSpec.drtMode === "pbr_neutral" ? "pbr_neutral" : "agx_punchy",
+      focalMm,
+      fStop,
+      focusDistM,
+      halation: { enabled: halCfg.enabled, thresh: halCfg.thresh, strength: halCfg.strength },
+      lutCube: String(rawSpec.lutCube || "none"),
+      lutStrength: Math.max(0.0, Math.min(0.45, Number(rawSpec.lutStrength ?? 0.0))),
+      grainStrength: Math.max(0.0, Math.min(0.014, Number(rawSpec.grainStrength ?? 0.004))),
+      atmosphere: {
+        environmentClass: envClass,
+        fog: isZeroFogEnv ? false : Boolean(rawSpec.atmosphere?.fog),
+        tyndallBeams: isZeroFogEnv ? false : Boolean(rawSpec.atmosphere?.tyndallBeams),
+      },
+      weather: rawSpec.weather && typeof rawSpec.weather === "object" ? { ...rawSpec.weather } : { mode: "none" },
+    },
+    plateLighting: rawPlate
+      ? {
+          blackFloorRgb: bf,
+          keyDirectionVec3: kd,
+          envEquirectPath: rawPlate.envEquirectPath || null,
+          depthStats: rawPlate.depthStats ? { ...rawPlate.depthStats } : null,
+          depthValid,
+        }
+      : {
+          blackFloorRgb: bf,
+          keyDirectionVec3: kd,
+          envEquirectPath: null,
+          depthStats: null,
+          depthValid: true,
+        },
+    beatGrid: {
+      hasBeatGrid: Boolean(rawBeat?.hasBeatGrid),
+      bpm: Number(rawBeat?.bpm ?? 0) || 0,
+      burstCueSec,
+    },
+    voRig: {
+      fps: Number(rawVo?.fps ?? src.fps ?? 30) || 30,
+      voSha256: String(rawVo?.voSha256 || ""),
+      framesCount: Number(rawVo?.framesCount ?? voFrames.length) || 0,
+      frames: voFrames,
+    },
+    payloadBound: {
+      cinemaSpec: hasExplicitSpec,
+      plateLighting: Boolean(rawPlate),
+      beatGrid: Boolean(rawBeat),
+      voRig: Boolean(rawVo),
+    },
+  };
+}
+
+export function buildStageAuditReport(info = {}) {
+  const v103Active = Boolean(info.v103Active);
+  const subRtSamples = Number(info.subRtSamples ?? 0);
+  const rendererToneMapping = String(info.rendererToneMapping || "NoToneMapping");
+  const boxedHudViolations = Number(info.boxedHudViolations ?? 0);
+  const capsuleViolations = Number(info.capsuleViolations ?? 0);
+  const ctBlobViolations = Number(info.ctBlobViolations ?? 0);
+  const flatDepthViolations = Number(info.flatDepthViolations ?? 0);
+  const errors = Array.isArray(info.errors) ? info.errors.map(String) : [];
+  const ok =
+    boxedHudViolations === 0 &&
+    capsuleViolations === 0 &&
+    ctBlobViolations === 0 &&
+    flatDepthViolations === 0 &&
+    subRtSamples === 0 &&
+    (!v103Active || rendererToneMapping === "NoToneMapping") &&
+    errors.length === 0;
+  return {
+    ok,
+    schemaVersion: "stage_audit.v1",
+    v103Active,
+    payloadBound: info.payloadBound || { cinemaSpec: false, plateLighting: false, beatGrid: false, voRig: false },
     drtMode: info.drtMode || "agx_punchy",
-    rendererToneMapping: info.rendererToneMapping || "NoToneMapping",
-    subRtSamples: Number(info.subRtSamples ?? 0),
+    rendererToneMapping,
+    subRtSamples,
     depthTextureNearest: info.depthTextureNearest !== false,
     halationEnabled: Boolean(info.halationEnabled),
     lutLoaded: info.lutLoaded || "none",
     dofEnabled: Boolean(info.dofEnabled),
     drawCalls: Number(info.drawCalls ?? 0),
     batchedMeshCount: Number(info.batchedMeshCount ?? 0),
-    boxedHudViolations: Number(info.boxedHudViolations ?? 0),
-    capsuleViolations: Number(info.capsuleViolations ?? 0),
-    ctBlobViolations: Number(info.ctBlobViolations ?? 0),
+    boxedHudViolations,
+    capsuleViolations,
+    ctBlobViolations,
+    flatDepthViolations,
     devanagariInkPx: Number(info.devanagariInkPx ?? 0),
+    errors,
   };
 }
 
+export function buildStageAuditSnapshot(info = {}) {
+  return buildStageAuditReport(info);
+}
+
 export function createCinemaPipeline(renderer, scene, camera, width, height, opts = {}) {
-  const spec = opts.cinemaSpec || {};
-  const enableV103 = Boolean(opts.enableV103 || opts.cinemaProfile || opts.cinemaSpec);
+  const globalPayload = typeof globalThis !== "undefined" ? globalThis.__V9_RUNTIME_PAYLOAD__ : null;
+  const rawInput = opts.runtimePayload
+    ? opts.runtimePayload
+    : (opts.cinemaSpec || opts.enableV103 || opts.cinemaProfile || opts.plateLighting || opts.beatGrid || opts.voRig)
+      ? opts
+      : (globalPayload || {});
+  const norm = normalizeRuntimePayload(rawInput);
+  const spec = norm.cinemaSpec;
+  const enableV103 = norm.enableV103;
   if (!enableV103) {
     return {
       v103Active: false,
+      payload: norm,
       legacyRenderer: new TemporalMotionBlurRenderer(renderer, width, height),
-      audit: () => buildStageAuditSnapshot({ v103Active: false }),
+      audit: (extra = {}) => buildStageAuditReport({ v103Active: false, payloadBound: norm.payloadBound, ...extra }),
       dispose: () => {},
     };
   }
@@ -458,35 +588,58 @@ export function createCinemaPipeline(renderer, scene, camera, width, height, opt
     depthTexture: depthTex,
   });
 
-  const focalMm = Number(spec.focalMm ?? 50);
-  const fStop = Number(spec.fStop ?? 2.8);
+  // Bind Stage #03 environmentClass fog rule (null in vacuum_space/cleanroom_iso1/macro_tabletop)
+  if (scene && typeof scene === "object") {
+    applyScaleGatedFog(scene, spec.atmosphere.environmentClass, Number(opts.heroDistM ?? spec.focusDistM ?? 4.0));
+  }
+
+  const focalMm = spec.focalMm;
+  const fStop = spec.fStop;
   const dofPass = new DofOpticsPass(renderer, width, height, {
     enabled: fStop < 5.6,
     focalMm,
     fStop,
-    focusDistM: Number(spec.focusDistM ?? 2.4),
+    focusDistM: spec.focusDistM,
     near: camera.near,
     far: camera.far,
   });
   const filmStack = new FilmGradeStack(renderer, width, height, spec);
   const baseFov = camera.fov || verticalFovFromMm(focalMm);
 
+  const sampleCameraImpulse = (frameIdx) => {
+    const tSec = frameIdx / norm.fps;
+    const beatPulse = norm.beatGrid.hasBeatGrid ? beatImpulseEnvelope(tSec, norm.beatGrid.burstCueSec) : 0.0;
+    const voF = norm.voRig.frames.length > 0 ? norm.voRig.frames[Math.min(norm.voRig.frames.length - 1, Math.max(0, Math.round(frameIdx)))] : null;
+    const stressPulse = voF ? Math.max(0, Number(voF.stressPeak ?? voF.rmsNorm ?? 0)) : 0.0;
+    return { tSec, beatPulse, stressPulse };
+  };
+
   return {
     v103Active: true,
+    payload: norm,
     subRT,
     depthTex,
     dofPass,
     filmStack,
-    renderFrame(frameIdx, focusDistM = Number(spec.focusDistM ?? 2.4), blackFloorRgb = null) {
+    sampleCameraImpulse,
+    applyPlateLighting(dirKeyLight = null) {
+      if (dirKeyLight && norm.plateLighting.keyDirectionVec3) {
+        const [kx, ky, kz] = norm.plateLighting.keyDirectionVec3;
+        dirKeyLight.position.set(kx * 8, ky * 8, kz * 8);
+      }
+      return norm.plateLighting.blackFloorRgb;
+    },
+    renderFrame(frameIdx, focusDistM = spec.focusDistM, blackFloorRgb = null) {
       if (camera.isPerspectiveCamera) {
-        camera.fov = applyFocusBreathingFov(baseFov, focusDistM);
+        const { beatPulse } = sampleCameraImpulse(frameIdx);
+        camera.fov = applyFocusBreathingFov(baseFov, focusDistM) - beatPulse * 0.45;
         camera.updateProjectionMatrix();
       }
       renderer.setRenderTarget(subRT);
       renderer.clear();
       renderer.render(scene, camera);
       const afterDof = dofPass.render(subRT.texture, depthTex, camera, focusDistM);
-      filmStack.render(afterDof, frameIdx, blackFloorRgb);
+      filmStack.render(afterDof, frameIdx, blackFloorRgb || norm.plateLighting.blackFloorRgb);
     },
     audit(extra = {}) {
       let batchedCount = 0;
@@ -495,8 +648,9 @@ export function createCinemaPipeline(renderer, scene, camera, width, height, opt
           if (obj && obj.isBatchedMesh) batchedCount += 1;
         });
       }
-      return buildStageAuditSnapshot({
+      return buildStageAuditReport({
         v103Active: true,
+        payloadBound: norm.payloadBound,
         drtMode: filmStack.drtMode,
         rendererToneMapping: renderer.toneMapping === THREE.NoToneMapping ? "NoToneMapping" : String(renderer.toneMapping),
         subRtSamples: subRT.samples || 0,
@@ -506,6 +660,7 @@ export function createCinemaPipeline(renderer, scene, camera, width, height, opt
         dofEnabled: dofPass.enabled,
         drawCalls: renderer.info?.render?.calls ?? 0,
         batchedMeshCount: batchedCount,
+        flatDepthViolations: norm.plateLighting.depthValid ? 0 : 1,
         ...extra,
       });
     },

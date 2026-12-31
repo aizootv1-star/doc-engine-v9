@@ -434,6 +434,7 @@ function scaffoldSkillryBlock(blockId, outFile, varsObj, durationSec, themeObj, 
       html = html.includes("</head>") ? html.replace("</head>", `${headInjects.join("\n")}\n</head>`) : `${headInjects.join("\n")}\n${html}`;
     }
     fs.writeFileSync(targetHtml, html, "utf-8");
+    const safety = scanHtmlSafety(html);
     return {
       ok: true,
       blockId,
@@ -451,6 +452,8 @@ function scaffoldSkillryBlock(blockId, outFile, varsObj, durationSec, themeObj, 
       requiredFields: hit.requires,
       varsApplied: Object.keys(varsObj || {}),
       themeApplied: Boolean(themeObj && Object.keys(themeObj).length > 0),
+      externalCdnUrls: safety.externalCdnUrls,
+      rawMathRandomHits: safety.rawMathRandomHits,
     };
   } finally {
     if (tmpDataPath && fs.existsSync(tmpDataPath)) fs.unlinkSync(tmpDataPath);
@@ -476,6 +479,7 @@ function scaffoldBlock(blockId, outFile, varsObj, durationSec, themeObj, opts = 
   const patched = injectVariablesIntoHtml(srcHtml, varsObj, durationSec, themeObj, absOut, srcDir);
   fs.mkdirSync(path.dirname(absOut), { recursive: true });
   fs.writeFileSync(absOut, patched, "utf-8");
+  const safety = scanHtmlSafety(patched);
   return {
     ok: true,
     blockId,
@@ -486,23 +490,37 @@ function scaffoldBlock(blockId, outFile, varsObj, durationSec, themeObj, opts = 
     usesWebGpuShader: hit.usesWebGpuShader,
     varsApplied: Object.keys(varsObj || {}),
     themeApplied: Boolean(themeObj && Object.keys(themeObj).length > 0),
+    externalCdnUrls: safety.externalCdnUrls,
+    rawMathRandomHits: safety.rawMathRandomHits,
   };
 }
 
-function conformRec709Bt709(inMp4, outMp4, width, height, fps) {
+export function scanHtmlSafety(htmlText) {
+  const txt = String(htmlText || "");
+  const cdnRe = /https?:\/\/(?:cdn\.jsdelivr\.net|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)[^\s"'<>]*/gi;
+  const externalCdnUrls = [...new Set(txt.match(cdnRe) || [])].sort();
+  const rawMathRandomHits = (txt.match(/\bMath\.random\s*\(/g) || []).length;
+  return {
+    ok: externalCdnUrls.length === 0,
+    externalCdnUrls,
+    rawMathRandomHits,
+  };
+}
+
+export function buildConformFfmpegArgs(inMp4, outMp4, width, height, fps) {
   const vf = `scale=${width}:${height}:flags=lanczos:in_range=full:out_color_matrix=bt709:out_range=tv,setsar=1,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv`;
-  const res = spawnSync(
-    "ffmpeg",
-    [
-      "-y", "-v", "error", "-i", inMp4,
-      "-vf", vf, "-r", String(fps), "-an",
-      "-c:v", "libx264", "-preset", "medium", "-crf", "16",
-      "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
-      "-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off",
-      "-movflags", "+faststart", outMp4,
-    ],
-    { stdio: "inherit" },
-  );
+  return [
+    "-y", "-v", "error", "-i", inMp4,
+    "-vf", vf, "-fps_mode", "cfr", "-r", String(fps), "-an",
+    "-c:v", "libx264", "-preset", "medium", "-crf", "16",
+    "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+    "-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off",
+    "-movflags", "+faststart", outMp4,
+  ];
+}
+
+function conformRec709Bt709(inMp4, outMp4, width, height, fps) {
+  const res = spawnSync("ffmpeg", buildConformFfmpegArgs(inMp4, outMp4, width, height, fps), { stdio: "inherit" });
   if (res.status !== 0) throw new Error(`Rec.709 conform failed (${res.status})`);
 }
 
@@ -676,7 +694,20 @@ async function renderViaPlaywrightTimelines(htmlPath, outMp4, { width, height, f
   const browser = await playwright.chromium.launch(launchOpts);
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   await page.addInitScript(
-    ({ v, t }) => {
+    ({ v, t, seed }) => {
+      // Deterministic mulberry32 PRNG + virtual frame clock so parallel/seek captures match bit-for-bit (L068/L116)
+      let s = (Number(seed) >>> 0) || 1337;
+      Math.random = function () {
+        s = (s + 0x6d2b79f5) >>> 0;
+        let x = Math.imul(s ^ (s >>> 15), 1 | s);
+        x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+        return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+      };
+      window.__hfVirtualNowMs = 0;
+      Date.now = function () { return 1700000000000 + window.__hfVirtualNowMs; };
+      if (typeof performance !== "undefined" && typeof performance.now === "function") {
+        performance.now = function () { return window.__hfVirtualNowMs; };
+      }
       if (v && Object.keys(v).length > 0) window.__hfVariables = Object.assign({}, window.__hfVariables || {}, v);
       if (t && t.css) {
         window.addEventListener("DOMContentLoaded", () => {
@@ -686,7 +717,7 @@ async function renderViaPlaywrightTimelines(htmlPath, outMp4, { width, height, f
         });
       }
     },
-    { v: varsObj, t: themeObj ? { css: buildThemeStyleTag(themeObj).replace(/<\/?style[^>]*>/g, "") } : null },
+    { v: varsObj, t: themeObj ? { css: buildThemeStyleTag(themeObj).replace(/<\/?style[^>]*>/g, "") } : null, seed: 1337 },
   );
   await page.goto(pathToFileURL(absHtml).href, { waitUntil: "networkidle" });
   await page.evaluate(() => {
@@ -700,6 +731,7 @@ async function renderViaPlaywrightTimelines(htmlPath, outMp4, { width, height, f
     [
       "-y", "-v", "error",
       "-f", "image2pipe", "-vcodec", "png", "-r", String(fps), "-i", "-",
+      "-fps_mode", "cfr", "-r", String(fps),
       "-vf", `scale=${width}:${height}:flags=lanczos:in_range=full:out_color_matrix=bt709:out_range=tv,setsar=1,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv`,
       "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "16",
       "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
@@ -714,6 +746,7 @@ async function renderViaPlaywrightTimelines(htmlPath, outMp4, { width, height, f
     for (let f = 0; f < totalFrames; f += 1) {
       const t = f / fps;
       await page.evaluate((sec) => {
+        window.__hfVirtualNowMs = sec * 1000;
         Object.values(window.__timelines || {}).forEach((tl) => {
           if (tl && typeof tl.seek === "function") tl.seek(sec, false);
         });

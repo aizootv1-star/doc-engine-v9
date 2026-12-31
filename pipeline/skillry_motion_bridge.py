@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -26,12 +27,67 @@ VENDOR_DIR = PROJECT_ROOT / "vendor" / "skillry_motion_mit"
 CREATE_MJS = VENDOR_DIR / "scripts" / "create.mjs"
 EFFECTS_DIR = VENDOR_DIR / "scripts" / "effects"
 STYLES_JSON = VENDOR_DIR / "references" / "styles-16.json"
+CATALOG_JSON = VENDOR_DIR / "references" / "catalog-20.json"
+MANIFEST_JSON = PROJECT_ROOT / "config" / "style_picker_manifest.json"
+_EXTERNAL_CDN_RE = re.compile(r"https?://(?:cdn\.jsdelivr\.net|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)[^\s\"'<>]*", re.I)
 
 
 def list_shots() -> list[str]:
     if not EFFECTS_DIR.is_dir():
         return []
     return sorted(p.stem for p in EFFECTS_DIR.glob("bs-*.mjs"))
+
+
+def list_shots_meta() -> list[dict[str, Any]]:
+    """Return all 20 MIT Skillry shots annotated with antiBoxSafe/uiSaasOnly/presenter/image flags."""
+    slugs = list_shots()
+    cat_map: dict[str, dict[str, Any]] = {}
+    if CATALOG_JSON.is_file():
+        raw = json.loads(CATALOG_JSON.read_text(encoding="utf-8"))
+        for entry in raw if isinstance(raw, list) else []:
+            it = (entry.get("items") or [None])[0]
+            if isinstance(it, dict) and it.get("slug"):
+                cat_map[str(it["slug"])] = it
+    pres_set: set[str] = set()
+    img_set: set[str] = set()
+    if MANIFEST_JSON.is_file():
+        man = json.loads(MANIFEST_JSON.read_text(encoding="utf-8"))
+        sk = (man.get("engines") or {}).get("skillry-motion") or {}
+        pres_set = set(sk.get("presenterMediaRequired") or [])
+        img_set = set(sk.get("imagesRequired") or [])
+
+    rows: list[dict[str, Any]] = []
+    for slug in slugs:
+        it = cat_map.get(slug) or {}
+        shape = it.get("shape") or {}
+        needs_pres = bool(it.get("needs_presenter")) or (slug in pres_set)
+        req_imgs = list(shape.get("requiredImages") or ([] if slug not in img_set else ["image"]))
+        low_blob = f"{slug} {it.get('cat', '')} {it.get('desc', '')}".lower()
+        ui_saas = bool(re.search(r"(?:^|[-_\s])(?:saas|dashboard|cta|hardware-key|lower-third|pricing|kpi|comparison|roi)(?:$|[-_\s])", low_blob))
+        anti_box = not bool(re.search(r"(?:^|-)(?:pill|boxed|hormozi|card-box)(?:-|$)", slug.lower()))
+        rows.append({
+            "id": slug,
+            "source": "skillry-mit",
+            "needsPresenter": needs_pres,
+            "requiredImages": req_imgs,
+            "standaloneReady": (not needs_pres) and len(req_imgs) == 0,
+            "antiBoxSafe": anti_box,
+            "uiSaasOnly": ui_saas,
+        })
+    return rows
+
+
+def audit_built_html(html_path: Path) -> dict[str, Any]:
+    """Validate built Skillry HTML has zero external CDN URLs and report raw Math.random() calls."""
+    txt = html_path.read_text(encoding="utf-8")
+    cdn_urls = sorted(set(_EXTERNAL_CDN_RE.findall(txt)))
+    raw_random_hits = len(re.findall(r"\bMath\.random\s*\(", txt))
+    return {
+        "ok": len(cdn_urls) == 0,
+        "path": str(html_path),
+        "externalCdnUrls": cdn_urls,
+        "rawMathRandomHits": raw_random_hits,
+    }
 
 
 def probe_skillry() -> dict[str, Any]:
@@ -72,7 +128,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="MIT Skillry Motion HyperFrames shot builder (20 shots, 16 themes).")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("probe")
-    sub.add_parser("list")
+    p_ls = sub.add_parser("list")
+    p_ls.add_argument("--meta", action="store_true")
 
     p_sch = sub.add_parser("schema")
     p_sch.add_argument("slug")
@@ -96,7 +153,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if ns.cmd == "list":
         shots = list_shots()
-        print(json.dumps({"count": len(shots), "shots": shots}, indent=2))
+        payload = {"count": len(shots), "shots": list_shots_meta() if ns.meta else shots}
+        print(json.dumps(payload, indent=2))
         return 0
     if ns.cmd == "schema":
         if ns.slug not in list_shots():
@@ -129,6 +187,12 @@ def main(argv: list[str] | None = None) -> int:
         if ns.authored:
             args.append("--authored")
         res = _run_create(args)
+        built_html = ns.out.resolve() / "index.html"
+        if res.returncode == 0 and built_html.is_file():
+            aud = audit_built_html(built_html)
+            if not aud["ok"]:
+                print(f"EXTERNAL_CDN_BLOCKED: {aud['externalCdnUrls']}", file=sys.stderr)
+                return 3
         sys.stdout.write(res.stdout)
         sys.stderr.write(res.stderr)
         return res.returncode
