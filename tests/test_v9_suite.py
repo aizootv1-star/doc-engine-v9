@@ -6645,6 +6645,143 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertEqual(len(meta), 20)
         self.assertTrue(all("antiBoxSafe" in m and "uiSaasOnly" in m for m in meta))
 
+    def test_119_stage08_qa_gates_cloud_lint_learn_veljerk_and_tickets(self) -> None:
+        """Verify Stage #08 (L117): CFR conform, cloud/ lint + orphan/empty-glob rules, atomic learn dry-run, velJerk, ticket expiry & GATE-06 stale."""
+        import subprocess
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import bug_hunter_v9 as bh  # type: ignore
+        import cinema_realism_qa as cqa  # type: ignore
+        import color_conform_v9 as cc9  # type: ignore
+        import factory_gate as fg  # type: ignore
+        import learn_v9 as lv  # type: ignore
+        import ticket_mint as tm  # type: ignore
+
+        # 1. color_conform_v9 enforces FFmpeg 9.x -fps_mode cfr without -vsync or -shortest
+        cmd = cc9.build_conform_command(Path("raw.mp4"), Path("m.wav"), Path("o.mp4"), 10.0)
+        self.assertIn("-fps_mode", cmd)
+        self.assertIn("cfr", cmd)
+        self.assertNotIn("-vsync", cmd)
+        self.assertNotIn("-shortest", cmd)
+
+        # 2. bug_hunter_v9 flags orphan lessonId, empty-glob require & invalid regex
+        bad_rules = [
+            {"id": "BH-T1", "lessonId": "L999", "severity": "HIGH", "globs": ["pipeline/bug_hunter_v9.py"], "pattern": "xyz_nope", "mode": "ban"},
+            {"id": "BH-T2", "lessonId": "L117", "severity": "HIGH", "globs": ["nonexistent_dir_xyz/*.py"], "pattern": "abc", "mode": "require"},
+            {"id": "BH-T3", "lessonId": "L117", "severity": "HIGH", "globs": ["pipeline/bug_hunter_v9.py"], "pattern": "[unclosed", "isRegex": True, "mode": "ban"},
+        ]
+        brep = bh.run_rule_scanner(ROOT_DIR, rules_override=bad_rules)
+        self.assertFalse(brep["ok"])
+        joined = " | ".join(f["detail"] for f in brep["findings"])
+        self.assertIn("ORPHAN_LESSON_ID", joined)
+        self.assertIn("EMPTY_GLOB_TARGET", joined)
+        self.assertIn("INVALID_REGEX", joined)
+
+        # 3. learn_v9 rejects self-matching rule without touching either JSON file
+        with tempfile.TemporaryDirectory() as td:
+            tr = Path(td)
+            (tr / "config").mkdir()
+            (tr / "pipeline").mkdir()
+            (tr / "pipeline" / "sample.py").write_text("import json\n", encoding="utf-8")
+            (tr / "config" / "LESSONS_LEDGER.json").write_text('{"lessons":[]}', encoding="utf-8")
+            (tr / "config" / "BUG_HUNTER_RULES.json").write_text('{"rules":[]}', encoding="utf-8")
+            with self.assertRaises(ValueError) as ve:
+                lv.record_learning(
+                    title="Bad rule",
+                    root_cause="test",
+                    fix="test",
+                    pattern="import json",
+                    globs=["pipeline/*.py"],
+                    repo_root=tr,
+                )
+            self.assertIn("LEARN_DRY_RUN_REJECTED", str(ve.exception))
+            self.assertEqual(json.loads((tr / "config" / "LESSONS_LEDGER.json").read_text(encoding="utf-8"))["lessons"], [])
+            self.assertEqual(json.loads((tr / "config" / "BUG_HUNTER_RULES.json").read_text(encoding="utf-8"))["rules"], [])
+
+            # Clean rule writes atomically
+            ok_w = lv.record_learning(
+                title="Good rule",
+                root_cause="test",
+                fix="avoid badToken",
+                pattern="badToken_123",
+                globs=["pipeline/*.py"],
+                repo_root=tr,
+            )
+            self.assertEqual(ok_w["status"], "recorded")
+            self.assertEqual(len(json.loads((tr / "config" / "LESSONS_LEDGER.json").read_text(encoding="utf-8"))["lessons"]), 1)
+
+            # 4. cinema_realism_qa pure-NumPy compute_vel_jerk & 3-point midpoint sampling
+            smooth_mp4 = tr / "smooth.mp4"
+            strobe_mp4 = tr / "strobe.mp4"
+            subprocess.run([
+                "ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                "-i", "testsrc2=size=160x160:rate=16:duration=1.8",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", str(smooth_mp4),
+            ], check=True)
+            subprocess.run([
+                "ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                "-i", "color=c=black:s=160x160:r=8:d=1.8,geq=lum='if(mod(N,2),250,5)':cb=128:cr=128",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", str(strobe_mp4),
+            ], check=True)
+            vj_smooth = cqa.compute_vel_jerk(smooth_mp4)
+            vj_strobe = cqa.compute_vel_jerk(strobe_mp4)
+            self.assertEqual(vj_smooth["status"], "OK")
+            self.assertIsNotNone(vj_smooth["velJerk"])
+            self.assertIn(vj_strobe["status"], ("OK", "PASS"))
+            c_rep = cqa.analyze_path(smooth_mp4, profile="zack_explainer_3d")
+            self.assertEqual(len(c_rep["sampledTimestampsSec"]), 3)
+            self.assertGreater(c_rep["sampledTimestampsSec"][0], 0.0)
+
+            # 5. ticket_mint enableV103 hdr_post_applied + already_grained + optional max_age_hours expiry
+            ep_dir = tr / "ep_s08"
+            (ep_dir / "plan").mkdir(parents=True)
+            (ep_dir / "qa").mkdir()
+            (ep_dir / "stills").mkdir()
+            for wk in ("w1", "w2"):
+                (ep_dir / "stills" / f"{wk}.png").write_bytes(f"\x89PNG\r\n\x1a\n{wk}".encode())
+            (ep_dir / "plan" / "audio_timeline.json").write_text(json.dumps({"duration_sec": 8.0, "truePeakDb": -1.5, "lufs": -14.2}), encoding="utf-8")
+            (ep_dir / "plan" / "vision_board.json").write_text(json.dumps({"shots": [{"id": "s1", "worldKey": "w1"}, {"id": "s2", "worldKey": "w2"}]}), encoding="utf-8")
+            (ep_dir / "plan" / "shot_plan.json").write_text(json.dumps({
+                "episode_id": "ep_s08", "compute_target": "github_cpu", "cinemaSpec": {"enableV103": True},
+                "ai_video_allowed": False, "caption_policy": {"box_or_pill_allowed": False},
+                "shots": [{"shot_id": "s1", "world_key": "w1", "start_sec": 0.0, "end_sec": 4.0}, {"shot_id": "s2", "world_key": "w2", "start_sec": 4.0, "end_sec": 8.0}],
+            }), encoding="utf-8")
+            (ep_dir / "qa" / "stills_verdict.json").write_text(json.dumps({
+                "worlds": {wk: {"axes": {"craft": 9.0, "anti_box_anti_cartoon": 9.5, "photoreal_organ_coherence": 9.0}} for wk in ("w1", "w2")}
+            }), encoding="utf-8")
+            tp = tm.mint_ticket(ep_dir)
+            tdoc = json.loads(tp.read_text(encoding="utf-8"))
+            self.assertTrue(tdoc["hdr_post_applied"])
+            self.assertTrue(tdoc["already_grained"])
+            # Backdate & re-sign to prove optional max_age_hours expiry triggers exit 42
+            core = {k: v for k, v in tdoc.items() if k != "hmac_sha256"}
+            core["minted_at_utc"] = "2020-01-01T00:00:00+00:00"
+            core["hmac_sha256"] = tm._canonical_hmac(core)
+            tp.write_text(json.dumps(core), encoding="utf-8")
+            self.assertTrue(tm.verify_ticket(tp, ep_dir))  # default None = no expiry
+            with self.assertRaises(SystemExit) as syse:
+                tm.verify_ticket(tp, ep_dir, max_age_hours=1.0)
+            self.assertEqual(syse.exception.code, 42)
+
+            # 6. GATE-06-STILLS-STALE catches mutated episode.v9.json while tolerating legacy receipts
+            ep_file = ep_dir / "episode.v9.json"
+            ep_file.write_text(json.dumps(build_offline_scaffold("ep-s08", "geopolitics", self.ledger)), encoding="utf-8")
+            (ep_dir / "plan" / "stills_approved.json").write_text(json.dumps({"approved": True, "episodeSha256": "deadbeef"}), encoding="utf-8")
+            fg_stale = fg.run_factory_gate(episode_path=ep_file, require_stills_receipt=True)
+            g6_stale = next(c for c in fg_stale["checks"] if "GATE-06" in c["gate"])
+            self.assertEqual(g6_stale["gate"], "GATE-06-STILLS-STALE")
+            self.assertFalse(g6_stale["ok"])
+            (ep_dir / "plan" / "stills_approved.json").write_text(json.dumps({"approved": True}), encoding="utf-8")
+            fg_leg = fg.run_factory_gate(episode_path=ep_file, require_stills_receipt=True)
+            g6_leg = next(c for c in fg_leg["checks"] if "GATE-06" in c["gate"])
+            self.assertTrue(g6_leg["ok"])
+
+        # 7. reel_motion_gate_v9 unified -1.0 dBTP fallback
+        rmg_src = (ROOT_DIR / "pipeline" / "reel_motion_gate_v9.py").read_text(encoding="utf-8")
+        self.assertIn('"maxPeakDb": -1.0', rmg_src)
+        self.assertNotIn('"maxPeakDb": -0.3', rmg_src)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -31,7 +31,7 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
         "minDiffP50": 5.0,
         "lufsTarget": -14.2,
         "lufsTol": 0.8,
-        "maxPeakDb": -0.3,
+        "maxPeakDb": -1.0,
     }
 
     dur = float(

@@ -174,6 +174,73 @@ def analyze_rgb_frame(
     return {"ok": ok_all, "profile": profile, "hiPct": round(hi_pct, 3), "checks": checks}
 
 
+def compute_vel_jerk(mp4_path: Path, sample_fps: int = 8) -> dict[str, Any]:
+    """Pure-NumPy signal #6 velocity-jerk detector (zero cv2). Excludes hard cuts (+-1 sample)."""
+    raw = subprocess.check_output([
+        "ffmpeg", "-v", "error", "-i", str(mp4_path),
+        "-vf", f"fps={sample_fps},scale=96:96:flags=area,format=gray",
+        "-f", "rawvideo", "-",
+    ])
+    f_sz = 96 * 96
+    n = len(raw) // f_sz
+    if n < 6:
+        return {"velJerk": None, "status": "SKIP_SHORT", "segmentsAnalyzed": 0, "roboticLinearFlag": False}
+
+    frames = np.frombuffer(raw[: n * f_sz], dtype=np.uint8).reshape(n, 96, 96).astype(np.float32)
+    m = np.abs(frames[1:] - frames[:-1]).mean(axis=(1, 2))
+    cut_thr = max(32.0, float(np.percentile(m, 95)) * 1.8)
+    is_cut = m > cut_thr
+    mask = np.ones(len(m), dtype=bool)
+    for idx in np.where(is_cut)[0]:
+        mask[max(0, idx - 1) : min(len(m), idx + 2)] = False
+
+    seg_jerks: list[float] = []
+    robotic_flags = 0
+    i = 0
+    while i < len(mask):
+        if not mask[i]:
+            i += 1
+            continue
+        j = i
+        while j < len(mask) and mask[j]:
+            j += 1
+        seg = m[i:j]
+        if len(seg) >= 5:
+            a = np.diff(seg)
+            j2 = np.diff(a)
+            rms_v = float(np.sqrt(np.mean(seg ** 2)))
+            rms_j = float(np.sqrt(np.mean(j2 ** 2)))
+            seg_jerks.append(rms_j / (3.0 * rms_v + 1.0))
+            if len(seg) >= 12 and float(np.mean(seg)) > 2.5:
+                accel_cv = float(np.std(a) / (np.mean(seg) + 1e-4))
+                if accel_cv < 0.025:
+                    robotic_flags += 1
+        i = j
+
+    if not seg_jerks:
+        return {"velJerk": 0.0, "status": "PASS", "segmentsAnalyzed": 0, "roboticLinearFlag": False}
+    return {
+        "velJerk": round(float(np.median(seg_jerks)), 4),
+        "p90VelJerk": round(float(np.percentile(seg_jerks, 90)), 4),
+        "segmentsAnalyzed": len(seg_jerks),
+        "cutsExcluded": int(is_cut.sum()),
+        "roboticLinearFlag": robotic_flags > 0,
+        "status": "OK",
+    }
+
+
+def _probe_video_duration(mp4_path: Path) -> float:
+    try:
+        out = subprocess.check_output(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(mp4_path)],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        return float(out) if out and out != "N/A" else 0.0
+    except Exception:
+        return 0.0
+
+
 def analyze_path(
     media_path: Path,
     *,
@@ -185,17 +252,54 @@ def analyze_path(
     if media_path.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}:
         with Image.open(media_path) as im:
             rgb = np.asarray(im.convert("RGB"))
-        return analyze_rgb_frame(rgb, profile=profile, f_stop=f_stop, focal_mm=focal_mm, halation_enabled=halation_enabled)
+        rep = analyze_rgb_frame(rgb, profile=profile, f_stop=f_stop, focal_mm=focal_mm, halation_enabled=halation_enabled)
+        rep["checks"]["velJerk"] = {"value": None, "skipped": True, "ok": True}
+        rep["sampledTimestampsSec"] = []
+        return rep
 
+    dur = _probe_video_duration(media_path)
+    ts_list = [round(dur * 0.25, 3), round(dur * 0.50, 3), round(dur * 0.75, 3)] if dur >= 1.5 else [round(dur * 0.50, 3)]
+    reps: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory(prefix="cqa_") as td:
-        out_png = Path(td) / "mid.png"
-        subprocess.run(
-            ["ffmpeg", "-y", "-v", "error", "-i", str(media_path), "-frames:v", "1", "-vf", "scale=540:-1", str(out_png)],
-            check=True,
-        )
-        with Image.open(out_png) as im:
-            rgb = np.asarray(im.convert("RGB"))
-        return analyze_rgb_frame(rgb, profile=profile, f_stop=f_stop, focal_mm=focal_mm, halation_enabled=halation_enabled)
+        for idx, ts in enumerate(ts_list):
+            out_png = Path(td) / f"s{idx}.png"
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-ss", f"{ts:.3f}", "-i", str(media_path), "-frames:v", "1", "-vf", "scale=540:-1", str(out_png)],
+                check=True,
+            )
+            with Image.open(out_png) as im:
+                rgb = np.asarray(im.convert("RGB"))
+            reps.append(analyze_rgb_frame(rgb, profile=profile, f_stop=f_stop, focal_mm=focal_mm, halation_enabled=halation_enabled))
+
+    # Median across interior samples avoids dark frame-0 fade-ins skewing DR/DoF/texture
+    merged_checks: dict[str, dict[str, Any]] = {}
+    for key in reps[0]["checks"]:
+        vals = [r["checks"][key]["value"] for r in reps if r["checks"][key].get("value") is not None]
+        base = dict(reps[0]["checks"][key])
+        if vals:
+            med = round(float(np.median(vals)), 3)
+            base["value"] = med
+            if "band" in base:
+                lo, hi = base["band"]
+                base["ok"] = bool(lo <= med <= hi)
+            elif "max" in base:
+                base["ok"] = bool(med <= base["max"])
+        merged_checks[key] = base
+
+    vj = compute_vel_jerk(media_path)
+    vj_max = float(PROFILES[profile]["vel_jerk_max"])
+    if vj["velJerk"] is not None:
+        merged_checks["velJerk"] = {"value": vj["velJerk"], "max": vj_max, "ok": bool(vj["velJerk"] <= vj_max), "roboticLinearFlag": vj["roboticLinearFlag"]}
+    else:
+        merged_checks["velJerk"] = {"value": None, "skipped": True, "ok": True, "status": vj["status"]}
+
+    return {
+        "ok": all(c["ok"] for c in merged_checks.values()),
+        "profile": profile,
+        "hiPct": round(float(np.median([r["hiPct"] for r in reps])), 3),
+        "sampledTimestampsSec": ts_list,
+        "checks": merged_checks,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:

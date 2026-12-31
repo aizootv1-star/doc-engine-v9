@@ -253,6 +253,8 @@ def build_conform_command(
             "[vout]",
             "-map",
             "1:a:0",
+            "-fps_mode",
+            "cfr",
             "-c:v",
             "libx264",
             "-preset",
@@ -300,6 +302,8 @@ def build_conform_command(
         "0:v:0",
         "-map",
         "1:a:0",
+        "-fps_mode",
+        "cfr",
         "-c:v",
         "libx264",
         "-preset",
@@ -385,6 +389,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--already-grained", action="store_true", help="Skip FFmpeg temporal noise when 3D FilmFinishEffect already added grain+TPDF (zero double-grain)")
     parser.add_argument("--grade-mode", choices=["full", "subtle", "skip"], default="full", help="subtle prevents double-grade washout over agx_punchy")
     parser.add_argument("--ticket", type=Path, default=None, help="Optional render_ticket.json; auto-skips double-grade/grain when hdr_post_applied=true")
+    parser.add_argument("--force-regrade", action="store_true", help="Override ticket hdr_post_applied auto-skip (use only for intentional re-grade)")
     parser.add_argument("--max-tp", type=float, default=-1.0, help="Post-AAC true-peak ceiling in dBTP (verified via ebur128=peak=true)")
     parser.add_argument("--dub-only", action="store_true", help="Zero-reencode -c:v copy audio swap")
     parser.add_argument("--dry-run", action="store_true")
@@ -392,12 +397,15 @@ def main(argv: list[str] | None = None) -> int:
 
     already_grained = bool(args.already_grained)
     grade_mode = str(args.grade_mode)
-    if args.ticket and args.ticket.is_file():
+    skip_ticket_lut = False
+    if args.ticket and args.ticket.is_file() and not args.force_regrade:
         try:
             tk = json.loads(args.ticket.read_text(encoding="utf-8"))
-            if tk.get("hdr_post_applied") is True:
+            if tk.get("hdr_post_applied") is True or tk.get("already_grained") is True:
                 already_grained = True
                 grade_mode = "skip"
+                skip_ticket_lut = True
+                print("[CONFORM] v10.3 hdr_post_applied=true -> skipping duplicate LUT/grade/grain", flush=True)
         except Exception:
             pass
 
@@ -417,8 +425,8 @@ def main(argv: list[str] | None = None) -> int:
                         effective_dur = vid_d
             except Exception:
                 pass
-        lut_path = Path(args.lut) if args.lut and Path(args.lut).is_file() else resolve_lut_path(args.lut)
-        if lut_path is None and args.match_ref and args.match_ref.is_file():
+        lut_path = None if skip_ticket_lut else (Path(args.lut) if args.lut and Path(args.lut).is_file() else resolve_lut_path(args.lut))
+        if lut_path is None and not skip_ticket_lut and args.match_ref and args.match_ref.is_file():
             mg_py = Path(__file__).resolve().parent.parent / "vendor" / "color_grade_ai" / "match_grade.py"
             if mg_py.is_file():
                 sample_png = args.out.with_suffix(".match_src.png")

@@ -39,28 +39,51 @@ def _expand_globs(repo_root: Path, globs: list[str], excludes: list[str]) -> lis
     return sorted(matched.keys())
 
 
-def run_rule_scanner(repo_root: Path = PROJECT_ROOT) -> dict[str, Any]:
+def run_rule_scanner(
+    repo_root: Path = PROJECT_ROOT,
+    *,
+    rules_override: list[dict[str, Any]] | None = None,
+    validate_lesson_ids: bool = True,
+) -> dict[str, Any]:
     rules_file = repo_root / "config" / "BUG_HUNTER_RULES.json"
-    if not rules_file.is_file():
+    if rules_override is None and not rules_file.is_file():
         return {"ok": False, "rulesChecked": 0, "findings": [{"id": "RULES", "severity": "BLOCKER", "detail": "Missing BUG_HUNTER_RULES.json"}]}
-    data = load_json(rules_file)
-    rules = list(data.get("rules") or [])
+    rules = list(rules_override) if rules_override is not None else list(load_json(rules_file).get("rules") or [])
+    valid_lesson_ids: set[str] | None = None
+    ledger_file = repo_root / "config" / "LESSONS_LEDGER.json"
+    if validate_lesson_ids and ledger_file.is_file():
+        valid_lesson_ids = {str(item.get("id", "")) for item in (load_json(ledger_file).get("lessons") or []) if item.get("id")}
     findings: list[dict[str, Any]] = []
     files_scanned: set[Path] = set()
 
     for rule in rules:
         rid = str(rule.get("id", "?"))
+        lid = str(rule.get("lessonId", ""))
+        if valid_lesson_ids is not None and lid and lid not in valid_lesson_ids:
+            findings.append({
+                "id": rid,
+                "lessonId": lid,
+                "severity": "BLOCKER",
+                "file": "config/LESSONS_LEDGER.json",
+                "line": 0,
+                "detail": f"ORPHAN_LESSON_ID: {rid} references missing lesson '{lid}'",
+                "fixHint": "Add the matching lesson to config/LESSONS_LEDGER.json before activating this rule.",
+            })
         mode = str(rule.get("mode", "ban"))
         pattern = str(rule.get("pattern", ""))
         is_regex = bool(rule.get("isRegex", False))
         globs = list(rule.get("globs") or [])
         excludes = list(rule.get("exclude") or [])
         targets = _expand_globs(repo_root, globs, excludes)
-        compiled = re.compile(pattern) if is_regex else None
+        try:
+            compiled = re.compile(pattern) if is_regex else None
+        except re.error as exc:
+            findings.append({"id": rid, "severity": "BLOCKER", "file": ",".join(globs), "line": 0, "detail": f"INVALID_REGEX: {exc}", "fixHint": rule.get("fixHint", "")})
+            continue
 
         if mode == "require":
             if not targets:
-                findings.append({"id": rid, "severity": rule.get("severity", "HIGH"), "file": ",".join(globs), "line": 0, "detail": f"Missing required target for {pattern!r}", "fixHint": rule.get("fixHint", "")})
+                findings.append({"id": rid, "severity": "BLOCKER", "file": ",".join(globs), "line": 0, "detail": f"EMPTY_GLOB_TARGET: Missing required target for {pattern!r}", "fixHint": rule.get("fixHint", "")})
                 continue
             hit_any = False
             for fp in targets:
@@ -105,7 +128,7 @@ def run_ruff(repo_root: Path = PROJECT_ROOT) -> dict[str, Any]:
     if not ruff_bin:
         return {"ok": True, "status": "SKIP_MISSING", "errors": 0, "output": "ruff not installed"}
     res = subprocess.run(
-        [ruff_bin, "check", "--select", "F,E9,B033,B904", "factory.py", "pipeline"],
+        [ruff_bin, "check", "--select", "F,E9,B033,B904", "factory.py", "pipeline", "cloud"],
         cwd=str(repo_root),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -123,8 +146,9 @@ def run_oxlint(repo_root: Path = PROJECT_ROOT) -> dict[str, Any]:
     ox_bin = str(local_bin) if local_bin.is_file() else shutil.which("oxlint")
     if not ox_bin:
         return {"ok": True, "status": "SKIP_MISSING", "output": "oxlint not installed"}
+    cloud_mjs = sorted(p.relative_to(repo_root).as_posix() for p in (repo_root / "cloud").glob("*.mjs")) if (repo_root / "cloud").is_dir() else []
     res = subprocess.run(
-        [ox_bin, "-c", str(repo_root / ".oxlintrc.json"), "src"],
+        [ox_bin, "-c", str(repo_root / ".oxlintrc.json"), "src", *cloud_mjs],
         cwd=str(repo_root),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

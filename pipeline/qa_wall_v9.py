@@ -317,6 +317,37 @@ def gate_look_drift_and_flat(
     return {"gate": "WALL-10-LOOK-DRIFT-FLAT", "status": worst_status, "detail": " | ".join(details)[:400]}
 
 
+def gate_cinema_realism(mp4_path: Path | None, episode: dict[str, Any]) -> dict[str, Any]:
+    """WALL-11: Pure-NumPy v10.3 cinema realism + velJerk gate (runs when enableV103=true)."""
+    cspec = episode.get("cinemaSpec") if isinstance(episode.get("cinemaSpec"), dict) else {}
+    if not cspec.get("enableV103"):
+        return {"gate": "WALL-11-CINEMA-REALISM", "status": "PASS_NOT_APPLICABLE", "detail": "v10.3 cinemaSpec not active"}
+    if mp4_path is None or not mp4_path.is_file():
+        return {"gate": "WALL-11-CINEMA-REALISM", "status": "PASS_NOT_APPLICABLE", "detail": "No MP4 provided yet"}
+    try:
+        import cinema_realism_qa as _cqa
+
+        prof = str(cspec.get("qaProfile") or "imax_medical_hybrid")
+        if prof not in _cqa.PROFILES:
+            prof = "imax_medical_hybrid"
+        hal_on = bool((cspec.get("halation") or {}).get("enabled"))
+        rep = _cqa.analyze_path(
+            mp4_path,
+            profile=prof,
+            f_stop=float(cspec.get("fStop") or 2.0),
+            focal_mm=float(cspec.get("focalMm") or 50.0),
+            halation_enabled=hal_on,
+        )
+        failed = [k for k, v in rep["checks"].items() if not v.get("ok")]
+        return {
+            "gate": "WALL-11-CINEMA-REALISM",
+            "status": "PASS" if rep["ok"] else "FAIL",
+            "detail": f"profile={prof} failed={failed}" if failed else f"profile={prof} ok",
+        }
+    except Exception as exc:
+        return {"gate": "WALL-11-CINEMA-REALISM", "status": "FAIL", "detail": f"cinema_realism_qa error: {exc}"}
+
+
 def run_qa_wall(
     episode_path: Path,
     mp4_path: Path | None = None,
@@ -343,6 +374,7 @@ def run_qa_wall(
         gate_seam_gate(seam_ledger, seam_project),
         gate_lemo_rhythm_flicker(mp4_path, episode_path, max_flat_sec=lemo_max_flat),
         gate_look_drift_and_flat(mp4_path=mp4_path, style_frame=style_frame, reference_mp4=reference_mp4),
+        gate_cinema_realism(mp4_path, episode),
     ]
     passed = all(g["status"] != "FAIL" for g in gates)
     return {"schemaVersion": "qa_wall.v2", "passed": passed, "gates": gates}

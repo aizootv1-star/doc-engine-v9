@@ -126,7 +126,7 @@ def _verify_post_aac_tp(mp4_path: Path, max_tp_db: float = -1.0) -> float:
         matches = re.findall(r"Peak:\s*(-?[0-9.]+)\s*dBFS", proc.stderr)
         tp = float(matches[-1]) if matches else -99.0
         if tp > max_tp_db:
-            raise RuntimeError(f"POST_AAC_TP_FAIL: {mp4_path.name} Peak {tp:.2f} dBFS > {max_tp_db:.2f} dBTP")
+            raise RuntimeError(f"POST_AAC_TP_FAIL: {mp4_path.name} Peak {tp:.2f} dBFS > {max_tp_db:.2f} dBTP") from None
         return tp
 
 

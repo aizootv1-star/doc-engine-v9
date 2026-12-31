@@ -1234,6 +1234,16 @@
       "fix": "Upgraded src/runtime/stage_engine.js (normalizeRuntimePayload, buildStageAuditReport, createCinemaPipeline binding plateLighting/beatGrid/voRig/fog), src/core/MuseumSubtitleBar.tsx (non-box guard routing hormozi_pop/high_contrast_pill to bare_centered_devanagari unless allowLegacyBoxedCaptions), cloud/colab_threejs_runner.py (build_runtime_payload, add_init_script payload+mulberry32, build_ffmpeg_video_args CFR+BT.709 VUI, hard frame-0 audit in both modes), cloud/hyperframes_runner.mjs (scanHtmlSafety, buildConformFfmpegArgs with -fps_mode cfr, mulberry32+virtual clock addInitScript), pipeline/skillry_motion_bridge.py (list_shots_meta + audit_built_html), cloud/prisma_runner.py (-fps_mode cfr + format=yuv420p), and locked BH-091..BH-095.",
       "checkType": "file_exists",
       "target": "cloud/colab_threejs_runner.py"
+    },
+    {
+      "id": "L117",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "Stage #08 QA Gates, Color Conform, Bug Hunter, Self-Learning & Tickets: cloud/ lint, atomic learn dry-run, velJerk, CFR conform & stale receipt guard",
+      "rootCause": "bug_hunter_v9 skipped cloud/*.py and cloud/*.mjs (leaving 5 ruff + 2 oxlint bugs) and ignored orphan lessonIds/empty globs; color_conform_v9 omitted -fps_mode cfr and didn't skip LUTs on hdr_post_applied tickets; learn_v9 wrote non-atomically without pre-write dry-run validation; cinema_realism_qa sampled frame 0 only without velJerk; reel_motion_gate_v9 fell back to -0.3 dBTP; ticket_mint omitted enableV103 HDR/grain trigger & optional expiry; approve-stills lacked episodeSha256 drift detection; qa_wall_v9 didn't wire cinema_realism_qa.",
+      "fix": "Fixed 5 ruff + 2 oxlint errors in cloud/; upgraded bug_hunter_v9 (cloud/ scanning, orphan lessonId/empty-glob/regex blockers), color_conform_v9 (-fps_mode cfr, ticket hdr_post_applied LUT/grade/grain skip), learn_v9 (atomic_write_json + dry-run self-test), cinema_realism_qa (compute_vel_jerk + 3-point 25/50/75% median), reel_motion_gate_v9 (-1.0 dBTP fallback), ticket_mint (enableV103 hdr_post_applied + already_grained + optional max_age_hours), factory.py approve-stills (episodeSha256), factory_gate.py (GATE-06-STILLS-STALE), qa_wall_v9 (WALL-11-CINEMA-REALISM); locked BH-096..BH-100.",
+      "checkType": "file_exists",
+      "target": "pipeline/cinema_realism_qa.py"
     }
   ]
 }

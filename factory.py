@@ -390,15 +390,21 @@ def main(argv: list[str] | None = None) -> int:
         return _py("factory_gate.py", args)
 
     if ns.cmd == "approve-stills":
+        import hashlib
+
         rc_path = ns.episode.parent / "plan" / "stills_approved.json"
         rc_path.parent.mkdir(parents=True, exist_ok=True)
+        ep_sha = hashlib.sha256(ns.episode.read_bytes()).hexdigest() if ns.episode.is_file() else ""
         payload = {
             "approved": True,
             "episode": str(ns.episode),
+            "episodeSha256": ep_sha,
             "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(),
             "note": ns.note,
         }
-        rc_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        tmp_rc = rc_path.with_suffix(".json.tmp")
+        tmp_rc.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        tmp_rc.replace(rc_path)
         print(f"Wrote stills approval receipt: {rc_path}")
         return 0
 

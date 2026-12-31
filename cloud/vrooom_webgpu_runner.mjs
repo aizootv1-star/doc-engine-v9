@@ -219,7 +219,7 @@ async function main() {
   const duration = Number(opt("duration", 4.0));
   const waveWidth = String(opt("wave-width", "64"));
   const threads = String(opt("threads", "2"));
-  const strictVrooom = !Boolean(opt("allow-non-vrooom", false));
+  const strictVrooom = !opt("allow-non-vrooom", false);
   const totalFrames = Math.max(1, Math.round(duration * fps));
 
   if (!wgslPath && !htmlPath) {
@@ -304,7 +304,10 @@ async function main() {
       if (m.id) {
         const w = pending.get(m.id);
         pending.delete(m.id);
-        if (w) (m.error ? w[1](new Error(m.error.message)) : w[0](m.result));
+        if (w) {
+          if (m.error) w[1](new Error(m.error.message));
+          else w[0](m.result);
+        }
       }
     }
   });

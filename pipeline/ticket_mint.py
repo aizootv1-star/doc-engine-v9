@@ -180,11 +180,17 @@ def mint_ticket(episode_dir: Path) -> Path:
             raise SystemExit("TICKET_MINT_REJECTED: asset_manifest.json contains non-commercial asset.")
         hashes_map["asset_manifest_sha256"] = sha256_file(asset_mp)
 
+    hdr_post_applied = bool(
+        shot_plan.get("compute_target") == "colab_t4_stage_engine"
+        or (shot_plan.get("cinemaSpec") or {}).get("enableV103")
+        or any((s.get("cinemaSpec") or {}).get("enableV103") for s in shot_plan.get("shots", []))
+    )
     core_payload = {
         "ticket_version": "v10",
         "episode_id": str(shot_plan.get("episode_id", episode_dir.name)),
         "minted_at_utc": datetime.now(timezone.utc).isoformat(),
-        "hdr_post_applied": shot_plan.get("compute_target") == "colab_t4_stage_engine",
+        "hdr_post_applied": hdr_post_applied,
+        "already_grained": hdr_post_applied,
         "hashes": hashes_map,
         "verified_counts": metrics,
     }
@@ -196,7 +202,7 @@ def mint_ticket(episode_dir: Path) -> Path:
     return out_path
 
 
-def verify_ticket(ticket_path: Path, episode_dir: Path) -> dict[str, Any]:
+def verify_ticket(ticket_path: Path, episode_dir: Path, *, max_age_hours: float | None = None) -> dict[str, Any]:
     if not ticket_path.is_file():
         print(f"EXIT_42_NO_TICKET: Full MP4 render refused — missing {ticket_path}", file=sys.stderr)
         raise SystemExit(42)
@@ -211,6 +217,18 @@ def verify_ticket(ticket_path: Path, episode_dir: Path) -> dict[str, Any]:
     if not hmac.compare_digest(given_sig, expected_sig):
         print("EXIT_42_BAD_HMAC: render_ticket.json signature invalid or tampered.", file=sys.stderr)
         raise SystemExit(42)
+
+    if max_age_hours is not None and max_age_hours > 0:
+        raw_ts = str(ticket.get("minted_at_utc") or "")
+        try:
+            minted = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+            age_h = (datetime.now(timezone.utc) - minted).total_seconds() / 3600.0
+            if age_h > float(max_age_hours):
+                print(f"EXIT_42_TICKET_EXPIRED: ticket age {age_h:.2f}h > {max_age_hours:.2f}h.", file=sys.stderr)
+                raise SystemExit(42)
+        except ValueError as exc:
+            print(f"EXIT_42_TICKET_EXPIRED: invalid minted_at_utc '{raw_ts}' ({exc}).", file=sys.stderr)
+            raise SystemExit(42) from exc
 
     checks = {
         "audio_timeline_sha256": episode_dir / "plan" / "audio_timeline.json",
@@ -247,12 +265,13 @@ def main(argv: list[str] | None = None) -> int:
     v = sub.add_parser("verify")
     v.add_argument("--ticket", type=Path, required=True)
     v.add_argument("--episode-dir", type=Path, required=True)
+    v.add_argument("--max-age-hours", type=float, default=None)
     args = p.parse_args(argv)
     if args.cmd == "mint":
         out = mint_ticket(args.episode_dir)
         print(f"TICKET_MINTED: {out}")
     else:
-        t = verify_ticket(args.ticket, args.episode_dir)
+        t = verify_ticket(args.ticket, args.episode_dir, max_age_hours=args.max_age_hours)
         print(f"TICKET_VERIFIED: {t['episode_id']} ({t['verified_counts']['distinct_worlds']} worlds)")
     return 0
 

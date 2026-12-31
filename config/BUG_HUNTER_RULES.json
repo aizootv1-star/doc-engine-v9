@@ -1029,6 +1029,61 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Keep pure-ESM normalizeRuntimePayload and buildStageAuditReport exported from stage_engine.js (L116)."
+    },
+    {
+      "id": "BH-096",
+      "lessonId": "L117",
+      "severity": "CRITICAL",
+      "globs": ["pipeline/color_conform_v9.py"],
+      "pattern": "-fps_mode",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep FFmpeg 9.x safe -fps_mode cfr locking on both color_conform_v9.py branches (L117)."
+    },
+    {
+      "id": "BH-097",
+      "lessonId": "L117",
+      "severity": "HIGH",
+      "globs": ["pipeline/bug_hunter_v9.py"],
+      "pattern": "\"cloud\"",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep cloud/*.py and cloud/*.mjs included in bug_hunter_v9 ruff and oxlint scans (L117)."
+    },
+    {
+      "id": "BH-098",
+      "lessonId": "L117",
+      "severity": "HIGH",
+      "globs": ["pipeline/learn_v9.py"],
+      "pattern": "atomic_write_json",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Enforce atomic_write_json and pre-write dry-run rule validation in learn_v9.py (L117)."
+    },
+    {
+      "id": "BH-099",
+      "lessonId": "L117",
+      "severity": "HIGH",
+      "globs": ["pipeline/cinema_realism_qa.py"],
+      "pattern": "compute_vel_jerk",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep pure-NumPy signal #6 compute_vel_jerk and 3-point interior sampling in cinema_realism_qa.py (L117)."
+    },
+    {
+      "id": "BH-100",
+      "lessonId": "L117",
+      "severity": "HIGH",
+      "globs": ["pipeline/reel_motion_gate_v9.py"],
+      "pattern": "\"maxPeakDb\": -0.3",
+      "isRegex": false,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Keep unified -1.0 dBTP ceiling fallback in reel_motion_gate_v9.py (L117)."
     }
   ]
 }

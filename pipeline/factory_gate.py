@@ -340,12 +340,27 @@ def run_factory_gate(
             })
 
             if require_stills_receipt:
+                import hashlib
+
                 rc = episode_path.parent / "plan" / "stills_approved.json"
-                rc_ok = rc.is_file() and bool(load_json(rc).get("approved", False))
+                rc_doc = load_json(rc) if rc.is_file() else {}
+                rc_approved = bool(rc_doc.get("approved", False))
+                rec_sha = str(rc_doc.get("episodeSha256") or "")
+                cur_sha = hashlib.sha256(episode_path.read_bytes()).hexdigest() if rec_sha else ""
+                stale = bool(rec_sha and rec_sha != cur_sha)
+                rc_ok = rc.is_file() and rc_approved and not stale
                 checks.append({
-                    "gate": "GATE-06-STILLS-APPROVAL-RECEIPT",
+                    "gate": "GATE-06-STILLS-STALE" if stale else "GATE-06-STILLS-APPROVAL-RECEIPT",
                     "ok": rc_ok,
-                    "detail": f"ok ({rc})" if rc_ok else f"BLOCKED: missing approved {rc} (inspect stills before full MP4 render!)",
+                    "detail": (
+                        f"ok ({rc})"
+                        if rc_ok
+                        else (
+                            f"BLOCKED: episode.v9.json changed after approve-stills ({rec_sha[:10]} != {cur_sha[:10]})"
+                            if stale
+                            else f"BLOCKED: missing approved {rc} (inspect stills before full MP4 render!)"
+                        )
+                    ),
                 })
 
             if require_render_ticket:

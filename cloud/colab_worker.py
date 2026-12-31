@@ -209,7 +209,6 @@ def _execute_task(task: dict[str, Any], repo_root: Path, cache_dir: Path | None 
         subprocess.run(cmd, check=True)
     else:
         renderer_ok = False
-        prompt_txt = str(task.get("prompt") or task.get("styleId") or f"cinematic documentary scene {bid}")
 
         if eng == "ltx-video":
             raise RuntimeError("ltx-video is hard-disabled by config/models.toml [video_policy]; remove it from GPU request (no silent stub redirect).")
@@ -460,7 +459,7 @@ def run_colab_barrier(
             ],
             check=True,
         )
-        print(f"==> Dispatched v9-factory.yml strictly AFTER GPU barrier completion!")
+        print("==> Dispatched v9-factory.yml strictly AFTER GPU barrier completion!")
 
     return done_path
 

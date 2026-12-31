@@ -19,7 +19,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from v9_common import PROJECT_ROOT, load_json
+from v9_common import PROJECT_ROOT, atomic_write_json, load_json
 
 
 def _next_lesson_id(lessons: list[dict[str, Any]]) -> str:
@@ -54,6 +54,7 @@ def record_learning(
     mode: str = "ban",
     repo_root: Path = PROJECT_ROOT,
     dry_run: bool = False,
+    allow_existing_hits: bool = False,
 ) -> dict[str, Any]:
     ledger_p = repo_root / "config" / "LESSONS_LEDGER.json"
     rules_p = repo_root / "config" / "BUG_HUNTER_RULES.json"
@@ -106,6 +107,21 @@ def record_learning(
         "exclude": [],
         "fixHint": fix,
     }
+    # Stage #08 pre-write dry-run self-test prevents committing invalid/self-matching rules!
+    import bug_hunter_v9 as _bh
+
+    scan_rep = _bh.run_rule_scanner(repo_root, rules_override=[rule_entry], validate_lesson_ids=False)
+    if not scan_rep["ok"] and not allow_existing_hits:
+        # Ignore empty-glob only for isolated temp dirs lacking source trees on non-require bans
+        has_real_tree = (repo_root / "src").is_dir() or (repo_root / "pipeline").is_dir()
+        blockers = [
+            f for f in scan_rep["findings"]
+            if not (not has_real_tree and "EMPTY_GLOB_TARGET" in str(f.get("detail", "")))
+        ]
+        if blockers:
+            sample = "; ".join(f"{f.get('file')}:{f.get('line')} {f.get('detail')}" for f in blockers[:3])
+            raise ValueError(f"LEARN_DRY_RUN_REJECTED: rule {rid} fails against current tree ({sample})")
+
     log_entry = {
         "ts": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "lessonId": lid,
@@ -117,13 +133,14 @@ def record_learning(
     }
 
     if not dry_run:
+        # Atomic crash-safe write order: LESSONS_LEDGER first, then BUG_HUNTER_RULES (prevents orphan lessonId!)
         lessons.append(lesson_entry)
         ledger["lessons"] = lessons
-        ledger_p.write_text(json.dumps(ledger, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        atomic_write_json(ledger_p, ledger)
 
         rules.append(rule_entry)
         rules_doc["rules"] = rules
-        rules_p.write_text(json.dumps(rules_doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        atomic_write_json(rules_p, rules_doc)
 
         with log_p.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(log_entry, ensure_ascii=False) + "\n")
