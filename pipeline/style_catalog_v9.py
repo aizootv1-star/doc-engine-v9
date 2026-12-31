@@ -276,11 +276,27 @@ def build_catalog() -> dict[str, Any]:
                 "source": f"vendor/skillry_motion_mit/scripts/effects/{slug}.mjs",
             })
 
+    # CI cache-preservation guard: never wipe committed cached-engine styles when ~/.cache is absent
+    present_engines = {e["engine"] for e in entries}
+    preserved_cached: list[str] = []
+    if OUT_PATH.is_file():
+        try:
+            old_cat = json.loads(OUT_PATH.read_text(encoding="utf-8"))
+            for old_e in old_cat.get("entries") or []:
+                oe = str(old_e.get("engine") or "")
+                if oe and oe not in present_engines:
+                    entries.append(old_e)
+                    if oe not in preserved_cached:
+                        preserved_cached.append(oe)
+        except Exception:
+            pass
+
     counts = dict(Counter(e["engine"] for e in entries))
     return {
         "schemaVersion": "style_catalog.v1",
         "totalEntries": len(entries),
         "countsByEngine": counts,
+        "preservedCachedEngines": preserved_cached,
         "entries": entries,
     }
 
@@ -328,6 +344,12 @@ def build_style_picker_manifest(catalog: dict[str, Any] | None = None) -> dict[s
         "deepesh-style": {"compute": "gh_cpu", "customSource": False, "role": "editorial_pack"},
     }
 
+    from vision_board_v9 import BANNED_CAPTION_PRESETS  # type: ignore
+
+    ui_box_re = re.compile(
+        r"(?:^|-)(?:pill|kpi-quad|lower-third-glass|comment-montage|card-stack|leaderboard-card|dashboard|notification)(?:-|$)",
+        re.I,
+    )
     engines_summary: dict[str, dict[str, Any]] = {}
     out_entries: list[dict[str, Any]] = []
     for e in cat.get("entries") or []:
@@ -339,6 +361,7 @@ def build_style_picker_manifest(catalog: dict[str, Any] | None = None) -> dict[s
         if sid in img_req and req_imgs == 0:
             req_imgs = 1
         req_wgpu = bool(e.get("requiresWebGpu")) or sid in webgpu_only
+        ui_saas_only = bool(ui_box_re.search(sid)) and eng in {"hyperframes", "skillry-motion"}
         auto_ok = (not needs_pres) and (req_imgs == 0) and (not req_wgpu)
         out_entries.append({
             "key": f"{eng}/{sid}",
@@ -352,7 +375,8 @@ def build_style_picker_manifest(catalog: dict[str, Any] | None = None) -> dict[s
             "requiredImages": req_imgs,
             "requiresWebGpu": req_wgpu,
             "autoRoutable": auto_ok,
-            "antiBoxSafe": sid not in {"hormozi_pop", "high_contrast_pill"},
+            "uiSaasOnly": ui_saas_only,
+            "antiBoxSafe": (sid.lower() not in BANNED_CAPTION_PRESETS) and (not ui_saas_only),
             "keywords": list(e.get("keywords") or [])[:12],
         })
         es = engines_summary.setdefault(eng, {

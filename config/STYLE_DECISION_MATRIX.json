@@ -2,7 +2,7 @@
   "schemaVersion": "style_decision_matrix.v2",
   "updated": "2026-12-25",
   "allPoolsUnlocked": true,
-  "description": "Open 4-axis routing matrix across ALL 1,038 catalog styles & ALL 7 engine pools. Channel DNA is strictly a soft tie-breaker (1.0 pt) — never a lock or ban — so script/domain semantics ALWAYS win.",
+  "description": "Open 4-axis routing matrix across ALL 1,087 catalog styles & ALL 9 engine pools (with Devanagari domain bridging). Channel DNA is strictly a soft tie-breaker (1.0 pt) — never a lock or ban — so script/domain semantics ALWAYS win.",
   "lutToFfmpegGrade": {
     "clean_daylight": "kodachrome",
     "noir_contrast": "bleach-bypass",
@@ -31,7 +31,7 @@
       "label": "Hook (0-6s, high retention interrupt)",
       "targetBeatSec": [0.9, 2.0],
       "preferredShotSizes": ["close-up", "medium-close", "wide"],
-      "preferredEngines": ["remotion-v9", "video-shotcraft", "explainer-video"],
+      "preferredEngines": ["remotion-v9", "video-shotcraft", "explainer-video", "hyperframes", "skillry-motion"],
       "preferredModules": ["StudioHero3D", "DepthParallaxMesh3D", "SubSecondMontage", "ZOcclusionCounterHero"],
       "sfxCategory": "camera",
       "lightingBias": "high_contrast_rim"
@@ -49,7 +49,7 @@
       "label": "Mechanism / evidence / scale escalation",
       "targetBeatSec": [1.8, 3.8],
       "preferredShotSizes": ["wide", "macro", "close-up", "establishing", "medium"],
-      "preferredEngines": ["explainer-video", "cpp-3d", "remotion-v9", "3d-animator-look"],
+      "preferredEngines": ["explainer-video", "cpp-3d", "remotion-v9", "3d-animator-look", "hyperframes", "skillry-motion"],
       "preferredModules": ["GlobeChokepoint3D", "CutawayMatrix3D", "ChartDataRaceStage", "CityScaleCubes3D", "AnatomyXRay3D", "TerrainMap3D", "GsapMotionStage", "CodeIdeStage"],
       "sfxCategory": "click",
       "lightingBias": "domain_matched"
@@ -68,7 +68,7 @@
       "label": "Payoff & seamless loop callback",
       "targetBeatSec": [1.8, 3.6],
       "preferredShotSizes": ["medium", "close-up", "wide"],
-      "preferredEngines": ["remotion-v9", "video-shotcraft"],
+      "preferredEngines": ["remotion-v9", "video-shotcraft", "hyperframes", "skillry-motion"],
       "preferredModules": ["StudioHero3D", "DepthParallaxMesh3D", "SplitEvidencePresenter", "ZOcclusionCounterHero"],
       "sfxCategory": "pop",
       "lightingBias": "clean_resolve"
@@ -113,7 +113,7 @@
     },
     {
       "domain": "medical_anatomy_physics",
-      "keywords": ["heart", "brain", "lung", "blood", "organ", "anatomy", "body", "bullet", "impact", "physics", "force", "pressure", "speed", "laser", "optics", "equation", "formula"],
+      "keywords": ["heart", "brain", "lung", "blood", "organ", "anatomy", "body", "bullet", "impact", "physics", "force", "pressure", "speed", "laser", "optics", "equation", "formula", "दिल", "हृदय", "दिमाग", "खून", "नस"],
       "explainerPreferred": ["amerra-medical-3d", "anatomy-orbit-tutorial", "cellular-bio-3d", "lesics-engineering-3d", "exploded-3d", "intuitive-3d-physics"],
       "cpp3dMoods": ["Clinical", "Clean", "Refracted"],
       "pbrHints": ["skin.human.code-only", "metal.steel-polished", "plastic.matte"],
@@ -185,11 +185,11 @@
     }
   ],
   "channelAffinity": {
-    "main": {"primaryTransition": "cut_the_curve", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "cpp-3d", "3d-animator-look", "video-shotcraft", "deepesh-style"]},
-    "wealth": {"primaryTransition": "polaroid_morph", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "video-shotcraft", "deepesh-style"]},
-    "business": {"primaryTransition": "cut_the_curve", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "deepesh-style", "video-shotcraft"]},
-    "tech_fireship": {"primaryTransition": "mosaic_glitch", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "video-shotcraft", "cpp-3d"]},
-    "product_3d_ad": {"primaryTransition": "zoom_through", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "3d-animator-look", "img2threejs-pbr", "cpp-3d", "explainer-video"]},
+    "main": {"primaryTransition": "cut_the_curve", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "cpp-3d", "3d-animator-look", "video-shotcraft", "deepesh-style", "hyperframes", "skillry-motion"]},
+    "wealth": {"primaryTransition": "polaroid_morph", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "video-shotcraft", "deepesh-style", "hyperframes", "skillry-motion"]},
+    "business": {"primaryTransition": "cut_the_curve", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "deepesh-style", "video-shotcraft", "hyperframes", "skillry-motion"]},
+    "tech_fireship": {"primaryTransition": "mosaic_glitch", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "video-shotcraft", "cpp-3d", "hyperframes", "skillry-motion"]},
+    "product_3d_ad": {"primaryTransition": "zoom_through", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "3d-animator-look", "img2threejs-pbr", "cpp-3d", "explainer-video", "hyperframes", "skillry-motion"]},
     "postmortem": {"primaryTransition": "silhouette_wipe", "lut": "noir_contrast", "preferredPools": ["explainer-video", "remotion-v9", "deepesh-style", "cpp-3d"]},
     "medical_zach_3d": {"primaryTransition": "cut_the_curve", "lut": "clean_daylight", "preferredPools": ["remotion-v9", "explainer-video", "3d-animator-look", "img2threejs-pbr"]},
     "geopolitics": {"primaryTransition": "cut_the_curve", "lut": "clean_daylight", "preferredPools": ["explainer-video", "remotion-v9", "deepesh-style"]},

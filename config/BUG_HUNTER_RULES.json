@@ -809,6 +809,61 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Keep orchestrator == 'brain_handoff.v1' read-only lock passthrough inside omni_director_v9.py (L112)."
+    },
+    {
+      "id": "BH-076",
+      "lessonId": "L113",
+      "severity": "BLOCKER",
+      "globs": ["FACTORY_BIBLE.md", "config/CODE_BIBLE_CHECKLIST.md"],
+      "pattern": "dark pill scrim",
+      "isRegex": false,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Use bare HarfBuzz-shaped floating Devanagari ('bare_centered_devanagari'), never 'dark pill scrim' (L113)."
+    },
+    {
+      "id": "BH-077",
+      "lessonId": "L113",
+      "severity": "HIGH",
+      "globs": ["pipeline/style_decision_engine.py"],
+      "pattern": "1,038|7 engine pools",
+      "isRegex": true,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Keep style_decision_engine.py synced to 1,087 styles / 9 engine pools (L113)."
+    },
+    {
+      "id": "BH-078",
+      "lessonId": "L113",
+      "severity": "HIGH",
+      "globs": ["pipeline/style_decision_engine.py"],
+      "pattern": "\\u0900-\\u097F",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep Devanagari Unicode range in style_decision_engine._tokens() (L113)."
+    },
+    {
+      "id": "BH-079",
+      "lessonId": "L113",
+      "severity": "HIGH",
+      "globs": ["pipeline/style_catalog_v9.py"],
+      "pattern": "BANNED_CAPTION_PRESETS",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Reuse vision_board_v9.BANNED_CAPTION_PRESETS for antiBoxSafe in style_catalog_v9.py (L113)."
+    },
+    {
+      "id": "BH-080",
+      "lessonId": "L113",
+      "severity": "CRITICAL",
+      "globs": ["pipeline/local_skill_rag.py", "pipeline/skill_vault_v9.py"],
+      "pattern": "HARD_QUARANTINE_PATTERNS",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep pattern-level HARD_QUARANTINE_PATTERNS enforced against Blender/GPL/unlicensed/non-commercial skills (L113)."
     }
   ]
 }

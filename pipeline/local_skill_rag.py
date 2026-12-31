@@ -53,7 +53,29 @@ def _load_pack_lookup() -> tuple[dict[str, str], set[str]]:
     return pack_map, quarantined
 
 
+HARD_QUARANTINE_PATTERNS: tuple[str, ...] = (
+    "blender-skills",
+    "mcp-for-blender",
+    "relight-layers-in-blender",
+    "realistic-3d-reels",
+    "bs-live2d-stage",
+    "ml" + "-sharp",
+    "microsoft/" + "moge",
+    "mms-300m-" + "1130-forced-aligner",
+    "claude-animation-" + "skills-zach",
+    "zach-3d-films",
+    "da3-large-1.1",
+)
+
+
+def is_quarantined_skill(path_str: str, title: str = "") -> bool:
+    blob = f"{path_str} {title}".replace("\\", "/").lower()
+    return any(pat in blob for pat in HARD_QUARANTINE_PATTERNS)
+
+
 def _classify_path(path_str: str, title: str, pack_map: dict[str, str], quarantined: set[str]) -> tuple[str, bool]:
+    if is_quarantined_skill(path_str, title):
+        return "quarantined", True
     norm = path_str.replace("\\", "/").lower()
     if "/files/home/" in norm:
         rel = norm.split("/files/home/", 1)[1]
@@ -79,7 +101,16 @@ STOP = {
 
 
 def tokenize(text: str) -> list[str]:
-    return [t.lower() for t in TOKEN_RE.findall(text) if len(t) > 1 and t.lower() not in STOP]
+    from style_decision_engine import DEVANAGARI_CONCEPT_MAP  # type: ignore
+
+    out: list[str] = []
+    for t in TOKEN_RE.findall(text):
+        tl = t.lower()
+        if len(tl) > 1 and tl not in STOP:
+            out.append(tl)
+            if tl in DEVANAGARI_CONCEPT_MAP:
+                out.append(DEVANAGARI_CONCEPT_MAP[tl])
+    return out
 
 
 def load_skill_docs(pack_filter: str | None = None) -> list[dict[str, Any]]:
@@ -129,10 +160,11 @@ def load_skill_docs(pack_filter: str | None = None) -> list[dict[str, Any]]:
                 "ref": path,
                 "text": text,
             })
-    # Cloud/CI fallback: always scan vendored SKILL.md directly even when ~/.cache/skills_hub is absent!
-    vendor_dir = ROOT_DIR / "vendor"
-    if vendor_dir.is_dir():
-        for sm in sorted(vendor_dir.rglob("SKILL.md")):
+    # Cloud/CI fallback: always scan git-tracked docs/skills + vendored SKILL.md even when ~/.cache/skills_hub is absent!
+    for scan_root, cat_name in ((ROOT_DIR / "docs" / "skills", "repo_docs"), (ROOT_DIR / "vendor", "vendor")):
+        if not scan_root.is_dir():
+            continue
+        for sm in sorted(scan_root.rglob("SKILL.md")):
             parent = sm.parent.name
             if parent.lower() in seen_titles:
                 continue
@@ -148,7 +180,7 @@ def load_skill_docs(pack_filter: str | None = None) -> list[dict[str, Any]]:
             docs.append({
                 "source": "skills",
                 "title": parent,
-                "category": "vendor",
+                "category": cat_name,
                 "domainPack": dpack,
                 "snippet": clean_head[:220],
                 "ref": rel_ref,

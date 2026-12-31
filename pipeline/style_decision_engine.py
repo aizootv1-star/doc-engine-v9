@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Open 4-Axis Style Decision Engine (`pipeline/style_decision_engine.py`).
 
-Solves "1,038 style catalog mein kab kahan kaunsa style use karein?" with ZERO channel locks:
+Solves "1,087 style catalog mein kab kahan kaunsa style use karein?" with ZERO channel locks:
   Axis 1: Channel DNA (`12` channels) — strictly a SOFT tie-breaker (+1.0 pt max), NEVER a ban!
   Axis 2: Narrative Act (`ACT1_HOOK` .. `ACT5_ECHO`) & Beat Intent (+3.5 pt)
-  Axis 3: Semantic Domain + Full `1,038`-Entry Catalog Match (+5.0/token + mood/domain priors)
-  Axis 4: Anti-Slop Diversity & Live-Engine Readiness (zero repeats, zero unavailable stubs!)
+  Axis 3: Semantic Domain + Full `1,087`-Entry Catalog Match (+5.0/token + mood/domain priors + Devanagari roots)
+  Axis 4: Anti-Slop Diversity, Executable-vs-Modifier Split & Manifest Trap Filtering
 
 ALL 9 catalog pools (`remotion-v9`, `explainer-video`, `cpp-3d`, `3d-animator-look`,
-`video-shotcraft`, `deepesh-style`, `img2threejs-pbr`, `hyperframes`, `skillry-motion`) genuinely compete on a unified
-leaderboard for EVERY channel and EVERY act (`1,087` total styles). Logs `whyChosen`, `topOverall`, and
-`outsideChannelPool` so every cross-channel pick is transparent.
+`video-shotcraft`, `deepesh-style`, `img2threejs-pbr`, `hyperframes`, `skillry-motion`) participate
+for EVERY channel and EVERY act (`1,087` total styles). Auxiliary modifier pools (`3d-animator-look`,
+`img2threejs-pbr`) attach as `animatorLook` / `pbrMaterialHints` while `renderEngine` always picks
+an executable scene engine.
 """
 
 from __future__ import annotations
@@ -25,18 +26,46 @@ from v9_common import CONFIG_DIR, load_json
 
 MATRIX_PATH = CONFIG_DIR / "STYLE_DECISION_MATRIX.json"
 CATALOG_PATH = CONFIG_DIR / "style_catalog_index.json"
+MANIFEST_PATH = CONFIG_DIR / "style_picker_manifest.json"
 
-LIVE_CATALOG_ENGINES = frozenset({
+EXECUTABLE_SCENE_ENGINES = frozenset({
     "remotion-v9",
     "explainer-video",
     "cpp-3d",
-    "3d-animator-look",
     "video-shotcraft",
     "deepesh-style",
-    "img2threejs-pbr",
     "hyperframes",
     "skillry-motion",
 })
+
+MODIFIER_ENGINES = frozenset({
+    "3d-animator-look",
+    "img2threejs-pbr",
+})
+
+LIVE_CATALOG_ENGINES = EXECUTABLE_SCENE_ENGINES | MODIFIER_ENGINES
+
+DEVANAGARI_CONCEPT_MAP: dict[str, str] = {
+    "दिल": "heart", "हृदय": "heart", "धड़कन": "heart", "धमनी": "artery", "नस": "nerve",
+    "नसें": "nerve", "खून": "blood", "रक्त": "blood", "दिमाग": "brain", "मस्तिष्क": "brain",
+    "फेफड़ा": "lung", "किडनी": "kidney", "शरीर": "body", "कोशिका": "cell", "बीमारी": "disease",
+    "कैंसर": "cancer", "दवा": "medicine", "इलाज": "treatment", "डॉक्टर": "medical",
+    "समुद्र": "ocean", "महासागर": "ocean", "सागर": "sea", "बंदरगाह": "port", "जहाज": "shipping",
+    "केबल": "cable", "नक्शा": "map", "सीमा": "border", "पृथ्वी": "earth", "दुनिया": "globe",
+    "रुपया": "rupee", "रुपये": "rupee", "पैसा": "money", "पैसे": "money", "डॉलर": "dollar",
+    "करोड़": "crore", "लाख": "lakh", "अरब": "billion", "बैंक": "bank", "टैक्स": "tax",
+    "बिल": "bill", "रसीद": "receipt", "अर्थव्यवस्था": "economy", "कर्ज": "debt", "बाज़ार": "market",
+    "चिप": "chip", "कंप्यूटर": "computer", "सर्वर": "server", "डेटा": "data", "सिस्टम": "system",
+    "नेटवर्क": "network", "कोड": "code", "सॉफ्टवेयर": "software", "इंटरनेट": "network",
+    "फोन": "phone", "मोबाइल": "mobile", "स्क्रीन": "screen", "कैमरा": "camera",
+    "हवाई": "airplane", "विमान": "airplane", "रॉकेट": "rocket",
+    "अंतरिक्ष": "space", "ग्रह": "planet", "मंगल": "mars", "चंद्रमा": "moon", "उपग्रह": "satellite",
+    "शहर": "city", "इमारत": "building", "पुल": "bridge", "ट्रेन": "train", "इंजन": "engine",
+    "राज़": "secret", "सच": "secret", "धोखा": "fraud", "अपराध": "crime", "सबूत": "evidence",
+    "तिजोरी": "vault", "चोरी": "theft", "कानून": "court", "इतिहास": "history", "युद्ध": "war",
+    "शहद": "honey", "खाना": "food", "चीनी": "sugar", "नमक": "salt", "नींद": "sleep",
+    "सपना": "dream", "याद": "memory", "कांच": "glass", "शीशा": "glass", "बिजली": "electric",
+}
 
 
 STOP_TOKENS = frozenset({
@@ -66,14 +95,24 @@ STOP_TOKENS = frozenset({
 
 def _tokens(text: str) -> set[str]:
     out: set[str] = set()
-    for tok in re.findall(r"[a-z0-9]{2,}", text.lower()):
+    for tok in re.findall(r"[a-z0-9\u0900-\u097F]{2,}", text.lower()):
         # Drop pure numeric tokens (e.g. '70', '24', '30', '2026') so demo stats never collide with script numbers!
-        if tok.isdigit():
-            continue
-        if tok in STOP_TOKENS:
+        if tok.isdigit() or tok in STOP_TOKENS:
             continue
         out.add(tok)
+        if tok in DEVANAGARI_CONCEPT_MAP:
+            out.add(DEVANAGARI_CONCEPT_MAP[tok])
     return out
+
+
+def _load_manifest_flags() -> dict[str, dict[str, Any]]:
+    if not MANIFEST_PATH.is_file():
+        return {}
+    try:
+        data = load_json(MANIFEST_PATH)
+        return {f"{e.get('engine')}/{e.get('id')}": e for e in (data.get("entries") or [])}
+    except Exception:
+        return {}
 
 
 def get_channel_primary_transition(channel: str, matrix: dict[str, Any] | None = None) -> str:
@@ -159,7 +198,9 @@ def decide_beat_style(
             best_domain = dom
             matched_dom_kws = hits
 
-    # 2. Score ALL 1,038 catalog entries across ALL 7 engine pools (zero hard channel filter!)
+    # 2. Score ALL 1,087 catalog entries across ALL 9 engine pools (zero hard channel filter!)
+    manifest_flags = _load_manifest_flags()
+    allow_ui_saas = channel in {"product_3d_ad", "tech_fireship", "liquid_glass_saas"}
     pref_pools = list(ch_aff.get("preferredPools") or [])
     act_engines = set(act_prof.get("preferredEngines") or [])
     act_mods = set(act_prof.get("preferredModules") or [])
@@ -180,6 +221,12 @@ def decide_beat_style(
         if eng not in LIVE_CATALOG_ENGINES:
             continue
         eid = str(e.get("id") or "")
+        mflag = manifest_flags.get(f"{eng}/{eid}") or {}
+        if eng in EXECUTABLE_SCENE_ENGINES:
+            if mflag.get("needsPresenterMedia") or int(mflag.get("requiredImages") or 0) > 0 or mflag.get("requiresWebGpu"):
+                continue
+            if not allow_ui_saas and (mflag.get("uiSaasOnly") or mflag.get("antiBoxSafe") is False):
+                continue
         kset = set(e.get("keywords") or [])
         overlap = sorted(toks & kset)
         id_sub = any(t in eid.lower() for t in toks if len(t) >= 3)
@@ -231,9 +278,9 @@ def decide_beat_style(
     top_look = scored_by_engine.get("3d-animator-look", [])[:2]
     top_pbr = scored_by_engine.get("img2threejs-pbr", [])[:2]
 
-    # 3. Unified open competition across ALL 7 pools (no artificial 3-engine cap!)
-    # Guard only against pure-noise ties (0 semantic hits & no domain match) picking unrelated 3D props.
-    best_row = all_scored[0] if all_scored else None
+    # 3. Unified open competition across executable scene engines (modifiers attach as look/PBR hints!)
+    exec_scored = [r for r in all_scored if r[1].get("engine") in EXECUTABLE_SCENE_ENGINES]
+    best_row = exec_scored[0] if exec_scored else (all_scored[0] if all_scored else None)
     has_signal = bool(best_row and (best_row[3] >= 1 or (best_domain and best_dom_hits >= 1)))
     if best_row and has_signal:
         win_score, win_entry, win_ov, _ = best_row
@@ -259,11 +306,13 @@ def decide_beat_style(
         reason = f"default studio fallback (act={act})"
 
     pbr_hints = list((best_domain or {}).get("pbrHints") or ["coating.painted-metal", "metal.steel-brushed"])
-    if render_engine == "img2threejs-pbr" and engine_style_id not in pbr_hints:
-        pbr_hints = [engine_style_id] + pbr_hints
+    if top_pbr and top_pbr[0][3] >= 1:
+        top_pbr_id = str(top_pbr[0][1].get("id") or "")
+        if top_pbr_id and top_pbr_id not in pbr_hints:
+            pbr_hints = [top_pbr_id] + pbr_hints
     animator_look = (
-        engine_style_id
-        if render_engine == "3d-animator-look"
+        str(top_look[0][1].get("id") or "kit-lit")
+        if (top_look and top_look[0][3] >= 1)
         else str((best_domain or {}).get("animatorLook") or "kit-lit")
     )
 
@@ -304,7 +353,7 @@ def decide_beat_style(
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Test open 4-axis style decision across all 1,038 styles & 7 pools.")
+    ap = argparse.ArgumentParser(description="Test open 4-axis style decision across all 1,087 styles & 9 pools.")
     ap.add_argument("text")
     ap.add_argument("--channel", default="main")
     ap.add_argument("--act", default="ACT3_LOOP")

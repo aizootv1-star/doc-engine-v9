@@ -1194,6 +1194,16 @@
       "fix": "Added BANNED_CAPTION_PRESETS + DOMAIN_WORLD_HINTS + validate_cinema_spec() to vision_board_v9.py (0/21 viral reels copy), auto-detected brain_handoff.v1.json and emitted per-scene cinemaSpec/bridgeOut/worldKey/bare_centered_devanagari in visual_script_v10.py & visual_script_critic.py, replaced clean_pill/shot_cycle in factory_director.py, tightened director_4pass_v9.py c8, fixed L010 transition rotation & brain_handoff.v1 lock in omni_director_v9.py, and locked BH-071..BH-075.",
       "checkType": "file_exists",
       "target": "pipeline/vision_board_v9.py"
+    },
+    {
+      "id": "L113",
+      "date": "2026-12-31",
+      "severity": "HIGH",
+      "title": "Stage #04 Style Catalog (1,087), Skill Vault & Agents: Devanagari routing, executable split, uiSaasOnly, quarantine & doc sync",
+      "rootCause": "style_decision_engine._tokens() dropped 100% of Devanagari tokens and mixed modifier pools (img2threejs-pbr/3d-animator-look) into winner selection, style_catalog_v9 lacked uiSaasOnly/BANNED_CAPTION_PRESETS/CI cache preservation, local_skill_rag/skill_vault lacked pattern-level quarantine & docs/skills fallback, and FACTORY_BIBLE/CODE_BIBLE_CHECKLIST still referenced 'dark pill scrim' and stale static counts.",
+      "fix": "Added DEVANAGARI_CONCEPT_MAP + EXECUTABLE_SCENE_ENGINES split + manifest trap filter in style_decision_engine.py, updated STYLE_DECISION_MATRIX.json to 1,087/9 + hyperframes/skillry + Devanagari keywords, unified BANNED_CAPTION_PRESETS + word-boundary uiSaasOnly + CI cache preservation in style_catalog_v9.py, added HARD_QUARANTINE_PATTERNS + docs/skills fallback + Devanagari tokenization in local_skill_rag.py/skill_vault_v9.py, purged pill/stale counts from FACTORY_BIBLE.md/FACTORY_AGENTS.md/CODE_BIBLE_CHECKLIST.md, and locked BH-076..BH-080.",
+      "checkType": "file_exists",
+      "target": "pipeline/style_decision_engine.py"
     }
   ]
 }

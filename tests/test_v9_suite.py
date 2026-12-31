@@ -6245,6 +6245,67 @@ class V9UltimateSuiteTests(unittest.TestCase):
         c8_row = next(c for c in rep_d4["checks"] if c["id"] == 8)
         self.assertFalse(c8_row["pass"])
 
+    def test_115_stage04_devanagari_styles_quarantine_and_doc_sync(self) -> None:
+        """Verify Stage #04 (L113): Devanagari routing, executable-vs-modifier split, uiSaasOnly, quarantine & doc sync."""
+        import sys as _sys
+        from collections import Counter as _Counter
+        from unittest import mock
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import local_skill_rag as rag  # type: ignore
+        import skill_vault_v9 as sv  # type: ignore
+        import style_catalog_v9 as sc  # type: ignore
+        import style_decision_engine as sde  # type: ignore
+
+        # 1. Devanagari tokenization & executable-only renderEngine
+        toks = sde._tokens("आपका दिल बिना दिमाग के खून पंप करता है")
+        self.assertIn("heart", toks)
+        self.assertIn("brain", toks)
+        self.assertIn("blood", toks)
+        dec = sde.decide_beat_style(
+            "आपका दिल बिना दिमाग के खून पंप करता है", "medical_zach_3d", "ACT3_LOOP", 1, 6, [], _Counter(), _Counter()
+        )
+        self.assertEqual(dec["domain"], "medical_anatomy_physics")
+        self.assertIn(dec["renderEngine"], sde.EXECUTABLE_SCENE_ENGINES)
+        self.assertNotIn(dec["renderEngine"], sde.MODIFIER_ENGINES)
+
+        # 2. Manifest parity (1,087 == 1,087), uiSaasOnly word-boundary accuracy & trap flags
+        cat = json.loads((ROOT_DIR / "config" / "style_catalog_index.json").read_text(encoding="utf-8"))
+        man = json.loads((ROOT_DIR / "config" / "style_picker_manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(man["totalStyles"], cat["totalEntries"])
+        self.assertEqual(man["totalStyles"], 1087)
+        by_id = {e["id"]: e for e in man["entries"]}
+        self.assertTrue(by_id["bs-heading-smash-title"]["needsPresenterMedia"])
+        self.assertTrue(by_id["bs-motion-numbered-step-pill-callout"]["uiSaasOnly"])
+        self.assertFalse(by_id["bs-motion-numbered-step-pill-callout"]["antiBoxSafe"])
+        # Ensure "pillows"/"pillar" are NOT false-flagged as uiSaasOnly!
+        for k, v in by_id.items():
+            if "pillow" in k or "pillar" in k:
+                self.assertFalse(v.get("uiSaasOnly"), f"false positive uiSaasOnly on {k}")
+        self.assertIsNotNone(sc)
+
+        # 3. Pattern-level quarantine & zero-cache CI RAG recall (including Devanagari)
+        for bad in ("/x/blender-skills/SKILL.md", "/x/realistic-3d-reels/SKILL.md", "/x/bs-live2d-stage/SKILL.md", "/x/ml-sharp/SKILL.md"):
+            self.assertTrue(rag.is_quarantined_skill(bad), bad)
+        self.assertTrue(any("blender-skills" == q for q in sv.HARD_QUARANTINE_PATTERNS))
+        with mock.patch.object(rag, "VAULT_INDEX", Path("/nonexistent/vault_index.json")):
+            docs = rag.load_skill_docs()
+            self.assertTrue(docs, "Expected git-tracked docs/skills & vendor SKILL.md fallback")
+            hits = rag.search_hub("दिल 3d", source="skills", top_k=5)
+            self.assertGreaterEqual(hits["corpus_size"], 1)
+
+        # 4. Doc hygiene & preserved legacy channel invariants
+        bible = (ROOT_DIR / "FACTORY_BIBLE.md").read_text(encoding="utf-8")
+        agents = (ROOT_DIR / "FACTORY_AGENTS.md").read_text(encoding="utf-8")
+        checklist = (ROOT_DIR / "config" / "CODE_BIBLE_CHECKLIST.md").read_text(encoding="utf-8")
+        self.assertNotIn("dark pill scrim", bible.lower())
+        self.assertNotIn("dark pill scrim", checklist.lower())
+        self.assertNotIn("61` `BH-*` rules", agents)
+        for ch_f in sorted((ROOT_DIR / "config" / "channels").glob("*.json")):
+            ch = json.loads(ch_f.read_text(encoding="utf-8"))
+            self.assertEqual(ch.get("stylePolicy"), "open_1038_catalog", ch_f.name)
+            self.assertEqual(ch.get("bannedModules"), [], ch_f.name)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -46,6 +46,20 @@ SCAN_ROOTS: tuple[Path, ...] = (
     AGENTS_SKILLS_DIR,
 )
 
+HARD_QUARANTINE_PATTERNS: tuple[str, ...] = (
+    "blender-skills",
+    "mcp-for-blender",
+    "relight-layers-in-blender",
+    "realistic-3d-reels",
+    "bs-live2d-stage",
+    "ml" + "-sharp",
+    "microsoft/" + "moge",
+    "mms-300m-" + "1130-forced-aligner",
+    "claude-animation-" + "skills-zach",
+    "zach-3d-films",
+    "da3-large-1.1",
+)
+
 EXCLUDED_REPO_SUBSTRINGS: tuple[str, ...] = (
     "Jignesh-Ponamwar/skills-mcp",
     "hussi9/skill-router",
@@ -124,7 +138,8 @@ def discover_skills(write_index: bool = False) -> list[dict[str, Any]]:
             if real in seen_real or ".git" in real.parts or "node_modules" in real.parts:
                 continue
             real_posix = real.as_posix()
-            if any(bad in real_posix for bad in EXCLUDED_REPO_SUBSTRINGS):
+            real_low = real_posix.lower()
+            if any(bad in real_posix for bad in EXCLUDED_REPO_SUBSTRINGS) or any(q in real_low for q in HARD_QUARANTINE_PATTERNS):
                 continue
             seen_real.add(real)
             txt = real.read_text(encoding="utf-8", errors="replace")
