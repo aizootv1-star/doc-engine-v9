@@ -46,6 +46,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uColorMap;
   uniform sampler2D uDepthMap;
   uniform vec2 uOffset;
+  uniform vec2 uTexelSize;
   uniform float uZoom;
   uniform float uStrength;
   uniform float uFocusPlane;
@@ -67,7 +68,10 @@ const FRAGMENT_SHADER = /* glsl */ `
 
     // Camera ray direction scaled by selected depth rig feel
     vec2 raySpan = uOffset * uStrength;
-    if (uMode == 2) {
+    if (uMode == 1) {
+      // Focus: anchor center horizon smoothly while giving edges parallax depth
+      raySpan = uOffset * uStrength * (1.0 - abs(baseUv.y - 0.5) * 0.4);
+    } else if (uMode == 2) {
       // Isometric: uniform orthographic parallax independent of screen edge
       raySpan = uOffset * uStrength * 1.15;
     } else if (uMode == 3) {
@@ -123,7 +127,7 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec2 finalUv = clamp(mix(startUv, endUv, hitT), vec2(0.001), vec2(0.999));
 
     // Analytical steepness dampening across sharp foreground/background depth cliffs
-    vec2 texel = vec2(0.0025);
+    vec2 texel = uTexelSize;
     float dzX = sampleDepth(finalUv + vec2(texel.x, 0.0)) - sampleDepth(finalUv - vec2(texel.x, 0.0));
     float dzY = sampleDepth(finalUv + vec2(0.0, texel.y)) - sampleDepth(finalUv - vec2(0.0, texel.y));
     float slope = clamp(length(vec2(dzX, dzY)) * 3.5, 0.0, 1.0);
@@ -159,6 +163,7 @@ export function createDepthRaymarchMaterial(
       uColorMap: { value: colorMap },
       uDepthMap: { value: depthMap },
       uOffset: { value: new THREE.Vector2(opts.offsetX ?? 0, opts.offsetY ?? 0) },
+      uTexelSize: { value: new THREE.Vector2(1 / 1080, 1 / 1920) },
       uZoom: { value: opts.zoom ?? 1.06 },
       uStrength: { value: opts.strength ?? 0.042 },
       uFocusPlane: { value: opts.focusPlane ?? 0.5 },
@@ -185,4 +190,138 @@ export function updateDepthRaymarchUniforms(
   if (off) off.set(offsetX, offsetY);
   if (typeof zoom === "number" && mat.uniforms.uZoom) mat.uniforms.uZoom.value = zoom;
   if (typeof focusPlane === "number" && mat.uniforms.uFocusPlane) mat.uniforms.uFocusPlane.value = focusPlane;
+}
+
+const VERT_GLSL3 = /* glsl */ `
+  out vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const FRAG_GLSL3_2LAYER = /* glsl */ `
+  precision highp float;
+  uniform sampler2D uFgColorMap;
+  uniform sampler2D uFgAlphaMap;
+  uniform sampler2D uFgDepthMap; // RG-packed 16-bit depth: R + G/255.0
+  uniform sampler2D uBgColorMap;
+  uniform sampler2D uBgDepthMap;
+  uniform vec2 uOffset;
+  uniform vec2 uTexelSize;
+  uniform float uZoom;
+  uniform float uStrength;
+  uniform float uFocusPlane;
+  uniform float uCameraNear;
+  uniform float uCameraFar;
+  uniform vec2 uDepthRange; // [nearMeters, farMeters]
+  uniform float uLinearLift;
+  in vec2 vUv;
+  out vec4 fragColor;
+
+  float sampleDepth16(sampler2D map, vec2 uv) {
+    vec2 rg = texture(map, clamp(uv, vec2(0.001), vec2(0.999))).rg;
+    return rg.r + rg.g * (1.0 / 255.0);
+  }
+
+  vec2 marchLayer(sampler2D dMap, vec2 startUv, vec2 endUv, out float hitT) {
+    float prevT = 0.0;
+    float curT = 1.0;
+    bool hit = false;
+    for (int i = 0; i <= 48; i++) {
+      float t = float(i) / 48.0;
+      if (sampleDepth16(dMap, mix(startUv, endUv, t)) >= (1.0 - t)) {
+        curT = t;
+        hit = true;
+        break;
+      }
+      prevT = t;
+    }
+    if (hit) {
+      float lo = prevT;
+      float hi = curT;
+      for (int j = 0; j < 6; j++) {
+        float mid = 0.5 * (lo + hi);
+        if (sampleDepth16(dMap, mix(startUv, endUv, mid)) >= (1.0 - mid)) {
+          hi = mid;
+        } else {
+          lo = mid;
+        }
+      }
+      hitT = 0.5 * (lo + hi);
+    } else {
+      hitT = 1.0;
+    }
+    return clamp(mix(startUv, endUv, hitT), vec2(0.001), vec2(0.999));
+  }
+
+  void main() {
+    vec2 baseUv = (vUv - 0.5) / max(0.5, uZoom) + 0.5;
+    vec2 raySpan = uOffset * uStrength;
+    vec2 startUv = baseUv - raySpan * uFocusPlane;
+    vec2 endUv = baseUv + raySpan * (1.0 - uFocusPlane);
+
+    float fgHitT = 1.0;
+    float bgHitT = 1.0;
+    vec2 fgUv = marchLayer(uFgDepthMap, startUv, endUv, fgHitT);
+    vec2 bgUv = marchLayer(uBgDepthMap, startUv, endUv, bgHitT);
+
+    float fgAlpha = texture(uFgAlphaMap, fgUv).r;
+    vec3 fgCol = texture(uFgColorMap, fgUv).rgb;
+    vec3 bgCol = texture(uBgColorMap, bgUv).rgb;
+    vec3 col = mix(bgCol, fgCol, smoothstep(0.08, 0.92, fgAlpha));
+    float finalHitT = fgAlpha > 0.5 ? fgHitT : bgHitT;
+
+    // Real perspective depth so 3D WebGL meshes Z-occlude physically inside the plate!
+    float worldZ = mix(uDepthRange.y, uDepthRange.x, clamp(1.0 - finalHitT, 0.0, 1.0));
+    float ndcZ = (uCameraFar + uCameraNear) / (uCameraFar - uCameraNear)
+               - (2.0 * uCameraFar * uCameraNear) / (worldZ * (uCameraFar - uCameraNear));
+    gl_FragDepth = clamp(ndcZ * 0.5 + 0.5, 0.0, 1.0);
+
+    // sRGB -> Linear HDR with mild specular lift for unified AgX + Halation
+    vec3 lin = pow(max(col, vec3(0.0)), vec3(2.2));
+    lin *= 1.0 + uLinearLift * smoothstep(0.75, 1.0, max(lin.r, max(lin.g, lin.b)));
+    fragColor = vec4(lin, 1.0);
+  }
+`;
+
+export function createDepthRaymarch2LayerMaterial(
+  maps: {
+    fgColor: THREE.Texture;
+    fgAlpha: THREE.Texture;
+    fgDepth: THREE.Texture;
+    bgColor: THREE.Texture;
+    bgDepth: THREE.Texture;
+  },
+  opts: {
+    width?: number;
+    height?: number;
+    near?: number;
+    far?: number;
+    depthRange?: [number, number];
+  } = {},
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    vertexShader: VERT_GLSL3,
+    fragmentShader: FRAG_GLSL3_2LAYER,
+    uniforms: {
+      uFgColorMap: { value: maps.fgColor },
+      uFgAlphaMap: { value: maps.fgAlpha },
+      uFgDepthMap: { value: maps.fgDepth },
+      uBgColorMap: { value: maps.bgColor },
+      uBgDepthMap: { value: maps.bgDepth },
+      uOffset: { value: new THREE.Vector2(0, 0) },
+      uTexelSize: { value: new THREE.Vector2(1 / (opts.width ?? 1080), 1 / (opts.height ?? 1920)) },
+      uZoom: { value: 1.06 },
+      uStrength: { value: 0.042 },
+      uFocusPlane: { value: 0.5 },
+      uCameraNear: { value: opts.near ?? 0.1 },
+      uCameraFar: { value: opts.far ?? 100.0 },
+      uDepthRange: { value: new THREE.Vector2(...(opts.depthRange ?? [1.4, 8.5])) },
+      uLinearLift: { value: 0.18 },
+    },
+    depthWrite: true,
+    toneMapped: false,
+  });
 }

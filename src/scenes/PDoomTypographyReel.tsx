@@ -205,7 +205,7 @@ const TechnicalHud: React.FC<{
           fontSize: 13,
           letterSpacing: "0.14em",
           color: C.muted,
-          textTransform: "uppercase",
+          textTransform: "none",
         }}
       >
         <span
@@ -626,7 +626,7 @@ const LossFunnelScene: React.FC<{
           fontSize: 14,
           letterSpacing: "0.22em",
           color: C.muted,
-          textTransform: "uppercase",
+          textTransform: "none",
         }}
       >
         <span style={{ color: C.orange }}>↓</span> LOWER LOSS DOES NOT IMPLY SAFETY{" "}
@@ -877,7 +877,7 @@ const OscilloscopeScene: React.FC<{
           fontSize: 13.5,
           letterSpacing: "0.16em",
           color: C.muted,
-          textTransform: "uppercase",
+          textTransform: "none",
         }}
       >
         <span>HARMONIC INSTABILITY DETECTED</span>

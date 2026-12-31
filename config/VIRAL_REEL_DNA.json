@@ -43,7 +43,7 @@
       "minDiffP50": 5.0,
       "lufsTarget": -14.2,
       "lufsTol": 0.8,
-      "maxPeakDb": -0.3
+      "maxPeakDb": -1.0
     },
     "continuous_3d": {
       "minLuma": 50.0,
@@ -52,7 +52,7 @@
       "minDiffP50": 10.0,
       "lufsTarget": -14.2,
       "lufsTol": 0.8,
-      "maxPeakDb": -0.3
+      "maxPeakDb": -1.0
     },
     "dark_noir_macro": {
       "minLuma": 40.0,
@@ -61,7 +61,7 @@
       "minDiffP50": 6.0,
       "lufsTarget": -14.2,
       "lufsTol": 0.8,
-      "maxPeakDb": -0.3
+      "maxPeakDb": -1.0
     },
     "zack_explainer_3d": {
       "minLuma": 55.0,
@@ -73,7 +73,7 @@
       "maxTrueCuts032": 4,
       "lufsTarget": -14.2,
       "lufsTol": 0.6,
-      "maxPeakDb": -0.5,
+      "maxPeakDb": -1.0,
       "targetLraRange": [
         1.5,
         2.6
@@ -91,7 +91,7 @@
       "minDistinctActs": 4,
       "lufsTarget": -14.2,
       "lufsTol": 0.8,
-      "maxPeakDb": -0.5
+      "maxPeakDb": -1.0
     }
   },
   "universalLaws": [

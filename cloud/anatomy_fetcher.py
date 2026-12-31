@@ -21,6 +21,14 @@ from pathlib import Path
 
 DEFAULT_CACHE = Path.home() / ".cache" / "anatomy_glb"
 HUMAN_ORGAN3D_FILES = ("heart.glb", "lung.glb", "liver.glb", "kidney.glb", "stomach.glb", "divide_within_-_medical.glb")
+# Verified HTTP 200 on 2026-12-31 (note: brain-female/v1.3/assets/3d-vh-f-brain.glb returned 404 and is excluded!)
+HUMANATLAS_HRA_URLS: dict[str, str] = {
+    "3d-vh-f-united.glb": "https://cdn.humanatlas.io/digital-objects/ref-organ/united-female/v1.5/assets/3d-vh-f-united.glb",
+    "3d-vh-m-heart.glb": "https://cdn.humanatlas.io/digital-objects/ref-organ/heart-male/v1.3/assets/3d-vh-m-heart.glb",
+    "3d-vh-f-heart.glb": "https://cdn.humanatlas.io/digital-objects/ref-organ/heart-female/v1.3/assets/3d-vh-f-heart.glb",
+    "3d-vh-f-lung.glb": "https://cdn.humanatlas.io/digital-objects/ref-organ/lung-female/v1.3/assets/3d-vh-f-lung.glb",
+    "3d-vh-m-kidney-l.glb": "https://cdn.humanatlas.io/digital-objects/ref-organ/kidney-male-left/v1.3/assets/3d-vh-m-kidney-l.glb",
+}
 JSDELIVR_HUBMAP_BASE = "https://cdn.jsdelivr.net/npm/@nirmitee/human-body@0.2.0/assets"
 JSDELIVR_HUBMAP_FILES = (
     "male/skeleton.glb",
@@ -58,13 +66,18 @@ CT_ALIGNMENT_NOTES = {
 
 def probe_anatomy_cache(cache_dir: Path = DEFAULT_CACHE) -> dict[str, object]:
     ct_dir = cache_dir / "codepawl-ct"
+    hra_dir = cache_dir / "humanatlas-hra"
     hubmap_dir = cache_dir / "human-body"
     organ_dir = cache_dir / "Human-Organ3D"
     ct_files = sorted(p.name for p in ct_dir.glob("*.glb")) if ct_dir.is_dir() else []
+    hra_files = sorted(p.name for p in hra_dir.glob("*.glb")) if hra_dir.is_dir() else []
     return {
         "primary_source": "codepawl-ct",
         "codepawl_ct_ready": len(ct_files) > 0,
         "codepawl_ct_files": ct_files,
+        "humanatlas_hra_ready": len(hra_files) > 0,
+        "humanatlas_hra_files": hra_files,
+        "humanatlas_hra_available": sorted(HUMANATLAS_HRA_URLS.keys()),
         "hubmap_mit_ready": hubmap_dir.is_dir() and any(hubmap_dir.rglob("*.glb")),
         "human_organ3d_ready": organ_dir.is_dir() and any(organ_dir.glob("*.glb")),
         "cache_dir": str(cache_dir),
@@ -102,6 +115,25 @@ def fetch_anatomy_source(source: str, out_dir: Path = DEFAULT_CACHE) -> Path:
         for item in found.get("items") or []:
             fetch_codepawl_glb("ct-anatomy-glb", item["repoPath"], out_dir=out_dir)
         print("ATTRIBUTION (CC BY 4.0): TotalSegmentator v2.0.1 (Wasserthal et al.) via codepawl/ct-anatomy-glb. Not for clinical diagnosis.")
+        return dest
+
+    if source == "humanatlas-hra":
+        dest = out_dir / "humanatlas-hra"
+        dest.mkdir(parents=True, exist_ok=True)
+        fetched = 0
+        for fname, url in HUMANATLAS_HRA_URLS.items():
+            target = dest / fname
+            if target.is_file() and target.stat().st_size > 1024:
+                fetched += 1
+                continue
+            urllib.request.urlretrieve(url, target)
+            if target.is_file() and target.stat().st_size > 1024:
+                fetched += 1
+        print(
+            f"[ANATOMY] Downloaded {fetched}/{len(HUMANATLAS_HRA_URLS)} HumanAtlas HRA GLBs -> {dest}\n"
+            "ATTRIBUTION (CC BY 4.0): BodyParts3D, © The Database Center for Life Science licensed under "
+            "CC Attribution 4.0 International; HuBMAP Human Reference Atlas (cdn.humanatlas.io)."
+        )
         return dest
 
     if source == "hubmap-mit":
@@ -155,7 +187,7 @@ def fetch_anatomy_source(source: str, out_dir: Path = DEFAULT_CACHE) -> Path:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Cloud/Cache Anatomical 3D GLB Fetcher (CC BY 4.0 codepawl-ct primary).")
     p.add_argument("--probe", action="store_true")
-    p.add_argument("--source", choices=("codepawl-ct", "hubmap-mit", "human-organ3d"), default="codepawl-ct")
+    p.add_argument("--source", choices=("codepawl-ct", "humanatlas-hra", "hubmap-mit", "human-organ3d"), default="codepawl-ct")
     p.add_argument("--out-dir", type=Path, default=DEFAULT_CACHE)
     args = p.parse_args(argv)
 

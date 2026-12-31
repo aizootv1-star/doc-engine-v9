@@ -120,5 +120,11 @@
     1.5,
     2.6
   ],
-  "targetSubBassMaxPct": 3.0
+  "targetSubBassMaxPct": 3.0,
+  "policyBannedPatterns": [
+    "hormozi_pop",
+    "capsule_human",
+    "raw_ct_opaque_hero",
+    "ai_video_diffusion"
+  ]
 }

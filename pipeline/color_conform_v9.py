@@ -21,6 +21,50 @@ from ffmpeg_grade_presets import resolve_grade_filter
 from v9_common import LUTS_DIR
 
 
+_SOXR_CACHE: bool | None = None
+
+
+def _ffmpeg_has_soxr() -> bool:
+    """Runtime-verify libsoxr works without SIGSEGV (Termux ARM64 compiles libsoxr but crashes at precision=28!)."""
+    global _SOXR_CACHE
+    if _SOXR_CACHE is not None:
+        return _SOXR_CACHE
+    try:
+        r = subprocess.run(
+            [
+                "ffmpeg", "-hide_banner", "-v", "error",
+                "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono:d=0.05",
+                "-af", "aresample=48000:resampler=soxr:precision=28",
+                "-f", "null", "-",
+            ],
+            capture_output=True,
+            timeout=5,
+        )
+        _SOXR_CACHE = r.returncode == 0
+    except Exception:
+        _SOXR_CACHE = False
+    return _SOXR_CACHE
+
+
+def verify_post_aac_tp(mp4_path: Path, max_tp_db: float = -1.0) -> float:
+    """Measure final encoded AAC true-peak via ebur128=peak=true and fail if > max_tp_db."""
+    import re
+
+    proc = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-nostats", "-i", str(mp4_path), "-af", "ebur128=peak=true", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    matches = re.findall(r"Peak:\s*(-?[0-9.]+)\s*dBFS", proc.stderr)
+    if not matches:
+        return -99.0
+    tp = float(matches[-1])
+    if tp > max_tp_db:
+        raise RuntimeError(f"POST_AAC_TP_FAIL: {mp4_path.name} Peak {tp:.2f} dBFS > {max_tp_db:.2f} dBTP")
+    return tp
+
+
 def ffmpeg_has_filter(filter_name: str) -> bool:
     try:
         out = subprocess.check_output(["ffmpeg", "-hide_banner", "-filters"], text=True, stderr=subprocess.STDOUT)
@@ -162,18 +206,21 @@ def build_conform_command(
     if crop_step:
         vf_steps.append(crop_step)
 
-    is_android = "ANDROID_ROOT" in os.environ or "ai.antigem" in os.getcwd()
-    resampler = "aresample=48000" if is_android else "aresample=48000:resampler=soxr:precision=28"
+    soxr = ":resampler=soxr:precision=28" if _ffmpeg_has_soxr() else ""
     audio_preset = str(os.environ.get("V9_AUDIO_PRESET", "standard")).strip()
+    limiter_4x = (
+        f"aresample=48000{soxr},"
+        f"aresample=192000{soxr},"
+        "alimiter=limit=0.84:attack=3:release=40:asc=true:level=disabled,"
+        f"aresample=48000{soxr},"
+        "apad=pad_dur=0.034"
+    )
     if audio_preset == "zack_dry_explainer":
-        # Measured Zack D. Batch-3 explainer blueprint: dry chest warmth, sub<=3%, LRA 1.5-2.6 LU, TP<=-1.5 dBTP
-        af = (
-            f"{resampler},highpass=f=85,acompressor=threshold=-18dB:ratio=2.4:attack=5:release=60,"
-            "loudnorm=I=-14.2:LRA=2.2:TP=-1.5,"
-            "alimiter=limit=0.82:attack=5:release=50:level=false,apad=pad_dur=0.034"
-        )
+        # Measured Zack D. Batch-3 explainer blueprint: dry chest warmth, sub<=3%, 4x oversampled TP<=-1.0 dBTP
+        af = f"aresample=48000{soxr},highpass=f=85,acompressor=threshold=-18dB:ratio=2.4:attack=5:release=60,{limiter_4x}"
     else:
-        af = f"{resampler},alimiter=limit=0.82:attack=5:release=50:level=false,apad=pad_dur=0.034"
+        # Never stack single-pass dynamic loudnorm on already-mastered audio (pumps dynamics!)
+        af = limiter_4x
 
     if halation_opacity > 0.005:
         op = max(0.02, min(0.45, float(halation_opacity)))
@@ -337,9 +384,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bit-depth", type=int, choices=[8, 10], default=8, help="8=universal yuv420p (with TPDF/luma dither), 10=archival yuv420p10le")
     parser.add_argument("--already-grained", action="store_true", help="Skip FFmpeg temporal noise when 3D FilmFinishEffect already added grain+TPDF (zero double-grain)")
     parser.add_argument("--grade-mode", choices=["full", "subtle", "skip"], default="full", help="subtle prevents double-grade washout over agx_punchy")
+    parser.add_argument("--ticket", type=Path, default=None, help="Optional render_ticket.json; auto-skips double-grade/grain when hdr_post_applied=true")
+    parser.add_argument("--max-tp", type=float, default=-1.0, help="Post-AAC true-peak ceiling in dBTP (verified via ebur128=peak=true)")
     parser.add_argument("--dub-only", action="store_true", help="Zero-reencode -c:v copy audio swap")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
+
+    already_grained = bool(args.already_grained)
+    grade_mode = str(args.grade_mode)
+    if args.ticket and args.ticket.is_file():
+        try:
+            tk = json.loads(args.ticket.read_text(encoding="utf-8"))
+            if tk.get("hdr_post_applied") is True:
+                already_grained = True
+                grade_mode = "skip"
+        except Exception:
+            pass
 
     if args.dub_only:
         cmd = build_dub_remux_command(args.video, args.audio, args.out, args.duration)
@@ -387,14 +447,16 @@ def main(argv: list[str] | None = None) -> int:
             halation_opacity=args.halation,
             crt_scanlines=args.crt_scanlines,
             bit_depth=args.bit_depth,
-            already_grained=args.already_grained,
-            grade_mode=args.grade_mode,
+            already_grained=already_grained,
+            grade_mode=grade_mode,
         )
     if args.dry_run:
         print(" ".join(cmd))
         return 0
     subprocess.run(cmd, check=True)
+    tp_db = verify_post_aac_tp(args.out, max_tp_db=float(args.max_tp))
     meta = probe_video_stream(args.out)
+    meta["post_aac_true_peak_db"] = tp_db
     print(json.dumps(meta, indent=2))
     return 0
 

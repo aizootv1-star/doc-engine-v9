@@ -16,9 +16,9 @@
       "id": "BH-002",
       "lessonId": "L035",
       "severity": "BLOCKER",
-      "globs": ["src/scenes/three/GlbBallisticsStage.tsx", "src/scenes/three/RealisticStage3D.tsx"],
-      "pattern": "transmission:",
-      "isRegex": false,
+      "globs": ["src/scenes/**/*.tsx", "src/scenes/**/*.ts"],
+      "pattern": "\\btransmission\\s*[:=]\\s*\\{?\\s*(?:0?\\.[1-9]|1(?:\\.0+)?)",
+      "isRegex": true,
       "exclude": [],
       "fixHint": "Use createOpticalGlassMaterial() / backend-aware glass (MeshPhysicalMaterial.transmission fogs opaque grey on SwANGLE)."
     },
@@ -117,11 +117,11 @@
       "id": "BH-012",
       "lessonId": "L044",
       "severity": "HIGH",
-      "globs": ["src/scenes/PolarityFlipXRay.tsx", "src/scenes/HanzlaPills.tsx"],
-      "pattern": ".toUpperCase()",
-      "isRegex": false,
+      "globs": ["src/scenes/PolarityFlipXRay.tsx", "src/scenes/HanzlaPills.tsx", "src/scenes/PDoomTypographyReel.tsx", "src/core/HinglishTypography.tsx"],
+      "pattern": "(?:\\.toUpperCase\\s*\\(|textTransform\\s*:\\s*['\"]uppercase['\"]|text-transform\\s*:\\s*uppercase)",
+      "isRegex": true,
       "exclude": [],
-      "fixHint": "Never call .toUpperCase() on Devanagari or scientific units (corrupts matras and µs -> ΜS)."
+      "fixHint": "Never call .toUpperCase() or CSS textTransform:'uppercase' on Devanagari or scientific units (corrupts matras and µs -> ΜS)."
     },
     {
       "id": "BH-013",
@@ -385,12 +385,12 @@
       "id": "BH-037",
       "lessonId": "L099",
       "severity": "CRITICAL",
-      "globs": ["config/channels/medical_zach_3d.json"],
-      "pattern": "\"hormozi_pop\"|\"aiVideoAllowed\":\\s*true",
+      "globs": ["config/channels/*.json"],
+      "pattern": "\"captionPreset\":\\s*\"hormozi_pop\"|\"aiVideoAllowed\":\\s*true|\"ai_video_allowed\":\\s*true",
       "isRegex": true,
       "mode": "forbid",
       "exclude": [],
-      "fixHint": "Keep bare_centered_devanagari captions and aiVideoAllowed=false on medical/Zack/IMAX channels (L099)."
+      "fixHint": "Keep non-box captions (bare_centered_devanagari/minimal_doc/museum_bar) and aiVideoAllowed=false across all channels (L099/L100)."
     },
     {
       "id": "BH-038",
@@ -413,6 +413,50 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Keep --mode stills-multi and --capture screenshot in colab_threejs_runner.py for per-world stills checks & DOM HarfBuzz Devanagari (L099)."
+    },
+    {
+      "id": "BH-040",
+      "lessonId": "L100",
+      "severity": "CRITICAL",
+      "globs": ["config/**/*.json", "config/**/*.toml", "pipeline/**/*.py", "cloud/**/*.py"],
+      "pattern": "apple-aiml-research/ml-sharp|microsoft/moge|mms-300m-1130-forced-aligner|DA3-LARGE-1\\.1",
+      "isRegex": true,
+      "mode": "forbid",
+      "exclude": ["config/BUG_HUNTER_RULES.json", "config/LESSONS_LEDGER.json", "config/vendor_additions_2026.json", "pipeline/hindi_align_bridge.py"],
+      "fixHint": "Commercial license quarantine: never reference non-commercial/research-only weights (ml-sharp, MoGe, mms-300m-1130-forced-aligner). Use Apache-2.0 SajayR/omniasr-ctc-300m-forced-aligner or Depth-Anything-V2-Small (L100)."
+    },
+    {
+      "id": "BH-041",
+      "lessonId": "L100",
+      "severity": "CRITICAL",
+      "globs": ["config/models.toml"],
+      "pattern": "allow_ai_video_diffusion\\s*=\\s*true",
+      "isRegex": true,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Keep allow_ai_video_diffusion = false in config/models.toml (permanent NO-AI-VIDEO lock, L100)."
+    },
+    {
+      "id": "BH-042",
+      "lessonId": "L100",
+      "severity": "CRITICAL",
+      "globs": ["cloud/colab_threejs_runner.py"],
+      "pattern": "verify_ticket",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep HMAC render_ticket verification active inside cloud/colab_threejs_runner.py (L100)."
+    },
+    {
+      "id": "BH-043",
+      "lessonId": "L101",
+      "severity": "HIGH",
+      "globs": ["pipeline/hindi_align_bridge.py"],
+      "pattern": "SajayR/omniasr-ctc-300m-forced-aligner",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep Apache-2.0 canonical SajayR/omniasr-ctc-300m-forced-aligner (native Devanagari, no --romanize) as primary forced aligner (L101)."
     }
   ]
 }

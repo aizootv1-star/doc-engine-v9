@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createOpticalGlassMaterial } from "./img2threejsMaterials";
 
 /**
  * Pure-Code Organic CT-Scan Tissue & Studio PMREM Kit (`src/core/ctOrganicTissueKit.ts`).
@@ -213,6 +214,68 @@ export function createWetTissueMaterial(preset: OrganTissuePreset): THREE.MeshPh
     sheenRoughness: 0.52,
     envMapIntensity: pal.envMapIntensity,
   });
+}
+
+/**
+ * Golden Core v10 organic wet tissue material with view-dependent red subsurface backlight (SSS).
+ */
+export function createOrganicTissueShaderMaterial(preset: OrganTissuePreset): THREE.MeshPhysicalMaterial {
+  const mat = createWetTissueMaterial(preset);
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <lights_fragment_end>",
+      `#include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+        vec3 sssBackDir = normalize(directionalLights[0].direction + normal * 0.38);
+        float sssGlow = pow(clamp(dot(geometryViewDir, -sssBackDir), 0.0, 1.0), 3.0);
+        reflectedLight.directDiffuse += directionalLights[0].color * vec3(0.88, 0.09, 0.05) * sssGlow * 0.55;
+      #endif`,
+    );
+  };
+  mat.customProgramCacheKey = () => `v10_sss_${preset}`;
+  return mat;
+}
+
+/**
+ * Backend-aware translucent glass ribcage material (routes through createOpticalGlassMaterial so BH-002 stays clean).
+ */
+export function createRibcageGlassCageMaterial(
+  backend: "swangle" | "egl_gpu" | "webgpu" | "none" = "egl_gpu",
+): THREE.Material {
+  return createOpticalGlassMaterial(
+    {
+      color: "#E2F2FF",
+      ior: 1.46,
+      thickness: 0.35,
+      roughness: 0.08,
+      attenuationColor: "#8CC8F0",
+      attenuationDistance: 1.8,
+      opacity: 0.18,
+      rimIntensity: 0.92,
+    },
+    backend,
+  );
+}
+
+/**
+ * Guard against opaque close-up raw CT pink-potato organ heroes (ribcage glass cage exempted).
+ */
+export function assertSafeCtMesh(
+  meshName: string,
+  material: { transparent?: boolean; transmission?: number },
+  camDist: number,
+  boundingRadius: number,
+): void {
+  const lower = String(meshName || "").toLowerCase();
+  const isRawCt = lower.includes("s0690_") || lower.includes("codepawl");
+  if (!isRawCt) return;
+  const isGlassCage =
+    lower.includes("ribcage") && (material.transparent === true || (material.transmission ?? 0) > 0.5);
+  if (!isGlassCage && camDist < boundingRadius * 2.5) {
+    throw new Error(
+      `FATAL_CT_BLOB_HERO: Opaque raw CT mesh '${meshName}' closer than 2.5r (${camDist.toFixed(2)} < ${(boundingRadius * 2.5).toFixed(2)}).`,
+    );
+  }
 }
 
 /**

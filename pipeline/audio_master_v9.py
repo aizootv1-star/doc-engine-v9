@@ -29,6 +29,38 @@ import numpy as np
 from v9_common import AUDIO_VAULT_DIR, PROJECT_ROOT, atomic_write_json, load_json
 from sfx_synth_v9 import is_supported_synth_cue, normalize_synth_cue, synth_sfx_48k_stereo
 
+AUDIO_PRESETS: dict[str, dict[str, Any]] = {
+    "standard": {"lra": 3.2, "bgm_highpass_hz": 0, "split_sub_120": False},
+    "zack_dry_explainer": {"lra": 2.1, "bgm_highpass_hz": 95, "split_sub_120": False},
+    "imax_cinematic": {"lra": 5.2, "bgm_highpass_hz": 0, "split_sub_120": True, "sub_ratio": 8.0},
+    "dark_glass": {"lra": 4.2, "bgm_highpass_hz": 0, "split_sub_120": True, "sub_ratio": 6.0},
+}
+
+_SOXR_CACHE: bool | None = None
+
+
+def _ffmpeg_has_soxr() -> bool:
+    """Runtime-verify libsoxr works without SIGSEGV (Termux ARM64 compiles libsoxr but crashes at precision=28!)."""
+    global _SOXR_CACHE
+    if _SOXR_CACHE is not None:
+        return _SOXR_CACHE
+    try:
+        r = subprocess.run(
+            [
+                "ffmpeg", "-hide_banner", "-v", "error",
+                "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono:d=0.05",
+                "-af", "aresample=48000:resampler=soxr:precision=28",
+                "-f", "null", "-",
+            ],
+            capture_output=True,
+            timeout=5,
+        )
+        _SOXR_CACHE = r.returncode == 0
+    except Exception:
+        _SOXR_CACHE = False
+    return _SOXR_CACHE
+
+
 MIT_AUDIO_DIR = PROJECT_ROOT / "assets" / "audio_mit"
 MIT_BGM_MAP: dict[str, str] = {
     "bgm_tension.mp3": "cinematic-min.mp3",   # ~54.2% sub-bass (25-110Hz) moody bed
@@ -397,8 +429,11 @@ def build_audio_master(
     episode_json: Path | None = None,
     fps: int = 30,
     prefer_mit_audio: bool = True,
+    audio_preset: str | None = None,
 ) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
+    preset_key = str(audio_preset or os.environ.get("V9_AUDIO_PRESET", "standard")).strip()
+    pcfg = AUDIO_PRESETS.get(preset_key, AUDIO_PRESETS["standard"])
     used_bgm_files: list[str] = []
     used_sfx_files: list[str] = []
     vo_clean = out_dir / "vo_clean_48k.wav"
@@ -410,8 +445,8 @@ def build_audio_master(
     vo_rig_json = out_dir / "vo_rig_track.json"
 
     # 1. Clean TTS DSP (NO afftdn!): highpass -> boxy mud cut -> deesser BEFORE comp -> comp -> presence/air AFTER comp
-    is_android = "ANDROID_ROOT" in os.environ or "com.termux" in os.environ.get("PREFIX", "") or "ai.antigem" in str(AUDIO_VAULT_DIR)
-    resample_filter = "aresample=48000" if is_android else "aresample=48000:resampler=soxr:precision=28"
+    soxr_opt = ":resampler=soxr:precision=28" if _ffmpeg_has_soxr() else ""
+    resample_filter = f"aresample=48000{soxr_opt}"
     vo_filter = (
         f"{resample_filter},"
         "highpass=f=80:p=2,"
@@ -528,6 +563,11 @@ def build_audio_master(
                 tiled[-fi:] *= ramp[::-1]
             bgm_canvas[s0:s1] += tiled
 
+        # Automated 0.45s BGM tension vacuum before the 80% twist beat when opted in
+        if ep_loaded and ep_loaded.get("enableTwistVacuum") and dur_sec >= 8.0 and not bgm_drops:
+            t_vac = dur_sec * 0.80
+            bgm_drops.append((max(0.0, t_vac - 0.45), t_vac))
+
         # Apply intentional BGM dropouts to room tone (`<=1.2s`) while keeping -52 LUFS room tone alive (`QA-AUD-02`)
         drop_fade = int(0.08 * 48000)
         for d_start_sec, d_end_sec in bgm_drops:
@@ -548,6 +588,25 @@ def build_audio_master(
             wf.setframerate(48000)
             wf.writeframes((np.clip(bgm_canvas, -0.99, 0.99) * 32767.0).astype(np.int16).tobytes())
 
+        hp_hz = int(pcfg.get("bgm_highpass_hz", 0))
+        if bool(pcfg.get("split_sub_120", False)):
+            sub_ratio = float(pcfg.get("sub_ratio", 6.0))
+            bgm_fc = (
+                "[0:a]volume=-18.5dB,asplit=2[b_lo][b_hi];"
+                "[b_lo]lowpass=f=120[lo];"
+                "[1:a]asplit=2[v1][v2];"
+                f"[lo][v1]sidechaincompress=threshold=0.020:ratio={sub_ratio:.1f}:attack=12:release=320:makeup=1[lo_d];"
+                "[b_hi]highpass=f=120,equalizer=f=2000:t=q:w=1.0:g=-3.5[hi];"
+                "[hi][v2]sidechaincompress=threshold=0.030:ratio=3.5:attack=18:release=360:makeup=1[hi_d];"
+                "[lo_d][hi_d]amix=inputs=2:normalize=0[out]"
+            )
+        else:
+            hp_clause = f"highpass=f={hp_hz}:p=2," if hp_hz > 0 else ""
+            bgm_fc = (
+                f"[0:a]volume=-18.5dB,{hp_clause}equalizer=f=2000:t=q:w=1.0:g=-3.5[bgm];"
+                "[bgm][1:a]sidechaincompress=threshold=0.025:ratio=6.0:attack=18:release=360:makeup=1[out]"
+            )
+
         subprocess.run(
             [
                 "ffmpeg",
@@ -559,7 +618,7 @@ def build_audio_master(
                 "-i",
                 str(vo_clean),
                 "-filter_complex",
-                "[0:a]volume=-18.5dB,equalizer=f=2000:t=q:w=1.0:g=-3.5[bgm];[bgm][1:a]sidechaincompress=threshold=0.025:ratio=6.0:attack=18:release=360:makeup=1[out]",
+                bgm_fc,
                 "-map",
                 "[out]",
                 "-c:a",
@@ -641,7 +700,37 @@ def build_audio_master(
         out[:take] = arr[:take]
         return out
 
-    mix_arr = _read_48k_stereo(vo_clean) + _read_48k_stereo(room_tone) + sfx_canvas
+    # 4b. Per-world ambience canvas with -150ms J-cut lead & 120ms cosine crossfade (-32 LUFS)
+    world_ambience_canvas = np.zeros((total_samples, 2), dtype=np.float32)
+    if ep_loaded and ep_loaded.get("beats"):
+        amb_cache: dict[Path, np.ndarray] = {}
+        t_amb = 0.0
+        jcut_amb = int(0.150 * 48000)
+        xfade_amb = int(0.120 * 48000)
+        amb_gain = 10.0 ** (-32.0 / 20.0)
+        for beat in ep_loaded["beats"]:
+            b_dur = float(beat.get("durationSec", 0.0))
+            amb_stem = str(beat.get("ambienceStem") or "").strip()
+            amb_p = resolve_bgm_file(amb_stem, prefer_mit=prefer_mit_audio) if amb_stem else None
+            if amb_p and amb_p.is_file() and b_dur > 0:
+                if amb_p not in amb_cache:
+                    amb_cache[amb_p] = _decode_sfx_to_48k_stereo(amb_p, apply_hpf_35=True)
+                src = amb_cache[amb_p]
+                if len(src) > 0:
+                    s0 = max(0, int(round(t_amb * 48000)) - jcut_amb)
+                    s1 = min(total_samples, int(round((t_amb + b_dur) * 48000)))
+                    need = max(0, s1 - s0)
+                    if need > 0:
+                        tiled = np.resize(src, (need, 2)).astype(np.float32) * amb_gain
+                        xf = min(xfade_amb, need // 3)
+                        if xf > 1:
+                            cos_in = (0.5 - 0.5 * np.cos(np.linspace(0.0, math.pi, xf, dtype=np.float32)))[:, None]
+                            tiled[:xf] *= cos_in
+                            tiled[-xf:] *= cos_in[::-1]
+                        world_ambience_canvas[s0:s1] += tiled
+            t_amb += b_dur
+
+    mix_arr = _read_48k_stereo(vo_clean) + _read_48k_stereo(room_tone) + sfx_canvas + world_ambience_canvas
     if has_bgm and bgm_duck.exists():
         mix_arr += _read_48k_stereo(bgm_duck)
     mix_arr = np.clip(mix_arr, -0.99, 0.99)
@@ -660,18 +749,24 @@ def build_audio_master(
             wf.setframerate(48000)
             wf.writeframes((np.clip(sfx_canvas, -0.99, 0.99) * 32767.0).astype(np.int16).tobytes())
 
-    # Two-Pass Linear Loudness Master (`I=-14.2 LUFS, TP=-1.0 dBTP, LRA<=3.3 LU`) + brickwall `-1.0dB` limiter
+    # Two-Pass Linear Loudness Master with preset LRA + 4x oversampled 192kHz true-peak ceiling
+    target_lra = float(pcfg.get("lra", 3.2))
+    lim_4x = (
+        f"aresample=192000{soxr_opt},"
+        "alimiter=limit=0.84:attack=3:release=40:asc=true:level=disabled,"
+        f"aresample=48000{soxr_opt}"
+    )
     pass1 = measure_loudness(pre_master)
     if -70.0 <= pass1["input_i"] <= -1.0:
         af_master = (
-            f"loudnorm=I=-14.2:TP=-1.0:LRA=3.2:linear=true:"
+            f"loudnorm=I=-14.2:TP=-1.0:LRA={target_lra:.1f}:linear=true:"
             f"measured_I={pass1['input_i']:.2f}:measured_TP={pass1['input_tp']:.2f}:"
             f"measured_LRA={pass1['input_lra']:.2f}:measured_thresh={pass1['input_thresh']:.2f}:"
             f"offset={pass1['target_offset']:.2f},"
-            "alimiter=limit=0.891:level=0"
+            f"{lim_4x}"
         )
     else:
-        af_master = "loudnorm=I=-14.2:TP=-1.0:LRA=3.2,alimiter=limit=0.891:level=0"
+        af_master = f"loudnorm=I=-14.2:TP=-1.0:LRA={target_lra:.1f},{lim_4x}"
 
     subprocess.run(
         [
@@ -724,6 +819,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bgm", default="bgm_tension.mp3")
     parser.add_argument("--episode", type=Path, default=None)
     parser.add_argument("--fps", type=int, default=30)
+    parser.add_argument("--preset", choices=tuple(AUDIO_PRESETS.keys()), default=None, help="Audio dynamics preset (standard/zack_dry_explainer/imax_cinematic/dark_glass)")
     parser.add_argument("--legacy-audio", action="store_true", help="Prefer legacy assets/audio/ instead of assets/audio_mit/")
     args = parser.parse_args(argv)
 
@@ -734,6 +830,7 @@ def main(argv: list[str] | None = None) -> int:
         episode_json=args.episode,
         fps=args.fps,
         prefer_mit_audio=not args.legacy_audio,
+        audio_preset=args.preset,
     )
     print(json.dumps(result, indent=2))
     return 0

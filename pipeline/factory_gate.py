@@ -206,10 +206,40 @@ def _check_equirect_assets() -> dict[str, Any]:
     return {"ok": len(bad) == 0, "checked": checked, "issues": bad}
 
 
+def _check_channel_and_license_lock() -> dict[str, Any]:
+    """GATE-11: Lock channel policies, unified TP ceiling, and non-commercial quarantine."""
+    issues: list[str] = []
+    ch_dir = PROJECT_ROOT / "config" / "channels"
+    for ch_p in sorted(ch_dir.glob("*.json")):
+        cfg = load_json(ch_p)
+        rel = ch_p.relative_to(PROJECT_ROOT).as_posix()
+        if not cfg.get("policyBannedPatterns"):
+            issues.append(f"{rel}: missing non-empty policyBannedPatterns")
+        if cfg.get("captionPreset") == "hormozi_pop":
+            issues.append(f"{rel}: banned hormozi_pop captionPreset")
+        if cfg.get("id") in {"business", "geopolitics", "postmortem"} and cfg.get("defaultFallbackModule") == "TornStripUnroll":
+            issues.append(f"{rel}: legacy TornStripUnroll defaultFallbackModule")
+    dna_p = PROJECT_ROOT / "config" / "VIRAL_REEL_DNA.json"
+    if dna_p.is_file():
+        dna = load_json(dna_p)
+        for m_name, m_cfg in (dna.get("modes") or {}).items():
+            if float(m_cfg.get("maxPeakDb", 0.0)) > -1.0:
+                issues.append(f"VIRAL_REEL_DNA.modes.{m_name}: maxPeakDb {m_cfg.get('maxPeakDb')} > -1.0")
+    mt_p = PROJECT_ROOT / "config" / "models.toml"
+    if mt_p.is_file() and "allow_ai_video_diffusion = true" in mt_p.read_text(encoding="utf-8", errors="ignore").lower():
+        issues.append("config/models.toml: allow_ai_video_diffusion must stay false")
+    return {
+        "ok": len(issues) == 0,
+        "issues": issues,
+        "detail": "channels+TP+licenses locked" if not issues else "; ".join(issues[:4]),
+    }
+
+
 def run_factory_gate(
     episode_path: Path | None = None,
     mp4_path: Path | None = None,
     require_stills_receipt: bool = False,
+    require_render_ticket: bool = False,
     allow_preview_fallback: bool = False,
     allow_template_demo: bool = False,
     require_custom_sources: bool = False,
@@ -253,6 +283,14 @@ def run_factory_gate(
         "gate": "GATE-09-BUG-HUNTER",
         "ok": bool(bh["ok"]),
         "detail": bh_detail,
+    })
+
+    # 2d. Channel Policy, Unified True-Peak & Commercial License Lock
+    ch_lock = _check_channel_and_license_lock()
+    checks.append({
+        "gate": "GATE-11-CHANNEL-AND-LICENSE-LOCK",
+        "ok": ch_lock["ok"],
+        "detail": ch_lock["detail"],
     })
 
     # 3. Episode-level gates (when episode provided)
@@ -310,6 +348,17 @@ def run_factory_gate(
                     "detail": f"ok ({rc})" if rc_ok else f"BLOCKED: missing approved {rc} (inspect stills before full MP4 render!)",
                 })
 
+            if require_render_ticket:
+                tp = episode_path.parent / "plan" / "render_ticket.json"
+                try:
+                    sys.path.insert(0, str(PROJECT_ROOT / "pipeline"))
+                    from ticket_mint import verify_ticket  # type: ignore
+
+                    verify_ticket(tp, episode_path.parent)
+                    checks.append({"gate": "GATE-10-RENDER-TICKET", "ok": True, "detail": f"HMAC verified ({tp})"})
+                except SystemExit as exc:
+                    checks.append({"gate": "GATE-10-RENDER-TICKET", "ok": False, "detail": f"BLOCKED (exit {exc.code}): {tp}"})
+
             vs_v2 = episode_path.parent / "plan" / "visual_script.v2.json"
             if vs_v2.is_file():
                 vdoc = load_json(vs_v2)
@@ -330,6 +379,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--episode", type=Path, default=None)
     ap.add_argument("--mp4", type=Path, default=None)
     ap.add_argument("--require-stills-receipt", action="store_true")
+    ap.add_argument("--require-ticket", action="store_true", help="Enforce v10 HMAC plan/render_ticket.json verification (GATE-10)")
     ap.add_argument("--allow-preview-fallback", action="store_true")
     ap.add_argument("--allow-template-demo", action="store_true", help="Explicitly permit raw explainer-video/cpp-3d template demos (R&D only)")
     ap.add_argument("--require-custom-sources", action="store_true", help="Also require visualData.sourceFile on episode.v9.json explainer-video/cpp-3d beats")
@@ -340,6 +390,7 @@ def main(argv: list[str] | None = None) -> int:
         episode_path=ns.episode,
         mp4_path=ns.mp4,
         require_stills_receipt=ns.require_stills_receipt,
+        require_render_ticket=ns.require_ticket,
         allow_preview_fallback=ns.allow_preview_fallback,
         allow_template_demo=ns.allow_template_demo,
         require_custom_sources=ns.require_custom_sources,

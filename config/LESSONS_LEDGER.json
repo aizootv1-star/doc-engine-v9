@@ -1060,6 +1060,26 @@
       "fix": "Created config/TASTE_VERDICTS.jsonl, synced FACTORY_AGENTS.md & docs/skills/zack-d-3d-cinema/SKILL.md & USER_VIDEO_PLAYBOOK.json (antiBoxAntiCartoonConstitution), upgraded medical_zach_3d.json (bare_centered_devanagari, aiVideoAllowed=false, ribcage_glass_cage_plus_photoreal_organ_plate), creative_brain_v2.py, vlm_art_critic.py (11 axes incl. anti_box_anti_cartoon & photoreal_organ_coherence), vision_board_v9.py (expanded BANNED_HUD_WORDS_RE + captionPreset guard), colab_threejs_runner.py (--capture screenshot + --mode stills-multi), and locked BH-037..BH-039.",
       "checkType": "file_exists",
       "target": "config/TASTE_VERDICTS.jsonl"
+    },
+    {
+      "id": "L100",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "Golden Core v10 Wave 1: HMAC render_ticket.json, GATE-10/11, channel hygiene, commercial license quarantine & brain-bridge header fix",
+      "rootCause": "Cross-verification with Neon High caught un-ticketed MP4 renders possible in colab_threejs_runner.py, 12 channels lacking policyBannedPatterns, 3 channels still defaulting TornStripUnroll, 3 channels using hormozi_pop, VIRAL_REEL_DNA maxPeakDb at -0.3/-0.5 dBTP, non-commercial mms-300m-1130-forced-aligner default, narrow BH-002/BH-012 rules, and brain_bridge _get_header_pill lacking cy>=0.",
+      "fix": "Added pipeline/ticket_mint.py (HMAC render_ticket.json, exit 42 on drift/missing), wired GATE-10 (--require-ticket) & GATE-11 in factory_gate.py, added --ticket + 150f resumable segments to colab_threejs_runner.py, cleaned all 12 config/channels/*.json (policyBannedPatterns + non-box captions while preserving bannedModules=[] test invariant), unified VIRAL_REEL_DNA maxPeakDb=-1.0, tightened BH-002/012/037 + added BH-040..043, verified & added HTTP-200 HumanAtlas HRA GLBs in anatomy_fetcher.py, and hardened ~/brain-bridge/brain_bridge.py (0<=cy<=14%H + ModelTierMismatchError + SHA-256 footer + udm=50 helper).",
+      "checkType": "file_exists",
+      "target": "pipeline/ticket_mint.py"
+    },
+    {
+      "id": "L101",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "Golden Core v10 Wave 2: stage_engine.js kill-switches, GLSL3 2-layer gl_FragDepth, RG16 depth+Plate-IBL, SSS glass ribcage, Apache-2.0 omniasr & 4x oversampled TP audio",
+      "rootCause": "Scratch HTML scenes risked Tile-3 caption dimming, CapsuleGeometry toy humans, opaque CT blobs, dead uMode==1 & flat-quad depth, double uint8 depth quantization, slow PIL MaxFilter(37), single-pass dynamic loudnorm pumping & double-grading over HDR renders, and non-commercial CC-BY-NC forced alignment.",
+      "fix": "Created src/runtime/stage_engine.js (kill-switches, ImmutableHarfBuzzCaptionLayer letterSpacing=0px, 4-subframe Halton motion blur + AgX/grain), added createDepthRaymarch2LayerMaterial (GLSL3 gl_FragDepth + RG16), upgraded cutout_depth_prep.py (CUDA ONNX, save_depth_rg16, 37x NumPy _fast_dilate, extract_plate_lighting, optional BiRefNet-lite MIT hook), added SSS & createRibcageGlassCageMaterial in ctOrganicTissueKit.ts, switched hindi_align_bridge.py to canonical Apache-2.0 SajayR/omniasr-ctc-300m-forced-aligner (native Devanagari, --star_frequency edges, 10-min chunks), and upgraded audio_master_v9.py + color_conform_v9.py (preset LRA, <120Hz split sidechain, -150ms J-cut world ambience, 0.45s twist vacuum, dynamic _ffmpeg_has_soxr, 4x 192kHz alimiter=0.84:level=disabled, ticket hdr_post_applied skip & verify_post_aac_tp).",
+      "checkType": "file_exists",
+      "target": "src/runtime/stage_engine.js"
     }
   ]
 }

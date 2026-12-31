@@ -24,7 +24,7 @@
   "halationOpacity": 0.14,
   "grainStrength": 2,
   "crtScanlines": true,
-  "captionPreset": "hormozi_pop",
+  "captionPreset": "minimal_doc",
   "fps": 30,
   "ttsPreferred": "kokoro-local",
   "cutPaceMedianSec": 2.2,
@@ -92,5 +92,12 @@
     "hyperframes",
     "prisma-cpu"
   ],
-  "stylePolicy": "open_1038_catalog"
+  "stylePolicy": "open_1038_catalog",
+  "policyBannedPatterns": [
+    "hormozi_pop",
+    "capsule_human",
+    "raw_ct_opaque_hero",
+    "ai_video_diffusion"
+  ],
+  "aiVideoAllowed": false
 }

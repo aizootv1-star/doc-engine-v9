@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import base64
 import functools
+import hashlib
 import http.server
 import json
 import os
@@ -52,16 +53,56 @@ REQUIRED_APT_LIBS = (
 )
 AUDIO_PRESETS = {
     "zack_dry_explainer": (
-        "highpass=f=85,acompressor=threshold=-18dB:ratio=2.4:attack=5:release=60,"
-        "loudnorm=I=-14.2:LRA=2.2:TP=-1.5,"
-        "alimiter=limit=0.82:attack=5:release=50:level=false"
+        "aresample=48000,highpass=f=85,acompressor=threshold=-18dB:ratio=2.4:attack=5:release=60,"
+        "loudnorm=I=-14.2:LRA=2.1:TP=-1.5,"
+        "aresample=192000,alimiter=limit=0.84:attack=3:release=40:asc=true:level=disabled,aresample=48000"
+    ),
+    "imax_cinematic": (
+        "aresample=48000,loudnorm=I=-14.2:LRA=5.2:TP=-1.5,"
+        "aresample=192000,alimiter=limit=0.84:attack=3:release=40:asc=true:level=disabled,aresample=48000"
     ),
     "standard": (
-        "loudnorm=I=-14.2:LRA=4.0:TP=-1.5,"
-        "alimiter=limit=0.82:attack=5:release=50:level=false"
+        "aresample=48000,loudnorm=I=-14.2:LRA=4.0:TP=-1.5,"
+        "aresample=192000,alimiter=limit=0.84:attack=3:release=40:asc=true:level=disabled,aresample=48000"
     ),
-    "copy_master": "alimiter=limit=0.82:attack=5:release=50:level=false",
+    "copy_master": (
+        "aresample=192000,alimiter=limit=0.84:attack=3:release=40:asc=true:level=disabled,aresample=48000"
+    ),
 }
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _verify_render_ticket_if_needed(
+    mode: str,
+    ticket_path: Path | None,
+    episode_dir: Path | None,
+    allow_unticketed: bool,
+) -> None:
+    if mode != "anim":
+        return
+    if allow_unticketed:
+        print("WARN: --allow-unticketed override active (R&D only; never ship un-ticketed production MP4s).", flush=True)
+        return
+    if ticket_path is None or episode_dir is None:
+        print(
+            "EXIT_42_NO_TICKET: --mode anim requires --ticket <render_ticket.json> and --episode-dir <dir> "
+            "(or explicit --allow-unticketed for R&D smoke tests).",
+            file=sys.stderr,
+        )
+        raise SystemExit(42)
+    repo_pipeline = Path(__file__).resolve().parent.parent / "pipeline"
+    if str(repo_pipeline) not in sys.path:
+        sys.path.insert(0, str(repo_pipeline))
+    from ticket_mint import verify_ticket  # type: ignore
+
+    verify_ticket(ticket_path, episode_dir)
 
 
 def ensure_nvidia_egl_icd() -> None:
@@ -117,6 +158,9 @@ def render_threejs_scene(
     audio_preset: str = "zack_dry_explainer",
     allow_software: bool = False,
     port: int = 8765,
+    segment_frames: int = 0,
+    resume_from_segment: int = 0,
+    segments_dir: Path | None = None,
 ) -> dict[str, object]:
     if not allow_software:
         ensure_nvidia_egl_icd()
@@ -200,6 +244,59 @@ def render_threejs_scene(
                     )
                 render_sec = time.time() - t_ren
                 browser.close()
+            elif segment_frames > 0:
+                seg_root = segments_dir or (out_path.parent / f"{out_path.stem}_segments")
+                seg_root.mkdir(parents=True, exist_ok=True)
+                total_segs = (frames + segment_frames - 1) // segment_frames
+                manifest: list[dict[str, object]] = []
+                t_ren = time.time()
+                for seg_idx in range(total_segs):
+                    f0 = seg_idx * segment_frames
+                    f1 = min(frames, f0 + segment_frames)
+                    seg_mp4 = seg_root / f"seg_{seg_idx:03d}.mp4"
+                    if seg_idx < resume_from_segment and seg_mp4.is_file() and seg_mp4.stat().st_size > 1024:
+                        print(f"SEGMENT {seg_idx + 1}/{total_segs} RESUMED ({seg_mp4.name})", flush=True)
+                        manifest.append({"segment": seg_idx, "file": seg_mp4.name, "sha256": _sha256_file(seg_mp4)})
+                        continue
+                    seg_cmd = [
+                        "ffmpeg", "-y", "-v", "error",
+                        "-f", "image2pipe", "-vcodec", "mjpeg", "-r", str(fps), "-i", "-",
+                        "-c:v", "libx264", "-preset", "fast", "-crf", "14",
+                        "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
+                        "-color_trc", "bt709", "-color_range", "tv",
+                        "-movflags", "+faststart",
+                        str(seg_mp4),
+                    ]
+                    ff = subprocess.Popen(seg_cmd, stdin=subprocess.PIPE)
+                    assert ff.stdin is not None
+                    for i in range(f0, f1):
+                        if capture == "screenshot":
+                            page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", i)
+                            ff.stdin.write(page.screenshot(type="jpeg", quality=94))
+                        else:
+                            data_url = page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", i)
+                            ff.stdin.write(base64.b64decode(data_url.split(",", 1)[1]))
+                    ff.stdin.close()
+                    rc = ff.wait()
+                    if rc != 0:
+                        raise RuntimeError(f"ffmpeg segment {seg_idx} exited with code {rc}")
+                    sh = _sha256_file(seg_mp4)
+                    manifest.append({"segment": seg_idx, "file": seg_mp4.name, "frames": f1 - f0, "sha256": sh})
+                    (seg_root / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+                    print(f"SEGMENT {seg_idx + 1}/{total_segs} DONE ({seg_mp4.name}, sha256={sh[:12]})", flush=True)
+                concat_txt = seg_root / "concat.txt"
+                concat_txt.write_text("".join(f"file '{seg_root / m['file']}'\n" for m in manifest), encoding="utf-8")
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                mux_cmd = ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(concat_txt)]
+                if audio_path and audio_path.is_file():
+                    af = AUDIO_PRESETS.get(audio_preset, AUDIO_PRESETS["zack_dry_explainer"])
+                    mux_cmd += ["-i", str(audio_path), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-af", af, "-shortest"]
+                else:
+                    mux_cmd += ["-c:v", "copy"]
+                mux_cmd += ["-movflags", "+faststart", str(out_path)]
+                subprocess.run(mux_cmd, check=True)
+                render_sec = time.time() - t_ren
+                browser.close()
             else:
                 out_path.parent.mkdir(parents=True, exist_ok=True)
                 ff_cmd = [
@@ -274,6 +371,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--stills", default="", help="Comma-separated frame indices for --mode stills-multi.")
     ap.add_argument("--capture", choices=("canvas", "screenshot"), default="canvas", help="Use 'screenshot' to composite DOM HarfBuzz Devanagari + Canvas2D + WebGL2 alpha.")
     ap.add_argument("--audio-preset", choices=tuple(AUDIO_PRESETS.keys()), default="zack_dry_explainer")
+    ap.add_argument("--ticket", type=Path, default=None, help="v10 HMAC render_ticket.json (required for --mode anim unless --allow-unticketed).")
+    ap.add_argument("--episode-dir", type=Path, default=None, help="Episode root directory matching render_ticket.json.")
+    ap.add_argument("--allow-unticketed", action="store_true", help="Explicit R&D bypass for un-ticketed smoke tests.")
+    ap.add_argument("--segment-frames", type=int, default=0, help="If >0 (e.g. 150), render resumable 5s segments with SHA-256 manifest.")
+    ap.add_argument("--resume-from-segment", type=int, default=0)
+    ap.add_argument("--segments-dir", type=Path, default=None)
     ap.add_argument("--allow-software", action="store_true")
     args = ap.parse_args(argv)
 
@@ -283,9 +386,12 @@ def main(argv: list[str] | None = None) -> int:
             "eglLibrary": NVIDIA_EGL_LIB,
             "aptLibs": list(REQUIRED_APT_LIBS),
             "audioPresets": list(AUDIO_PRESETS.keys()),
+            "ticketRequiredForAnim": True,
             "blenderUsed": False,
         }, indent=2))
         return 0
+
+    _verify_render_ticket_if_needed(args.mode, args.ticket, args.episode_dir, args.allow_unticketed)
 
     if args.install_deps:
         install_colab_chromium_deps()
@@ -305,6 +411,9 @@ def main(argv: list[str] | None = None) -> int:
         capture=args.capture,
         audio_preset=args.audio_preset,
         allow_software=args.allow_software,
+        segment_frames=args.segment_frames,
+        resume_from_segment=args.resume_from_segment,
+        segments_dir=args.segments_dir,
     )
     print(json.dumps(rep, indent=2), flush=True)
     return 0 if rep["ok"] else 1

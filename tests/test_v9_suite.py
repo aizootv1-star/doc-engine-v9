@@ -5432,6 +5432,128 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn("s0690_ribcage_engine.glb", digest)
         self.assertIn("ZERO boxed HUD", digest)
 
+    def test_106_v10_ticket_mint_and_wave1_locks(self) -> None:
+        """Verify L100: HMAC render_ticket mint/verify/drift-reject, GATE-10/11, channels & HumanAtlas HRA."""
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import ticket_mint as tm  # type: ignore
+        import factory_gate as fg  # type: ignore
+
+        with tempfile.TemporaryDirectory() as td:
+            ep = Path(td)
+            (ep / "plan").mkdir()
+            (ep / "qa").mkdir()
+            (ep / "stills").mkdir()
+            worlds = ["sleep_room", "monitor_icu", "sa_node", "aorta_flow"]
+            for wk in worlds:
+                (ep / "stills" / f"{wk}.png").write_bytes(b"\x89PNG\r\n\x1a\n" + wk.encode())
+            (ep / "plan" / "audio_timeline.json").write_text(json.dumps({"duration_sec": 24.0}), encoding="utf-8")
+            (ep / "plan" / "vision_board.json").write_text(json.dumps({"uncovered_spoken_nouns": []}), encoding="utf-8")
+            (ep / "plan" / "shot_plan.json").write_text(json.dumps({
+                "episode_id": "v10-smoke",
+                "ai_video_allowed": False,
+                "compute_target": "colab_t4_stage_engine",
+                "caption_policy": {"box_or_pill_allowed": False, "preset": "bare_centered_devanagari"},
+                "shots": [
+                    {"world_key": w, "start_sec": i * 6.0, "end_sec": (i + 1) * 6.0}
+                    for i, w in enumerate(worlds)
+                ],
+            }), encoding="utf-8")
+            (ep / "qa" / "stills_verdict.json").write_text(json.dumps({
+                "worlds": {
+                    w: {"axes": {"craft": 8.8, "anti_box_anti_cartoon": 9.6, "photoreal_organ_coherence": 9.1}}
+                    for w in worlds
+                }
+            }), encoding="utf-8")
+
+            ticket_p = tm.mint_ticket(ep)
+            self.assertTrue(ticket_p.is_file())
+            verified = tm.verify_ticket(ticket_p, ep)
+            self.assertTrue(verified["hdr_post_applied"])
+            self.assertEqual(verified["verified_counts"]["distinct_worlds"], 4)
+
+            # Tampered still must hard-refuse with exit 42
+            (ep / "stills" / "sa_node.png").write_bytes(b"\x89PNG-TAMPERED")
+            with self.assertRaises(SystemExit) as ctx:
+                tm.verify_ticket(ticket_p, ep)
+            self.assertEqual(ctx.exception.code, 42)
+
+            # Single-void shot plan must reject minting
+            (ep / "stills" / "sa_node.png").write_bytes(b"\x89PNG\r\n\x1a\nsa_node")
+            bad_sp = json.loads((ep / "plan" / "shot_plan.json").read_text(encoding="utf-8"))
+            bad_sp["shots"] = [{"world_key": "void_only", "start_sec": 0.0, "end_sec": 24.0}]
+            (ep / "plan" / "shot_plan.json").write_text(json.dumps(bad_sp), encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                tm.mint_ticket(ep)
+
+        ch_lock = fg._check_channel_and_license_lock()
+        self.assertTrue(ch_lock["ok"], ch_lock)
+
+        # Confirm verified HumanAtlas HRA source added alongside codepawl-ct default
+        anatomy_src = (ROOT_DIR / "cloud" / "anatomy_fetcher.py").read_text(encoding="utf-8")
+        self.assertIn("humanatlas-hra", anatomy_src)
+        self.assertIn("3d-vh-m-heart.glb", anatomy_src)
+        self.assertNotIn("3d-vh-f-brain.glb", anatomy_src.split("HUMANATLAS_HRA_URLS")[1].split("}")[0])
+
+    def test_107_v10_optics_depth_aligner_and_audio_tp(self) -> None:
+        """Verify L101: stage_engine.js, GLSL3 2-layer depth, RG16+dilate+IBL, SSS, Apache-2.0 aligner & 4x TP."""
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import cutout_depth_prep as cdp  # type: ignore
+        import hindi_align_bridge as hab  # type: ignore
+        import color_conform_v9 as cc9  # type: ignore
+        import audio_master_v9 as am9  # type: ignore
+
+        se = (ROOT_DIR / "src" / "runtime" / "stage_engine.js").read_text(encoding="utf-8")
+        for tok in ("installRuntimeKillSwitches", "assertSafeCtMesh", "ImmutableHarfBuzzCaptionLayer", "TemporalMotionBlurRenderer"):
+            self.assertIn(tok, se)
+
+        ds = (ROOT_DIR / "src" / "core" / "depthRaymarchShader.ts").read_text(encoding="utf-8")
+        self.assertIn("uMode == 1", ds)
+        self.assertIn("createDepthRaymarch2LayerMaterial", ds)
+        self.assertIn("gl_FragDepth", ds)
+
+        ctk = (ROOT_DIR / "src" / "core" / "ctOrganicTissueKit.ts").read_text(encoding="utf-8")
+        self.assertIn("createOrganicTissueShaderMaterial", ctk)
+        self.assertIn("createRibcageGlassCageMaterial", ctk)
+
+        # RG16 lossless depth + separable dilation + Plate-IBL extractor
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            d_in = np.linspace(0.0, 1.0, 64 * 64, dtype=np.float32).reshape(64, 64)
+            stats = cdp.save_depth_rg16(d_in, tdp / "d_rg16.png")
+            self.assertGreater(stats["std_dev"], 0.25)
+            arr = np.asarray(Image.open(tdp / "d_rg16.png"), dtype=np.float32)
+            decoded = (arr[..., 0] * 256.0 + arr[..., 1]) / 65535.0
+            self.assertLess(float(np.max(np.abs(decoded - d_in))), 0.0005)
+
+            m = np.zeros((32, 32), dtype=bool)
+            m[16, 16] = True
+            dil = cdp._fast_dilate(m, 3)
+            self.assertEqual(int(dil.sum()), 49)
+
+            rgb = np.full((64, 64, 3), 40, dtype=np.uint8)
+            rgb[4:16, 44:60] = 250
+            lit = cdp.extract_plate_lighting(rgb, tdp)
+            self.assertTrue(Path(lit["env_equirect"]).is_file())
+            self.assertTrue((tdp / "plate_lighting.json").is_file())
+
+        # Apache-2.0 canonical omniasr forced aligner (native Devanagari, NO --romanize)
+        cmd = hab.build_ctc_command("ctc-forced-aligner", Path("a.wav"), Path("t.txt"))
+        self.assertIn("SajayR/omniasr-ctc-300m-forced-aligner", cmd)
+        self.assertIn("--star_frequency", cmd)
+        self.assertNotIn("--romanize", cmd)
+        self.assertEqual(len(hab.plan_audio_chunks(1500.0)), 3)
+
+        # 4x oversampled true-peak limiter + audio presets
+        c_cmd = " ".join(cc9.build_conform_command(Path("raw.mp4"), Path("m.wav"), Path("o.mp4"), 10.0))
+        self.assertIn("aresample=192000", c_cmd)
+        self.assertIn("level=disabled", c_cmd)
+        self.assertIn("imax_cinematic", am9.AUDIO_PRESETS)
+        self.assertEqual(am9.AUDIO_PRESETS["zack_dry_explainer"]["bgm_highpass_hz"], 95)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -97,5 +97,12 @@
     "hyperframes",
     "prisma-cpu"
   ],
-  "stylePolicy": "open_1038_catalog"
+  "stylePolicy": "open_1038_catalog",
+  "policyBannedPatterns": [
+    "hormozi_pop",
+    "capsule_human",
+    "raw_ct_opaque_hero",
+    "ai_video_diffusion"
+  ],
+  "aiVideoAllowed": false
 }
