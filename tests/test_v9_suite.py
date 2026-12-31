@@ -5381,7 +5381,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertEqual(g_errs, [])
 
         gate_src = (ROOT_DIR / "pipeline" / "reel_motion_gate_v9.py").read_text(encoding="utf-8")
-        for sym in ("world_diversity", "thumb_div", "distinct_acts", "motion_mean", "hybrid_imax_no_ai"):
+        for sym in ("world_diversity", "struct_div", "distinct_acts", "rel_motion_pct", "hybrid_imax_no_ai"):
             self.assertIn(sym, gate_src)
 
         pb = load_json(ROOT_DIR / "config" / "USER_VIDEO_PLAYBOOK.json")

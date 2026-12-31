@@ -51,16 +51,20 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
 
     luma_mean = float(arr.mean())
     motion_mean = float(diffs.mean()) if len(diffs) else 0.0
+    rel_motion_pct = float(motion_mean / max(1.0, luma_mean) * 100.0)
     diff_p50 = float(np.percentile(diffs, 50)) if len(diffs) else 0.0
     diff_p90 = float(np.percentile(diffs, 90)) if len(diffs) else 0.0
     static_pct = float((diffs < 1.5).mean() * 100.0) if len(diffs) else 100.0
     kinetic_pct = float((diffs > 4.0).mean() * 100.0) if len(diffs) else 0.0
 
-    # Act-to-act visual/world diversity (L098: blocks 30s single-organ-in-void spins)
-    win_count = min(6, n)
-    idxs = np.linspace(0, max(0, n - 1), max(1, win_count)).astype(int)
+    # Exposure-invariant act-to-act visual/world diversity across 8 interior windows (L098/L099)
+    # Uses z-normalized spatial cosine similarity so dark moody cinema plates are NOT penalized vs bright flat voids.
+    win_count = min(8, n)
+    lo_idx = int(n * 0.06) if n >= 16 else 0
+    hi_idx = int(n * 0.92) if n >= 16 else max(0, n - 1)
+    idxs = np.linspace(lo_idx, hi_idx, max(1, win_count)).astype(int)
     hists: list[np.ndarray] = []
-    thumbs: list[np.ndarray] = []
+    vecs: list[np.ndarray] = []
     for idx in idxs:
         im = rgb[idx]
         hr, _ = np.histogram(im[:, :, 0], bins=8, range=(0, 256))
@@ -69,16 +73,18 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
         h = np.concatenate([hr, hg, hb]).astype(np.float32)
         h /= max(1e-6, float(h.sum()))
         hists.append(h)
-        thumbs.append(im.reshape(8, 8, 8, 8, 3).mean(axis=(1, 3)).flatten() / 255.0)
+        v = im.reshape(8, 8, 8, 8, 3).mean(axis=(1, 3)).flatten()
+        v = (v - v.mean()) / (v.std() + 1e-6)
+        vecs.append(v)
     pair_hist = [float(np.abs(hists[i] - hists[j]).sum() / 2.0) for i in range(len(hists)) for j in range(i + 1, len(hists))]
-    pair_thumb = [float(np.abs(thumbs[i] - thumbs[j]).mean()) for i in range(len(thumbs)) for j in range(i + 1, len(thumbs))]
+    pair_corr = [float(np.dot(vecs[i], vecs[j]) / len(vecs[i])) for i in range(len(vecs)) for j in range(i + 1, len(vecs))]
     hist_div = float(np.mean(pair_hist)) if pair_hist else 0.0
-    thumb_div = float(np.mean(pair_thumb)) if pair_thumb else 0.0
-    world_diversity = round(0.45 * hist_div + 0.55 * min(1.0, thumb_div * 3.0), 3)
-    clusters: list[tuple[np.ndarray, np.ndarray]] = []
-    for h, t in zip(hists, thumbs):
-        if not any((float(np.abs(h - ch).sum() / 2.0) < 0.22 and float(np.abs(t - ct).mean()) < 0.12) for ch, ct in clusters):
-            clusters.append((h, t))
+    struct_div = float(1.0 - np.mean(pair_corr)) if pair_corr else 0.0
+    world_diversity = round(struct_div, 3)
+    clusters: list[np.ndarray] = []
+    for v in vecs:
+        if not any(float(np.dot(v, c) / len(v)) > 0.72 for c in clusters):
+            clusters.append(v)
     distinct_acts = len(clusters)
 
     sc = subprocess.run(
@@ -124,13 +130,13 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
         failures.append(f"DIFF_P50 {diff_p50:.2f} < {thresholds['minDiffP50']:.2f} (weak optical motion energy)")
     if "minMotionMean" in thresholds and motion_mean < float(thresholds["minMotionMean"]):
         failures.append(f"MOTION_MEAN {motion_mean:.2f} < {thresholds['minMotionMean']:.2f} (flat pacing vs IMAX refs)")
+    if "minRelMotionPct" in thresholds and rel_motion_pct < float(thresholds["minRelMotionPct"]):
+        failures.append(f"REL_MOTION {rel_motion_pct:.1f}% < {thresholds['minRelMotionPct']:.1f}% (weak exposure-normalized motion)")
     if dur >= 15.0:
-        if "minThumbDiv" in thresholds and thumb_div < float(thresholds["minThumbDiv"]):
-            failures.append(f"THUMB_DIV {thumb_div:.3f} < {thresholds['minThumbDiv']:.3f} (single-void / unchanging framing across acts — L098)")
         if "minWorldDiversity" in thresholds and world_diversity < float(thresholds["minWorldDiversity"]):
-            failures.append(f"WORLD_DIVERSITY {world_diversity:.3f} < {thresholds['minWorldDiversity']:.3f} (repeated world/lighting — L098)")
+            failures.append(f"WORLD_DIVERSITY {world_diversity:.3f} < {thresholds['minWorldDiversity']:.3f} (single-void / repeated world — L098/L099)")
         if "minDistinctActs" in thresholds and distinct_acts < int(thresholds["minDistinctActs"]):
-            failures.append(f"DISTINCT_ACTS {distinct_acts}/{win_count} < {int(thresholds['minDistinctActs'])} (needs distinct visual worlds — L098)")
+            failures.append(f"DISTINCT_ACTS {distinct_acts}/{win_count} < {int(thresholds['minDistinctActs'])} (needs distinct visual worlds — L098/L099)")
     if lufs is not None and abs(lufs - float(thresholds["lufsTarget"])) > float(thresholds["lufsTol"]):
         failures.append(f"LUFS {lufs:.2f} outside {thresholds['lufsTarget']} +- {thresholds['lufsTol']}")
     if tp_db is not None and tp_db > float(thresholds["maxPeakDb"]):
@@ -147,12 +153,13 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
             "durationSec": round(dur, 2),
             "lumaMean": round(luma_mean, 1),
             "motionMean": round(motion_mean, 2),
+            "relMotionPct": round(rel_motion_pct, 1),
             "diffP50": round(diff_p50, 2),
             "diffP90": round(diff_p90, 2),
             "staticPct": round(static_pct, 1),
             "kineticPct": round(kinetic_pct, 1),
             "histDiv": round(hist_div, 3),
-            "thumbDiv": round(thumb_div, 3),
+            "structDiv": round(struct_div, 3),
             "worldDiversity": world_diversity,
             "distinctActs": distinct_acts,
             "windowCount": win_count,
@@ -182,8 +189,8 @@ def main(argv: list[str] | None = None) -> int:
         m = rep["metrics"]
         print(
             f"REEL MOTION GATE [{status}] ({rep['mode']}): "
-            f"luma={m['lumaMean']} mean={m['motionMean']} p50={m['diffP50']} static={m['staticPct']}% "
-            f"kinetic={m['kineticPct']}% wdiv={m['worldDiversity']} acts={m['distinctActs']}/{m['windowCount']} "
+            f"luma={m['lumaMean']} mean={m['motionMean']} rel={m['relMotionPct']}% p50={m['diffP50']} p90={m['diffP90']} "
+            f"static={m['staticPct']}% kinetic={m['kineticPct']}% sdiv={m['structDiv']} acts={m['distinctActs']}/{m['windowCount']} "
             f"asl={m['aslSec']}s lufs={m['lufs']} tp={m['truePeakDb']}"
         )
         for f in rep["failures"]:

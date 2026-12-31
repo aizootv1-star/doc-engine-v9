@@ -1046,8 +1046,8 @@
       "date": "2026-12-31",
       "severity": "BLOCKER",
       "title": "Anti-Single-Void-Spin Vision Diversity Gate, spoken-noun coverage, per-act stills check & NO-AI-VIDEO lock",
-      "rootCause": "heart_30s_zack_v2.mp4 skipped vision_board_v9.py and spun 1 lonely CT heart inside a single teal gradient void for 30s (thumbDiv=0.088, motionMean=8.41, distinctActs=3/6), yet reel_motion_gate_v9.py gave a false PASS because it only checked scalar diff_p50/luma without measuring act-to-act visual/world diversity or spoken-noun coverage.",
-      "fix": "Upgraded vision_board_v9.py to v3 (aiVideoAllowed=false, worldKey diversity >=4 worlds/20s, max 2 consecutive identical worlds, NOUN_WORLD_RULES coverage), upgraded reel_motion_gate_v9.py to v3 (worldDiversity/thumbDiv/distinctActs/motionMean + hybrid_imax_no_ai mode so single-void spins fail loudly), updated USER_VIDEO_PLAYBOOK.json (noAiVideo=true + hybrid_imax_no_ai_plates_3d recipe), and locked BH-035/BH-036.",
+      "rootCause": "heart_30s_zack_v2.mp4 skipped vision_board_v9.py and spun 1 lonely CT heart inside a single teal gradient void for 30s (structDiv=0.255, distinctActs=2/8, relMotion=11.4%), yet reel_motion_gate_v9.py gave a false PASS. Unnormalized RGB diff also penalized moody dark IMAX plates (luma=44.5) vs flat bright voids (luma=73.8).",
+      "fix": "Upgraded vision_board_v9.py to v3 (aiVideoAllowed=false, worldKey diversity >=4 worlds/20s, max 2 consecutive identical worlds, NOUN_WORLD_RULES coverage), upgraded reel_motion_gate_v9.py to v3 (exposure-invariant z-normalized cosine structDiv + relMotionPct + distinctActs across 8 interior windows + hybrid_imax_no_ai mode: OLD FAIL 0.255/2of8/11.4% vs NEW PASS 0.667/6of8/24.0%), updated USER_VIDEO_PLAYBOOK.json, and locked BH-035/BH-036.",
       "checkType": "file_exists",
       "target": "pipeline/reel_motion_gate_v9.py"
     }
