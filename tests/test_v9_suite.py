@@ -6946,6 +6946,87 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertNotIn("-vsync", nle_cmd)
         self.assertNotIn("-shortest", nle_cmd)
 
+    def test_122_cherry_pick_demolab_huashu_and_threejs_skills(self) -> None:
+        """L120: Verify slim 1.37 MB cherry-picks, licenses, zero bloat/conflicts/bpy & pinned three@0.187.0."""
+        import py_compile
+        import shutil
+        import subprocess
+
+        vendor_dirs = {
+            "gemini_demolab": ("Apache-2.0", 512 * 1024),
+            "huashu_motion_slim": ("MIT", 1024 * 1024),
+            "threejs_game_skills": ("MIT", 1024 * 1024),
+        }
+        for name, (expected_lic, max_bytes) in vendor_dirs.items():
+            vdir = ROOT_DIR / "vendor" / name
+            self.assertTrue(vdir.is_dir(), f"missing vendor/{name}")
+            self.assertTrue((vdir / "LICENSE").is_file(), f"missing LICENSE in vendor/{name}")
+            prov = (vdir / "PROVENANCE.txt").read_text(encoding="utf-8")
+            self.assertIn(expected_lic, prov, f"missing {expected_lic} in vendor/{name}/PROVENANCE.txt")
+            total_bytes = sum(p.stat().st_size for p in vdir.rglob("*") if p.is_file())
+            self.assertLessEqual(total_bytes, max_bytes, f"vendor/{name} exceeded slim cap: {total_bytes}")
+
+        # Forbidden skipped repos must never be vendored
+        for skipped in ("sculptforge", "cozyclay", "openscreen", "nobody"):
+            matches = [d.name for d in (ROOT_DIR / "vendor").iterdir() if d.is_dir() and skipped in d.name.lower()]
+            self.assertEqual(matches, [], f"quarantined repo vendored: {matches}")
+
+        # Zero three@r186 / 0.180 / gsap / fonts / music / media / bpy / procedural-humans bloat
+        forbidden_ext = {".ttf", ".otf", ".woff", ".woff2", ".mp4", ".webm", ".png", ".jpg", ".jpeg", ".gif", ".mp3", ".wav", ".glb", ".gltf", ".blend"}
+        for name in vendor_dirs:
+            vdir = ROOT_DIR / "vendor" / name
+            for p in vdir.rglob("*"):
+                if not p.is_file():
+                    continue
+                low = p.as_posix().lower()
+                self.assertNotIn(p.suffix.lower(), forbidden_ext, f"binary bloat in {low}")
+                self.assertNotIn("/music/", low)
+                self.assertNotIn("/assets/people/", low)
+                self.assertNotIn("assemble_fbx.py", low)
+                self.assertNotIn("convert_warehouse.py", low)
+                self.assertNotIn("three.min.js", low)
+                self.assertNotIn("three.module.js", low)
+                self.assertNotIn("gsap.min.js", low)
+                if p.suffix == ".py":
+                    py_compile.compile(str(p), doraise=True)
+                    src = p.read_text(encoding="utf-8", errors="replace")
+                    self.assertNotRegex(src, r"(?m)^\s*(?:import|from)\s+bpy\b", f"bpy import in {low}")
+
+        # Exact three@0.187.0 pin preserved
+        pkg = load_json(ROOT_DIR / "package.json")
+        self.assertEqual(pkg["dependencies"]["three"], "0.187.0")
+
+        # Pure JS runtime files parse cleanly via node --check
+        if shutil.which("node"):
+            for rel in (
+                "vendor/gemini_demolab/skills/nano-banana-parallax/scripts/layer_pipeline.mjs",
+                "vendor/gemini_demolab/skills/nano-banana-parallax/scripts/qa_capture.mjs",
+                "vendor/huashu_motion_slim/runtime/camera-rig.js",
+                "vendor/huashu_motion_slim/runtime/om-engine.js",
+                "vendor/huashu_motion_slim/runtime/om-player.js",
+                "vendor/threejs_game_skills/skills/threejs-contact-rigging/assets/contact.js",
+                "vendor/threejs_game_skills/skills/threejs-character-animation/scripts/find-motion.mjs",
+            ):
+                r = subprocess.run(["node", "--check", str(ROOT_DIR / rel)], capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, f"node --check failed for {rel}: {r.stderr}")
+
+        # Zero new pin bloat check: none of the new vendor dirs symlinked into ~/.agents/skills
+        agents_skills = Path.home() / ".agents" / "skills"
+        if agents_skills.is_dir():
+            for p in agents_skills.iterdir():
+                if p.is_symlink():
+                    target = str(p.resolve())
+                    for name in vendor_dirs:
+                        self.assertNotIn(f"vendor/{name}", target)
+
+        # Vendor catalog tracks all 3 additions + 5 skipped repos
+        va = load_json(ROOT_DIR / "config" / "vendor_additions_2026.json")
+        for name in vendor_dirs:
+            self.assertIn(f"vendor/{name}", va["newVendoredDirs"])
+        skipped_txt = "\n".join(va["explicitlySkipped"])
+        for repo_tag in ("EddizEge/nobody", "getopenscreen/openscreen", "islandmed/SculptForge", "HaD0Yun/CozyClay"):
+            self.assertIn(repo_tag, skipped_txt)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

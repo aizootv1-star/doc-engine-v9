@@ -1194,6 +1194,39 @@
       "mode": "forbid",
       "exclude": [],
       "fixHint": "Use FFmpeg 9.x safe -fps_mode cfr without deprecated frame-sync or tail truncation in auto_nle_v9.py (L119)."
+    },
+    {
+      "id": "BH-111",
+      "lessonId": "L120",
+      "severity": "HIGH",
+      "globs": ["vendor/gemini_demolab/PROVENANCE.txt"],
+      "pattern": "Apache-2.0",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Preserve Apache-2.0 LICENSE and PROVENANCE.txt inside vendor/gemini_demolab/ (L120)."
+    },
+    {
+      "id": "BH-112",
+      "lessonId": "L120",
+      "severity": "CRITICAL",
+      "globs": ["vendor/huashu_motion_slim/runtime/*.js", "vendor/huashu_motion_slim/templates/**/*.html"],
+      "pattern": "(?:0\\.186\\.1|three\\.min\\.js|three\\.module\\.js|runtime/three/|music/)",
+      "isRegex": true,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Do not bundle huashu-motion three@r186, three.min.js, or Content-ID-unwarranted AI music/ inside vendor/huashu_motion_slim/ (L120)."
+    },
+    {
+      "id": "BH-113",
+      "lessonId": "L120",
+      "severity": "CRITICAL",
+      "globs": ["package.json", "vendor/threejs_game_skills/**/*.py", "vendor/threejs_game_skills/**/*.js", "vendor/threejs_game_skills/**/*.mjs"],
+      "pattern": "(?:\"three\":\\s*\"(?!0\\.187\\.0\")|^\\s*(?:import|from)\\s+bpy\\b)",
+      "isRegex": true,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Keep three pinned strictly to 0.187.0 in package.json and exclude all Blender bpy scripts from vendor/threejs_game_skills/ (L120)."
     }
   ]
 }

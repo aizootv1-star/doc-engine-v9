@@ -1,0 +1,7 @@
+Source: https://github.com/marginsystems/threejs-game-rendering
+Commit: 06f354b849a59cbd2a324f21c05b0fbe50097c3e
+License: MIT (assets/motion carries separate MIT Copyright 2026 The Lost Storm contributors; assets/locomotion MIT Copyright 2026 Margin Systems)
+Cherry-pickedDate: 2026-12-31
+Included: LICENSE, skills/{threejs-cad-machinery,threejs-contact-rigging,threejs-debugging,threejs-performance,threejs-photogrammetry,threejs-polyhaven-sky,threejs-simready,threejs-character-animation} (references incl. human-motion.json, stdlib Python helpers, pure Three.js locomotion/motion/contact rigs)
+Excluded: src/ (pinned to three@0.180.0 shader internals — conflicts with three@0.187.0), blender/, multiplayer-sync, .glb bloat, experiments/threejs-procedural-humans/, skills/threejs-character-animation/assets/people/ (synthetic procedural humans), skills/threejs-character-animation/scripts/assemble_fbx.py (bpy), skills/threejs-simready/scripts/convert_warehouse.py (bpy).
+Notes: Lazy vendor skills (0 added pin_tokens). Check licenses of any optional external asset URLs referenced in references/human-motion.json (only Ranger free sample is CC0/MIT; other entries are paid third-party).

@@ -1,0 +1,7 @@
+Source: https://github.com/alchaincyf/huashu-motion
+Commit: eae3d7ff7195b03eba2c386e9c5f163696abc28e
+License: MIT
+Cherry-pickedDate: 2026-12-31
+Included: LICENSE, THIRD_PARTY.md, README.md, runtime/{camera-rig.js,om-engine.js,om-player.js}, skills/huashu-motion/, templates/{finance-chart,kinetic-type,kurzgesagt,math-3b1b,vox-collage,whiteboard}/{index.html,template.json}
+Excluded: runtime/three/ (three.js r186 conflicts with pinned three@0.187.0), vendored gsap.min.js, fonts/ (.woff/.ttf/.otf bloat), music/ (AI-generated tracks with NO Content-ID warranty), templates/vox-collage/assets/*.png binary images, demo media.
+Notes: Distinct from vendor/huashu_art_motion. Lazy vendor skill (0 added pin_tokens). Templates reference vendor/gsap.min.js and assets/fonts/* conceptually; remap to doc-engine-v9 shared GSAP/fonts when adapting.

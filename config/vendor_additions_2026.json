@@ -2,7 +2,7 @@
   "schemaVersion": "vendor_additions.v1",
   "integratedDate": "2026-12-25",
   "baseCommit": "979ea2c",
-  "auditedReposTotal": 28,
+  "auditedReposTotal": 36,
   "newVendoredDirs": {
     "vendor/banana3_25d": {
       "source": "maobao-ai/banana3-25d-parallax",
@@ -128,6 +128,21 @@
       "source": "https://github.com/yihui-dev/skillry-skills (2026-12-28)",
       "license": "MIT (Copyright 2026 Skillry)",
       "role": "20 deduplicated pure-code offline HyperFrames/GSAP shots (2.72 MB shared fonts/GSAP/grain/63 brand SVGs/16 themes, zero paid APIs, zero external CDNs). 11 standalone fit=A shots auto-routable via ENGINE_DEPARTMENTS.json + cloud/hyperframes_runner.mjs + factory.py hf-scaffold; 8 presenter (--media) & 1 image-required (--images-json) shots manually gated; all 20 indexed in config/style_catalog_index.json (1087 total)."
+    },
+    "vendor/gemini_demolab": {
+      "source": "https://github.com/google-gemini/demolab @ 19edd061dae1c4d792928177b7b8a16f0de8e7b6",
+      "license": "Apache-2.0 (Copyright 2026 Google LLC)",
+      "role": "191 KB official Google Gemini lazy skills (deep-research, gemini-frontend-design, nano-banana-parallax, research-visuals). Unboxed editorial visuals matching Anti-Box Constitution + stdlib nb3.py (/v1beta/interactions via GEMINI_API_KEY env); sharp in package.json is optional Cloud-only (do NOT install on Termux); 0 added pin_tokens."
+    },
+    "vendor/huashu_motion_slim": {
+      "source": "https://github.com/alchaincyf/huashu-motion @ eae3d7ff7195b03eba2c386e9c5f163696abc28e",
+      "license": "MIT",
+      "role": "628 KB slim subset distinct from vendor/huashu_art_motion: runtime/{camera-rig.js,om-engine.js,om-player.js}, lazy skills/huashu-motion/, and text-only templates/{finance-chart,kinetic-type,kurzgesagt,math-3b1b,vox-collage,whiteboard}/{index.html,template.json}. Strictly excludes runtime/three/ (r186 conflict), gsap.min.js, fonts/, music/ (no Content-ID warranty), and PNG demo assets; 0 added pin_tokens."
+    },
+    "vendor/threejs_game_skills": {
+      "source": "https://github.com/marginsystems/threejs-game-rendering @ 06f354b849a59cbd2a324f21c05b0fbe50097c3e",
+      "license": "MIT (assets/motion MIT Copyright 2026 The Lost Storm contributors; assets/locomotion MIT Copyright 2026 Margin Systems)",
+      "role": "553 KB lazy skills (threejs-cad-machinery, threejs-contact-rigging, threejs-debugging, threejs-performance, threejs-photogrammetry, threejs-polyhaven-sky, threejs-simready, threejs-character-animation locomotion/motion/references incl. human-motion.json). Strictly excludes src/ (three@0.180 shaders), blender/, bpy scripts (assemble_fbx.py, convert_warehouse.py), assets/people/ (synthetic procedural humans), and .glb bloat; 0 added pin_tokens."
     }
   },
   "cachedOnDemandBridges": {
@@ -184,6 +199,13 @@
     "enabled404/prism-liquid-glass (public/ 96.8% scraped Behance)",
     "yihui-dev/awesome-opus5-5-videos & awesome-opus5-6-videos (prompts/metadata only, zero runnable code)",
     "yihui-dev/skillry-skills bs-paper-cutout-story-video, bs-plush-crew-launch-video, 10x bs-*-style-og & bs-product-campaign-image (all require paid SKILLRY_API_KEY/FAL_KEY, zero offline HTML/SVG templates)",
-    "bs-live2d-stage-1.0.0.zip (no LICENSE file; kept strictly local outside public git at ~/.local/share/private_tools/bs-live2d-stage/)"
+    "bs-live2d-stage-1.0.0.zip (no LICENSE file; kept strictly local outside public git at ~/.local/share/private_tools/bs-live2d-stage/)",
+    "EddizEge/nobody (MIT, 3.86 MB): WebGPU-only + Turkish identifiers; incompatible with Colab T4 WebGL2 (optional shader reference note only)",
+    "affaan-m/ECC newer HEAD (MIT, 71 MB): already cherry-picked @ 88e768f5 in vendor/ecc_tasteforge, ecc_quality_gate & short_video_distribution",
+    "getopenscreen/openscreen (MIT, 356 MB): Electron 41 + React 18 desktop GUI screen recorder (conflicts with React 19; unused headless)",
+    "islandmed/SculptForge (GPL-3.0 + Scripting Exception 1.0, 399 MB): C++/ImGui/OpenGL desktop sculpting app targeting Blender/Unreal",
+    "HaD0Yun/CozyClay (AGPL-3.0-or-later, 415 MB): strict AGPL-3.0 §13 network copyleft + ai-video-canvas bloat",
+    "alchaincyf/huashu-motion runtime/three/ (r186), gsap.min.js, fonts/, music/ (AI tracks without Content-ID warranty), templates/vox-collage/assets/*.png",
+    "marginsystems/threejs-game-rendering src/ (three@0.180 shader internals), blender/, multiplayer-sync, .glb bloat, experiments/threejs-procedural-humans/, assets/people/, assemble_fbx.py & convert_warehouse.py (bpy)"
   ]
 }

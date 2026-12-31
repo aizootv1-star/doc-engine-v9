@@ -1,0 +1,7 @@
+Source: https://github.com/google-gemini/demolab
+Commit: 19edd061dae1c4d792928177b7b8a16f0de8e7b6
+License: Apache-2.0 (Copyright 2026 Google LLC)
+Cherry-pickedDate: 2026-12-31
+Included: LICENSE, README.md, skills/{deep-research,gemini-frontend-design,nano-banana-parallax,research-visuals}
+Excluded: .agents/, .claude-plugin/, .codex-plugin/, .cursor-plugin/, .github/, CONTRIBUTING.md, plugin.json, scripts/package-lock.json
+Notes: Lazy vendor skills (0 added pin_tokens). nb3.py uses stdlib urllib -> /v1beta/interactions reading GEMINI_API_KEY from env (zero hardcoded keys). sharp in nano-banana-parallax/scripts/package.json is OPTIONAL Cloud-only — do NOT install on Termux.

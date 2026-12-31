@@ -1264,6 +1264,16 @@
       "fix": "Upgraded package_youtube_v9.py (50MB max/2MB rec, disclosures, chapter validator, Jaccard<=0.35, atomic audio_timeline-locked SRTs, CREDITS.md/YMYL, upload_plan.v1), render_thumbnail.py (under_50mb, v9 font dir, raqm warning), youtube_seo_bridge.py (hard SEO blockers + thumb_text overlap), yt_agent_bridge.py (local hinglish_hookscore fallback + SKIP_HOST_DEP), yt_upload.py (nested+flat paidProductPlacementDetails + --quota-guard), auto_nle_v9.py (-fps_mode cfr + Rec.709 bt709 tv VUI); locked BH-106..BH-110.",
       "checkType": "file_exists",
       "target": "pipeline/package_youtube_v9.py"
+    },
+    {
+      "id": "L120",
+      "date": "2026-12-31",
+      "severity": "HIGH",
+      "title": "v10.5 slim commercial-safe cherry-pick: gemini-demolab (Apache-2.0), huashu-motion slim templates/camera-rig & marginsystems Three.js lazy skills",
+      "rootCause": "Full upstream pulls would bloat repo by >1.2 GB and introduce three@r186 / three@0.180 version conflicts, duplicate GSAP, fonts/PNG bloat, AI music without Content-ID warranty, Blender bpy scripts, synthetic procedural humans, GPL-3.0 (SculptForge), AGPL-3.0 (CozyClay), and Electron/React-18 conflicts (openscreen).",
+      "fix": "Vendored 1.37 MB strictly filtered lazy subsets (0 added pin_tokens) with LICENSE + PROVENANCE.txt: vendor/gemini_demolab/ (191 KB Apache-2.0), vendor/huashu_motion_slim/ (628 KB MIT, camera-rig/om-engine/om-player + 6 text-only templates + skills), vendor/threejs_game_skills/ (553 KB MIT, 8 skills minus bpy & assets/people/); quarantined 5 skipped repos in config/vendor_additions_2026.json; locked BH-111..BH-113.",
+      "checkType": "file_exists",
+      "target": "vendor/gemini_demolab/PROVENANCE.txt"
     }
   ]
 }
