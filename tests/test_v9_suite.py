@@ -6155,6 +6155,96 @@ class V9UltimateSuiteTests(unittest.TestCase):
                 tm.verify_ticket(tk_p, ep)
             self.assertEqual(syse.exception.code, 42)
 
+    def test_114_stage03_zero_pills_cinema_spec_and_handoff_lock(self) -> None:
+        """Verify Stage #03 (L112): zero pill leaks, multi-domain Vision Board, cinemaSpec, handoff detection & L010 transitions."""
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import director_4pass_v9 as d4  # type: ignore
+        import factory_director as fd  # type: ignore
+        import omni_director_v9 as od  # type: ignore
+        import vision_board_v9 as vb  # type: ignore
+        from visual_script_critic import run_pass2_and_reverify  # type: ignore
+        from visual_script_v10 import generate_visual_script_pass1  # type: ignore
+
+        # 1. Zero box/pill leaks across factory_director + visual_script_v10 -> visual_script_critic
+        script = (
+            "India UPI crossed 15 billion monthly transactions without a single card swipe.\n"
+            "Every QR scan fires an encrypted token to the clearing bank ledger.\n"
+            "Banks reconcile the final rupee balance behind the scenes in milliseconds.\n"
+            "Zero extra fees reach the customer phone screen at checkout."
+        )
+        fd_plan = fd.build_unified_plan(script_text=script, slug="upi-s03", channel="main", lang="hinglish", platforms=["youtube_shorts"], out_dir=None)
+        ep_fd = fd_plan["episode"]
+        self.assertNotIn(ep_fd["captionPreset"], vb.BANNED_CAPTION_PRESETS)
+        for b in ep_fd["beats"]:
+            vd = b.get("visualData") or {}
+            self.assertEqual(vd.get("captionBoxDesign"), "none")
+            self.assertNotIn(str(vd.get("captionBoxDesign") or ""), vb.BANNED_CAPTION_PRESETS)
+
+        v1 = generate_visual_script_pass1(script, slug="upi-s03", channel="main", platforms=["youtube_shorts"], write_files=False)
+        # Inject banned #2E7CF6 box & verify critic auto-fixes to bare_centered_devanagari (NOT pill!)
+        v1["scenes"][0]["typographyAndCaptions"]["captionStyle"] = "box:#2E7CF6"
+        p2 = run_pass2_and_reverify(v1, compile_episode=True)
+        fixed_style = p2["visualScript"]["scenes"][0]["typographyAndCaptions"]["captionStyle"]
+        self.assertEqual(fixed_style, "bare_centered_devanagari")
+        self.assertNotIn(p2["episode"]["captionPreset"], vb.BANNED_CAPTION_PRESETS)
+        self.assertTrue(all(b["visualData"].get("cinemaSpec") for b in p2["episode"]["beats"]))
+        self.assertTrue(all(b["visualData"].get("bridgeOut") for b in p2["episode"]["beats"]))
+
+        # 2. Multi-domain Vision Board (UPI must NOT get medical heart world keys) + strict cinemaSpec checks
+        board = vb.build_offline_vision_board("UPI Digital Payments Architecture", "upi-vb", target_sec=24.0)
+        for s in board["shots"]:
+            self.assertNotIn("langendorff_glass_rig", s["worldKey"])
+            self.assertNotIn("vagus_torso_glass", s["worldKey"])
+            self.assertEqual(s["captionPreset"], "bare_centered_devanagari")
+        bad_cap_board = dict(board, niche="cartoon_story", captionPreset="high_contrast_pill")
+        errs_cap, _ = vb.validate_vision_board(bad_cap_board)
+        self.assertTrue(any("high_contrast_pill" in e for e in errs_cap), errs_cap)
+        self.assertTrue(vb.validate_cinema_spec({"atmosphere": {"environmentClass": "macro_tabletop", "fog": True}}, "s01"))
+        self.assertTrue(vb.validate_cinema_spec({"lookProfile": "dark_liquid_glass", "halation": {"enabled": True, "strength": 0.1}}, "s01"))
+        self.assertTrue(vb.validate_cinema_spec({"halation": {"enabled": True, "strength": 0.25}}, "s01"))
+
+        # 3. brain_handoff.v1.json auto-detection & read-only lock passthrough in omni_director_v9
+        with tempfile.TemporaryDirectory() as td:
+            ep_dir = Path(td)
+            (ep_dir / "plan").mkdir()
+            custom_spec = {"enableV103": True, "lookProfile": "medical_clinical_3d", "focalMm": 85, "fStop": 1.8, "drtMode": "agx_punchy", "halation": {"enabled": False, "strength": 0.0}, "atmosphere": {"environmentClass": "macro_tabletop", "fog": False}}
+            (ep_dir / "plan" / "brain_handoff.v1.json").write_text(json.dumps({
+                "schemaVersion": "brain_handoff.v1",
+                "mindPlan": {
+                    "lookProfile": "medical_clinical_3d",
+                    "captionPreset": "bare_centered_devanagari",
+                    "cinemaSpec": custom_spec,
+                    "worlds": [{"worldKey": "custom_valve_macro", "plateOrMesh": "ribcage_glass_cage_plus_plate", "bridgeOut": {"type": "shape", "object": "valve_ring", "targetNext": "s002"}}],
+                },
+            }), encoding="utf-8")
+            vs_ho = generate_visual_script_pass1(script, slug="ho-s03", channel="medical_zach_3d", out_dir=ep_dir, write_files=False)
+            self.assertEqual(vs_ho["scenes"][0]["worldKey"], "custom_valve_macro")
+            self.assertEqual(vs_ho["scenes"][0]["cinemaSpec"]["focalMm"], 85)
+
+            locked_ep = {
+                "slug": "locked-ho", "niche": "medical_zach_3d", "orchestrator": "brain_handoff.v1",
+                "captionPreset": "bare_centered_devanagari", "mode": "shorts-9x16", "fps": 30,
+                "beats": [
+                    {"id": "b1", "narration": "Heart valve pulse.", "durationSec": 4.0, "visualModule": "AnatomyXRay3D", "motionCurve": "EASE_OUT_QUART", "cameraMode": "crane_orbit", "lightingMode": "rack_focus_dof", "transitionType": "whip_blur", "visualData": {"cinemaSpec": custom_spec}},
+                    {"id": "b2", "narration": "Second chamber push.", "durationSec": 4.0, "visualModule": "DepthParallaxMesh3D", "motionCurve": "TACTILE_SNAP", "cameraMode": "tip_follow", "lightingMode": "clean_daylight", "transitionType": "whip_blur", "visualData": {"cinemaSpec": custom_spec}},
+                ],
+            }
+            od_res = od.omni_direct_episode(episode=locked_ep, mode="shorts-9x16", niche="medical_zach_3d")
+            self.assertEqual(od_res["episode"]["beats"][0]["transitionType"], "whip_blur")
+            self.assertEqual(od_res["episode"]["beats"][0]["visualData"]["cinemaSpec"]["focalMm"], 85)
+
+        # 4. Unlocked omni_director_v9 uses <=2 cohesive transitions (L010) & director_4pass_v9 flags pill/hold violations
+        od_un = od.omni_direct_episode(script_text=script, slug="cohesive-s03", mode="shorts-9x16", niche="main")
+        trans_set = {b["transitionType"] for b in od_un["episode"]["beats"]}
+        self.assertLessEqual(len(trans_set), 2, trans_set)
+
+        bad_d4 = {"slug": "bad", "mode": "shorts-9x16", "captionPreset": "high_contrast_pill", "beats": [{"id": "b1", "visualModule": "AnatomyXRay3D", "narration": "Heart", "durationSec": 4.0, "maxStaticHoldSec": 3.5}]}
+        rep_d4 = d4.evaluate_director_4pass(bad_d4)
+        c8_row = next(c for c in rep_d4["checks"] if c["id"] == 8)
+        self.assertFalse(c8_row["pass"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

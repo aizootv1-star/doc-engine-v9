@@ -581,6 +581,7 @@ def generate_visual_script_pass1(
     target_sec: float | None = None,
     out_dir: Path | None = None,
     write_files: bool = True,
+    handoff_path: Path | None = None,
 ) -> dict[str, Any]:
     """Build Pass 1 Draft Visual Script reusing ALL verified existing factory/vendor tools."""
     plats = platforms or ["youtube_shorts"]
@@ -588,6 +589,21 @@ def generate_visual_script_pass1(
     schema = load_visual_script_schema()
     wps = 2.75 if lang == "en" else (2.45 if lang == "hi" else 2.55)
     fps = 30
+
+    # Auto-detect v10.2 brain_handoff.v1.json so Mind's locked worlds/cinemaSpec propagate directly.
+    resolved_ho: Path | None = handoff_path
+    if resolved_ho is None and out_dir is not None:
+        cand_ho = out_dir / "plan" / "brain_handoff.v1.json"
+        if cand_ho.is_file():
+            resolved_ho = cand_ho
+    if resolved_ho is None:
+        cand_ep_ho = PROJECT_ROOT / "episodes" / slug / "plan" / "brain_handoff.v1.json"
+        if cand_ep_ho.is_file():
+            resolved_ho = cand_ep_ho
+    handoff_doc: dict[str, Any] = load_json(resolved_ho) if (resolved_ho and resolved_ho.is_file()) else {}
+    mind_plan: dict[str, Any] = dict(handoff_doc.get("mindPlan") or {})
+    mind_worlds: list[dict[str, Any]] = list(mind_plan.get("worlds") or [])
+    has_brain_handoff = bool(handoff_doc and mind_plan)
 
     # 1. REUSE factory_director.build_unified_plan() (zero duplicated routing/chunking/variety!)
     base = build_unified_plan(
@@ -608,7 +624,7 @@ def generate_visual_script_pass1(
     # 2. Optional OpenMontage playbook summary (reuses vendor/openmontage_lib/playbook_generator.py)
     om_playbook = generate_playbook(
         name=f"{slug}_playbook",
-        context={"channel": channel, "format": fmt_key, "language": lang, "style": "open_1087_catalog", "hasBrainHandoff": False},
+        context={"channel": channel, "format": fmt_key, "language": lang, "style": "open_1087_catalog", "hasBrainHandoff": has_brain_handoff},
     )
 
     scenes: list[dict[str, Any]] = []
@@ -924,7 +940,9 @@ def generate_visual_script_pass1(
                 "zeroOsEmojis": True,
                 "measureTextDynamic": True,
                 "chartClipPadPx": 16 if vis_mode == "UI" else 0,
-                "captionStyle": "high_contrast_dark_pill_facc15",
+                "captionStyle": str(mind_plan.get("captionPreset") or "bare_centered_devanagari"),
+                "captionPreset": str(mind_plan.get("captionPreset") or "bare_centered_devanagari"),
+                "boxAllowed": False,
                 "devanagariScaleEm": 0.9,
                 "devanagariLetterSpacing": 0,
                 "devanagariUppercase": False,
@@ -940,9 +958,29 @@ def generate_visual_script_pass1(
                 "effectCount": eff_count,
                 "effectsDensity": _density_level(eff_count),
                 "stampDesign": str(vd.get("stampDesign") or ""),
-                "captionBoxDesign": str(vd.get("captionBoxDesign") or "clean_pill"),
+                "captionBoxDesign": "none",
                 "entrancePreset": str(vd.get("entrancePreset") or "rise"),
+                "bridgeOut": (
+                    dict((mind_worlds[idx] if idx < len(mind_worlds) else {}).get("bridgeOut") or {})
+                    or {"type": "shape" if idx % 2 == 0 else "color", "object": str(vd.get("heroProp") or "focal_anchor"), "targetNext": f"s{min(len(beats), idx + 2):03d}"}
+                ),
             },
+            "worldKey": str((mind_worlds[idx] if idx < len(mind_worlds) else {}).get("worldKey") or vd.get("worldKey") or f"world_{idx + 1:02d}_{vmod.lower()}"),
+            "layerType": str((mind_worlds[idx] if idx < len(mind_worlds) else {}).get("plateOrMesh") or vd.get("layerType") or ("true_3d_threejs" if vis_mode == "3D" else "photoreal_plate_25d")),
+            "cinemaSpec": dict(
+                (mind_worlds[idx] if idx < len(mind_worlds) else {}).get("cinemaSpec")
+                or mind_plan.get("cinemaSpec")
+                or {
+                    "enableV103": True,
+                    "lookProfile": str(mind_plan.get("lookProfile") or vd.get("lookProfile") or "clean_science_editorial"),
+                    "drtMode": "agx_punchy",
+                    "focalMm": 85 if is_twist else (24 if vmod in {"GlobeChokepoint3D", "TerrainMap3D", "CityScaleCubes3D"} else (35 if idx in {0, len(beats) - 1} else 50)),
+                    "fStop": 1.4 if is_twist else (5.6 if vmod in {"GlobeChokepoint3D", "TerrainMap3D", "CityScaleCubes3D"} else (2.0 if idx in {0, len(beats) - 1} else 2.8)),
+                    "focusDistM": 1.6 if vis_mode == "3D" else 2.8,
+                    "halation": {"enabled": False, "thresh": 1.15, "strength": 0.0},
+                    "atmosphere": {"environmentClass": "macro_tabletop" if vis_mode == "3D" else "interior_studio", "fog": False, "tyndallBeams": False},
+                }
+            ),
             "audioAndSync": {
                 "bgmStem": bgm_stem,
                 "bgmDuckDb": -22,

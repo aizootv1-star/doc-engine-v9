@@ -198,8 +198,8 @@ def omni_direct_episode(
 
     channel_cfg = load_channel_config(resolved_niche)
 
-    # Honor explicitly locked/approved storyboards so ship_and_fetch never clobbers curated beats
-    if episode is not None and bool(episode.get("userApprovedLock", False)):
+    # Honor explicitly locked/approved storyboards AND brain_handoff.v1 episodes so ship_and_fetch never clobbers curated beats
+    if episode is not None and (bool(episode.get("userApprovedLock", False)) or str(episode.get("orchestrator") or "") == "brain_handoff.v1"):
         ep_locked = dict(episode)
         ep_locked["mode"] = mode if mode in {"full", "pilot", "shorts-9x16"} else ep_locked.get("mode", "pilot")
         ep_locked["renderMode"] = render_mode
@@ -410,16 +410,17 @@ def omni_direct_episode(
                 candidates.sort(key=lambda m: (fam_counts[VISUAL_FAMILY_MAP.get(m, "other")], mod_counts[m], m))
                 chosen_mod = candidates[0]
 
-        # Channel-aware cinematography lens, transition rhythm & static-hold cap (<= 2.0s)
-        ch_transitions = {
-            "tech_fireship": ("mosaic_glitch", "whip_blur", "halftone_dot"),
-            "product_3d_ad": ("light_leak_flash", "silhouette_wipe", "polaroid_morph"),
-            "medical_zach_3d": ("mosaic_glitch", "whip_blur", "silhouette_wipe"),
-            "cartoon_story": ("book_page_turn", "halftone_dot", "whip_blur"),
-            "mystery": ("silhouette_wipe", "mosaic_glitch", "light_leak_flash"),
-            "talking_head_pro": ("whip_blur", "light_leak_flash", "polaroid_morph"),
-        }.get(resolved_niche, ("whip_blur", "book_page_turn", "light_leak_flash", "polaroid_morph"))
-        beat["transitionType"] = ch_transitions[idx % len(ch_transitions)]
+        # Cohesive transition family per L010 (1 primary transition + max 1 climax twist accent; zero modulo cycling!)
+        primary_trans = {
+            "tech_fireship": "whip_blur",
+            "product_3d_ad": "light_leak_flash",
+            "medical_zach_3d": "whip_blur",
+            "cartoon_story": "book_page_turn",
+            "mystery": "silhouette_wipe",
+            "talking_head_pro": "whip_blur",
+        }.get(resolved_niche, "whip_blur")
+        twist_trans = "mosaic_glitch" if resolved_niche in {"tech_fireship", "medical_zach_3d"} else "light_leak_flash"
+        beat["transitionType"] = twist_trans if bool(beat.get("tensionPeak")) else primary_trans
         beat["maxStaticHoldSec"] = min(float(beat.get("maxStaticHoldSec") or 1.8), 2.0)
         vd.setdefault(
             "lensCombo",

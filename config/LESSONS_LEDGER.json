@@ -1184,6 +1184,16 @@
       "fix": "Upgraded claim_gate.py (Devanagari ०-९, _registrable_domain, TTLs, medical authority, SEBI 30d lag, summarize_ledger), fact_data_fetcher.py (canonical v2 schema + legacy aliases, commercial_only=True default, _assert_safe_url SSRF, 429 retry/backoff, OpenAlex DOI/$0 & API key), auto_data_enricher.py (Devanagari rules + canonical helper), ad_safety_gate.py (MEDICAL_MISINFO_PATTERNS, HINDI_SENSITIVE_MAP, YMYL disclaimer, --ledger SEBI 30d, --show-warnings), trend_research_bridge.py (SKIP_HOST_DEP), v9-factory.yml (--packaging after package_youtube_v9), brain_handoff researchSummary & ticket_mint claim_ledger_sha256; locked BH-065..BH-070.",
       "checkType": "file_exists",
       "target": "pipeline/claim_gate.py"
+    },
+    {
+      "id": "L112",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "Stage #03 Visual Script, Direction & Vision Board: zero pill leaks, multi-domain Vision Board + cinemaSpec, handoff passthrough & L010 transitions",
+      "rootCause": "visual_script_critic auto-fixed #2E7CF6 boxes into high_contrast_dark_pill_facc15, factory_director cycled clean_pill and modulo shot sizes, vision_board_v9 had medical-only world hints and cartoon_story pill loophole, visual_script_v10 hardcoded hasBrainHandoff: False, and omni_director_v9 rotated transitions with idx % len() without checking brain_handoff.v1 lock.",
+      "fix": "Added BANNED_CAPTION_PRESETS + DOMAIN_WORLD_HINTS + validate_cinema_spec() to vision_board_v9.py (0/21 viral reels copy), auto-detected brain_handoff.v1.json and emitted per-scene cinemaSpec/bridgeOut/worldKey/bare_centered_devanagari in visual_script_v10.py & visual_script_critic.py, replaced clean_pill/shot_cycle in factory_director.py, tightened director_4pass_v9.py c8, fixed L010 transition rotation & brain_handoff.v1 lock in omni_director_v9.py, and locked BH-071..BH-075.",
+      "checkType": "file_exists",
+      "target": "pipeline/vision_board_v9.py"
     }
   ]
 }

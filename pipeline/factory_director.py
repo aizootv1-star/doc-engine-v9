@@ -248,8 +248,8 @@ def _enforce_deepesh_variety(beats: list[dict[str, Any]]) -> dict[str, Any]:
     last_rubber = -99
     ent_history: list[str] = []
     entrances = ("rise", "pop", "drop", "slide", "snap")
-    boxes = ("clean_pill", "highlight_underline", "accent_bar", "editorial_strip")
-    last_box = ""
+    caption_styles = ("bare_shadow", "text_accent_gold", "hairline_underline", "kinetic_weight")
+    last_cap_style = ""
     rewrites = 0
 
     for idx, b in enumerate(beats):
@@ -267,12 +267,13 @@ def _enforce_deepesh_variety(beats: list[dict[str, Any]]) -> dict[str, Any]:
             if motif == "rubber":
                 last_rubber = idx
 
-        # Box rotation (never 2x in a row)
-        box = boxes[idx % len(boxes)]
-        if box == last_box:
-            box = boxes[(idx + 1) % len(boxes)]
-        vd["captionBoxDesign"] = box
-        last_box = box
+        # Box-free typographic emphasis rotation (never 2x in a row, zero pills/boxes L112)
+        cap_style = caption_styles[idx % len(caption_styles)]
+        if cap_style == last_cap_style:
+            cap_style = caption_styles[(idx + 1) % len(caption_styles)]
+        vd["captionEmphasisStyle"] = cap_style
+        vd["captionBoxDesign"] = "none"
+        last_cap_style = cap_style
 
         # Entrance rotation (never 3x in a row)
         ent = str(vd.get("entrancePreset") or entrances[idx % len(entrances)])
@@ -413,9 +414,21 @@ def build_unified_plan(
         sfx_cat = "riser" if is_twist else str(decision.get("sfxCategory") or ("camera" if idx == 0 else ("click" if any(ch.isdigit() for ch in text) else "whoosh")))
         sfx = _pick_curated_sfx(sfx_cat, idx, audio_items)
 
-        # Real editorial shot-size rhythm using ONLY verified src/core/cineLensPresets.ts IDs!
-        shot_cycle = ("wide", "medium", "close-up", "macro", "establishing", "medium-close")
-        shot_size = "extreme-close-up" if is_twist else shot_cycle[idx % len(shot_cycle)]
+        # Act-driven editorial shot-size ladder using ONLY verified src/core/cineLensPresets.ts IDs (zero modulo cycling!)
+        if is_twist:
+            shot_size = "extreme-close-up"
+        elif act == "ACT1_HOOK" or idx == 0:
+            shot_size = "medium-close"
+        elif act == "ACT2_STAKES":
+            shot_size = "medium"
+        elif act == "ACT5_ECHO" or idx == len(chunks) - 1:
+            shot_size = "medium-close"
+        elif chosen_mod in {"GlobeChokepoint3D", "TerrainMap3D", "CityScaleCubes3D"}:
+            shot_size = "establishing"
+        elif "3D" in chosen_mod or chosen_mod == "AnatomyXRay3D":
+            shot_size = "macro" if idx % 2 == 1 else "close-up"
+        else:
+            shot_size = "wide" if idx % 3 == 0 else "medium-close"
         lens_combo = LENS_BY_SHOT_SIZE.get(shot_size, "s35-85" if is_twist else "s35-35")
         if lens_combo not in CINE_LENS_COMBOS:
             lens_combo = "s35-35"
@@ -590,7 +603,7 @@ def build_unified_plan(
         "formatPack": ch_cfg.get("formatPack", "omni-neutral-16x9"),
         "captionPreset": (
             str(ch_cfg.get("captionPreset"))
-            if str(ch_cfg.get("captionPreset") or "") not in {"", "hormozi_pop", "high_contrast_pill"}
+            if str(ch_cfg.get("captionPreset") or "").lower() not in ({"",} | __import__("vision_board_v9").BANNED_CAPTION_PRESETS)
             else "bare_centered_devanagari"
         ),
         "channelPalette": ch_cfg.get("palette"),

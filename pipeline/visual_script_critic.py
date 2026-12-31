@@ -194,6 +194,15 @@ def compile_visual_script_to_episode(vdoc: dict[str, Any]) -> dict[str, Any]:
             vd["stampDesign"] = ed["stampDesign"]
         if se.get("heroProp"):
             vd["heroProp"] = se["heroProp"]
+        if sc.get("worldKey"):
+            vd["worldKey"] = sc["worldKey"]
+        if sc.get("layerType"):
+            vd["layerType"] = sc["layerType"]
+        if ed.get("bridgeOut"):
+            vd["bridgeOut"] = dict(ed["bridgeOut"])
+        if sc.get("cinemaSpec"):
+            vd["cinemaSpec"] = dict(sc["cinemaSpec"])
+        vd["captionBoxDesign"] = "none"
 
         # Avoid validate_schema external full_stage clash on native protected modules
         if vd["renderEngine"] not in {"remotion", "remotion-v9", "three"}:
@@ -234,7 +243,7 @@ def compile_visual_script_to_episode(vdoc: dict[str, Any]) -> dict[str, Any]:
         "formatPack": ch_cfg.get("formatPack", "omni-neutral-16x9"),
         "captionPreset": (
             str(ch_cfg.get("captionPreset"))
-            if str(ch_cfg.get("captionPreset") or "") not in {"", "hormozi_pop", "high_contrast_pill"}
+            if str(ch_cfg.get("captionPreset") or "").lower() not in ({"",} | __import__("vision_board_v9").BANNED_CAPTION_PRESETS)
             else "bare_centered_devanagari"
         ),
         "channelPalette": ch_cfg.get("palette"),
@@ -659,8 +668,10 @@ def _apply_auto_fixes(vdoc: dict[str, Any], report: dict[str, Any]) -> list[dict
 
         elif rule == "BANNED_BLUE_CAPTION_BOX":
             old = sc["typographyAndCaptions"]["captionStyle"]
-            sc["typographyAndCaptions"]["captionStyle"] = "high_contrast_dark_pill_facc15"
-            _record_fix(sc, diff_rows, rule, "captionStyle", old, "high_contrast_dark_pill_facc15", "Remove banned #2E7CF6 box (L012)")
+            sc["typographyAndCaptions"]["captionStyle"] = "bare_centered_devanagari"
+            sc["typographyAndCaptions"]["captionPreset"] = "bare_centered_devanagari"
+            sc["typographyAndCaptions"]["boxAllowed"] = False
+            _record_fix(sc, diff_rows, rule, "captionStyle", old, "bare_centered_devanagari", "Remove banned #2E7CF6/pill box -> bare HarfBuzz Devanagari (L012/L112)")
 
         elif rule == "OS_EMOJI_IN_HEADLINE":
             old = sc["typographyAndCaptions"]["headline"]

@@ -754,6 +754,61 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Run ad_safety_gate.py after package_youtube_v9.py with --packaging and --ledger in v9-factory.yml (L111)."
+    },
+    {
+      "id": "BH-071",
+      "lessonId": "L112",
+      "severity": "BLOCKER",
+      "globs": ["pipeline/visual_script_critic.py"],
+      "pattern": "high_contrast_dark_pill_facc15",
+      "isRegex": false,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Auto-fix banned caption boxes to 'bare_centered_devanagari', never 'high_contrast_dark_pill_facc15' (L112)."
+    },
+    {
+      "id": "BH-072",
+      "lessonId": "L112",
+      "severity": "BLOCKER",
+      "globs": ["pipeline/factory_director.py"],
+      "pattern": "\"clean_pill\"",
+      "isRegex": false,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Never cycle boxed pill presets ('clean_pill') in factory_director.py; use captionEmphasisStyle + captionBoxDesign='none' (L112)."
+    },
+    {
+      "id": "BH-073",
+      "lessonId": "L112",
+      "severity": "HIGH",
+      "globs": ["pipeline/vision_board_v9.py"],
+      "pattern": "validate_cinema_spec",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep v10.3 cinemaSpec physics validator wired inside vision_board_v9.py (L112)."
+    },
+    {
+      "id": "BH-074",
+      "lessonId": "L112",
+      "severity": "HIGH",
+      "globs": ["pipeline/visual_script_v10.py"],
+      "pattern": "\"hasBrainHandoff\": False",
+      "isRegex": false,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Auto-detect plan/brain_handoff.v1.json instead of hardcoding hasBrainHandoff: False (L112)."
+    },
+    {
+      "id": "BH-075",
+      "lessonId": "L112",
+      "severity": "HIGH",
+      "globs": ["pipeline/omni_director_v9.py"],
+      "pattern": "brain_handoff.v1",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep orchestrator == 'brain_handoff.v1' read-only lock passthrough inside omni_director_v9.py (L112)."
     }
   ]
 }

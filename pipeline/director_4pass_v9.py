@@ -131,13 +131,26 @@ def evaluate_director_4pass(episode: dict[str, Any]) -> dict[str, Any]:
     )
     c7 = has_hold and has_contrast
 
-    # 8. Text readable at phone size & inside safe zones
+    # 8. Text readable at phone size, inside safe zones & zero boxed/pill caption leaks (L112)
+    from vision_board_v9 import BANNED_CAPTION_PRESETS, validate_cinema_spec  # type: ignore
+
     safe_ok = True
+    ep_cap = str(episode.get("captionPreset") or "").lower()
+    if ep_cap in BANNED_CAPTION_PRESETS:
+        safe_ok = False
     for b in beats:
         hl = str((b.get("typography") or {}).get("headline") or "").strip()
+        vd_b = b.get("visualData") or {}
         if len(hl.split()) > 10:
             safe_ok = False
         if is_vertical and str(b.get("hostMode") or "") == "CORNER_PIP" and int(b.get("pipYpx") or 840) > 890:
+            safe_ok = False
+        if str(b.get("captionPreset") or "").lower() in BANNED_CAPTION_PRESETS or str(vd_b.get("captionBoxDesign") or "").lower() in BANNED_CAPTION_PRESETS:
+            safe_ok = False
+        hold_cap = 1.8 if is_vertical else 2.2
+        if b.get("maxStaticHoldSec") is not None and float(b.get("maxStaticHoldSec")) > hold_cap:
+            safe_ok = False
+        if validate_cinema_spec(vd_b.get("cinemaSpec"), shot_id=str(b.get("id") or "?")):
             safe_ok = False
     c8 = safe_ok
 

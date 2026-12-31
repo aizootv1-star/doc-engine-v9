@@ -55,6 +55,53 @@ BANNED_HUD_WORDS_RE = re.compile(
 
 NO_AI_VIDEO_DEFAULT = True
 
+BANNED_CAPTION_PRESETS = frozenset({
+    "hormozi_pop", "boxed_pill", "card_caption",
+    "high_contrast_pill", "high_contrast_dark_pill_facc15",
+    "clean_pill", "pill_caption", "editorial_strip",
+})
+
+HALATION_BANNED_PROFILES = frozenset({
+    "dark_liquid_glass", "light_glass_interrupt", "semiconductor_noir",
+    "hardware_gallery_light", "clean_science_editorial", "medical_clinical_3d",
+    "ocean_subsea_geo", "finance_saas_editorial", "stylized_cartoon_clay",
+})
+
+FOG_BANNED_ENV_CLASSES = frozenset({"vacuum_space", "cleanroom_iso1", "macro_tabletop"})
+
+BANNED_LAYER_TYPES = frozenset({"raw_ct_opaque_organ_hero", "capsule_human", "plastic_capsule"})
+
+
+def validate_cinema_spec(spec: dict[str, Any] | None, shot_id: str = "?") -> list[str]:
+    """Validate v10.3 per-shot optics, halation, fog & DRT physics invariants."""
+    if not isinstance(spec, dict) or not spec:
+        return []
+    errs: list[str] = []
+    focal = spec.get("focalMm")
+    if focal is not None and not (18.0 <= float(focal) <= 200.0):
+        errs.append(f"{shot_id}: cinemaSpec.focalMm={focal} outside [18, 200]")
+    fstop = spec.get("fStop")
+    if fstop is not None and not (1.2 <= float(fstop) <= 16.0):
+        errs.append(f"{shot_id}: cinemaSpec.fStop={fstop} outside [1.2, 16.0]")
+    drt = spec.get("drtMode")
+    if drt is not None and drt not in {"agx_punchy", "pbr_neutral"}:
+        errs.append(f"{shot_id}: cinemaSpec.drtMode='{drt}' invalid")
+    hal = spec.get("halation") or {}
+    if isinstance(hal, dict):
+        strength = float(hal.get("strength") or 0.0)
+        if strength > 0.18:
+            errs.append(f"{shot_id}: cinemaSpec.halation.strength={strength} > 0.18 cap")
+        lp = str(spec.get("lookProfile") or "")
+        if bool(hal.get("enabled")) and lp in HALATION_BANNED_PROFILES and not str(spec.get("halationOverrideReason") or "").strip():
+            errs.append(f"{shot_id}: cinemaSpec.halation forbidden on profile '{lp}' without halationOverrideReason")
+    atmo = spec.get("atmosphere") or {}
+    if isinstance(atmo, dict):
+        env_cls = str(atmo.get("environmentClass") or "")
+        if bool(atmo.get("fog")) and env_cls in FOG_BANNED_ENV_CLASSES:
+            errs.append(f"{shot_id}: cinemaSpec.atmosphere.fog=True forbidden in environmentClass='{env_cls}'")
+    return errs
+
+
 NOUN_WORLD_RULES = (
     (re.compile(r"\bbrain\b|दिमाग़?", re.I), ("brain", "vagus", "torso", "neural", "telemetry", "दिमाग", "dimaag")),
     (re.compile(r"\bheart\b|दिल|हृदय", re.I), ("heart", "myocard", "cardiac", "ventric", "surgeon", "aorta", "dil", "दिल")),
@@ -63,18 +110,50 @@ NOUN_WORLD_RULES = (
     (re.compile(r"\bblood\b|\brbc\b|\bartery\b|\baorta\b|महाधमनी|ख़ून|खून", re.I), ("artery", "aorta", "lumen", "tunnel", "rbc", "blood", "vessel", "खून", "महाधमनी")),
     (re.compile(r"\bicu\b|hospital|monitor|ecg|अस्पताल", re.I), ("icu", "monitor", "ecg", "qrs", "hospital", "bedside", "अस्पताल")),
     (re.compile(r"\bmuscle\b|contract|मांसपेशी|सिकुड़", re.I), ("muscle", "myocard", "ct", "s0690", "contract", "cutaway", "ribcage", "मांसपेशी")),
+    # Multi-domain coverage rules (geopolitics, finance, tech, space/aviation, crime/law)
+    (re.compile(r"\b(ocean|sea|cable|ship|tanker|hormuz)\b|समुद्र", re.I), ("ocean", "sea", "cable", "subsea", "tanker", "ship", "globe", "hormuz", "port", "समुद्र")),
+    (re.compile(r"\b(upi|bank|money|tax|rupee|dollar|bill|receipt)\b|रुपय|पैस|बिल|रसीद", re.I), ("upi", "bank", "phone", "qr", "ledger", "receipt", "bill", "terminal", "vault", "currency", "money")),
+    (re.compile(r"\b(chip|silicon|server|code|gpu|ai|model)\b|चिप|सर्वर", re.I), ("chip", "wafer", "silicon", "server", "rack", "ide", "matrix", "circuit", "datacenter", "node")),
+    (re.compile(r"\b(rocket|orbit|planet|satellite|plane|wing|jet)\b|अंतरिक्ष|रॉकेट", re.I), ("rocket", "orbit", "satellite", "planet", "space", "wing", "plane", "hangar", "tunnel", "launch")),
+    (re.compile(r"\b(court|evidence|vault|file|police|crime)\b|सबूत|तिजोरी", re.I), ("court", "dossier", "desk", "vault", "file", "folder", "evidence", "room", "lock")),
 )
 
-WORLD_PLATES_HINT = [
-    "vagus_torso_glass",
-    "icu_ecg_monitor",
-    "macro_wet_heart",
-    "sa_node_starburst",
-    "ct_ribcage_cutaway_3d",
-    "artery_tunnel_rbc_3d",
-    "surgical_or_hands",
-    "langendorff_glass_rig",
-]
+DOMAIN_WORLD_HINTS: dict[str, list[str]] = {
+    "medical": [
+        "vagus_torso_glass",
+        "icu_ecg_monitor",
+        "macro_wet_heart",
+        "sa_node_starburst",
+        "ct_ribcage_cutaway_3d",
+        "artery_tunnel_rbc_3d",
+        "surgical_or_hands",
+        "langendorff_glass_rig",
+    ],
+    "geopolitics": ["globe_chokepoint_orbital", "subsea_cable_trench", "container_port_aerial", "radar_corridor_map", "cargo_deck_macro", "diplomatic_dossier_desk"],
+    "finance_business": ["upi_phone_qr_macro", "clearing_ledger_terminal", "thermal_receipt_desk", "bank_vault_glass", "data_race_wall", "rupee_flow_node"],
+    "tech_ai": ["silicon_wafer_cleanroom", "server_rack_corridor", "ide_code_cutaway", "gpu_die_macro", "fiber_optic_tunnel", "neural_graph_stage"],
+    "space_science": ["launch_pad_wide", "orbital_satellite_earth", "solar_corona_macro", "vacuum_chamber_test", "telemetry_mission_desk", "planet_horizon_limb"],
+    "aviation_engineering": ["wind_tunnel_wing", "cockpit_avionics_macro", "turbine_blade_cutaway", "hangar_blueprint_floor", "runway_wide_dolly", "black_box_teardown"],
+    "mystery_crime": ["noir_evidence_desk", "vault_corridor_isometric", "redacted_memo_macro", "cctv_floorplan_room", "archive_cabinet_aisle", "interrogation_tungsten_spot"],
+}
+
+WORLD_PLATES_HINT = DOMAIN_WORLD_HINTS["medical"]
+
+
+def _pick_domain_key(topic: str) -> str:
+    low = topic.lower()
+    for dkey, kw_re in (
+        ("medical", r"\b(heart|brain|organ|artery|vagus|blood|cell|lung|kidney|cancer|vaccine|ecg|icu)\b|दिल|दिमाग|खून|कैंसर"),
+        ("finance_business", r"\b(upi|bank|tax|gst|rupee|dollar|gdp|stock|nifty|sebi|economy|bill|receipt|payment)\b|रुपय|पैस|बैंक"),
+        ("geopolitics", r"\b(hormuz|ocean|subsea|cable|border|tanker|shipping|port|strait|country|war)\b|समुद्र|बंदरगाह"),
+        ("tech_ai", r"\b(chip|silicon|ai|llm|gpu|server|code|git|database|algorithm|processor|software)\b|चिप|सर्वर"),
+        ("space_science", r"\b(rocket|orbit|space|moon|mars|satellite|gps|planet|atom|quantum|relativity)\b|अंतरिक्ष|रॉकेट"),
+        ("aviation_engineering", r"\b(plane|jet|turbine|wing|aircraft|flight|bridge|dam|engine|train)\b|हवाई"),
+        ("mystery_crime", r"\b(crime|vault|theft|fraud|scam|evidence|court|mystery|prison|raid)\b|चोरी|तिजोरी|सबूत"),
+    ):
+        if re.search(kw_re, low, re.I):
+            return dkey
+    return "tech_ai"
 
 PALETTE_CYCLE = [
     {"name": "midnight_teal", "bg": "#114A59", "accent": "#7DD3FC"},
@@ -127,6 +206,8 @@ def build_offline_vision_board(
         ]
 
     shot_dur = round(target_sec / max(1, len(lines)), 2)
+    domain_key = _pick_domain_key(topic)
+    domain_worlds = DOMAIN_WORLD_HINTS.get(domain_key) or DOMAIN_WORLD_HINTS["tech_ai"]
     shots: list[dict[str, Any]] = []
     for i, text in enumerate(lines):
         pal = PALETTE_CYCLE[i % len(PALETTE_CYCLE)]
@@ -150,13 +231,22 @@ def build_offline_vision_board(
             cam_move = "4-plane parallax push + spring overshoot prop slam"
             trans = "whip_blur" if i % 2 == 0 else "cut_the_curve"
 
+        is_hook = i == 0
+        is_end = i == len(lines) - 1
+        focal = 35 if (is_hook or is_end) else (85 if wants_3d else 50)
+        fstop = 2.0 if (is_hook or is_end) else (1.8 if wants_3d else 2.8)
+        env_cls = "macro_tabletop" if wants_3d else "interior_studio"
+        look_prof = "medical_clinical_3d" if domain_key == "medical" else ("finance_saas_editorial" if domain_key == "finance_business" else "clean_science_editorial")
+        wkey = domain_worlds[i % len(domain_worlds)] if archetype != "pure_3d_continuous_pov" else f"pov_world_{i % 6:02d}_{band.get('id', domain_key)}"
+
         shots.append({
             "id": f"s{i + 1:02d}",
             "durationSec": shot_dur,
             "spokenLine": text.strip(),
             "renderLayerMode": layer_mode,
-            "worldKey": WORLD_PLATES_HINT[i % len(WORLD_PLATES_HINT)] if archetype != "pure_3d_continuous_pov" else f"pov_world_{i % 6:02d}_{band.get('id', 'anatomy')}",
-            "scaleBand": band.get("id", "inside_body_anatomy"),
+            "layerType": "ribcage_glass_cage_plus_plate" if (domain_key == "medical" and wants_3d) else ("true_3d_threejs" if wants_3d else "photoreal_plate_25d"),
+            "worldKey": wkey,
+            "scaleBand": band.get("id", "inside_body_anatomy" if domain_key == "medical" else "macro_mechanism"),
             "lightingPreset": band.get("lightingPreset", "overcast_cinema_zack"),
             "illustrationBadge": bool(band.get("illustrationBadge", False)) if wants_3d else False,
             "palette": pal,
@@ -166,8 +256,19 @@ def build_offline_vision_board(
             "whatChanged": "Reveals new causal layer or interior mechanism",
             "transitionIn": trans,
             "typeSystem": arch.get("typeSystem", "mayank_top_left_2line"),
+            "captionPreset": "bare_centered_devanagari",
             "hudOverlay": "NONE",
             "bridgeElement": {"type": "shape" if i % 2 == 0 else "color", "targetNext": f"s{min(len(lines), i + 2):02d}"},
+            "cinemaSpec": {
+                "enableV103": True,
+                "lookProfile": look_prof,
+                "drtMode": "agx_punchy",
+                "focalMm": focal,
+                "fStop": fstop,
+                "focusDistM": 1.6 if wants_3d else 2.8,
+                "halation": {"enabled": False, "thresh": 1.15, "strength": 0.0},
+                "atmosphere": {"environmentClass": env_cls, "fog": False, "tyndallBeams": False},
+            },
             "skillsBound": _bind_skills(roles, dna, installed),
             "targetSyncMs": 120,
         })
@@ -249,8 +350,8 @@ def validate_vision_board(board: dict[str, Any]) -> tuple[list[str], list[str]]:
     if board.get("blenderAllowed") is True:
         errors.append("blenderAllowed=true is forbidden by permanent user policy (L095: NO Blender).")
     cap_preset = str(board.get("captionPreset") or "").lower()
-    if cap_preset in {"hormozi_pop", "boxed_pill", "card_caption"} and str(board.get("niche") or "") != "cartoon_story":
-        errors.append(f"captionPreset='{cap_preset}' is forbidden on non-cartoon documentary/IMAX/Zack reels (L099).")
+    if cap_preset in BANNED_CAPTION_PRESETS:
+        errors.append(f"captionPreset='{cap_preset}' is forbidden on ALL doc/IMAX/Zack/editorial channels (L099/L100/L112).")
 
     arch = str(board.get("archetype") or "")
     dna = load_json(DNA_PATH)
@@ -283,7 +384,10 @@ def validate_vision_board(board: dict[str, Any]) -> tuple[list[str], list[str]]:
         if not str(s.get("whatChanged") or "").strip():
             errors.append(f"{sid}: missing camera motivation 'whatChanged'")
         if BANNED_HUD_WORDS_RE.search(json.dumps(s, ensure_ascii=False)):
-            errors.append(f"{sid}: contains banned boxed HUD element (0/7 viral reels use boxed HUD cards)")
+            errors.append(f"{sid}: contains banned boxed HUD element (0/21 measured viral reels in VIRAL_REEL_DNA.json v2 use boxed HUD cards)")
+        if str(s.get("layerType") or "") in BANNED_LAYER_TYPES:
+            errors.append(f"{sid}: forbidden layerType='{s.get('layerType')}' (no opaque CT hero blobs or capsule humans)")
+        errors.extend(validate_cinema_spec(s.get("cinemaSpec"), shot_id=sid))
 
         # Spoken-noun -> visual world/action coverage check (L098)
         spoken = str(s.get("spokenLine") or "")
