@@ -238,6 +238,18 @@ def export_brief(
             "relayTag": relay_tag,
         },
     }
+    ledger_p = episode_dir / "claim_ledger.json"
+    verified_claims_brief: list[dict[str, Any]] = []
+    if ledger_p.is_file():
+        import claim_gate  # type: ignore
+
+        ledger_obj = load_json(ledger_p)
+        doc["researchSummary"] = claim_gate.summarize_ledger(ledger_obj, ledger_path=ledger_p, niche=channel)
+        verified_claims_brief = [
+            {"id": c.get("id"), "text": str(c.get("text") or "")[:120], "value": c.get("value", "")}
+            for c in (ledger_obj.get("claims") or [])[:12]
+        ]
+
     errs = validate_schema(doc)
     if errs:
         raise ValueError(f"Brief schema invalid: {errs}")
@@ -250,6 +262,7 @@ def export_brief(
         "policyLocks": doc["policyLocks"],
         "engineCapabilities": {k: {fk: v[fk] for fk in ("count", "autoRoutable", "compute", "customSource", "role")} for k, v in (manifest.get("engines") or {}).items()},
         "top25CandidateStyles": pick_top_styles(topic, manifest, top_k=25),
+        "verifiedClaims": verified_claims_brief,
         "recentTasteVerdicts": _recent_taste_lines(),
         "requiredReplyKey": "mindPlan",
     }
@@ -269,6 +282,8 @@ def import_mind_plan(episode_dir: Path, raw_mind: str | dict[str, Any], *, stric
     if errs:
         raise ValueError("MIND_PLAN_REJECTED:\n  - " + "\n  - ".join(errs))
 
+    import ad_safety_gate  # type: ignore
+    import claim_gate  # type: ignore
     import script_audit_v9  # type: ignore
 
     audit = script_audit_v9.audit_handoff(doc)
@@ -278,6 +293,45 @@ def import_mind_plan(episode_dir: Path, raw_mind: str | dict[str, Any], *, stric
         script_errs.append(f"strict_script_gate:hook={audit.get('hookScore')},score={audit.get('score100')}")
     if script_errs:
         raise ValueError("MIND_SCRIPT_REJECTED:\n  - " + "\n  - ".join(script_errs))
+
+    # Stage #02 Research/Safety pre-quota binding (medical misinfo + optional claim_ledger.json check)
+    synth_ep = {
+        "title": str(mind_plan.get("winningConcept") or ""),
+        "niche": str((doc.get("brief") or {}).get("channel") or ""),
+        "beats": [
+            {"id": w.get("worldKey", f"w{i}"), "narration": str(w.get("spokenLine") or ""), "durationSec": 4.0}
+            for i, w in enumerate(mind_plan.get("worlds") or [])
+        ],
+    }
+    ledger_p = episode_dir / "claim_ledger.json"
+    ledger_obj = load_json(ledger_p) if ledger_p.is_file() else None
+    ad_errs, ad_warns = ad_safety_gate.validate_ad_safety_detailed(
+        synth_ep, packaging=None, ledger=ledger_obj, require_medical_disclaimer=False
+    )
+    if ledger_obj is not None:
+        rsum = claim_gate.summarize_ledger(ledger_obj, ledger_path=ledger_p, niche=synth_ep["niche"])
+        rsum["adSafetyStatus"] = "FAIL" if ad_errs else "PASS"
+        rsum["warnings"] = ad_warns[:10]
+        doc["researchSummary"] = rsum
+        if rsum["claimGateStatus"] == "FAIL":
+            raise ValueError("MIND_CLAIMS_REJECTED:\n  - " + "\n  - ".join(rsum["errors"]))
+    else:
+        doc["researchSummary"] = {
+            "ledgerPath": "claim_ledger.json",
+            "ledgerSha256": "",
+            "totalClaims": 0,
+            "crossVerifiedCount": 0,
+            "distinctDomains": 0,
+            "medicalYmyl": synth_ep["niche"] == "medical_zach_3d",
+            "sebiFinanceCheck": "PASS",
+            "claimGateStatus": "SKIPPED_NO_LEDGER",
+            "adSafetyStatus": "FAIL" if ad_errs else "PASS",
+            "warnings": ad_warns[:10],
+            "errors": ad_errs[:10],
+        }
+    if ad_errs:
+        raise ValueError("MIND_SAFETY_REJECTED:\n  - " + "\n  - ".join(ad_errs))
+
     atomic_write_json(handoff_p, doc)
     return doc
 

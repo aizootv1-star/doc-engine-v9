@@ -5996,6 +5996,165 @@ class V9UltimateSuiteTests(unittest.TestCase):
             if bt.get("chapterTitle"):
                 self.assertNotIn("Exhibit ", bt["chapterTitle"])
 
+    def test_113_stage02_claims_fetcher_ssrf_sebi_medical_and_packaging(self) -> None:
+        """Verify Stage #02 (L111): v2 claim schema, Devanagari stats, distinct domains, SSRF, SEBI 30d, Medical YMYL & workflow."""
+        import datetime as _dt
+        import sys as _sys
+        from unittest import mock
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import ad_safety_gate as asg  # type: ignore
+        import brain_handoff_v9 as bh  # type: ignore
+        import claim_gate as cg  # type: ignore
+        import fact_data_fetcher as fdf  # type: ignore
+        import ticket_mint as tm  # type: ignore
+        import trend_research_bridge as trb  # type: ignore
+
+        # 1. fact_data_fetcher -> claim_gate v2 schema round-trip (plus legacy aliases kept for test_72)
+        mock_wb = [{"page": 1}, [{"date": "2025", "value": 4.1e12}]]
+        with mock.patch.object(fdf, "_http_get_json", return_value=mock_wb):
+            res = fdf.fetch_provider("world_bank", query="IND:NY.GDP.MKTP.CD", limit=1, commercial_only=True)
+        entry = fdf.to_claim_ledger_entry(
+            res, "C-WB-1", "India GDP reached 4.1 trillion dollars",
+            claim_category="macro_economy_stats", domain="economy", confidence="high",
+            evidence_quote="World Bank API returned IND GDP 2025 = 4.1e12 USD.",
+        )
+        entry["crossVerified"] = True
+        self.assertTrue(entry["commercial_safe"])
+        self.assertIn("api.worldbank.org", entry["source_url"])
+        self.assertEqual(
+            cg.validate_claim_ledger({"crossVerified": True, "claims": [entry]}, strict=True, as_of=_dt.date.fromisoformat(entry["sources"][0]["retrieved"])),
+            [],
+        )
+
+        # 2. Devanagari stats + same-domain spoofing on sensitive=True claims
+        ep_deva = {"slug": "d", "niche": "business", "beats": [{"id": "b1", "narration": "₹४२,००० करोड़ का घाटा हुआ।", "durationSec": 4.0}]}
+        deva_errs = cg.validate_episode_claims(ep_deva, {"crossVerified": True, "claims": [entry]}, strict=True)
+        self.assertTrue(any("uncited quantitative claim" in e for e in deva_errs), deva_errs)
+
+        spoof_claim = {
+            "id": "S1", "text": "Sensitive test claim text", "confidence": "high", "sensitive": True,
+            "sources": [
+                {"title": "A", "url": "https://www.example-news.com/a", "retrieved": "2026-12-01"},
+                {"title": "B", "url": "https://m.example-news.com/b", "retrieved": "2026-12-01"},
+            ],
+        }
+        self.assertTrue(any("same registrable domain" in e for e in cg.validate_claim_ledger({"claims": [spoof_claim]})))
+        good_sens = dict(spoof_claim, sources=[
+            {"title": "A", "url": "https://reuters.com/a", "retrieved": "2026-12-01"},
+            {"title": "B", "url": "https://bloomberg.com/b", "retrieved": "2026-12-01"},
+        ])
+        self.assertEqual(cg.validate_claim_ledger({"claims": [good_sens]}), [])
+
+        # 3. Category TTL & SEBI 30-day lag math
+        as_of = _dt.date(2026, 12, 31)
+        med_ok = {
+            "id": "M1", "text": "Heart SA node fires naturally.", "domain": "medical",
+            "claimCategory": "evergreen_science_anatomy", "confidence": "high",
+            "sources": [{"title": "PubMed", "url": "https://pubmed.ncbi.nlm.nih.gov/30725738/", "retrieved": "2025-01-01"}],
+        }
+        self.assertEqual(cg.validate_claim_ledger({"crossVerified": True, "claims": [med_ok]}, strict=True, as_of=as_of), [])
+
+        stale_fx = {
+            "id": "FX1", "text": "USD to INR rate snapshot.", "claimCategory": "live_market_fx_news", "confidence": "high",
+            "sources": [{"title": "FX", "url": "https://api.frankfurter.dev/v1/latest", "retrieved": "2026-11-01"}],
+        }
+        self.assertTrue(any("stale source" in e for e in cg.validate_claim_ledger({"crossVerified": True, "claims": [stale_fx]}, strict=True, as_of=as_of)))
+
+        sebi_bad = {
+            "id": "EQ1", "text": "NSE share price example.", "claimCategory": "indian_security_price",
+            "priceDate": "2026-12-20", "confidence": "high",
+            "sources": [{"title": "NSE", "url": "https://nseindia.com/x", "retrieved": "2026-12-21"}],
+        }
+        self.assertTrue(any("SEBI_30DAY_LAG_VIOLATION" in e for e in cg.validate_claim_ledger({"claims": [sebi_bad]}, as_of=as_of)))
+        sebi_ok = dict(sebi_bad, priceDate="2026-11-15")
+        self.assertEqual(cg.validate_claim_ledger({"claims": [sebi_ok]}, as_of=as_of), [])
+
+        # 4. Medical YMYL misinformation & disclaimer + Hindi YPP
+        bad_med_ep = {"title": "Test", "niche": "medical_zach_3d", "beats": [{"id": "b1", "narration": "लहसुन से कैंसर का पक्का इलाज है।", "durationSec": 4.0}]}
+        self.assertTrue(any("medical misinformation" in e for e in asg.validate_ad_safety(bad_med_ep)))
+        nodisc_ep = {"title": "Heart SA Node", "niche": "medical_zach_3d", "beats": [{"id": "b1", "narration": "Heart artery valve cycle.", "durationSec": 4.0}]}
+        self.assertTrue(any("MEDICAL_YMYL_DISCLAIMER" in e for e in asg.validate_ad_safety(nodisc_ep, packaging={"description": "Info"})))
+        self.assertEqual(asg.validate_ad_safety(nodisc_ep, packaging={"description": "For educational purposes only, not medical advice."}), [])
+
+        # 5. SSRF guard, commercial_only default & trend_research_bridge SKIP_HOST_DEP
+        for bad_url in ("http://169.254.169.254/latest/meta-data", "https://127.0.0.1/x", "file:///etc/passwd"):
+            with self.assertRaises(ValueError):
+                fdf._assert_safe_url(bad_url, resolve_dns=False)
+        with self.assertRaises(ValueError):
+            fdf.fetch_provider("open_meteo")
+        with mock.patch.object(trb, "ENGINE_PY", Path("/nonexistent/last30days.py")):
+            skipped = trb.run_research("ai chips")
+            self.assertFalse(skipped["ok"])
+            self.assertEqual(skipped["status"], "SKIP_HOST_DEP")
+
+        # 6. v9-factory.yml ordering (--packaging after package_youtube_v9.py) & handoff researchSummary + ticket hash
+        wf = (ROOT_DIR / ".github" / "workflows" / "v9-factory.yml").read_text(encoding="utf-8")
+        idx_pkg = wf.index("package_youtube_v9.py")
+        idx_ad = wf.index('ad_safety_gate.py --episode "$EP_DIR/episode.v9.json" --packaging')
+        self.assertGreater(idx_ad, idx_pkg)
+
+        with tempfile.TemporaryDirectory() as td:
+            ep = Path(td) / "ep_s02"
+            (ep / "plan").mkdir(parents=True)
+            (ep / "stills").mkdir()
+            (ep / "claim_ledger.json").write_text(json.dumps({"crossVerified": True, "claims": [med_ok]}), encoding="utf-8")
+            bh.export_brief(ep, "Heart physiology", channel="medical_zach_3d", aspect="9:16", target_sec=24.0)
+            bad_mind = {
+                "winningConcept": "Bad cure claim", "lookProfile": "medical_clinical_3d",
+                "captionPreset": "bare_centered_devanagari", "audioPreset": "zack_dry_explainer",
+                "computeSpine": "colab_t4_stage_engine", "primaryStyle": {"engine": "remotion-v9", "styleId": "AnatomyXRay3D"},
+                "worlds": [{
+                    "worldKey": "w1", "spokenLine": "This guaranteed cure fixes cancer instantly.",
+                    "spokenNounAnchor": "heart", "stylePick": {"engine": "remotion-v9", "styleId": "AnatomyXRay3D"},
+                    "plateOrMesh": "photoreal_plate", "cameraMotivation": "push in", "lightingSpec": "cool rim",
+                }],
+            }
+            with self.assertRaises(ValueError) as ctx:
+                bh.import_mind_plan(ep, bad_mind)
+            self.assertIn("MIND_SAFETY_REJECTED", str(ctx.exception))
+
+            # Clean plan records researchSummary & ticket hashes claim_ledger.json
+            clean_mind = dict(bad_mind, worlds=[{
+                **bad_mind["worlds"][0], "spokenLine": "Heart valve signal stays steady.",
+            }])
+            imp = bh.import_mind_plan(ep, clean_mind)
+            self.assertEqual(imp["researchSummary"]["claimGateStatus"], "PASS")
+            self.assertEqual(imp["researchSummary"]["totalClaims"], 1)
+            self.assertTrue(imp["researchSummary"]["ledgerSha256"])
+
+            # Ticket minting hashes claim_ledger.json when present (2 distinct worlds required by anti-single-void gate)
+            (ep / "stills" / "w1.png").write_bytes(b"\x89PNG\r\n\x1a\nw1")
+            (ep / "stills" / "w2.png").write_bytes(b"\x89PNG\r\n\x1a\nw2")
+            (ep / "qa").mkdir(exist_ok=True)
+            (ep / "plan" / "audio_timeline.json").write_text(json.dumps({"duration_sec": 8.0}), encoding="utf-8")
+            (ep / "plan" / "vision_board.json").write_text(json.dumps({"shots": [
+                {"id": "s1", "worldKey": "w1", "spokenNoun": "heart"},
+                {"id": "s2", "worldKey": "w2", "spokenNoun": "valve"},
+            ]}), encoding="utf-8")
+            (ep / "plan" / "shot_plan.json").write_text(json.dumps({
+                "episode_id": "ep_s02", "compute_target": "colab_t4_stage_engine",
+                "ai_video_allowed": False, "caption_policy": {"box_or_pill_allowed": False},
+                "shots": [
+                    {"shot_id": "s1", "world_key": "w1", "start_sec": 0.0, "end_sec": 4.0},
+                    {"shot_id": "s2", "world_key": "w2", "start_sec": 4.0, "end_sec": 8.0},
+                ],
+            }), encoding="utf-8")
+            (ep / "qa" / "stills_verdict.json").write_text(json.dumps({
+                "worlds": {
+                    "w1": {"axes": {"craft": 9.0, "anti_box_anti_cartoon": 9.5, "photoreal_organ_coherence": 9.0}},
+                    "w2": {"axes": {"craft": 8.9, "anti_box_anti_cartoon": 9.4, "photoreal_organ_coherence": 8.9}},
+                }
+            }), encoding="utf-8")
+            tk_p = tm.mint_ticket(ep)
+            tk_obj = json.loads(tk_p.read_text(encoding="utf-8"))
+            self.assertIn("claim_ledger_sha256", tk_obj["hashes"])
+            # Tampering claim_ledger.json must fail verify_ticket with exit 42
+            (ep / "claim_ledger.json").write_text(json.dumps({"crossVerified": True, "claims": [dict(med_ok, text="Tampered claim text.")]}), encoding="utf-8")
+            with self.assertRaises(SystemExit) as syse:
+                tm.verify_ticket(tk_p, ep)
+            self.assertEqual(syse.exception.code, 42)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

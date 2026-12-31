@@ -124,6 +124,22 @@
         "path": { "type": "string" },
         "hmacSha256": { "type": "string" }
       }
+    },
+    "researchSummary": {
+      "type": "object",
+      "properties": {
+        "ledgerPath": { "type": "string" },
+        "ledgerSha256": { "type": "string" },
+        "totalClaims": { "type": "integer", "minimum": 0 },
+        "crossVerifiedCount": { "type": "integer", "minimum": 0 },
+        "distinctDomains": { "type": "integer", "minimum": 0 },
+        "medicalYmyl": { "type": "boolean" },
+        "sebiFinanceCheck": { "type": "string", "enum": ["PASS", "FAIL"] },
+        "claimGateStatus": { "type": "string", "enum": ["PASS", "FAIL", "SKIPPED_NO_LEDGER"] },
+        "adSafetyStatus": { "type": "string", "enum": ["PASS", "FAIL"] },
+        "warnings": { "type": "array" },
+        "errors": { "type": "array" }
+      }
     }
   },
   "$defs": {

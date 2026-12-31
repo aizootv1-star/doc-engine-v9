@@ -1174,6 +1174,16 @@
       "fix": "Embedded all 21 BUILTIN_HOOK_FORMULAS in hinglish_hookscore.py, added stdlib pipeline/script_audit_v9.py (reusing vendor/first_reader signals+skim, 10-axis Shorts/Long rubric, But/Therefore ratio, Chekhov balance, Enceladus TTS normalization & hygiene), replaced Exhibit placeholders in v9_draft.py, added Devanagari stems & chekhovAudit in style_director_v9.py, wired import-mind gate & factory.py script-audit CLI, and locked BH-062..BH-064.",
       "checkType": "file_exists",
       "target": "pipeline/script_audit_v9.py"
+    },
+    {
+      "id": "L111",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "Stage #02 Research, Claims & Fact-Verification: canonical v2 schema, Devanagari stats, distinct domains, SSRF, OpenAlex 2026, Medical YMYL & SEBI 30d",
+      "rootCause": "fact_data_fetcher.to_claim_ledger_entry() emitted incompatible source_url schema, claim_gate missed Devanagari digits and same-domain spoofing on sensitive claims, fact_data_fetcher lacked SSRF/429/OpenAlex-2026 handling, ad_safety_gate missed Hindi/Medical YMYL misinfo and ran before packaging in v9-factory.yml, trend_research_bridge crashed when ~/.cache was absent, and brain_handoff/ticket_mint skipped claim_ledger binding.",
+      "fix": "Upgraded claim_gate.py (Devanagari ०-९, _registrable_domain, TTLs, medical authority, SEBI 30d lag, summarize_ledger), fact_data_fetcher.py (canonical v2 schema + legacy aliases, commercial_only=True default, _assert_safe_url SSRF, 429 retry/backoff, OpenAlex DOI/$0 & API key), auto_data_enricher.py (Devanagari rules + canonical helper), ad_safety_gate.py (MEDICAL_MISINFO_PATTERNS, HINDI_SENSITIVE_MAP, YMYL disclaimer, --ledger SEBI 30d, --show-warnings), trend_research_bridge.py (SKIP_HOST_DEP), v9-factory.yml (--packaging after package_youtube_v9), brain_handoff researchSummary & ticket_mint claim_ledger_sha256; locked BH-065..BH-070.",
+      "checkType": "file_exists",
+      "target": "pipeline/claim_gate.py"
     }
   ]
 }

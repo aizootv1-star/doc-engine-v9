@@ -19,8 +19,14 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import hashlib
+import ipaddress
 import json
+import os
+import re
+import socket
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -30,6 +36,8 @@ from typing import Any
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 REGISTRY_PATH = PROJECT_ROOT / "config" / "VERIFIED_PUBLIC_APIS.json"
 USER_AGENT = "doc-engine-v9-fact-fetcher/1.0 (+https://github.com/aizootv1-star/doc-engine-v9)"
+_RETRYABLE_HTTP = frozenset({429, 500, 502, 503, 504})
+_DOI_RE = re.compile(r"^10\.\d{4,9}/\S+$", re.I)
 
 
 def load_registry(path: Path = REGISTRY_PATH) -> dict[str, Any]:
@@ -40,10 +48,74 @@ def _utc_now() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat()
 
 
-def _http_get_bytes(url: str, timeout: int = 12) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json,image/svg+xml,application/atom+xml,*/*"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read()
+def _allowed_hosts_from_registry(reg: dict[str, Any] | None = None) -> set[str]:
+    hosts: set[str] = {"api.iconify.design", "logoapi.sh", "api.openalex.org", "api.crossref.org", "api.worldbank.org"}
+    data = reg or (load_registry() if REGISTRY_PATH.is_file() else {})
+    for meta in (data.get("apis") or {}).values():
+        h = (urllib.parse.urlparse(str(meta.get("url") or "")).hostname or "").lower()
+        if h:
+            hosts.add(h)
+    return hosts
+
+
+def _assert_safe_url(url: str, allowed_hosts: set[str] | None = None, *, resolve_dns: bool = True) -> None:
+    """SSRF guard: HTTPS-only, optional registry host allowlist, block private/loopback/link-local IPs."""
+    parsed = urllib.parse.urlparse(url.strip())
+    if parsed.scheme.lower() != "https":
+        raise ValueError(f"SSRF_BLOCKED: non-https scheme '{parsed.scheme}' in {url}")
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if not host:
+        raise ValueError(f"SSRF_BLOCKED: missing hostname in {url}")
+    # Direct IP literal check (works offline too)
+    try:
+        ip = ipaddress.ip_address(host)
+        if not ip.is_global:
+            raise ValueError(f"SSRF_BLOCKED: non-global IP literal '{host}'")
+    except ValueError as exc:
+        if "SSRF_BLOCKED" in str(exc):
+            raise
+    if allowed_hosts is not None and not any(host == ah or host.endswith(f".{ah}") for ah in allowed_hosts):
+        raise ValueError(f"SSRF_BLOCKED: host '{host}' not in VERIFIED_PUBLIC_APIS allowlist")
+    if resolve_dns:
+        try:
+            for info in socket.getaddrinfo(host, parsed.port or 443, type=socket.SOCK_STREAM):
+                resolved = ipaddress.ip_address(info[4][0])
+                if not resolved.is_global:
+                    raise ValueError(f"SSRF_BLOCKED: host '{host}' resolved to non-global IP '{resolved}'")
+        except socket.gaierror:
+            pass
+
+
+def _http_get_bytes(url: str, timeout: int = 12, *, max_attempts: int = 3, allowed_hosts: set[str] | None = None) -> bytes:
+    _assert_safe_url(url, allowed_hosts=allowed_hosts, resolve_dns=True)
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "application/json,image/svg+xml,application/atom+xml,*/*",
+    }
+    last_exc: Exception | None = None
+    for attempt in range(max_attempts):
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                rem = resp.headers.get("X-RateLimit-Remaining-USD")
+                if rem is not None and float(rem or 0) < 0.05:
+                    print(f"[fact_data_fetcher] WARN OpenAlex remaining budget=${rem}", file=sys.stderr)
+                return resp.read()
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if exc.code not in _RETRYABLE_HTTP or attempt == max_attempts - 1:
+                if exc.code == 429 and "api.openalex.org" in url:
+                    raise RuntimeError("OPENALEX_RATE_LIMIT_429: budget exhausted; fallback to crossref, pubmed, or arxiv (or set single OPENALEX_API_KEY env var).") from exc
+                raise
+            ra = exc.headers.get("Retry-After") if exc.headers else None
+            delay = min(15.0, float(ra)) if (ra and ra.isdigit()) else min(15.0, float(2 ** attempt))
+            time.sleep(delay)
+        except Exception as exc:
+            last_exc = exc
+            if attempt == max_attempts - 1:
+                raise
+            time.sleep(min(4.0, float(2 ** attempt)))
+    raise RuntimeError(f"HTTP fetch failed after {max_attempts} attempts: {last_exc}")
 
 
 def _http_get_json(url: str, timeout: int = 12) -> Any:
@@ -65,7 +137,7 @@ def fetch_provider(
     provider: str,
     query: str = "",
     limit: int = 5,
-    commercial_only: bool = False,
+    commercial_only: bool = True,
     registry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     reg = registry or load_registry()
@@ -122,7 +194,22 @@ def fetch_provider(
         return {"provenance": _provenance(provider, url, reg), "country": country, "indicator": ind, "items": chart_items}
 
     if provider == "openalex":
-        url = f"https://api.openalex.org/works?{urllib.parse.urlencode({'search': q or 'gps relativity', 'per-page': lim})}"
+        oa_key = os.environ.get("OPENALEX_API_KEY", "").strip()
+        q_val = q or "gps relativity"
+        if _DOI_RE.match(q_val):
+            # Single DOI lookup is $0 under OpenAlex Dec 2026 quota policy.
+            params = {"api_key": oa_key} if oa_key else {}
+            qs = f"?{urllib.parse.urlencode(params)}" if params else ""
+            url = f"https://api.openalex.org/works/doi:{urllib.parse.quote(q_val, safe='/')}{qs}"
+            w = _http_get_json(url)
+            return {
+                "provenance": _provenance(provider, url.split("?api_key=")[0], reg),
+                "items": [{"title": w.get("title"), "year": w.get("publication_year"), "doi": w.get("doi"), "citedByCount": w.get("cited_by_count")}],
+            }
+        params_s: dict[str, Any] = {"search": q_val, "per-page": lim}
+        if oa_key:
+            params_s["api_key"] = oa_key
+        url = f"https://api.openalex.org/works?{urllib.parse.urlencode(params_s)}"
         raw = _http_get_json(url)
         items = [
             {
@@ -133,7 +220,8 @@ def fetch_provider(
             }
             for w in (raw.get("results") or [])[:lim]
         ]
-        return {"provenance": _provenance(provider, url, reg), "items": items}
+        safe_url = re.sub(r"([?&])api_key=[^&]+&?", r"\1", url).rstrip("?&")
+        return {"provenance": _provenance(provider, safe_url, reg), "items": items}
 
     if provider == "arxiv":
         term = q or "relativity"
@@ -255,17 +343,58 @@ def fetch_provider(
     return {"provenance": _provenance(provider, raw_url, reg), "data": _http_get_json(raw_url)}
 
 
-def to_claim_ledger_entry(result: dict[str, Any], claim_id: str, statement: str) -> dict[str, Any]:
+def to_claim_ledger_entry(
+    result: dict[str, Any],
+    claim_id: str,
+    statement: str,
+    *,
+    claim_category: str = "evergreen_science_anatomy",
+    domain: str = "general",
+    confidence: str = "medium",
+    sensitive: bool = False,
+    evidence_quote: str = "",
+) -> dict[str, Any]:
+    """Emit canonical `claim_gate.py` v2 entry (plus backward-compatible aliases for legacy readers)."""
     prov = result.get("provenance") or {}
+    src_url = str(prov.get("sourceUrl") or "")
+    provider = str(prov.get("provider") or "public_api")
+    lic = str(prov.get("license") or "Verify terms")
+    retrieved_utc = str(prov.get("retrievedUtc") or _utc_now())
+    retrieved_iso = retrieved_utc[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", retrieved_utc) else dt.datetime.now(dt.timezone.utc).date().isoformat()
+    host = (urllib.parse.urlparse(src_url).hostname or "").lower().removeprefix("www.")
+    items = result.get("items") or []
+    val = str(items[0].get("value")) if (items and isinstance(items[0], dict) and items[0].get("value") is not None) else ""
+    safe_statement = statement if len(statement.strip()) >= 8 else f"{statement.strip()} ({provider})"
+    ev = evidence_quote.strip() or (f"{provider} returned structured dataset record for {safe_statement[:80]}" if items else f"Fetched directly from {provider} API endpoint.")
+
     return {
         "id": claim_id,
-        "claim": statement,
+        "text": safe_statement,
+        "type": "fact",
+        "claimCategory": claim_category,
+        "domain": domain,
+        "value": val,
+        "framing": "fact",
+        "sensitive": sensitive,
+        "confidence": confidence,
+        "crossVerified": False,
+        "evidenceQuote": ev,
+        "sources": [
+            {
+                "title": f"{provider} ({lic})",
+                "url": src_url,
+                "domain": host,
+                "retrieved": retrieved_iso,
+                "license": lic,
+            }
+        ],
+        # Legacy aliases kept so existing tests/callers reading `source_url` or `commercial_safe` keep passing.
         "status": "NEEDS_REVIEW",
-        "source_url": prov.get("sourceUrl", ""),
-        "provider": prov.get("provider", ""),
-        "license": prov.get("license", ""),
+        "source_url": src_url,
+        "provider": provider,
+        "license": lic,
         "commercial_safe": bool(prov.get("commercialSafe", False)),
-        "retrieved_utc": prov.get("retrievedUtc", _utc_now()),
+        "retrieved_utc": retrieved_utc,
     }
 
 
@@ -275,7 +404,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--provider", default=None)
     ap.add_argument("--query", default="")
     ap.add_argument("--limit", type=int, default=5)
-    ap.add_argument("--commercial-only", action="store_true")
+    ap.add_argument("--commercial-only", action="store_true", default=True, help="Default ON: block non-commercial providers (open_meteo, opensky).")
+    ap.add_argument("--allow-non-commercial", action="store_true", help="Explicit R&D override to permit non-commercial APIs.")
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--svg-out", type=Path, default=None, help="Download first Iconify or Logoapi SVG directly")
     ap.add_argument("--emit-claim", default=None, help="Wrap provenance as claim_ledger.json entry with this claim ID")
@@ -293,7 +423,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.provider:
         ap.error("Provide --list or --provider <name>")
 
-    res = fetch_provider(args.provider, query=args.query, limit=args.limit, commercial_only=args.commercial_only, registry=reg)
+    res = fetch_provider(args.provider, query=args.query, limit=args.limit, commercial_only=not args.allow_non_commercial, registry=reg)
 
     if args.svg_out:
         svg_txt = ""

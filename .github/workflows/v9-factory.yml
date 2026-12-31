@@ -137,8 +137,8 @@ jobs:
           EP_DIR="episodes/${{ inputs.episode_slug }}"
           python3 pipeline/validate_schema.py "$EP_DIR/episode.v9.json"
           python3 pipeline/claim_gate.py --ledger "$EP_DIR/claim_ledger.json" --episode "$EP_DIR/episode.v9.json"
-          python3 pipeline/ad_safety_gate.py --episode "$EP_DIR/episode.v9.json"
           python3 pipeline/package_youtube_v9.py --episode "$EP_DIR/episode.v9.json" --ledger "$EP_DIR/claim_ledger.json"
+          python3 pipeline/ad_safety_gate.py --episode "$EP_DIR/episode.v9.json" --packaging "$EP_DIR/packaging.json" --ledger "$EP_DIR/claim_ledger.json" --show-warnings
           python3 pipeline/preflight_v9.py --episode "$EP_DIR/episode.v9.json" --strict
           if [ -f "$EP_DIR/audio/vo_raw.wav" ]; then
             python3 pipeline/audio_master_v9.py --vo-raw "$EP_DIR/audio/vo_raw.wav" --out-dir "$EP_DIR/audio" --episode "$EP_DIR/episode.v9.json"

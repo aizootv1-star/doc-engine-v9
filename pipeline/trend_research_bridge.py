@@ -139,9 +139,19 @@ def run_research(
     emit: str = "json",
     out_path: Path | None = None,
     timeout_sec: int = 180,
+    allow_missing: bool = True,
 ) -> dict[str, Any]:
     if not ENGINE_PY.is_file():
-        raise FileNotFoundError(f"Missing cached last30days engine: {ENGINE_PY}")
+        if not allow_missing:
+            raise FileNotFoundError(f"Missing cached last30days engine: {ENGINE_PY}")
+        return {
+            "ok": False,
+            "status": "SKIP_HOST_DEP",
+            "returncode": 0,
+            "topic": topic.strip(),
+            "reason": f"Missing cached last30days engine: {ENGINE_PY}",
+            "sources_requested": sources.split(","),
+        }
     cmd = build_engine_cmd(topic, days=days, depth=depth, sources=sources, emit=emit)
     res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_sec)
 

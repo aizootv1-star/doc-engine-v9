@@ -158,17 +158,22 @@ def mint_ticket(episode_dir: Path) -> Path:
         msg = "\n  - ".join(errors)
         raise SystemExit(f"TICKET_MINT_REJECTED ({len(errors)} blockers):\n  - {msg}")
 
+    hashes_map = {
+        "audio_timeline_sha256": sha256_file(req["audio_timeline"]),
+        "vision_board_sha256": sha256_file(req["vision_board"]),
+        "shot_plan_sha256": sha256_file(req["shot_plan"]),
+        "stills_verdict_sha256": sha256_file(req["stills_verdict"]),
+    }
+    ledger_p = episode_dir / "claim_ledger.json"
+    if ledger_p.is_file():
+        hashes_map["claim_ledger_sha256"] = sha256_file(ledger_p)
+
     core_payload = {
         "ticket_version": "v10",
         "episode_id": str(shot_plan.get("episode_id", episode_dir.name)),
         "minted_at_utc": datetime.now(timezone.utc).isoformat(),
         "hdr_post_applied": shot_plan.get("compute_target") == "colab_t4_stage_engine",
-        "hashes": {
-            "audio_timeline_sha256": sha256_file(req["audio_timeline"]),
-            "vision_board_sha256": sha256_file(req["vision_board"]),
-            "shot_plan_sha256": sha256_file(req["shot_plan"]),
-            "stills_verdict_sha256": sha256_file(req["stills_verdict"]),
-        },
+        "hashes": hashes_map,
         "verified_counts": metrics,
     }
     ticket = {**core_payload, "hmac_sha256": _canonical_hmac(core_payload)}
@@ -201,6 +206,8 @@ def verify_ticket(ticket_path: Path, episode_dir: Path) -> dict[str, Any]:
         "shot_plan_sha256": episode_dir / "plan" / "shot_plan.json",
         "stills_verdict_sha256": episode_dir / "qa" / "stills_verdict.json",
     }
+    if "claim_ledger_sha256" in ticket.get("hashes", {}):
+        checks["claim_ledger_sha256"] = episode_dir / "claim_ledger.json"
     for hkey, fpath in checks.items():
         if not fpath.is_file():
             print(f"EXIT_42_MISSING_INPUT: {fpath}", file=sys.stderr)

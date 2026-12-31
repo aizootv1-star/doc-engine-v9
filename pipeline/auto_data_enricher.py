@@ -24,8 +24,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from claim_gate import validate_claim_ledger
-from fact_data_fetcher import _http_get_bytes, fetch_provider, load_registry
+from claim_gate import _parse_iso_date, validate_claim_ledger
+from fact_data_fetcher import _http_get_bytes, fetch_provider, load_registry, to_claim_ledger_entry
 from v9_common import PROJECT_ROOT, atomic_write_json, load_json
 
 LIVE_TTL_SEC = 24 * 3600
@@ -33,16 +33,16 @@ ARCHIVAL_TTL_SEC = 30 * 24 * 3600
 LIVE_PROVIDERS = frozenset({"hormuz_ais", "usgs_quakes", "frankfurter_fx", "defillama", "launch_library2", "spaceflight_news", "noaa_coops", "opensky", "open_meteo", "tle_satellites"})
 
 DOMAIN_API_RULES: list[tuple[re.Pattern[str], list[str]]] = [
-    (re.compile(r"\b(gdp|economy|economic|inflation|cpi|world bank|trade|population growth|poverty|per capita)\b", re.I), ["world_bank", "bls"]),
-    (re.compile(r"\b(debt|treasury|deficit|bond|dollar|usd|rupee|inr|euro|eur|currency|forex|fx|exchange rate)\b", re.I), ["us_treasury", "frankfurter_fx"]),
+    (re.compile(r"\b(gdp|economy|economic|inflation|cpi|world bank|trade|population growth|poverty|per capita)\b|(?:अर्थव्यवस्था|महंगाई|जीडीपी|व्यापार)", re.I), ["world_bank", "bls"]),
+    (re.compile(r"\b(debt|treasury|deficit|bond|dollar|usd|rupee|inr|euro|eur|currency|forex|fx|exchange rate)\b|(?:रुपया|रुपये|डॉलर|कर्ज)", re.I), ["us_treasury", "frankfurter_fx"]),
     (re.compile(r"\b(crypto|bitcoin|ethereum|defi|blockchain|tvl|token|stablecoin|solana)\b", re.I), ["defillama"]),
-    (re.compile(r"\b(hormuz|tanker|crude|vessel|maritime|shipping|chokepoint|strait|oil export|cargo ship|subsea)\b", re.I), ["hormuz_ais", "noaa_coops"]),
-    (re.compile(r"\b(satellite|gps|orbit|iss|starlink|tle|telemetry|constellation)\b", re.I), ["tle_satellites", "launch_library2"]),
-    (re.compile(r"\b(rocket|launch|spacex|isro|nasa|moon|mars|spacecraft|spaceflight|orbit)\b", re.I), ["launch_library2", "spaceflight_news"]),
-    (re.compile(r"\b(earthquake|quake|seismic|tectonic|fault|tsunami|volcano|geolog|rock layer|strata)\b", re.I), ["usgs_quakes", "macrostrat"]),
-    (re.compile(r"\b(solar|radiation|climate|temperature|heatwave|monsoon|weather|tide|ocean current|sea level)\b", re.I), ["nasa_power", "noaa_coops"]),
-    (re.compile(r"\b(protein|dna|rna|molecule|enzyme|virus|cell|hemoglobin|amino|biology|medical|heart|lung|brain|organ|health)\b", re.I), ["rcsb_pdb", "pubmed"]),
-    (re.compile(r"\b(study|research|paper|physics|quantum|relativity|einstein|algorithm|neural|ai|theorem|equation|nobel|scientist)\b", re.I), ["openalex", "arxiv", "crossref", "nobel"]),
+    (re.compile(r"\b(hormuz|tanker|crude|vessel|maritime|shipping|chokepoint|strait|oil export|cargo ship|subsea)\b|(?:समुद्र|बंदरगाह|जहाज|तेल)", re.I), ["hormuz_ais", "noaa_coops"]),
+    (re.compile(r"\b(satellite|gps|orbit|iss|starlink|tle|telemetry|constellation)\b|(?:उपग्रह|अंतरिक्ष)", re.I), ["tle_satellites", "launch_library2"]),
+    (re.compile(r"\b(rocket|launch|spacex|isro|nasa|moon|mars|spacecraft|spaceflight|orbit)\b|(?:रॉकेट|चंद्रमा|मंगल)", re.I), ["launch_library2", "spaceflight_news"]),
+    (re.compile(r"\b(earthquake|quake|seismic|tectonic|fault|tsunami|volcano|geolog|rock layer|strata)\b|(?:भूकंप|ज्वालामुखी|सुनामी)", re.I), ["usgs_quakes", "macrostrat"]),
+    (re.compile(r"\b(solar|radiation|climate|temperature|heatwave|monsoon|weather|tide|ocean current|sea level)\b|(?:मौसम|मानसून|जलवायु)", re.I), ["nasa_power", "noaa_coops"]),
+    (re.compile(r"\b(protein|dna|rna|molecule|enzyme|virus|cell|hemoglobin|amino|biology|medical|heart|lung|brain|organ|health)\b|(?:दिल|हृदय|दिमाग|फेफड़ा|खून|धमनी|नस|बीमारी)", re.I), ["rcsb_pdb", "pubmed"]),
+    (re.compile(r"\b(study|research|paper|physics|quantum|relativity|einstein|algorithm|neural|ai|theorem|equation|nobel|scientist)\b|(?:शोध|अध्ययन|विज्ञान|भौतिकी)", re.I), ["openalex", "arxiv", "crossref", "nobel"]),
     (re.compile(r"\b(country|capital|nation|border|india|china|usa|japan|germany|area|continent)\b", re.I), ["restcountries", "wikidata"]),
     (re.compile(r"\b(book|author|history|ancient|empire|century|war|treaty|origin|timeline|encyclopedia)\b", re.I), ["wikipedia_rest", "open_library", "wikidata"]),
     (re.compile(r"\b(apple|google|microsoft|nvidia|stripe|tesla|meta|amazon|intel|tsmc|asml|openai)\b", re.I), ["logoapi"]),
@@ -287,17 +287,19 @@ def enrich_episode_data(
                 needs_chart = False
                 ep_dirty = True
 
-            # 3. Record verified claim source in claim_ledger.json (keeps crossVerified=False until human/2nd-pass check!)
+            # 3. Record canonical v2 claim source via fact_data_fetcher.to_claim_ledger_entry() (keeps crossVerified=False)
             cid = f"API-{bid}-{prov}".upper()
             if cid not in existing_claim_ids and src_url.startswith("http") and prov not in {"iconify", "logoapi", "3dtexel"}:
-                ledger["claims"].append({
-                    "id": cid,
-                    "text": f"Auto-fetched supporting dataset from {prov} for beat {bid} ({q})",
-                    "value": q,
-                    "confidence": "medium",
-                    "sensitive": False,
-                    "sources": [{"title": f"{prov} live API ({meta.get('license', 'open')})", "url": src_url, "retrieved": today_iso}],
-                })
+                entry = to_claim_ledger_entry(
+                    res,
+                    cid,
+                    f"Auto-fetched supporting dataset from {prov} for beat {bid} ({q})",
+                    claim_category="live_market_fx_news" if prov in LIVE_PROVIDERS else "evergreen_science_anatomy",
+                    domain="medical" if prov in {"pubmed", "rcsb_pdb"} else "general",
+                )
+                entry["value"] = q
+                entry["sources"][0]["retrieved"] = today_iso if _parse_iso_date(today_iso) else entry["sources"][0]["retrieved"]
+                ledger["claims"].append(entry)
                 existing_claim_ids.add(cid)
                 ledger_dirty = True
 

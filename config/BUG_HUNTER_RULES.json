@@ -688,6 +688,72 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Keep script_audit_v9 pre-quota gate wired inside brain_handoff_v9.py import_mind_plan() (L110)."
+    },
+    {
+      "id": "BH-065",
+      "lessonId": "L111",
+      "severity": "CRITICAL",
+      "globs": ["pipeline/fact_data_fetcher.py"],
+      "pattern": "\"sources\":",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep canonical claim_gate v2 'sources' array in fact_data_fetcher.to_claim_ledger_entry() (L111)."
+    },
+    {
+      "id": "BH-066",
+      "lessonId": "L111",
+      "severity": "CRITICAL",
+      "globs": ["pipeline/fact_data_fetcher.py"],
+      "pattern": "_assert_safe_url",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep HTTPS + non-private-IP + allowlist SSRF guard _assert_safe_url in fact_data_fetcher.py (L111)."
+    },
+    {
+      "id": "BH-067",
+      "lessonId": "L111",
+      "severity": "HIGH",
+      "globs": ["pipeline/claim_gate.py"],
+      "pattern": "\\u0966-\\u096F",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep Devanagari digits (०-९) enforced in claim_gate.py STAT_TEXT_RE (L111)."
+    },
+    {
+      "id": "BH-068",
+      "lessonId": "L111",
+      "severity": "HIGH",
+      "globs": ["pipeline/claim_gate.py"],
+      "pattern": "_registrable_domain",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep _registrable_domain independence check for sensitive=True claims in claim_gate.py (L111)."
+    },
+    {
+      "id": "BH-069",
+      "lessonId": "L111",
+      "severity": "CRITICAL",
+      "globs": ["pipeline/ad_safety_gate.py"],
+      "pattern": "MEDICAL_MISINFO_PATTERNS",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep YouTube 3-bucket EN+Hindi MEDICAL_MISINFO_PATTERNS enforced in ad_safety_gate.py (L111)."
+    },
+    {
+      "id": "BH-070",
+      "lessonId": "L111",
+      "severity": "HIGH",
+      "globs": [".github/workflows/v9-factory.yml"],
+      "pattern": "ad_safety_gate.py --episode \"$EP_DIR/episode.v9.json\" --packaging",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Run ad_safety_gate.py after package_youtube_v9.py with --packaging and --ledger in v9-factory.yml (L111)."
     }
   ]
 }
