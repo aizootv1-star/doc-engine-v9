@@ -1254,6 +1254,16 @@
       "fix": "Migrated all 7 workflows to verified Node 24 majors (checkout@v6, setup-node@v6, setup-python@v6, cache@v5, upload-artifact@v7, download-artifact@v8, pnpm/action-setup@v6), added timeout-minutes to all 18 jobs + concurrency groups, upgraded prep-cloud.yml (omniasr + audio_timeline.v2 with lufs/truePeakDb/lra), restitch-run.yml & proof3d-stills.yml (-fps_mode cfr + 4x 192kHz alimiter=0.84 + verify_post_aac_tp/cinema_realism_qa), ship_and_fetch_v9.sh (full staging + bug-hunt --strict + --packaging --ledger), run_episode_v9.py (--ledger), v9_dag.py (content-digest hashing + corrupt-state quarantine); locked BH-101..BH-105.",
       "checkType": "file_exists",
       "target": "pipeline/v9_dag.py"
+    },
+    {
+      "id": "L119",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "Stage #10 YouTube Studio, Packaging, SEO, Thumbnails, Retention & Upload: 50MB thumbs, chapters, disclosures, upload_plan.v1, SEO guard & NLE CFR",
+      "rootCause": "package_youtube_v9 still hardcoded 2MB maxSizeBytes, omitted containsSyntheticMedia/paidProductPlacementDetails/CREDITS.md/disclaimers/upload_plan.json, didn't sanitize < > | or validate 00:00 >=3 >=10s chapters or title-thumb overlap, and wrote SRTs non-atomically ignoring audio_timeline.json; render_thumbnail lacked under_50mb, v9 font priority & raqm warning; youtube_seo_bridge missed < > | / >100 / tags>460 / thumb overlap; yt_agent_bridge crashed when cache absent; yt_upload only checked flat paid-placement key & lacked quota-guard hook; auto_nle_v9 lacked -fps_mode cfr & Rec.709 VUI.",
+      "fix": "Upgraded package_youtube_v9.py (50MB max/2MB rec, disclosures, chapter validator, Jaccard<=0.35, atomic audio_timeline-locked SRTs, CREDITS.md/YMYL, upload_plan.v1), render_thumbnail.py (under_50mb, v9 font dir, raqm warning), youtube_seo_bridge.py (hard SEO blockers + thumb_text overlap), yt_agent_bridge.py (local hinglish_hookscore fallback + SKIP_HOST_DEP), yt_upload.py (nested+flat paidProductPlacementDetails + --quota-guard), auto_nle_v9.py (-fps_mode cfr + Rec.709 bt709 tv VUI); locked BH-106..BH-110.",
+      "checkType": "file_exists",
+      "target": "pipeline/package_youtube_v9.py"
     }
   ]
 }

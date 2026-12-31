@@ -130,7 +130,10 @@ def build_trim_filter_cmd(
         concat_inputs.append(f"[v{idx}][a{idx}]")
 
     n_seg = len(keep_segments)
-    fc_parts.append(f"{''.join(concat_inputs)}concat=n={n_seg}:v=1:a=1[vout][aout]")
+    fc_parts.append(
+        f"{''.join(concat_inputs)}concat=n={n_seg}:v=1:a=1[vcat][aout];"
+        f"[vcat]setsar=1,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv[vout]"
+    )
     return [
         "ffmpeg",
         "-y",
@@ -144,12 +147,24 @@ def build_trim_filter_cmd(
         "[vout]",
         "-map",
         "[aout]",
+        "-fps_mode",
+        "cfr",
         "-c:v",
         "libx264",
         "-preset",
         "fast",
         "-crf",
         "17",
+        "-colorspace",
+        "bt709",
+        "-color_primaries",
+        "bt709",
+        "-color_trc",
+        "bt709",
+        "-color_range",
+        "tv",
+        "-x264-params",
+        "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off",
         "-c:a",
         "aac",
         "-b:a",

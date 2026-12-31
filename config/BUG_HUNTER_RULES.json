@@ -1139,6 +1139,61 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Keep self-healing corrupt .dag_state.json recovery and content-digest directory hashing in v9_dag.py (L118)."
+    },
+    {
+      "id": "BH-106",
+      "lessonId": "L119",
+      "severity": "HIGH",
+      "globs": ["pipeline/package_youtube_v9.py"],
+      "pattern": "containsSyntheticMedia",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep explicit YouTube synthetic-media and paid-placement disclosures in package_youtube_v9.py (L119)."
+    },
+    {
+      "id": "BH-107",
+      "lessonId": "L119",
+      "severity": "HIGH",
+      "globs": ["pipeline/package_youtube_v9.py"],
+      "pattern": "validate_and_normalize_chapters",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep official YouTube 00:00 / >=3 / >=10s chapter validation in package_youtube_v9.py (L119)."
+    },
+    {
+      "id": "BH-108",
+      "lessonId": "L119",
+      "severity": "HIGH",
+      "globs": ["vendor/youtube_auto/scripts/render_thumbnail.py"],
+      "pattern": "under_50mb",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep Sept 2026 50 MiB thumbnail compliance flag under_50mb alongside under_2mb (L119)."
+    },
+    {
+      "id": "BH-109",
+      "lessonId": "L119",
+      "severity": "HIGH",
+      "globs": ["pipeline/youtube_seo_bridge.py"],
+      "pattern": "thumb_text",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep title-vs-thumbnail anti-duplication and < > | / >100-char SEO checks in youtube_seo_bridge.py (L119)."
+    },
+    {
+      "id": "BH-110",
+      "lessonId": "L119",
+      "severity": "CRITICAL",
+      "globs": ["pipeline/auto_nle_v9.py"],
+      "pattern": "-(?:vsync|shortest)\\b",
+      "isRegex": true,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Use FFmpeg 9.x safe -fps_mode cfr without deprecated frame-sync or tail truncation in auto_nle_v9.py (L119)."
     }
   ]
 }

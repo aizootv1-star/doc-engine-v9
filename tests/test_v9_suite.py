@@ -6850,6 +6850,102 @@ class V9UltimateSuiteTests(unittest.TestCase):
         re_txt = (ROOT_DIR / "pipeline" / "run_episode_v9.py").read_text(encoding="utf-8")
         self.assertIn('"--ledger", str(ledger_path)', re_txt)
 
+    def test_121_stage10_packaging_upload_plan_chapters_seo_and_nle_cfr(self) -> None:
+        """Verify Stage #10 (L119): 50MB thumbs, disclosures, chapters, atomic timeline SRTs, upload_plan.v1, SEO, yt_agent & NLE CFR."""
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        _sys.path.insert(0, str(ROOT_DIR / "vendor" / "yt_editor_extras"))
+        _sys.path.insert(0, str(ROOT_DIR / "vendor" / "youtube_auto" / "scripts"))
+        import auto_nle_v9 as nle  # type: ignore
+        import package_youtube_v9 as py9  # type: ignore
+        import render_thumbnail as rth  # type: ignore
+        import youtube_seo_bridge as ysb  # type: ignore
+        import yt_agent_bridge as ytb  # type: ignore
+        import yt_upload as ytu  # type: ignore
+
+        # 1. 45s medical episode -> disclosures, 50MB max/2MB rec, valid 3+ >=10s chapters, Jaccard <=0.35, upload_plan.v1
+        ep45 = {
+            "schemaVersion": "v9.0", "slug": "heart-test", "niche": "medical_zach_3d",
+            "title": "Why Your Heart <Beats> | Without Brain",
+            "beats": [
+                {"id": "b1", "durationSec": 15.0, "narration": "Heart starts beating inside embryo."},
+                {"id": "b2", "durationSec": 15.0, "narration": "SA node fires electrical pulse."},
+                {"id": "b3", "durationSec": 15.0, "narration": "Vagus nerve regulates the pace."},
+            ],
+        }
+        pkg = py9.build_packaging(ep45, self.ledger, asset_manifest={"hasPhotorealAiPlates": False}, credits_text="CC BY 4.0 BodyParts")
+        self.assertEqual(pkg["schemaVersion"], "v9.2")
+        self.assertFalse(pkg["containsSyntheticMedia"])
+        self.assertEqual(pkg["paidProductPlacementDetails"], {"hasPaidProductPlacement": False})
+        self.assertTrue(pkg["uploadPlanReady"])
+        self.assertTrue(pkg["chaptersValid"])
+        self.assertEqual(pkg["chapters"][0]["time"], "00:00")
+        self.assertGreaterEqual(len(pkg["chapters"]), 3)
+        self.assertIn("CC BY 4.0 BodyParts", pkg["description"])
+        self.assertIn("not medical advice", pkg["description"])
+        for v in pkg["variants"]:
+            self.assertEqual(v["maxSizeBytes"], 50_000_000)
+            self.assertEqual(v["recommendedSizeBytes"], 2_000_000)
+            self.assertLessEqual(v["titleThumbJaccard"], 0.35)
+            for bad in ("<", ">", "|"):
+                self.assertNotIn(bad, v["title"])
+
+        # Short 18s clip -> chapters gracefully omitted
+        ep18 = {**ep45, "beats": [{"id": "b1", "durationSec": 18.0, "narration": "Short hook."}]}
+        pkg18 = py9.build_packaging(ep18, self.ledger)
+        self.assertFalse(pkg18["chaptersValid"])
+        self.assertEqual(pkg18["chapters"], [])
+        self.assertNotIn("CHAPTERS:", pkg18["description"])
+
+        # 2. audio_timeline.json-locked atomic SRTs + upload_plan.v1 -> yt_upload.build_body()
+        with tempfile.TemporaryDirectory() as td:
+            ep_dir = Path(td)
+            (ep_dir / "plan").mkdir()
+            (ep_dir / "plan" / "audio_timeline.json").write_text(
+                json.dumps({"beats": [{"start_sec": 0.0, "end_sec": 4.2}, {"start_sec": 4.2, "end_sec": 9.7}]}),
+                encoding="utf-8",
+            )
+            ep_s = {"beats": [{"id": "b1", "durationSec": 3.0, "narration": "One"}, {"id": "b2", "durationSec": 3.0, "narration": "Two"}]}
+            srts = py9.export_bilingual_srts(ep_s, ep_dir)
+            self.assertEqual(srts["timingSource"], "audio_timeline.json")
+            self.assertIn("00:00:04,200 --> 00:00:09,700", Path(srts["hiLatnSrt"]).read_text(encoding="utf-8"))
+
+            up = py9.build_upload_plan(pkg, "heart-test")
+            body = ytu.build_body(up)
+            self.assertIn("containsSyntheticMedia", body["status"])
+            self.assertEqual(body["paidProductPlacementDetails"], {"hasPaidProductPlacement": False})
+
+            # render_thumbnail emits both under_2mb and under_50mb
+            th_out = ep_dir / "thumb.jpg"
+            th_rep = rth.render_thumbnail(out_path=th_out, gradient_bg=True, text="REAL COST")
+            self.assertTrue(th_rep["under_2mb"])
+            self.assertTrue(th_rep["under_50mb"])
+
+        # 3. SEO bridge forbidden chars & overlap + yt_agent_bridge offline fallback + auto_nle_v9 CFR
+        bad_seo = ysb.audit_seo_metadata("Bad | Title <100>", ["a"], thumb_text="Bad Title")
+        self.assertFalse(bad_seo["ok"])
+        self.assertGreater(bad_seo["titleThumbOverlap"], 0.35)
+
+        orig_root = ytb.YT_AGENT_ROOT
+        try:
+            ytb.YT_AGENT_ROOT = Path("/nonexistent_yt_cache_xyz")
+            r_hs = ytb.run_yt_tool("hookscore", ["--help"], capture=True)
+            self.assertEqual(r_hs.returncode, 0)
+            self.assertIn("FALLBACK_LOCAL_HOOKSCORE", r_hs.stdout)
+            r_ret = ytb.run_yt_tool("retention", [], capture=True)
+            self.assertEqual(r_ret.returncode, 0)
+            self.assertIn("SKIP_HOST_DEP", r_ret.stdout)
+        finally:
+            ytb.YT_AGENT_ROOT = orig_root
+
+        nle_cmd = nle.build_trim_filter_cmd(Path("in.mp4"), [(0.0, 1.0)], Path("out.mp4"))
+        self.assertIn("-fps_mode", nle_cmd)
+        self.assertIn("cfr", nle_cmd)
+        self.assertIn("colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off", nle_cmd)
+        self.assertNotIn("-vsync", nle_cmd)
+        self.assertNotIn("-shortest", nle_cmd)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

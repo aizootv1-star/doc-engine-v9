@@ -35,10 +35,13 @@ ACCENT_COLORS: Dict[str, Tuple[int, int, int]] = {
 
 def _find_display_font(prefer_devanagari: bool = False) -> Optional[Tuple[str, int]]:
     here = Path(__file__).resolve().parent.parent
+    v9_fonts = here.parent.parent / "assets" / "fonts"
     repo_fonts = here.parent / "2d-video-editing-studio" / "fonts"
     candidates: List[Tuple[Path, int]] = []
     if prefer_devanagari:
         candidates.extend([
+            (v9_fonts / "NotoSansDevanagari-Bold.ttf", 0),
+            (v9_fonts / "Baloo2-ExtraBold.ttf", 0),
             (repo_fonts / "hindi" / "Baloo2-ExtraBold.ttf", 0),
             (repo_fonts / "hindi" / "Baloo2-Bold.ttf", 0),
             (repo_fonts / "hindi" / "Poppins-Black.ttf", 0),
@@ -48,6 +51,7 @@ def _find_display_font(prefer_devanagari: bool = False) -> Optional[Tuple[str, i
             (Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"), 0),
         ])
     candidates.extend([
+        (v9_fonts / "Inter-Bold.ttf", 0),
         (repo_fonts / "english" / "Montserrat-ExtraBold.ttf", 0),
         (repo_fonts / "english" / "Montserrat-Black.ttf", 0),
         (repo_fonts / "english" / "Montserrat-Bold.ttf", 0),
@@ -488,6 +492,16 @@ def render_thumbnail(
             pass
 
     size_bytes = out_path.stat().st_size
+    has_deva = any("\u0900" <= ch <= "\u097F" for ch in (headline or ""))
+    raqm_warn = None
+    if has_deva:
+        try:
+            from PIL import features as _pil_features
+
+            if not _pil_features.check("raqm"):
+                raqm_warn = "Termux PIL lacks libraqm; render Devanagari thumbnails via Remotion ThumbnailStudioV9.tsx (Chromium HarfBuzz)."
+        except Exception:
+            pass
     return {
         "success": True,
         "path": str(out_path),
@@ -497,6 +511,8 @@ def render_thumbnail(
         "aspect_ratio": ar,
         "bytes": size_bytes,
         "under_2mb": size_bytes < 2 * 1024 * 1024,
+        "under_50mb": size_bytes < 50 * 1024 * 1024,
+        "devanagariShapingWarning": raqm_warn,
         "quality": quality,
         "text": headline or None,
         "text_rendered": bool(headline),

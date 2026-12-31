@@ -112,7 +112,11 @@ def build_body(plan: dict) -> dict:
         },
         "status": status,
     }
-    if "hasPaidProductPlacement" in plan:
+    if isinstance(plan.get("paidProductPlacementDetails"), dict) and "hasPaidProductPlacement" in plan["paidProductPlacementDetails"]:
+        body["paidProductPlacementDetails"] = {
+            "hasPaidProductPlacement": bool(plan["paidProductPlacementDetails"]["hasPaidProductPlacement"])
+        }
+    elif "hasPaidProductPlacement" in plan:
         body["paidProductPlacementDetails"] = {
             "hasPaidProductPlacement": bool(plan["hasPaidProductPlacement"])
         }
@@ -205,6 +209,7 @@ def main() -> None:
     up = sub.add_parser("upload", help="upload a video from a publish.json plan")
     up.add_argument("plan")
     up.add_argument("--dry-run", action="store_true", help="validate + preview, no API call")
+    up.add_argument("--quota-guard", action="store_true", help="Record videos.insert + thumbnails.set usage against PT-midnight QuotaGuard")
     args = ap.parse_args()
 
     if args.cmd == "auth":
@@ -232,6 +237,14 @@ def main() -> None:
     if args.dry_run:
         print("dry-run OK — plan is valid. Remove --dry-run to upload.")
         return
+    if args.quota_guard:
+        pipe_dir = str(REPO / "pipeline")
+        if pipe_dir not in sys.path:
+            sys.path.insert(0, pipe_dir)
+        from quota_guard import QuotaGuard  # type: ignore
+
+        qg = QuotaGuard()
+        qg.check_and_consume("youtube_videos_insert", 1)
     do_upload(plan)
 
 

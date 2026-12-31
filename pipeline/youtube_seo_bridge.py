@@ -58,21 +58,54 @@ def pick_meigen_blueprint(seed_int: int = 1) -> dict[str, Any]:
     return chosen
 
 
-def audit_seo_metadata(title: str, tags: list[str], description: str = "") -> dict[str, Any]:
+def audit_seo_metadata(title: str, tags: list[str], description: str = "", thumb_text: str = "") -> dict[str, Any]:
     issues: list[str] = []
     warnings: list[str] = []
     t = title.strip()
     if len(t) < 20:
         issues.append(f"Title too short ({len(t)} chars; target 38-65)")
+    elif len(t) > 100:
+        issues.append(f"Title exceeds YouTube 100-char hard limit ({len(t)} chars)")
     elif len(t) > 70:
         warnings.append(f"Title may truncate on mobile ({len(t)} chars; target <= 65)")
+    if any(bad in t for bad in ("<", ">", "|")):
+        issues.append("Title contains forbidden YouTube characters (<, >, or |)")
     if not any(ch in t for ch in ("?", "!", ":", "—", "|")) and not any(ch.isdigit() for ch in t):
         warnings.append("Title lacks curiosity punctuation or concrete number hook")
+    tags_total_chars = sum(len(x) for x in tags) + max(0, len(tags) - 1)
+    if tags_total_chars > 460:
+        issues.append(f"Tags exceed YouTube ~460-char ceiling ({tags_total_chars} chars)")
     if len(tags) < 5:
         warnings.append(f"Only {len(tags)} tags (target 8-15 focused tags)")
     if description and len(description.strip()) < 100:
         warnings.append("Description < 100 chars (add chapter timestamps + primary sources)")
-    return {"ok": len(issues) == 0, "titleLen": len(t), "tagCount": len(tags), "issues": issues, "warnings": warnings}
+    elif description and len(description) > 5000:
+        issues.append(f"Description exceeds YouTube 5000-char limit ({len(description)} chars)")
+
+    overlap_ratio = 0.0
+    if thumb_text.strip():
+        import re as _re
+
+        stop = {"the", "a", "an", "of", "to", "in", "on", "for", "and", "or", "is", "are", "how", "why"}
+        tw = _re.findall(r"[\w\u0900-\u097F]+", thumb_text.lower())
+        if len(tw) > 4:
+            warnings.append(f"thumbText has {len(tw)} words (target <= 4 for mobile CTR)")
+        t_set = {w for w in _re.findall(r"[\w\u0900-\u097F]+", t.lower()) if len(w) > 1 and w not in stop}
+        th_set = {w for w in tw if len(w) > 1 and w not in stop}
+        if t_set and th_set:
+            overlap_ratio = round(len(t_set & th_set) / float(len(th_set)), 3)
+            if overlap_ratio > 0.35:
+                warnings.append(f"thumbText duplicates {overlap_ratio * 100:.0f}% of title words (CTR trap; keep <= 35%)")
+
+    return {
+        "ok": len(issues) == 0,
+        "titleLen": len(t),
+        "tagCount": len(tags),
+        "tagsChars": tags_total_chars,
+        "titleThumbOverlap": overlap_ratio,
+        "issues": issues,
+        "warnings": warnings,
+    }
 
 
 def analyze_thumbnail(image_path: Path) -> int:
@@ -92,6 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     p_seo.add_argument("--title", required=True)
     p_seo.add_argument("--tags", default="")
     p_seo.add_argument("--description", default="")
+    p_seo.add_argument("--thumb", default="", help="Optional thumbnail overlay text for anti-duplication CTR check.")
     p_th = sub.add_parser("analyze-thumb")
     p_th.add_argument("image", type=Path)
 
@@ -104,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if ns.cmd == "audit-seo":
         tags = [x.strip() for x in ns.tags.split(",") if x.strip()]
-        res = audit_seo_metadata(ns.title, tags, ns.description)
+        res = audit_seo_metadata(ns.title, tags, ns.description, thumb_text=ns.thumb)
         print(json.dumps(res, indent=2))
         return 0 if res["ok"] else 2
     if ns.cmd == "analyze-thumb":
