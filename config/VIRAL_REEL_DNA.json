@@ -68,6 +68,8 @@
       "maxStaticPct": 5.0,
       "minKineticPct": 83.0,
       "minDiffP50": 8.0,
+      "minThumbDiv": 0.125,
+      "minDistinctActs": 4,
       "maxTrueCuts032": 4,
       "lufsTarget": -14.2,
       "lufsTol": 0.6,
@@ -78,6 +80,19 @@
       ],
       "maxSilencePct": 3.0,
       "targetSubPctMax": 4.0
+    },
+    "hybrid_imax_no_ai": {
+      "minLuma": 40.0,
+      "maxStaticPct": 6.0,
+      "minKineticPct": 72.0,
+      "minDiffP50": 10.0,
+      "minMotionMean": 12.0,
+      "minThumbDiv": 0.13,
+      "minWorldDiversity": 0.28,
+      "minDistinctActs": 4,
+      "lufsTarget": -14.2,
+      "lufsTol": 0.8,
+      "maxPeakDb": -0.5
     }
   },
   "universalLaws": [

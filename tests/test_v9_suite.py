@@ -5341,10 +5341,52 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn("NEVER invoke Blender", digest)
 
         board = vb.build_offline_vision_board("Hidden magnetic lock", "zdna-v2-test", archetype="pure_3d_continuous_pov", target_sec=18.0)
-        self.assertEqual(board["schemaVersion"], "vision_board.v2")
+        self.assertEqual(board["schemaVersion"], "vision_board.v3")
         self.assertFalse(board["blenderAllowed"])
+        self.assertFalse(board["aiVideoAllowed"])
         self.assertEqual(board["primaryAnatomySource"], "codepawl-ct")
         self.assertEqual(board["audioSpec"]["profile"], "zack_dry_explainer")
+
+    def test_104_l098_world_diversity_and_no_ai_video_locks(self) -> None:
+        """Verify L098: vision_board v3 rejects single-void spins & AI video, reel-gate v3 exposes diversity metrics."""
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import vision_board_v9 as vb  # type: ignore
+
+        bad_board = vb.build_offline_vision_board("Heart autonomy", "bad-void-spin", target_sec=30.0, lines=["Beat 1", "Beat 2", "Beat 3", "Beat 4", "Beat 5", "Beat 6"])
+        bad_board["aiVideoAllowed"] = True
+        for s in bad_board["shots"]:
+            s["worldKey"] = "same_lonely_teal_void"
+        errs, _ = vb.validate_vision_board(bad_board)
+        joined = "\n".join(errs)
+        self.assertIn("aiVideoAllowed=true", joined)
+        self.assertIn("distinct world", joined)
+        self.assertIn("consecutive beats", joined)
+
+        good_board = vb.build_offline_vision_board(
+            "Heart brain autonomy",
+            "good-6world-test",
+            target_sec=30.0,
+            lines=[
+                "अगर दिमाग़ अलग हो जाए",
+                "अस्पताल के मॉनिटर पर दिल धड़कता है",
+                "दिल का अपना बिजलीघर SA Node",
+                "मांसपेशी सिकुड़कर महाधमनी में खून भेजती है",
+                "दिमाग़ बस रफ़्तार बदलता है",
+                "धड़कने को दिमाग़ नहीं चाहिए",
+            ],
+        )
+        g_errs, _ = vb.validate_vision_board(good_board)
+        self.assertEqual(g_errs, [])
+
+        gate_src = (ROOT_DIR / "pipeline" / "reel_motion_gate_v9.py").read_text(encoding="utf-8")
+        for sym in ("world_diversity", "thumb_div", "distinct_acts", "motion_mean", "hybrid_imax_no_ai"):
+            self.assertIn(sym, gate_src)
+
+        pb = load_json(ROOT_DIR / "config" / "USER_VIDEO_PLAYBOOK.json")
+        self.assertTrue(pb["userPreferences"]["noAiVideo"])
+        self.assertIn("hybrid_imax_no_ai_plates_3d", pb["videoTypeRecipes"])
 
 
 if __name__ == "__main__":

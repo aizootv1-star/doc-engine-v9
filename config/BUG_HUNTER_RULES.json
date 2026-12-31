@@ -358,6 +358,28 @@
       "mode": "forbid",
       "exclude": [],
       "fixHint": "Never swallow missing Chromium shared-lib errors with `|| true`; install the 14 apt libs + fonts-noto-core fail-fast (L097)."
+    },
+    {
+      "id": "BH-035",
+      "lessonId": "L098",
+      "severity": "CRITICAL",
+      "globs": ["pipeline/vision_board_v9.py", "cloud/colab_threejs_runner.py"],
+      "pattern": "flow_generate_video|veo_generate_video|\"aiVideoAllowed\":\\s*True",
+      "isRegex": true,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "User permanently banned AI video generation ('no problem. NO ai video', L098); use photoreal still plates + real CT GLBs + pure-code Three.js WebGL2."
+    },
+    {
+      "id": "BH-036",
+      "lessonId": "L098",
+      "severity": "HIGH",
+      "globs": ["pipeline/reel_motion_gate_v9.py"],
+      "pattern": "world_diversity",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep act-to-act worldDiversity / distinctActs / thumbDiv checks in reel_motion_gate_v9.py so 30s single-organ-in-void spins fail loudly (L098)."
     }
   ]
 }

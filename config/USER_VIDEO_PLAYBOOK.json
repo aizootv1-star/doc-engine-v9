@@ -11,9 +11,12 @@
     "skippedTools": [
       "blender",
       "unreal_engine",
-      "unity"
+      "unity",
+      "ai_video_generation"
     ],
-    "skippedReason": "User explicitly rejected Blender on 2026-12-30 ('mere ko blender nahin chahie yaar 3 ghanta Laga'); stay 100% pure-code Three.js r187 WebGL2 + real CC BY 4.0 CT GLBs (codepawl-ct) + Colab T4 10_nvidia.json (~132ms/f).",
+    "noAiVideo": true,
+    "antiSingleVoidSpinRule": "NEVER spin 1 lonely organ/prop inside a monotone void for 15-30s. Always generate & validate plan/vision_board.json FIRST (>=4 distinct worlds for 20s+, max 2 consecutive beats per world, every spoken noun matched to a real visible world/action), and inspect 1 hero still per world side-by-side against references BEFORE full renders (L098).",
+    "skippedReason": "User explicitly rejected Blender on 2026-12-30 ('mere ko blender nahin chahie yaar 3 ghanta Laga') AND explicitly prohibited AI video generation on 2026-12-31 ('no problem. NO ai video'); stay 100% photoreal still plates + pure-code Three.js r187 WebGL2 + real CC BY 4.0 CT GLBs (codepawl-ct) + Colab T4 10_nvidia.json (~132-165ms/f).",
     "computeRouting": {
       "light2dUiAndFastStills": "GitHub Actions Cloud CPU (--gl=swangle)",
       "heavyPhotoreal3d": "Google Colab Tesla T4 with /usr/share/glvnd/egl_vendor.d/10_nvidia.json EGL unlock (~42x faster than CPU SwiftShader)",
@@ -299,6 +302,23 @@
         "Audio preset zack_dry_explainer: -14.2 LUFS, LRA 1.5-2.6 LU, silence<=1.5%, bed->vox 10.9-14.0 dB, low-mid 53-61.5%, sub<=3%, +-47-67ms sync",
         "DiegeticVfxKit: circular cutaway window, depth heatmap + dashed arrows, neon outline, 3D force arrow + spark arc, metaball droplets, color-script act lighting, tracked 3D UI cards",
         "Chromium HarfBuzz Devanagari shaping + safe caption clearance away from lower organ/aorta + IllustrationBadge + ZERO boxed HUD cards + ZERO CapsuleGeometry human fallbacks"
+      ]
+    },
+    "hybrid_imax_no_ai_plates_3d": {
+      "refs": [
+        "REF1_veo_medical_visual_grammar",
+        "REF2_veo_medical_visual_grammar"
+      ],
+      "modules": [
+        "pipeline/vision_board_v9.py",
+        "pipeline/reel_motion_gate_v9.py",
+        "cloud/colab_threejs_runner.py",
+        "src/core/ctOrganicTissueKit.ts"
+      ],
+      "mustHave": [
+        "0% AI video, 0% Blender — combine photoreal 9:16 still plates + live WebGL2/Canvas overlays (live ECG monitor waveform, additive SA starburst + Purkinje lightning) + real s0690 CT-scan 3D cutaways + 40+ real 3D Evans-Fung RBCs rushing past the lens inside arterial lumen tunnel",
+        ">=4 distinct visual worlds per 20s+ (max 2 consecutive beats per world), literal spoken-noun -> world action coverage, mandatory 1-hero-still-per-world visual check BEFORE full MP4 render",
+        "Passes reel-gate --mode hybrid_imax_no_ai (luma>=40, diff_p50>=10, motionMean>=12, thumbDiv>=0.13, worldDiversity>=0.28, distinctActs>=4, -14.2+-0.8 LUFS, TP<=-0.5 dBTP)"
       ]
     }
   }

@@ -48,6 +48,29 @@ INSIDE_3D_RE = re.compile(
 )
 BANNED_HUD_WORDS_RE = re.compile(r"\b(stat pill|kpi card|rounded box|dashboard box|hud panel|badge card)\b", re.I)
 
+NO_AI_VIDEO_DEFAULT = True
+
+NOUN_WORLD_RULES = (
+    (re.compile(r"\bbrain\b|दिमाग़?", re.I), ("brain", "vagus", "torso", "neural", "telemetry", "दिमाग", "dimaag")),
+    (re.compile(r"\bheart\b|दिल|हृदय", re.I), ("heart", "myocard", "cardiac", "ventric", "surgeon", "aorta", "dil", "दिल")),
+    (re.compile(r"\bnerve\b|vagus|नस", re.I), ("nerve", "vagus", "tether", "spinal", "signal", "नस")),
+    (re.compile(r"\bsa\s*node\b|बिजलीघर|करंट|electric|spark|pulse", re.I), ("sa", "node", "starburst", "purkinje", "spark", "electric", "current", "करंट", "बिजली")),
+    (re.compile(r"\bblood\b|\brbc\b|\bartery\b|\baorta\b|महाधमनी|ख़ून|खून", re.I), ("artery", "aorta", "lumen", "tunnel", "rbc", "blood", "vessel", "खून", "महाधमनी")),
+    (re.compile(r"\bicu\b|hospital|monitor|ecg|अस्पताल", re.I), ("icu", "monitor", "ecg", "qrs", "hospital", "bedside", "अस्पताल")),
+    (re.compile(r"\bmuscle\b|contract|मांसपेशी|सिकुड़", re.I), ("muscle", "myocard", "ct", "s0690", "contract", "cutaway", "ribcage", "मांसपेशी")),
+)
+
+WORLD_PLATES_HINT = [
+    "vagus_torso_glass",
+    "icu_ecg_monitor",
+    "macro_wet_heart",
+    "sa_node_starburst",
+    "ct_ribcage_cutaway_3d",
+    "artery_tunnel_rbc_3d",
+    "surgical_or_hands",
+    "langendorff_glass_rig",
+]
+
 PALETTE_CYCLE = [
     {"name": "midnight_teal", "bg": "#114A59", "accent": "#7DD3FC"},
     {"name": "mustard_paper", "bg": "#CC9C3C", "accent": "#991B1B"},
@@ -83,6 +106,7 @@ def build_offline_vision_board(
     archetype: str = "hybrid_25d_plus_3d_inside_body",
     lines: list[str] | None = None,
     target_sec: float = 60.0,
+    no_ai_video: bool = NO_AI_VIDEO_DEFAULT,
 ) -> dict[str, Any]:
     dna = load_json(DNA_PATH)
     zack_dna = load_json(ZACK_DNA_PATH) if ZACK_DNA_PATH.is_file() else {}
@@ -126,6 +150,7 @@ def build_offline_vision_board(
             "durationSec": shot_dur,
             "spokenLine": text.strip(),
             "renderLayerMode": layer_mode,
+            "worldKey": WORLD_PLATES_HINT[i % len(WORLD_PLATES_HINT)] if archetype != "pure_3d_continuous_pov" else f"pov_world_{i % 6:02d}_{band.get('id', 'anatomy')}",
             "scaleBand": band.get("id", "inside_body_anatomy"),
             "lightingPreset": band.get("lightingPreset", "overcast_cinema_zack"),
             "illustrationBadge": bool(band.get("illustrationBadge", False)) if wants_3d else False,
@@ -143,7 +168,7 @@ def build_offline_vision_board(
         })
 
     return {
-        "schemaVersion": "vision_board.v2",
+        "schemaVersion": "vision_board.v3",
         "mode": "offline_planner",
         "slug": slug,
         "topic": topic,
@@ -152,6 +177,8 @@ def build_offline_vision_board(
         "viralDnaSource": "config/VIRAL_REEL_DNA.json",
         "zackDnaSource": "config/ZACK_D_3D_DNA.json",
         "blenderAllowed": False,
+        "aiVideoAllowed": not no_ai_video,
+        "actHeroStillsRequired": True,
         "primaryAnatomySource": "codepawl-ct",
         "fastThreeJsRunner": "cloud/colab_threejs_runner.py",
         "diegeticVfxAvailable": [
@@ -178,12 +205,42 @@ def build_offline_vision_board(
     }
 
 
+def compute_world_diversity(shots: list[dict[str, Any]]) -> dict[str, Any]:
+    worlds = [
+        str(s.get("worldKey") or f"{(s.get('palette') or {}).get('bg', '')}|{s.get('scaleBand', '')}")
+        for s in shots
+    ]
+    unique_worlds = sorted({w for w in worlds if w.strip("| ")})
+    max_run = 0
+    cur_run = 0
+    prev = None
+    for w in worlds:
+        if w == prev:
+            cur_run += 1
+        else:
+            cur_run = 1
+            prev = w
+        max_run = max(max_run, cur_run)
+    total_sec = sum(float(s.get("durationSec") or 0.0) for s in shots)
+    return {
+        "totalSec": round(total_sec, 2),
+        "uniqueWorlds": len(unique_worlds),
+        "maxConsecutiveSameWorld": max_run,
+        "worlds": unique_worlds,
+    }
+
+
 def validate_vision_board(board: dict[str, Any]) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     warnings: list[str] = []
     shots = board.get("shots") or []
     if not shots:
         return ["Vision board has zero shots."], warnings
+
+    if board.get("aiVideoAllowed") is True:
+        errors.append("aiVideoAllowed=true is forbidden by permanent user policy (L098: NO AI video).")
+    if board.get("blenderAllowed") is True:
+        errors.append("blenderAllowed=true is forbidden by permanent user policy (L095: NO Blender).")
 
     arch = str(board.get("archetype") or "")
     dna = load_json(DNA_PATH)
@@ -218,6 +275,18 @@ def validate_vision_board(board: dict[str, Any]) -> tuple[list[str], list[str]]:
         if BANNED_HUD_WORDS_RE.search(json.dumps(s, ensure_ascii=False)):
             errors.append(f"{sid}: contains banned boxed HUD element (0/7 viral reels use boxed HUD cards)")
 
+        # Spoken-noun -> visual world/action coverage check (L098)
+        spoken = str(s.get("spokenLine") or "")
+        action_blob = " ".join([
+            str(s.get("worldKey") or ""),
+            str(s.get("heroPropCutout") or ""),
+            str(s.get("physicalAction") or ""),
+            str(s.get("scaleBand") or ""),
+        ]).lower()
+        for rx, cues in NOUN_WORLD_RULES:
+            if rx.search(spoken) and not any(c in action_blob for c in cues):
+                warnings.append(f"{sid}: spoken noun matched {rx.pattern} but action/world lacks matching cue ({cues[:4]})")
+
         skills = list(s.get("skillsBound") or [])
         if not skills:
             errors.append(f"{sid}: no skillsBound from ~/.agents/skills/ (skill library left unused!)")
@@ -228,6 +297,19 @@ def validate_vision_board(board: dict[str, Any]) -> tuple[list[str], list[str]]:
 
         if arch == "mayank_25d_cutout_ae" and float(s.get("durationSec") or 0) > 5.0:
             warnings.append(f"{sid}: durationSec={s.get('durationSec')}s exceeds Mayank fast-cut 2.6-4.3s target")
+
+    # Anti-Single-Void-Spin World Diversity Gate (L098)
+    div = compute_world_diversity(shots)
+    if div["totalSec"] >= 20.0 and div["uniqueWorlds"] < 4:
+        errors.append(
+            f"world diversity failure (L098): {div['totalSec']}s board has only {div['uniqueWorlds']} distinct world(s) "
+            "(minimum 4 required to prevent lonely single-organ void spins)."
+        )
+    if div["maxConsecutiveSameWorld"] > 2:
+        errors.append(
+            f"world diversity failure (L098): repeats the same worldKey/environment {div['maxConsecutiveSameWorld']} "
+            "consecutive beats (max 2 allowed)."
+        )
 
     if arch == "hybrid_25d_plus_3d_inside_body":
         min_ratio = float((dna["archetypes"][arch]).get("min3dShotRatio", 0.25))

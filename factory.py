@@ -35,7 +35,7 @@ Commands:
   python3 factory.py learn --history | --title "..." --root-cause "..." --fix "..." --pattern "..." --glob "src/scenes/**/*.tsx"
   python3 factory.py brainstorm --topic "<topic>" --slug <slug> [--video-type <type>] [--mode 9x16|16x9|1x1] [--offline-blueprint]
   python3 factory.py vision-board build --topic "<topic>" --slug <slug> [--archetype mayank_25d_cutout_ae|hybrid_25d_plus_3d_inside_body|pure_3d_continuous_pov] [--script <txt>] | validate <board.json>
-  python3 factory.py reel-gate <mp4> [--mode default|continuous_3d|dark_noir_macro] [--json]
+  python3 factory.py reel-gate <mp4> [--mode default|continuous_3d|dark_noir_macro|zack_explainer_3d|hybrid_imax_no_ai] [--json]
   python3 factory.py vlm-critique critique <still.png...> [--golden-ref <ref.png>] [--goal "..."] | taste-log --history | --verdict like|reject --note "..."
   python3 factory.py vo-rig <vo.wav> --out <vo_rig_track.json> [--fps 30]
   python3 factory.py beats --probe | <audio_or_video> [--out beats.json]

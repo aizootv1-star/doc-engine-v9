@@ -1040,6 +1040,16 @@
       "fix": "Installed 14 apt libs + fonts-noto-core fail-fast in cloud/colab_threejs_runner.py (asserts NVIDIA/Tesla WEBGL_RENDERER), mandated Chromium HarfBuzz shaping for Devanagari, logged 60s GH runner-queue watchdog -> Colab T4 fallback in USER_VIDEO_PLAYBOOK.json, added resolveCaptionClearance() in zackCinemaMath.ts, and locked BH-034.",
       "checkType": "file_exists",
       "target": "config/USER_VIDEO_PLAYBOOK.json"
+    },
+    {
+      "id": "L098",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "Anti-Single-Void-Spin Vision Diversity Gate, spoken-noun coverage, per-act stills check & NO-AI-VIDEO lock",
+      "rootCause": "heart_30s_zack_v2.mp4 skipped vision_board_v9.py and spun 1 lonely CT heart inside a single teal gradient void for 30s (thumbDiv=0.088, motionMean=8.41, distinctActs=3/6), yet reel_motion_gate_v9.py gave a false PASS because it only checked scalar diff_p50/luma without measuring act-to-act visual/world diversity or spoken-noun coverage.",
+      "fix": "Upgraded vision_board_v9.py to v3 (aiVideoAllowed=false, worldKey diversity >=4 worlds/20s, max 2 consecutive identical worlds, NOUN_WORLD_RULES coverage), upgraded reel_motion_gate_v9.py to v3 (worldDiversity/thumbDiv/distinctActs/motionMean + hybrid_imax_no_ai mode so single-void spins fail loudly), updated USER_VIDEO_PLAYBOOK.json (noAiVideo=true + hybrid_imax_no_ai_plates_3d recipe), and locked BH-035/BH-036.",
+      "checkType": "file_exists",
+      "target": "pipeline/reel_motion_gate_v9.py"
     }
   ]
 }

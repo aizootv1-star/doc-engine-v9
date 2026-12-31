@@ -40,19 +40,46 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
             text=True,
         ).strip()
     )
-    raw = subprocess.check_output(
-        ["ffmpeg", "-v", "error", "-i", str(mp4_path), "-vf", "fps=4,scale=64:112,format=gray", "-f", "rawvideo", "-"]
+    raw_rgb = subprocess.check_output(
+        ["ffmpeg", "-v", "error", "-i", str(mp4_path), "-vf", "fps=4,scale=64:64,format=rgb24", "-f", "rawvideo", "-"]
     )
-    frame_sz = 64 * 112
-    n = len(raw) // frame_sz
-    arr = np.frombuffer(raw[: n * frame_sz], dtype=np.uint8).reshape(n, 112, 64).astype(np.float32)
+    frame_sz = 64 * 64 * 3
+    n = len(raw_rgb) // frame_sz
+    rgb = np.frombuffer(raw_rgb[: n * frame_sz], dtype=np.uint8).reshape(n, 64, 64, 3).astype(np.float32)
+    arr = rgb.mean(axis=3)
     diffs = np.abs(arr[1:] - arr[:-1]).mean(axis=(1, 2))
 
     luma_mean = float(arr.mean())
+    motion_mean = float(diffs.mean()) if len(diffs) else 0.0
     diff_p50 = float(np.percentile(diffs, 50)) if len(diffs) else 0.0
     diff_p90 = float(np.percentile(diffs, 90)) if len(diffs) else 0.0
     static_pct = float((diffs < 1.5).mean() * 100.0) if len(diffs) else 100.0
     kinetic_pct = float((diffs > 4.0).mean() * 100.0) if len(diffs) else 0.0
+
+    # Act-to-act visual/world diversity (L098: blocks 30s single-organ-in-void spins)
+    win_count = min(6, n)
+    idxs = np.linspace(0, max(0, n - 1), max(1, win_count)).astype(int)
+    hists: list[np.ndarray] = []
+    thumbs: list[np.ndarray] = []
+    for idx in idxs:
+        im = rgb[idx]
+        hr, _ = np.histogram(im[:, :, 0], bins=8, range=(0, 256))
+        hg, _ = np.histogram(im[:, :, 1], bins=8, range=(0, 256))
+        hb, _ = np.histogram(im[:, :, 2], bins=8, range=(0, 256))
+        h = np.concatenate([hr, hg, hb]).astype(np.float32)
+        h /= max(1e-6, float(h.sum()))
+        hists.append(h)
+        thumbs.append(im.reshape(8, 8, 8, 8, 3).mean(axis=(1, 3)).flatten() / 255.0)
+    pair_hist = [float(np.abs(hists[i] - hists[j]).sum() / 2.0) for i in range(len(hists)) for j in range(i + 1, len(hists))]
+    pair_thumb = [float(np.abs(thumbs[i] - thumbs[j]).mean()) for i in range(len(thumbs)) for j in range(i + 1, len(thumbs))]
+    hist_div = float(np.mean(pair_hist)) if pair_hist else 0.0
+    thumb_div = float(np.mean(pair_thumb)) if pair_thumb else 0.0
+    world_diversity = round(0.45 * hist_div + 0.55 * min(1.0, thumb_div * 3.0), 3)
+    clusters: list[tuple[np.ndarray, np.ndarray]] = []
+    for h, t in zip(hists, thumbs):
+        if not any((float(np.abs(h - ch).sum() / 2.0) < 0.22 and float(np.abs(t - ct).mean()) < 0.12) for ch, ct in clusters):
+            clusters.append((h, t))
+    distinct_acts = len(clusters)
 
     sc = subprocess.run(
         ["ffmpeg", "-v", "info", "-i", str(mp4_path), "-vf", "select='gt(scene,0.18)',showinfo", "-f", "null", "-"],
@@ -95,6 +122,15 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
         failures.append(f"KINETIC {kinetic_pct:.1f}% < {thresholds['minKineticPct']:.1f}% (insufficient moving pixels)")
     if diff_p50 < float(thresholds["minDiffP50"]):
         failures.append(f"DIFF_P50 {diff_p50:.2f} < {thresholds['minDiffP50']:.2f} (weak optical motion energy)")
+    if "minMotionMean" in thresholds and motion_mean < float(thresholds["minMotionMean"]):
+        failures.append(f"MOTION_MEAN {motion_mean:.2f} < {thresholds['minMotionMean']:.2f} (flat pacing vs IMAX refs)")
+    if dur >= 15.0:
+        if "minThumbDiv" in thresholds and thumb_div < float(thresholds["minThumbDiv"]):
+            failures.append(f"THUMB_DIV {thumb_div:.3f} < {thresholds['minThumbDiv']:.3f} (single-void / unchanging framing across acts — L098)")
+        if "minWorldDiversity" in thresholds and world_diversity < float(thresholds["minWorldDiversity"]):
+            failures.append(f"WORLD_DIVERSITY {world_diversity:.3f} < {thresholds['minWorldDiversity']:.3f} (repeated world/lighting — L098)")
+        if "minDistinctActs" in thresholds and distinct_acts < int(thresholds["minDistinctActs"]):
+            failures.append(f"DISTINCT_ACTS {distinct_acts}/{win_count} < {int(thresholds['minDistinctActs'])} (needs distinct visual worlds — L098)")
     if lufs is not None and abs(lufs - float(thresholds["lufsTarget"])) > float(thresholds["lufsTol"]):
         failures.append(f"LUFS {lufs:.2f} outside {thresholds['lufsTarget']} +- {thresholds['lufsTol']}")
     if tp_db is not None and tp_db > float(thresholds["maxPeakDb"]):
@@ -103,17 +139,23 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
         failures.append(f"TRUE_CUTS_032 {len(hard_cuts)} > {int(thresholds['maxTrueCuts032'])} (too choppy vs Zack D. 0-3 continuous flow)")
 
     return {
-        "schemaVersion": "reel_motion_gate.v2",
+        "schemaVersion": "reel_motion_gate.v3",
         "file": str(mp4_path),
         "mode": mode,
         "ok": len(failures) == 0,
         "metrics": {
             "durationSec": round(dur, 2),
             "lumaMean": round(luma_mean, 1),
+            "motionMean": round(motion_mean, 2),
             "diffP50": round(diff_p50, 2),
             "diffP90": round(diff_p90, 2),
             "staticPct": round(static_pct, 1),
             "kineticPct": round(kinetic_pct, 1),
+            "histDiv": round(hist_div, 3),
+            "thumbDiv": round(thumb_div, 3),
+            "worldDiversity": world_diversity,
+            "distinctActs": distinct_acts,
+            "windowCount": win_count,
             "cutsAt018": len(clean_cuts),
             "hardCutsAt032": len(hard_cuts),
             "aslSec": round(dur / max(1, len(clean_cuts) + 1), 2),
@@ -128,7 +170,7 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Viral-DNA Anti-Slideshow Motion/Luma/Loudness Gate.")
     ap.add_argument("mp4", type=Path)
-    ap.add_argument("--mode", choices=["default", "continuous_3d", "dark_noir_macro", "zack_explainer_3d"], default="default")
+    ap.add_argument("--mode", choices=["default", "continuous_3d", "dark_noir_macro", "zack_explainer_3d", "hybrid_imax_no_ai"], default="default")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
 
@@ -140,8 +182,9 @@ def main(argv: list[str] | None = None) -> int:
         m = rep["metrics"]
         print(
             f"REEL MOTION GATE [{status}] ({rep['mode']}): "
-            f"luma={m['lumaMean']} diff_p50={m['diffP50']} static={m['staticPct']}% "
-            f"kinetic={m['kineticPct']}% asl={m['aslSec']}s lufs={m['lufs']} tp={m['truePeakDb']}"
+            f"luma={m['lumaMean']} mean={m['motionMean']} p50={m['diffP50']} static={m['staticPct']}% "
+            f"kinetic={m['kineticPct']}% wdiv={m['worldDiversity']} acts={m['distinctActs']}/{m['windowCount']} "
+            f"asl={m['aslSec']}s lufs={m['lufs']} tp={m['truePeakDb']}"
         )
         for f in rep["failures"]:
             print(f"  - {f}")
