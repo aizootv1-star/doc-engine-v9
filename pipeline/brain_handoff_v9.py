@@ -40,6 +40,13 @@ MANIFEST_PATH = CONFIG_DIR / "style_picker_manifest.json"
 TASTE_LOG_PATH = CONFIG_DIR / "TASTE_VERDICTS.jsonl"
 
 BANNED_CAPTIONS = frozenset({"hormozi_pop", "high_contrast_pill"})
+HALATION_BANNED_LOOKS = frozenset({
+    "dark_liquid_glass", "light_glass_interrupt", "semiconductor_noir",
+    "hardware_gallery_light", "clean_science_editorial", "medical_clinical_3d",
+    "ocean_subsea_geo", "finance_saas_editorial", "stylized_cartoon_clay",
+})
+ZERO_FOG_ENVS = frozenset({"vacuum_space", "cleanroom_iso1", "macro_tabletop"})
+LUTS_DIR = CONFIG_DIR.parent / "assets" / "luts"
 HARD_POLICY_LOCKS = {
     "blenderAllowed": False,
     "aiVideoAllowed": False,
@@ -114,6 +121,29 @@ def validate_style_pick(pick: dict[str, Any], manifest: dict[str, Any], label: s
     return errs
 
 
+def validate_cinema_spec(spec: dict[str, Any], label: str = "mindPlan.cinemaSpec") -> list[str]:
+    errs: list[str] = []
+    lut = str(spec.get("lutCube") or "none").strip()
+    if lut and lut.lower() != "none":
+        p1 = LUTS_DIR / (lut if lut.endswith(".cube") else f"{lut}.cube")
+        if not (p1.is_file() or Path(lut).is_file()):
+            errs.append(f"{label}: lutCube '{lut}' not found in assets/luts/")
+    hal = spec.get("halation") or {}
+    if isinstance(hal, dict):
+        if float(hal.get("strength", 0.0)) > 0.18:
+            errs.append(f"{label}: halation.strength > 0.18 ceiling")
+        if hal.get("enabled") is True:
+            look = str(spec.get("lookProfile") or "")
+            if look in HALATION_BANNED_LOOKS and not spec.get("halationOverrideReason"):
+                errs.append(f"{label}: halation.enabled=true is banned on '{look}' (cyan/glass/cleanroom guard)")
+    atm = spec.get("atmosphere") or {}
+    if isinstance(atm, dict) and atm.get("fog") is True:
+        env_cls = str(atm.get("environmentClass") or "")
+        if env_cls in ZERO_FOG_ENVS:
+            errs.append(f"{label}: atmosphere.fog=true is forbidden in '{env_cls}'")
+    return errs
+
+
 def validate_handoff(doc: dict[str, Any], manifest: dict[str, Any] | None = None) -> list[str]:
     errs = validate_schema(doc)
     pl = doc.get("policyLocks") or {}
@@ -124,6 +154,8 @@ def validate_handoff(doc: dict[str, Any], manifest: dict[str, Any] | None = None
     if isinstance(mp, dict):
         if str(mp.get("captionPreset") or "") in BANNED_CAPTIONS:
             errs.append(f"mindPlan.captionPreset '{mp.get('captionPreset')}' is permanently banned (box/pill).")
+        if isinstance(mp.get("cinemaSpec"), dict):
+            errs.extend(validate_cinema_spec(mp["cinemaSpec"], "mindPlan.cinemaSpec"))
         man = manifest or load_style_manifest()
         ps = mp.get("primaryStyle") or {}
         if isinstance(ps, dict):
@@ -131,6 +163,8 @@ def validate_handoff(doc: dict[str, Any], manifest: dict[str, Any] | None = None
         for idx, w in enumerate(mp.get("worlds") or []):
             if isinstance(w, dict) and isinstance(w.get("stylePick"), dict):
                 errs.extend(validate_style_pick(w["stylePick"], man, f"mindPlan.worlds[{idx}].stylePick"))
+            if isinstance(w, dict) and isinstance(w.get("cinemaSpec"), dict):
+                errs.extend(validate_cinema_spec(w["cinemaSpec"], f"mindPlan.worlds[{idx}].cinemaSpec"))
     return errs
 
 
@@ -373,6 +407,8 @@ def compile_from_audio_clock(episode_dir: Path) -> dict[str, Any]:
         "compute_target": mp["computeSpine"],
         "audio_preset": mp["audioPreset"],
         "caption_preset": mp["captionPreset"],
+        "cinema_spec": mp.get("cinemaSpec") or {},
+        "hdr_post_applied": bool((mp.get("cinemaSpec") or {}).get("enableV103", mp["computeSpine"] == "colab_t4_stage_engine")),
         "benchmark_floor": doc["benchmarkFloor"],
         "shots": shots,
     }

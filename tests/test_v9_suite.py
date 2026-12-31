@@ -5801,6 +5801,80 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn('$EP_DIR/stills', ship_sh)
         self.assertIn('$EP_DIR/qa', ship_sh)
 
+    def test_111_v10_3_cinema_realism_stack_and_profile_qa(self) -> None:
+        """Verify L107-L109: GLSL3 film/dof/lighting/world/physics ESM stack, cinema-qa & cinemaSpec validation."""
+        import subprocess
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import brain_handoff_v9 as bh  # type: ignore
+        import cinema_realism_qa as cqa  # type: ignore
+
+        rt_files = [
+            "src/runtime/stage_engine.js",
+            "src/runtime/film_grade_stack.js",
+            "src/runtime/dof_optics_pass.js",
+            "src/runtime/cinema_lighting_rig.js",
+            "src/runtime/world_realism_kit.js",
+            "src/runtime/physics_camera_kit.js",
+        ]
+        for rf in rt_files:
+            subprocess.run(["node", "--check", str(ROOT_DIR / rf)], check=True)
+
+        # Runtime check: opt-in halation gate + zero cyan contamination + audit snapshot + legacy default false
+        js_check = subprocess.run(
+            [
+                "node", "--input-type=module", "-e",
+                (
+                    "import { resolveHalationConfig, createIdentityLut3D } from './src/runtime/film_grade_stack.js';"
+                    "import { buildStageAuditSnapshot } from './src/runtime/stage_engine.js';"
+                    "import { applyFocusBreathingFov } from './src/runtime/dof_optics_pass.js';"
+                    "import { criticallyDampedSpring, bakeVerletChain, verticalFovFromMm } from './src/runtime/physics_camera_kit.js';"
+                    "const hOff = resolveHalationConfig({ lookProfile: 'medical_clinical_3d' });"
+                    "const hBan = resolveHalationConfig({ lookProfile: 'dark_liquid_glass', halation: { enabled: true, strength: 0.14 } });"
+                    "const hOk = resolveHalationConfig({ lookProfile: 'crime_noir_dossier', halation: { enabled: true, strength: 0.9 } });"
+                    "const lut = createIdentityLut3D();"
+                    "const v = bakeVerletChain([0,2,0], [1,2,0], 10, 30, 12, 0.04);"
+                    "const aud = buildStageAuditSnapshot({ v103Active: true, subRtSamples: 0, boxedHudViolations: 0, capsuleViolations: 0, ctBlobViolations: 0 });"
+                    "const ok = !hOff.enabled && !hBan.enabled && hOk.enabled && hOk.strength === 0.18 && lut.image.width === 2 "
+                    "&& aud.ok && v.sampleNode(5, 6).length === 3 && applyFocusBreathingFov(40, 0.5) > 40 "
+                    "&& criticallyDampedSpring(2.0, 10.0) > 0.99 && verticalFovFromMm(50) > 20;"
+                    "if (!ok) { console.error({ hOff, hBan, hOk, aud }); process.exit(1); }"
+                    "console.log('V103_RUNTIME_OK');"
+                ),
+            ],
+            cwd=str(ROOT_DIR),
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(js_check.returncode, 0, js_check.stdout + js_check.stderr)
+        self.assertIn("V103_RUNTIME_OK", js_check.stdout)
+
+        # cinemaSpec validation: reject missing LUT, halation > 0.18, cyan halation, macro fog
+        self.assertTrue(bh.validate_cinema_spec({"lutCube": "missing_nonexistent.cube"}))
+        self.assertTrue(bh.validate_cinema_spec({"lookProfile": "medical_clinical_3d", "halation": {"enabled": True, "strength": 0.10}}))
+        self.assertTrue(bh.validate_cinema_spec({"lookProfile": "crime_noir_dossier", "halation": {"enabled": True, "strength": 0.25}}))
+        self.assertTrue(bh.validate_cinema_spec({"atmosphere": {"environmentClass": "macro_tabletop", "fog": True}}))
+        self.assertEqual(
+            bh.validate_cinema_spec({
+                "enableV103": True,
+                "lookProfile": "crime_noir_dossier",
+                "lutCube": "cg_cinema_dark.cube",
+                "halation": {"enabled": True, "thresh": 1.10, "strength": 0.12},
+                "atmosphere": {"environmentClass": "interior_studio", "fog": True},
+            }),
+            [],
+        )
+
+        # Pure NumPy+PIL profile-gated QA: silky liquid glass skips DoF/halation & passes low microTexStd
+        rng = np.random.default_rng(7)
+        grad = np.linspace(12.0, 210.0, 240, dtype=np.float32)[:, None, None]
+        glass_rgb = np.clip(np.repeat(np.repeat(grad, 180, axis=1), 3, axis=2) + rng.normal(0, 2.0, (240, 180, 3)), 0, 255).astype(np.uint8)
+        g_rep = cqa.analyze_rgb_frame(glass_rgb, profile="liquid_glass_saas", f_stop=1.8, focal_mm=85.0)
+        self.assertTrue(g_rep["ok"], g_rep)
+        self.assertTrue(g_rep["checks"]["dofBlurRatio"].get("skipped"))
+        self.assertTrue(g_rep["checks"]["halationRatio"].get("skipped"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

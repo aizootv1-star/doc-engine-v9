@@ -6,6 +6,33 @@
  * - Immutable Top-Layer Zero-Reflow Chromium HarfBuzz Devanagari Caption Compositor
  */
 import * as THREE from "three";
+import { FilmGradeStack, resolveHalationConfig } from "./film_grade_stack.js";
+import { DofOpticsPass, applyFocusBreathingFov, createSafeDepthTexture } from "./dof_optics_pass.js";
+import { buildDarkStudioPmrem, attachCinemaKeyAndRimRig, createContactShadowDisc, createTyndallBeamCard } from "./cinema_lighting_rig.js";
+import { applyScaleGatedFog, applyMicroSurfaceBreakup, scatterGroundedBatchedProps, createSunSyncedSky } from "./world_realism_kit.js";
+import { FOCAL_LADDER, verticalFovFromMm, criticallyDampedSpring, bakeRapierSimulation, bakeVerletChain, beatImpulseEnvelope } from "./physics_camera_kit.js";
+
+export {
+  FilmGradeStack,
+  resolveHalationConfig,
+  DofOpticsPass,
+  applyFocusBreathingFov,
+  createSafeDepthTexture,
+  buildDarkStudioPmrem,
+  attachCinemaKeyAndRimRig,
+  createContactShadowDisc,
+  createTyndallBeamCard,
+  applyScaleGatedFog,
+  applyMicroSurfaceBreakup,
+  scatterGroundedBatchedProps,
+  createSunSyncedSky,
+  FOCAL_LADDER,
+  verticalFovFromMm,
+  criticallyDampedSpring,
+  bakeRapierSimulation,
+  bakeVerletChain,
+  beatImpulseEnvelope,
+};
 
 const HALTON_4 = [
   [-0.25, -0.33],
@@ -380,4 +407,113 @@ export class TemporalMotionBlurRenderer {
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.finalScene, this.orthoCam);
   }
+}
+
+/**
+ * Opt-in v10.3 5-pass Cinema Pipeline (`enableV103` defaults strictly to `false` for zero legacy regression).
+ * Wires `samples: 0` + `NearestFilter` DepthTexture -> 16-tap Vogel Bokeh DoF -> Dual-Kawase bloom / gated halation
+ * -> `cgAgxPunchy` / `cgKhronosNeutral` DRT + 3D LUT + CA + cos^4 vignette + dye-cloud grain + IGN/TPDF.
+ */
+export function buildStageAuditSnapshot(info = {}) {
+  return {
+    ok: info.boxedHudViolations === 0 && info.capsuleViolations === 0 && info.ctBlobViolations === 0 && info.subRtSamples === 0,
+    v103Active: Boolean(info.v103Active),
+    drtMode: info.drtMode || "agx_punchy",
+    rendererToneMapping: info.rendererToneMapping || "NoToneMapping",
+    subRtSamples: Number(info.subRtSamples ?? 0),
+    depthTextureNearest: info.depthTextureNearest !== false,
+    halationEnabled: Boolean(info.halationEnabled),
+    lutLoaded: info.lutLoaded || "none",
+    dofEnabled: Boolean(info.dofEnabled),
+    drawCalls: Number(info.drawCalls ?? 0),
+    batchedMeshCount: Number(info.batchedMeshCount ?? 0),
+    boxedHudViolations: Number(info.boxedHudViolations ?? 0),
+    capsuleViolations: Number(info.capsuleViolations ?? 0),
+    ctBlobViolations: Number(info.ctBlobViolations ?? 0),
+    devanagariInkPx: Number(info.devanagariInkPx ?? 0),
+  };
+}
+
+export function createCinemaPipeline(renderer, scene, camera, width, height, opts = {}) {
+  const spec = opts.cinemaSpec || {};
+  const enableV103 = Boolean(opts.enableV103 || opts.cinemaProfile || opts.cinemaSpec);
+  if (!enableV103) {
+    return {
+      v103Active: false,
+      legacyRenderer: new TemporalMotionBlurRenderer(renderer, width, height),
+      audit: () => buildStageAuditSnapshot({ v103Active: false }),
+      dispose: () => {},
+    };
+  }
+
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const depthTex = createSafeDepthTexture(width, height);
+  const subRT = new THREE.WebGLRenderTarget(width, height, {
+    type: THREE.HalfFloatType,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    samples: 0, // Mandatory with DepthTexture on WebGL2 ANGLE/EGL
+    depthBuffer: true,
+    depthTexture: depthTex,
+  });
+
+  const focalMm = Number(spec.focalMm ?? 50);
+  const fStop = Number(spec.fStop ?? 2.8);
+  const dofPass = new DofOpticsPass(renderer, width, height, {
+    enabled: fStop < 5.6,
+    focalMm,
+    fStop,
+    focusDistM: Number(spec.focusDistM ?? 2.4),
+    near: camera.near,
+    far: camera.far,
+  });
+  const filmStack = new FilmGradeStack(renderer, width, height, spec);
+  const baseFov = camera.fov || verticalFovFromMm(focalMm);
+
+  return {
+    v103Active: true,
+    subRT,
+    depthTex,
+    dofPass,
+    filmStack,
+    renderFrame(frameIdx, focusDistM = Number(spec.focusDistM ?? 2.4), blackFloorRgb = null) {
+      if (camera.isPerspectiveCamera) {
+        camera.fov = applyFocusBreathingFov(baseFov, focusDistM);
+        camera.updateProjectionMatrix();
+      }
+      renderer.setRenderTarget(subRT);
+      renderer.clear();
+      renderer.render(scene, camera);
+      const afterDof = dofPass.render(subRT.texture, depthTex, camera, focusDistM);
+      filmStack.render(afterDof, frameIdx, blackFloorRgb);
+    },
+    audit(extra = {}) {
+      let batchedCount = 0;
+      if (scene && typeof scene.traverse === "function") {
+        scene.traverse((obj) => {
+          if (obj && obj.isBatchedMesh) batchedCount += 1;
+        });
+      }
+      return buildStageAuditSnapshot({
+        v103Active: true,
+        drtMode: filmStack.drtMode,
+        rendererToneMapping: renderer.toneMapping === THREE.NoToneMapping ? "NoToneMapping" : String(renderer.toneMapping),
+        subRtSamples: subRT.samples || 0,
+        depthTextureNearest: depthTex.minFilter === THREE.NearestFilter && depthTex.magFilter === THREE.NearestFilter,
+        halationEnabled: filmStack.halationCfg.enabled,
+        lutLoaded: filmStack.lutLoaded,
+        dofEnabled: dofPass.enabled,
+        drawCalls: renderer.info?.render?.calls ?? 0,
+        batchedMeshCount: batchedCount,
+        ...extra,
+      });
+    },
+    dispose() {
+      subRT.dispose();
+      depthTex.dispose();
+      dofPass.dispose();
+      filmStack.dispose();
+    },
+  };
 }

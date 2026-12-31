@@ -1134,6 +1134,36 @@
       "fix": "Added config/brain_handoff.schema.json, config/style_picker_manifest.json (built via style_catalog_v9.py manifest across all 1,087 styles/9 engines), pipeline/brain_handoff_v9.py (export-brief/import-mind/compile/import-critique/validate/status/next-prompt, userApprovedLock=True), factory.py handoff CLI, --v10-handoff zero-phone guard in run_episode_v9.py, .github/workflows/prep-cloud.yml (GH Release ep-relay), plan/stills/qa copy in scripts/ship_and_fetch_v9.sh, synced visual_script_v10.py to 1,087, and fixed brain_bridge.py visible-input focus/poll; locked BH-052..BH-055.",
       "checkType": "file_exists",
       "target": "pipeline/brain_handoff_v9.py"
+    },
+    {
+      "id": "L107",
+      "date": "2026-12-31",
+      "severity": "HIGH",
+      "title": "v10.3 GLSL3 5-pass film_grade_stack.js + dof_optics_pass.js (opt-in halation, 2x2x2 Data3DTexture, safe DepthTexture)",
+      "rootCause": "stage_engine.js previously rendered bare cgAgxPunchy + white-noise hash12 grain without Dual-Kawase bloom, warm-red opt-in film halation, Khronos PBR Neutral DRT switch, trilinear 3D .cube LUT sampling, luma-weighted 35mm dye-cloud grain, IGN/TPDF anti-banding dither, or thin-lens rack-focus Bokeh DoF.",
+      "fix": "Built pure ESM THREE.GLSL3 src/runtime/film_grade_stack.js (strict opt-in halation blocked on cyan/UI/cleanroom/glass/medical profiles, 2x2x2 identity Data3DTexture fallback, 1.35px dye-cloud grain, IGN/TPDF dither) and src/runtime/dof_optics_pass.js (NearestFilter samples:0 DepthTexture, 16-tap Vogel disc with foreground-bleed guard, +-2.5% focus breathing, auto-bypass fStop>=5.6); locked BH-056..058/060.",
+      "checkType": "file_exists",
+      "target": "src/runtime/film_grade_stack.js"
+    },
+    {
+      "id": "L108",
+      "date": "2026-12-31",
+      "severity": "HIGH",
+      "title": "v10.3 pure ESM cinema_lighting_rig.js, world_realism_kit.js & physics_camera_kit.js (GroundedSkybox, BatchedMesh, pre-baked Rapier/Verlet)",
+      "rootCause": "stage_engine.js lacked procedural dark-studio HDR softbox PMREM + negative-fill flags, RectAreaLight LTC + tight-frustum PCFShadowMap/CSM, SH bounce LightProbe, micro-roughness breakup, THREE.BatchedMesh multi-prop scatter, sun-synced Sky + scale-gated fog, and seek-safe pre-baked Rapier/Verlet physics.",
+      "fix": "Built src/runtime/cinema_lighting_rig.js (GroundedSkybox, LightProbeGenerator, contact-shadow disc, scale-gated Tyndall beams), src/runtime/world_realism_kit.js (smudge/micro-grain roughness breakup, BatchedMesh -0.003m sink, sun-synced Rayleigh+Mie Sky, scale-gated Fog), and src/runtime/physics_camera_kit.js (O(1) Float32Array Rapier pose bake, critically-damped springs, 12-node Verlet, focal ladder, beat_this impulses); locked BH-059.",
+      "checkType": "file_exists",
+      "target": "src/runtime/cinema_lighting_rig.js"
+    },
+    {
+      "id": "L109",
+      "date": "2026-12-31",
+      "severity": "HIGH",
+      "title": "v10.3 profile-gated pipeline/cinema_realism_qa.py + mindPlan.cinemaSpec validation & stage_engine createCinemaPipeline",
+      "rootCause": "Global realism thresholds false-fail silky liquid glass, cleanroom wafers, and wide 24mm f/5.6 establishing shots, and Mind lacked a validated cinemaSpec contract controlling look, lens, fStop, opt-in halation, .cube LUT, fog & weather per world.",
+      "fix": "Added pure NumPy/PIL pipeline/cinema_realism_qa.py (5 profile-gated bands, factory.py cinema-qa), extended brain_handoff.schema.json & brain_handoff_v9.py with validated mindPlan.cinemaSpec (blocks missing LUTs, halation >0.18, cyan-profile halation, macro/cleanroom fog), and wired opt-in createCinemaPipeline + buildStageAuditSnapshot into src/runtime/stage_engine.js; locked BH-061.",
+      "checkType": "file_exists",
+      "target": "pipeline/cinema_realism_qa.py"
     }
   ]
 }

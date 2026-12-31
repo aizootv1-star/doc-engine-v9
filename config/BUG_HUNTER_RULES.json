@@ -589,6 +589,72 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Stage worktree MUST copy $EP_DIR/plan, stills & qa so GATE-06 stills_approved.json and GATE-10 render_ticket.json arrive on Cloud (L106)."
+    },
+    {
+      "id": "BH-056",
+      "lessonId": "L107",
+      "severity": "CRITICAL",
+      "globs": ["src/runtime/film_grade_stack.js", "src/runtime/dof_optics_pass.js"],
+      "pattern": "#version 300 es",
+      "isRegex": false,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Never write '#version 300 es' inside ShaderMaterial({ glslVersion: THREE.GLSL3 }) strings; Three.js r187 prepends it automatically (L107)."
+    },
+    {
+      "id": "BH-057",
+      "lessonId": "L107",
+      "severity": "CRITICAL",
+      "globs": ["src/runtime/film_grade_stack.js"],
+      "pattern": "Data3DTexture",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep 2x2x2 identity Data3DTexture fallback bound to sampler3D uLut3D so WebGL2 never throws incomplete texture errors (L107)."
+    },
+    {
+      "id": "BH-058",
+      "lessonId": "L107",
+      "severity": "CRITICAL",
+      "globs": ["src/runtime/dof_optics_pass.js"],
+      "pattern": "NearestFilter",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "WebGL2 DepthTexture requires NearestFilter and samples:0 on HalfFloat render targets for ANGLE/EGL completeness (L107)."
+    },
+    {
+      "id": "BH-059",
+      "lessonId": "L108",
+      "severity": "HIGH",
+      "globs": ["src/runtime/cinema_lighting_rig.js"],
+      "pattern": "new GroundProjectedEnv",
+      "isRegex": false,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Use GroundedSkybox from three/examples/jsm/objects/GroundedSkybox.js instead of deprecated GroundProjectedEnv (L108)."
+    },
+    {
+      "id": "BH-060",
+      "lessonId": "L107",
+      "severity": "HIGH",
+      "globs": ["src/runtime/film_grade_stack.js"],
+      "pattern": "HALATION_BANNED_PROFILES",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep warm-red film halation strictly opt-in and blocked on cyan/UI/cleanroom/liquid-glass profiles (L107)."
+    },
+    {
+      "id": "BH-061",
+      "lessonId": "L109",
+      "severity": "HIGH",
+      "globs": ["pipeline/cinema_realism_qa.py"],
+      "pattern": "import cv2",
+      "isRegex": false,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Keep cinema_realism_qa.py pure NumPy+PIL (zero cv2) so it runs natively on Termux ARM64 (L109)."
     }
   ]
 }
