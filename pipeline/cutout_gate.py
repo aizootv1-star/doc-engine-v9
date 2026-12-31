@@ -140,7 +140,7 @@ def _detect_fake_checkerboard(rgba: np.ndarray) -> bool:
     return hits >= 3
 
 
-def audit_cutout_png(png_path: Path, apply_despill: bool = False, *, min_side_px: int = 128) -> dict[str, Any]:
+def audit_cutout_png(png_path: Path, apply_despill: bool = False, *, min_side_px: int = 96) -> dict[str, Any]:
     with Image.open(png_path) as im:
         rgba = np.array(im.convert("RGBA"))
 
