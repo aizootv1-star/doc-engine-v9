@@ -5,11 +5,33 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 import time
 from pathlib import Path
 from typing import Any, Callable
 
 from v9_common import atomic_write_json, load_json
+
+_DIR_FULL_HASH_LIMIT = 8 * 1024 * 1024
+_SLICE_BYTES = 1 * 1024 * 1024
+
+
+def _hash_file_digest(fp: Path, h: "hashlib._Hash") -> None:
+    st = fp.stat()
+    h.update(str(st.st_size).encode("utf-8"))
+    if st.st_size <= _DIR_FULL_HASH_LIMIT:
+        with fp.open("rb") as f:
+            while chunk := f.read(65536):
+                h.update(chunk)
+    else:
+        # Fast 3-slice content digest for >8MB binaries catches same-size mutations without slow full reads
+        h.update(str(st.st_mtime_ns).encode("utf-8"))
+        with fp.open("rb") as f:
+            h.update(f.read(_SLICE_BYTES))
+            f.seek(max(0, (st.st_size // 2) - (_SLICE_BYTES // 2)))
+            h.update(f.read(_SLICE_BYTES))
+            f.seek(max(0, st.st_size - _SLICE_BYTES))
+            h.update(f.read(_SLICE_BYTES))
 
 
 def _hash_value(val: Any, h: "hashlib._Hash") -> None:
@@ -21,9 +43,12 @@ def _hash_value(val: Any, h: "hashlib._Hash") -> None:
                     h.update(chunk)
         elif val.is_dir():
             for child in sorted(val.rglob("*")):
-                if child.is_file():
-                    h.update(child.relative_to(val).as_posix().encode("utf-8"))
-                    h.update(str(child.stat().st_size).encode("utf-8"))
+                if not child.is_file():
+                    continue
+                if child.name == ".dag_state.json" or child.name.startswith(".dag_state.corrupt.") or "__pycache__" in child.parts:
+                    continue
+                h.update(child.relative_to(val).as_posix().encode("utf-8"))
+                _hash_file_digest(child, h)
     elif isinstance(val, dict):
         h.update(b"{")
         for k in sorted(val.keys()):
@@ -54,7 +79,17 @@ class V9DagRunner:
         self.episode_dir = episode_dir
         self.state_path = episode_dir / ".dag_state.json"
         if self.state_path.exists():
-            self.state: dict[str, Any] = load_json(self.state_path)
+            try:
+                loaded = load_json(self.state_path)
+                self.state = loaded if isinstance(loaded, dict) and isinstance(loaded.get("stages"), dict) else {"version": "v9", "stages": {}}
+            except (json.JSONDecodeError, OSError, TypeError, ValueError) as exc:
+                bak = self.state_path.with_name(f".dag_state.corrupt.{int(time.time())}.bak")
+                try:
+                    self.state_path.replace(bak)
+                except OSError:
+                    pass
+                print(f"WARN: quarantined corrupt dag_state -> {bak.name} ({exc})", file=sys.stderr)
+                self.state = {"version": "v9", "stages": {}}
         else:
             self.state = {"version": "v9", "stages": {}}
 

@@ -264,7 +264,12 @@ def run_serial_pipeline(
         elif not compact:
             print(f"  (cached tsc {tsc_fp[:12]})")
         _run(["python3", "pipeline/preflight_v9.py", "--episode", str(ep_json), "--strict"], compact=True)
-        _run(["python3", "pipeline/ad_safety_gate.py", "--episode", str(ep_json), "--packaging", str(ep_dir / "packaging.json")], compact=compact)
+        _run([
+            "python3", "pipeline/ad_safety_gate.py",
+            "--episode", str(ep_json),
+            "--packaging", str(ep_dir / "packaging.json"),
+            "--ledger", str(ledger_path),
+        ], compact=compact)
         fg_cmd = ["python3", "pipeline/factory_gate.py", "--episode", str(ep_json)]
         if allow_template_demo:
             fg_cmd.append("--allow-template-demo")

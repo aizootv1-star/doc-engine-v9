@@ -81,19 +81,19 @@ jobs:
       has_prisma_shots: ${{ steps.meta.outputs.has_prisma_shots }}
       prisma_matrix: ${{ steps.meta.outputs.prisma_matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.stage_ref }}
           fetch-depth: 1
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "22"
           cache: "pnpm"
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -109,7 +109,7 @@ jobs:
           fc-cache -f
           fc-list :lang=hi | grep -qi Noto
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             ~/.cache/pip
@@ -259,7 +259,7 @@ jobs:
           python3 pipeline/critic_5still_gate.py --dir /tmp/critic_stills
 
       - name: Upload prepared audio & props
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: prep-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}
@@ -268,26 +268,27 @@ jobs:
     needs: precheck-and-audio
     if: needs.precheck-and-audio.outputs.has_cpu_engines == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.stage_ref }}
           fetch-depth: 1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "22"
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: prep-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             ~/.cache/pip
@@ -314,7 +315,7 @@ jobs:
       - name: Restore cached google/vrooom ICD (only when webgpu-vrooom used)
         id: vrooom_cache
         if: steps.vrooom_check.outputs.needed == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: "${{ runner.temp }}/vrooom_dist"
           key: "vrooom-so-linux-x86_64-cf2c4ab843e73f35e0e6b9fbb77a34255262ed87"
@@ -535,7 +536,7 @@ jobs:
                   list(pool.map(_run_cpu_shot, shots))
           PY
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cpu-shots-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots/
@@ -544,20 +545,21 @@ jobs:
     needs: precheck-and-audio
     if: needs.precheck-and-audio.outputs.has_prisma_shots == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: true
       max-parallel: 8
       matrix:
         job: ${{ fromJson(needs.precheck-and-audio.outputs.prisma_matrix) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.stage_ref }}
           fetch-depth: 1
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: "${{ runner.temp }}/prisma_bin_cache"
           key: "prisma-studio-x86_64-${{ hashFiles('vendor/prisma_render/**') }}"
@@ -610,7 +612,7 @@ jobs:
               --frame-end "${{ matrix.job.frame_end }}" \
               --frames-dir "$OUT_DIR/frames"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: prisma-shard-${{ inputs.dispatch_uuid }}-${{ matrix.job.beat_id }}-${{ matrix.job.shard_idx }}
           path: prisma_out/
@@ -619,21 +621,22 @@ jobs:
     needs: [precheck-and-audio, pre-render-prisma]
     if: always() && needs.precheck-and-audio.outputs.has_prisma_shots == 'true' && needs.pre-render-prisma.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.stage_ref }}
           fetch-depth: 1
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install FFmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg || true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: prep-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: prisma-shard-${{ inputs.dispatch_uuid }}-*
           merge-multiple: true
@@ -668,7 +671,7 @@ jobs:
                           "--fps", str(s.get("prisma_fps", s.get("fps", 24))),
                       ], check=True)
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: prisma-shots-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots/
@@ -677,19 +680,20 @@ jobs:
     needs: [precheck-and-audio, pre-render-cpu-engines, stitch-prisma-shots]
     if: always() && inputs.stills_only == true && needs.precheck-and-audio.result == 'success' && (needs.pre-render-cpu-engines.result == 'success' || needs.pre-render-cpu-engines.result == 'skipped') && (needs.stitch-prisma-shots.result == 'success' || needs.stitch-prisma-shots.result == 'skipped')
     runs-on: ubuntu-latest
+    timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.stage_ref }}
           fetch-depth: 1
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: "22"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-remotion-pw
@@ -701,16 +705,16 @@ jobs:
           pnpm install --no-frozen-lockfile --config.dangerously-allow-all-builds=true || pnpm install --no-frozen-lockfile
           python3 -m pip install -q numpy pillow
           npx remotion browser ensure
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: prep-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: needs.precheck-and-audio.outputs.has_cpu_engines == 'true'
         with:
           name: cpu-shots-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots/
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: needs.precheck-and-audio.outputs.has_prisma_shots == 'true'
         with:
           name: prisma-shots-${{ inputs.dispatch_uuid }}
@@ -799,7 +803,7 @@ jobs:
           sheet.save("preview_stills/sheet_12beats.jpg", quality=92)
           sheet.save("preview_stills/contact_sheet.jpg", quality=92)
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: preview-stills-${{ inputs.episode_slug }}-${{ inputs.dispatch_uuid }}
           path: preview_stills/
@@ -814,19 +818,19 @@ jobs:
       matrix:
         shard: ${{ fromJson(needs.precheck-and-audio.outputs.shard_matrix) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.stage_ref }}
           fetch-depth: 1
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "22"
           cache: "pnpm"
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             assets/textures
@@ -834,7 +838,7 @@ jobs:
             assets/3d/xbot_rigged.glb
           key: v9-cc0-3d-v1
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             ~/.cache/ms-playwright
@@ -860,19 +864,19 @@ jobs:
           ln -sfn ../episodes public/episodes
           npx remotion browser ensure
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: prep-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: needs.precheck-and-audio.outputs.has_cpu_engines == 'true'
         continue-on-error: true
         with:
           name: cpu-shots-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}/assets_raw/engine_shots
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: needs.precheck-and-audio.outputs.has_prisma_shots == 'true'
         with:
           name: prisma-shots-${{ inputs.dispatch_uuid }}
@@ -938,7 +942,7 @@ jobs:
             --timeout=120000 \
             --concurrency="$CONC"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: shard-${{ inputs.dispatch_uuid }}-${{ matrix.shard.idx }}
           path: shard_${{ matrix.shard.idx }}.mp4
@@ -949,16 +953,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.stage_ref }}
           fetch-depth: 1
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: ~/.cache/pip
           key: ${{ runner.os }}-pip-stitch-${{ hashFiles('requirements.lock') }}
@@ -976,12 +980,12 @@ jobs:
           done
           python3 -m pip install -q numpy pillow scipy opencv-python-headless
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: prep-${{ inputs.dispatch_uuid }}
           path: episodes/${{ inputs.episode_slug }}
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: shard-${{ inputs.dispatch_uuid }}-*
           merge-multiple: true
@@ -1060,7 +1064,7 @@ jobs:
             --frames-dir qa_frames
 
       - name: Upload Verified 1440p Master & Look QA
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: master-${{ inputs.episode_slug }}-${{ inputs.dispatch_uuid }}
           path: |
@@ -1085,8 +1089,9 @@ jobs:
     needs: [preview-stills, stitch-and-conform]
     if: always() && !cancelled() && startsWith(inputs.stage_ref, 'stage-') && inputs.stills_only != true
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: Remove ephemeral staging branch cleanly

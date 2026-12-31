@@ -6782,6 +6782,74 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertIn('"maxPeakDb": -1.0', rmg_src)
         self.assertNotIn('"maxPeakDb": -0.3', rmg_src)
 
+    def test_120_stage09_workflows_node24_timeouts_dag_and_relay(self) -> None:
+        """Verify Stage #09 (L118): Node 24 pins, all job timeouts, 4x TP mux, relay audio QA, content-digest DAG & ship script."""
+        import subprocess
+        import sys as _sys
+        import yaml  # type: ignore
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import v9_dag as vd  # type: ignore
+
+        # 1. All 7 workflows parse cleanly, declare timeout-minutes on every job & zero EOL Node-20 action pins
+        wf_dir = ROOT_DIR / ".github" / "workflows"
+        wfs = sorted(wf_dir.glob("*.yml"))
+        self.assertEqual(len(wfs), 7)
+        eol_pins = (
+            "actions/checkout@v4", "actions/setup-node@v4", "actions/setup-python@v5",
+            "actions/cache@v4", "actions/cache/restore@v4", "actions/upload-artifact@v4",
+            "actions/download-artifact@v4", "pnpm/action-setup@v4",
+        )
+        for p in wfs:
+            txt = p.read_text(encoding="utf-8")
+            doc = yaml.safe_load(txt)
+            jobs = doc.get("jobs") or {}
+            self.assertTrue(jobs, f"{p.name} has zero jobs")
+            for jname, jbody in jobs.items():
+                tm = (jbody or {}).get("timeout-minutes")
+                self.assertIsInstance(tm, int, f"{p.name}:{jname} missing integer timeout-minutes")
+                self.assertTrue(1 <= tm <= 45, f"{p.name}:{jname} timeout {tm} out of [1,45]")
+            for bad in eol_pins:
+                self.assertNotIn(bad, txt, f"{p.name} still pins EOL {bad}")
+
+        prep_txt = (wf_dir / "prep-cloud.yml").read_text(encoding="utf-8")
+        for tok in ("omniasr", "audio_master_report.json", "truePeakDb", "lufs"):
+            self.assertIn(tok, prep_txt)
+        for wf_name in ("restitch-run.yml", "proof3d-stills.yml"):
+            wt = (wf_dir / wf_name).read_text(encoding="utf-8")
+            self.assertIn("aresample=192000,alimiter=limit=0.84", wt)
+            self.assertIn("-fps_mode cfr", wt)
+            self.assertNotIn("-vsync", wt)
+            self.assertNotIn("-shortest", wt)
+
+        # 2. v9_dag.py catches same-size mutations & self-heals corrupt .dag_state.json
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            sub = d / "assets"
+            sub.mkdir()
+            (sub / "a.txt").write_text("AAAA", encoding="utf-8")
+            fp1 = vd.compute_stage_fingerprint("s1", [sub], {})
+            (sub / "a.txt").write_text("BBBB", encoding="utf-8")  # exact same 4 bytes!
+            fp2 = vd.compute_stage_fingerprint("s1", [sub], {})
+            self.assertNotEqual(fp1, fp2)
+
+            (d / ".dag_state.json").write_text("{corrupt json", encoding="utf-8")
+            runner = vd.V9DagRunner(d)
+            out_f = d / "out.txt"
+            res = runner.run_stage("demo", [sub], [out_f], lambda: (out_f.write_text("ok", encoding="utf-8") and {"ok": True}))
+            self.assertEqual(res["status"], "executed")
+            baks = list(d.glob(".dag_state.corrupt.*.bak"))
+            self.assertEqual(len(baks), 1)
+
+        # 3. ship_and_fetch_v9.sh syntax + staging + run_episode_v9.py --ledger
+        ship_p = ROOT_DIR / "scripts" / "ship_and_fetch_v9.sh"
+        subprocess.run(["bash", "-n", str(ship_p)], check=True)
+        ship_txt = ship_p.read_text(encoding="utf-8")
+        for tok in ("bug-hunt --strict", "--packaging", "--ledger", "beat_grid.json", "audio_master_report.json", "asset_manifest.json", "CREDITS.md"):
+            self.assertIn(tok, ship_txt)
+        re_txt = (ROOT_DIR / "pipeline" / "run_episode_v9.py").read_text(encoding="utf-8")
+        self.assertIn('"--ledger", str(ledger_path)', re_txt)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

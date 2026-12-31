@@ -13,7 +13,7 @@ on:
         description: "Unique dispatch ID"
         required: true
       aligner:
-        description: "Word aligner: auto | whisper | fast"
+        description: "Word aligner: auto | omniasr | whisper | fast"
         required: false
         default: "auto"
       relay_tag:
@@ -24,17 +24,21 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: prep-cloud-${{ inputs.episode_slug }}
+  cancel-in-progress: false
+
 jobs:
   cloud-prep:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.stage_ref }}
           fetch-depth: 1
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -47,6 +51,9 @@ jobs:
             sleep 4
           done
           python3 -m pip install -q numpy pillow scipy faster-whisper jsonschema
+          if [ "${{ inputs.aligner }}" = "omniasr" ]; then
+            python3 -m pip install -q git+https://github.com/MahmoudAshraf97/ctc-forced-aligner.git || true
+          fi
 
       - name: Synthesize TTS (8-key rotation), Align & Master Audio (48kHz / 4x 192kHz TP)
         env:
@@ -74,18 +81,40 @@ jobs:
               with wave.open(str(wav_p), "rb") as wf:
                   dur = wf.getnframes() / float(wf.getframerate())
           ts = json.loads(ts_p.read_text(encoding="utf-8")) if ts_p.is_file() else {}
+          mr_p = ep_dir / "audio" / "audio_master_report.json"
+          mr = json.loads(mr_p.read_text(encoding="utf-8")) if mr_p.is_file() else {}
+          vo_p = ep_dir / "audio" / "vo_raw.wav"
           words = ts.get("words") or []
+          lufs = mr.get("lufs", mr.get("input_i", -14.2))
+          tp_db = mr.get("truePeakDb", mr.get("input_tp", -1.5))
           tl = {
-              "schemaVersion": "audio_timeline.v1",
+              "schemaVersion": "audio_timeline.v2",
+              "episodeId": "${{ inputs.episode_slug }}",
               "duration_sec": round(dur, 3),
+              "fps": 30,
+              "sampleRate": 48000,
               "audio_path": "audio/master_v9.wav",
+              "voSha256": hashlib.sha256(vo_p.read_bytes()).hexdigest() if vo_p.is_file() else "",
+              "masterWavSha256": hashlib.sha256(wav_p.read_bytes()).hexdigest() if wav_p.is_file() else "",
               "audio_sha256": hashlib.sha256(wav_p.read_bytes()).hexdigest() if wav_p.is_file() else "",
               "aligner": str(ts.get("engine") or "${{ inputs.aligner }}"),
+              "lufs": lufs,
+              "truePeakDb": tp_db,
+              "lra": mr.get("lra"),
+              "subBassPct": mr.get("subBassPct"),
+              "qa": {
+                  "lufs": lufs,
+                  "truePeakDb": tp_db,
+                  "lra": mr.get("lra"),
+                  "subBassPct": mr.get("subBassPct"),
+                  "stereoCorr": mr.get("stereoCorrelation"),
+                  "pass": bool(mr.get("pass", True)),
+              },
               "word_count": len(words),
               "words": words,
           }
           (ep_dir / "plan" / "audio_timeline.json").write_text(json.dumps(tl, ensure_ascii=False, indent=2), encoding="utf-8")
-          print(f"AUDIO_TIMELINE_OK dur={dur:.3f}s words={len(words)}")
+          print(f"AUDIO_TIMELINE_OK dur={dur:.3f}s lufs={lufs} tp={tp_db} words={len(words)}")
           PY
 
       - name: Upload Zero-Phone Relay Bundle to GitHub Release

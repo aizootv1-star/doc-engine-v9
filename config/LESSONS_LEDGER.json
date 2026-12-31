@@ -1244,6 +1244,16 @@
       "fix": "Fixed 5 ruff + 2 oxlint errors in cloud/; upgraded bug_hunter_v9 (cloud/ scanning, orphan lessonId/empty-glob/regex blockers), color_conform_v9 (-fps_mode cfr, ticket hdr_post_applied LUT/grade/grain skip), learn_v9 (atomic_write_json + dry-run self-test), cinema_realism_qa (compute_vel_jerk + 3-point 25/50/75% median), reel_motion_gate_v9 (-1.0 dBTP fallback), ticket_mint (enableV103 hdr_post_applied + already_grained + optional max_age_hours), factory.py approve-stills (episodeSha256), factory_gate.py (GATE-06-STILLS-STALE), qa_wall_v9 (WALL-11-CINEMA-REALISM); locked BH-096..BH-100.",
       "checkType": "file_exists",
       "target": "pipeline/cinema_realism_qa.py"
+    },
+    {
+      "id": "L118",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "Stage #09 Cloud Workflows, Relay, DAG & Zero-Phone Infra: Node 24 pins, timeouts, 4x TP mux, relay audio QA, content-digest DAG & SEBI ledger",
+      "rootCause": "All 7 workflows still used Node-20-era @v4/setup-python@v5 pins and several jobs lacked timeout-minutes/concurrency; prep-cloud.yml omitted omniasr and audio_master_report.json fields (lufs/truePeakDb) from audio_timeline.json; restitch-run.yml & proof3d-stills.yml used legacy 1x alimiter without -fps_mode cfr; ship_and_fetch_v9.sh omitted beat_grid/audio_master_report/asset_manifest/CREDITS.md and bug-hunt --strict; v9_dag.py hashed dirs by filename+st_size only and crashed on corrupt state; run_episode_v9.py omitted --ledger on ad_safety_gate.py.",
+      "fix": "Migrated all 7 workflows to verified Node 24 majors (checkout@v6, setup-node@v6, setup-python@v6, cache@v5, upload-artifact@v7, download-artifact@v8, pnpm/action-setup@v6), added timeout-minutes to all 18 jobs + concurrency groups, upgraded prep-cloud.yml (omniasr + audio_timeline.v2 with lufs/truePeakDb/lra), restitch-run.yml & proof3d-stills.yml (-fps_mode cfr + 4x 192kHz alimiter=0.84 + verify_post_aac_tp/cinema_realism_qa), ship_and_fetch_v9.sh (full staging + bug-hunt --strict + --packaging --ledger), run_episode_v9.py (--ledger), v9_dag.py (content-digest hashing + corrupt-state quarantine); locked BH-101..BH-105.",
+      "checkType": "file_exists",
+      "target": "pipeline/v9_dag.py"
     }
   ]
 }

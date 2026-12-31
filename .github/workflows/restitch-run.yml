@@ -24,15 +24,20 @@ permissions:
   contents: write
   actions: read
 
+concurrency:
+  group: restitch-${{ inputs.episode_slug }}
+  cancel-in-progress: false
+
 jobs:
   restitch:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 1
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -87,11 +92,12 @@ jobs:
 
           # Crisp 1080p Rec.709 inline-chat copy (fast mobile download, crisp quality)
           ffmpeg -y -v error -i "out_master/${EP_SLUG}_1440p.mp4" \
+            -fps_mode cfr \
             -vf "scale=${D_W}:${D_H}:flags=lanczos,setsar=1,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv" \
             -c:v libx264 -preset medium -crf 21 \
             -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
             -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off \
-            -c:a aac -b:a 192k -ar 48000 -af "alimiter=limit=0.82:attack=5:release=50:level=false" \
+            -c:a aac -b:a 192k -ar 48000 -af "aresample=192000,alimiter=limit=0.84:attack=3:release=40:asc=true:level=disabled,aresample=48000" \
             -movflags +faststart \
             "out_master/${EP_SLUG}_1080p.mp4"
 
@@ -112,6 +118,10 @@ jobs:
             echo "=== QA SUITE V9 ==="
             python3 pipeline/qa_suite_v9.py --episode "$EP_DIR/episode.v9.json" --mp4 "out_master/${EP_SLUG}_1080p.mp4" --frames-dir qa_frames
             echo "QA_SUITE_RC=$?"
+            echo "=== POST-AAC TP & CINEMA REALISM QA ==="
+            python3 -c 'from pathlib import Path; import sys; sys.path.insert(0,"pipeline"); from color_conform_v9 import verify_post_aac_tp; print("POST_AAC_TP_DB=", verify_post_aac_tp(Path("out_master/'"${EP_SLUG}"'_1080p.mp4"), -1.0))'
+            python3 pipeline/cinema_realism_qa.py "out_master/${EP_SLUG}_1080p.mp4" --profile imax_medical_hybrid
+            echo "CINEMA_QA_RC=$?"
           } 2>&1 | tee out_meta/qa_report.txt
           set -e
 

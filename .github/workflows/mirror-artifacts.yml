@@ -19,11 +19,16 @@ permissions:
   contents: write
   actions: read
 
+concurrency:
+  group: mirror-${{ inputs.target_branch }}
+  cancel-in-progress: false
+
 jobs:
   mirror:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 1
 

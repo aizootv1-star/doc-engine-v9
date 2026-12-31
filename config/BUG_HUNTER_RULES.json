@@ -1084,6 +1084,61 @@
       "mode": "forbid",
       "exclude": [],
       "fixHint": "Keep unified -1.0 dBTP ceiling fallback in reel_motion_gate_v9.py (L117)."
+    },
+    {
+      "id": "BH-101",
+      "lessonId": "L118",
+      "severity": "CRITICAL",
+      "globs": [".github/workflows/*.yml"],
+      "pattern": "actions/(?:checkout|setup-node|cache|upload-artifact|download-artifact)@v4|actions/setup-python@v5|pnpm/action-setup@v4",
+      "isRegex": true,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Use native Node 24 GitHub Action pins (checkout@v6, setup-node@v6, setup-python@v6, cache@v5, upload-artifact@v7, download-artifact@v8, pnpm/action-setup@v6) (L118)."
+    },
+    {
+      "id": "BH-102",
+      "lessonId": "L118",
+      "severity": "HIGH",
+      "globs": [".github/workflows/restitch-run.yml", ".github/workflows/proof3d-stills.yml"],
+      "pattern": "aresample=192000,alimiter=limit=0.84",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep 4x oversampled 192kHz alimiter=0.84 true-peak limiter across restitch-run.yml and proof3d-stills.yml (L118)."
+    },
+    {
+      "id": "BH-103",
+      "lessonId": "L118",
+      "severity": "HIGH",
+      "globs": ["scripts/ship_and_fetch_v9.sh"],
+      "pattern": "audio_master_report.json",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Stage Stage #05-#08 artifacts (audio_master_report.json, beat_grid.json, asset_manifest.json, CREDITS.md) in ship_and_fetch_v9.sh (L118)."
+    },
+    {
+      "id": "BH-104",
+      "lessonId": "L118",
+      "severity": "HIGH",
+      "globs": ["pipeline/run_episode_v9.py"],
+      "pattern": "\"--ledger\"",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Forward --ledger to ad_safety_gate.py in run_episode_v9.py Step 7 for SEBI 30-day lag checks (L118)."
+    },
+    {
+      "id": "BH-105",
+      "lessonId": "L118",
+      "severity": "HIGH",
+      "globs": ["pipeline/v9_dag.py"],
+      "pattern": "dag_state.corrupt",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep self-healing corrupt .dag_state.json recovery and content-digest directory hashing in v9_dag.py (L118)."
     }
   ]
 }

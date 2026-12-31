@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 1
 
@@ -71,7 +71,7 @@ jobs:
 
       - name: Cache compiled libvulkan_vrooom.so by pinned ref
         id: bin-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: "${{ runner.temp }}/vrooom_dist"
           key: "vrooom-so-linux-x86_64-${{ inputs.vrooom_ref }}"
@@ -129,7 +129,7 @@ jobs:
             done
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vrooom-icd-x86_64
           path: |
@@ -143,28 +143,28 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 1
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "22"
           cache: "pnpm"
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: vrooom-icd-x86_64
           path: "${{ runner.temp }}/vrooom_art"
 
       - name: Restore cached PBR textures/HDRI (optional read-only)
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: assets/textures
           key: v9-skill-caches-v2
@@ -426,7 +426,7 @@ jobs:
           print(report)
           PY
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: vrooom-ab-results

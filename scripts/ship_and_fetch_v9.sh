@@ -24,11 +24,12 @@ python3 pipeline/validate_schema.py "$EP_DIR/episode.v9.json"
 CLAIM_FLAGS=()
 [ "${QA_STRICT_CLAIMS:-0}" = "1" ] && CLAIM_FLAGS+=(--strict)
 python3 pipeline/claim_gate.py --ledger "$EP_DIR/claim_ledger.json" --episode "$EP_DIR/episode.v9.json" "${CLAIM_FLAGS[@]}"
-python3 pipeline/ad_safety_gate.py --episode "$EP_DIR/episode.v9.json"
 python3 pipeline/package_youtube_v9.py --episode "$EP_DIR/episode.v9.json" --ledger "$EP_DIR/claim_ledger.json"
+python3 pipeline/ad_safety_gate.py --episode "$EP_DIR/episode.v9.json" --packaging "$EP_DIR/packaging.json" --ledger "$EP_DIR/claim_ledger.json"
 if [ "$COMP_ID" = "ShortsV9-9x16" ]; then EP_MODE="shorts-9x16"; else EP_MODE="pilot"; fi
 python3 pipeline/omni_director_v9.py --episode "$EP_DIR/episode.v9.json" --render-mode "$RENDER_MODE" --mode "$EP_MODE" --out-dir "$EP_DIR"
 python3 pipeline/preflight_v9.py --episode "$EP_DIR/episode.v9.json" --plan "$EP_DIR/render_plan.json" --strict
+python3 factory.py bug-hunt --strict
 python3 pipeline/qa_suite_v9.py --episode "$EP_DIR/episode.v9.json"
 
 NEEDS_GPU=$(python3 -c 'import json,pathlib; p=pathlib.Path("'"$EP_DIR"'/render_plan.json"); print("true" if p.exists() and json.loads(p.read_text()).get("requires_gpu_barrier") else "false")')
@@ -60,10 +61,10 @@ git worktree add -B "$STAGE_BRANCH" "$WORKTREE_DIR" HEAD
 
 mkdir -p "$WORKTREE_DIR/$EP_DIR/audio" "$WORKTREE_DIR/$EP_DIR/assets_cutout" "$WORKTREE_DIR/$EP_DIR/assets_depth" "$WORKTREE_DIR/$EP_DIR/assets_raw" "$WORKTREE_DIR/$EP_DIR/engine_shots" "$WORKTREE_DIR/$EP_DIR/thumbnails" "$WORKTREE_DIR/$EP_DIR/plan" "$WORKTREE_DIR/$EP_DIR/stills" "$WORKTREE_DIR/$EP_DIR/qa"
 cp -f "$EP_DIR/episode.v9.json" "$EP_DIR/claim_ledger.json" "$EP_DIR/packaging.json" "$WORKTREE_DIR/$EP_DIR/"
-for meta_opt in hi-Latn.srt en-US.srt render_plan.json gpu_manifest_request.json gpu_manifest_DONE.json; do
+for meta_opt in hi-Latn.srt en-US.srt render_plan.json asset_manifest.json CREDITS.md gpu_manifest_request.json gpu_manifest_DONE.json; do
   [ -f "$EP_DIR/$meta_opt" ] && cp -f "$EP_DIR/$meta_opt" "$WORKTREE_DIR/$EP_DIR/"
 done
-for f in vo_raw.wav master_v9.wav vo_rig_track.json word_timestamps.json; do
+for f in vo_raw.wav master_v9.wav vo_rig_track.json word_timestamps.json beat_grid.json audio_master_report.json; do
   [ -f "$EP_DIR/audio/$f" ] && cp -f "$EP_DIR/audio/$f" "$WORKTREE_DIR/$EP_DIR/audio/"
 done
 [ -d "$EP_DIR/plan" ] && cp -rf "$EP_DIR/plan/"* "$WORKTREE_DIR/$EP_DIR/plan/" 2>/dev/null || true
