@@ -457,8 +457,9 @@ def shape_sfx_instance(
     else:
         shaped = clip
 
-    # Transient boost (+3 dB) for short percussive clips <=150ms + 3ms edge micro-ramps (zero clicks!)
-    if len(shaped) <= int(0.15 * 48000):
+    persp = str(perspective or "close").lower()
+    # Transient boost (+3 dB) strictly for direct ("close") short percussive clips <=150ms + 3ms edge micro-ramps
+    if persp == "close" and len(shaped) <= int(0.15 * 48000):
         gain_delta_db += 3.0
     ramp = min(int(0.003 * 48000), len(shaped) // 4)
     if ramp > 1:
@@ -467,7 +468,6 @@ def shape_sfx_instance(
         shaped[:ramp] *= r_in
         shaped[-ramp:] *= r_in[::-1]
 
-    persp = str(perspective or "close").lower()
     if persp == "obstructed" and len(shaped) >= 5:
         # Soften high transients cleanly via 5-tap zero-phase moving average
         k = np.full(5, 0.2, dtype=np.float32)
