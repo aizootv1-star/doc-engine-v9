@@ -15,18 +15,44 @@ from PIL import Image, ImageFilter
 from v9_common import PROJECT_ROOT, load_models_config
 
 
-def save_depth_rg16(depth_01: np.ndarray, out_png: Path) -> dict[str, float]:
-    """Pack float32 [0..1] depth losslessly into 16-bit RG PNG (R=high byte, G=low byte)."""
+def _numpy_inpaint_masked(rgb: np.ndarray, mask: np.ndarray, iters: int = 16) -> np.ndarray:
+    """Termux-safe pure-NumPy normalized diffusion inpainting over dilated disocclusion masks (zero cv2)."""
+    if not np.any(mask):
+        return rgb.copy()
+    valid = (~mask).astype(np.float32)
+    work = rgb.astype(np.float32) * valid[..., None]
+    for _ in range(max(1, iters)):
+        w_sum = np.zeros_like(valid)
+        c_sum = np.zeros_like(work)
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)):
+            sv = np.roll(np.roll(valid, dy, axis=0), dx, axis=1)
+            sc = np.roll(np.roll(work, dy, axis=0), dx, axis=1)
+            w_sum += sv
+            c_sum += sc
+        fill_here = (valid < 0.5) & (w_sum > 1e-4)
+        if not np.any(fill_here):
+            break
+        safe_w = np.maximum(w_sum, 1e-4)[..., None]
+        work = np.where(fill_here[..., None], c_sum / safe_w, work)
+        valid = np.where(fill_here, 1.0, valid)
+    return np.clip(work, 0, 255).astype(np.uint8)
+
+
+def save_depth_rg16(depth_01: np.ndarray, out_png: Path) -> dict[str, Any]:
+    """Pack float32 [0..1] depth losslessly into 16-bit RG PNG (R=high byte, G=low byte) + non-flat check."""
     d_clip = np.clip(depth_01.astype(np.float32), 0.0, 1.0)
     d16 = np.clip(np.round(d_clip * 65535.0), 0, 65535).astype(np.uint16)
     rg = np.zeros((*d16.shape, 3), dtype=np.uint8)
     rg[..., 0] = (d16 >> 8).astype(np.uint8)
     rg[..., 1] = (d16 & 0xFF).astype(np.uint8)
     Image.fromarray(rg, mode="RGB").save(out_png)
+    std_dev = round(float(np.std(d_clip)), 4)
     return {
-        "std_dev": round(float(np.std(d_clip)), 4),
+        "std_dev": std_dev,
         "min": round(float(d_clip.min()), 4),
         "max": round(float(d_clip.max()), 4),
+        "rg16": True,
+        "passesStageEngine": std_dev >= 0.08,
     }
 
 
@@ -230,18 +256,21 @@ def prepare_depth_layers(
 
     Image.fromarray((depth * 255.0).clip(0, 255).astype(np.uint8), mode="L").save(depth_path)
     depth_stats = save_depth_rg16(depth, depth_rg16_path)
+    disocc_cov = round(float(np.mean(mask)), 4)
+    depth_stats["disocc_pct"] = round(disocc_cov * 100.0, 2)
     lighting = extract_plate_lighting(rgb, out_dir)
+    lighting["depthStats"] = depth_stats
+    (out_dir / "plate_lighting.json").write_text(json.dumps(lighting, indent=2), encoding="utf-8")
     Image.fromarray((mask.astype(np.uint8) * 255), mode="L").save(mask_path)
 
-    # Disocclusion inpainting (OpenCV Telea/LaMa when present, else blurred halo fill over mask)
+    # Disocclusion inpainting (OpenCV Telea when present, else Termux-safe pure-NumPy diffusion fill)
     try:
         import cv2  # type: ignore
 
         inpainted = cv2.inpaint(rgb, (mask.astype(np.uint8) * 255), 5, cv2.INPAINT_TELEA)
         Image.fromarray(inpainted).save(bg_inpainted_path, quality=92)
     except ImportError:
-        blurred = np.asarray(rgb_img.filter(ImageFilter.GaussianBlur(radius=14.0)))
-        filled = np.where(mask[..., None], blurred, rgb)
+        filled = _numpy_inpaint_masked(rgb, mask, iters=16)
         Image.fromarray(filled).save(bg_inpainted_path, quality=92)
 
     # Static pre-blurred DOF mips so Chromium NEVER runs per-frame blur shaders!

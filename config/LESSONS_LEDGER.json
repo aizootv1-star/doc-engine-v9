@@ -1204,6 +1204,16 @@
       "fix": "Added DEVANAGARI_CONCEPT_MAP + EXECUTABLE_SCENE_ENGINES split + manifest trap filter in style_decision_engine.py, updated STYLE_DECISION_MATRIX.json to 1,087/9 + hyperframes/skillry + Devanagari keywords, unified BANNED_CAPTION_PRESETS + word-boundary uiSaasOnly + CI cache preservation in style_catalog_v9.py, added HARD_QUARANTINE_PATTERNS + docs/skills fallback + Devanagari tokenization in local_skill_rag.py/skill_vault_v9.py, purged pill/stale counts from FACTORY_BIBLE.md/FACTORY_AGENTS.md/CODE_BIBLE_CHECKLIST.md, and locked BH-076..BH-080.",
       "checkType": "file_exists",
       "target": "pipeline/style_decision_engine.py"
+    },
+    {
+      "id": "L114",
+      "date": "2026-12-31",
+      "severity": "BLOCKER",
+      "title": "Stage #05 Assets, Plates, 3D GLBs & Cutout/Depth: SSRF, atomic GLB checks, pure-NumPy inpaint, edge defringe, C2PA & images-only lock",
+      "rootCause": "anatomy_fetcher still exposed dead 404 hubmap-mit and unlicensed human-organ3d CLI choices with raw urlretrieve, asset_harvester_v9 lacked SSRF/retry/credit.json sidecars, cutout_depth_prep lacked pure-NumPy diffusion inpaint and passesStageEngine depth stats, cutout_gate/chroma_cutout lacked inward RGB edge-push and fake-checkerboard detection, flow_manifest accepted unchecked videos/opaque plates without C2PA scanning, and ticket_mint did not hash asset_manifest.json.",
+      "fix": "Hardened cloud/anatomy_fetcher.py (codepawl-ct + humanatlas-hra only, SSRF/atomic/validate_glb/.license.json), asset_harvester_v9.py (_assert_safe_url, retry-backoff, atomic write, .credit.json), cutout_depth_prep.py (_numpy_inpaint_masked + depthStats.passesStageEngine), cutout_gate.py & chroma_cutout_v9.py (push_interior_rgb_to_edges, fake-checkerboard, subjectBboxNorm), flow_manifest.py (POLICY_VIOLATION_AI_VIDEO_FORBIDDEN, C2PA scan, CREDITS.md), cc0_things_catalog.py (verify + mid_bg_stylized), and ticket_mint.py (asset_manifest_sha256); locked BH-081..BH-085.",
+      "checkType": "file_exists",
+      "target": "pipeline/flow_manifest.py"
     }
   ]
 }

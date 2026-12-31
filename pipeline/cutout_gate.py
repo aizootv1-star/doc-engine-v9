@@ -95,10 +95,56 @@ def despill_alpha_edges(
     return out
 
 
-def audit_cutout_png(png_path: Path, apply_despill: bool = False) -> dict[str, Any]:
+def push_interior_rgb_to_edges(rgba: np.ndarray, radius: int = 4) -> np.ndarray:
+    """Inward/outward RGB bleed from solid interior pixels (alpha >= 230) into edge pixels (0 < alpha < 230)."""
+    out = rgba.copy()
+    alpha = out[..., 3]
+    valid = (alpha >= 230).astype(np.float32)
+    work = out[..., :3].astype(np.float32) * valid[..., None]
+    for _ in range(max(1, radius)):
+        w_sum = np.zeros_like(valid)
+        c_sum = np.zeros_like(work)
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)):
+            w_sum += np.roll(np.roll(valid, dy, axis=0), dx, axis=1)
+            c_sum += np.roll(np.roll(work, dy, axis=0), dx, axis=1)
+        update = (valid < 0.5) & (w_sum > 1e-4)
+        if not np.any(update):
+            break
+        work = np.where(update[..., None], c_sum / np.maximum(w_sum, 1e-4)[..., None], work)
+        valid = np.where(update, 1.0, valid)
+    edge_band = (alpha > 0) & (alpha < 230)
+    out[..., :3] = np.where(edge_band[..., None], np.clip(work, 0, 255), out[..., :3]).astype(np.uint8)
+    return out
+
+
+def _detect_fake_checkerboard(rgba: np.ndarray) -> bool:
+    """Detect AI-baked grey/white checkerboard in opaque corner patches."""
+    h, w = rgba.shape[:2]
+    if rgba[..., 3].min() < 245 or min(h, w) < 64:
+        return False
+    ps = min(32, h // 4, w // 4)
+    if ps < 16:
+        return False
+    hits = 0
+    for y0, x0 in ((0, 0), (0, w - ps), (h - ps, 0), (h - ps, w - ps)):
+        patch = rgba[y0 : y0 + ps, x0 : x0 + ps, :3].astype(np.float32)
+        sat = (patch.max(axis=2) - patch.min(axis=2)).mean() / 255.0
+        lum = 0.299 * patch[..., 0] + 0.587 * patch[..., 1] + 0.114 * patch[..., 2]
+        if sat > 0.10 or lum.std() < 12.0:
+            continue
+        # Checkerboard flips luminance sharply across 8px/16px period
+        diff_8 = float(np.mean(np.abs(lum[:, :-8] - lum[:, 8:])))
+        diff_16 = float(np.mean(np.abs(lum[:, :-16] - lum[:, 16:]))) if ps >= 24 else 0.0
+        if diff_8 > 14.0 and diff_16 < diff_8 * 0.5:
+            hits += 1
+    return hits >= 3
+
+
+def audit_cutout_png(png_path: Path, apply_despill: bool = False, *, min_side_px: int = 128) -> dict[str, Any]:
     with Image.open(png_path) as im:
         rgba = np.array(im.convert("RGBA"))
 
+    h, w = rgba.shape[:2]
     alpha = rgba[..., 3]
     total_px = alpha.size
     fg_mask = alpha > 200
@@ -106,6 +152,7 @@ def audit_cutout_png(png_path: Path, apply_despill: bool = False) -> dict[str, A
 
     occupancy = float(np.sum(alpha > 32)) / float(total_px)
     semi_ratio = float(np.sum(semi_mask)) / float(max(1, np.sum(alpha > 8)))
+    transparent_share = float(np.sum(alpha <= 8)) / float(total_px)
 
     ys, xs = np.where(alpha > 32)
     bbox = (
@@ -113,8 +160,24 @@ def audit_cutout_png(png_path: Path, apply_despill: bool = False) -> dict[str, A
         if len(xs) > 0
         else [0, 0, 0, 0]
     )
+    bbox_norm = (
+        [round(float(xs.min()) / w, 4), round(float(ys.min()) / h, 4), round(float(xs.max()) / w, 4), round(float(ys.max()) / h, 4)]
+        if len(xs) > 0
+        else [0.0, 0.0, 0.0, 0.0]
+    )
+    centroid_norm = (
+        [round(float(xs.mean()) / w, 4), round(float(ys.mean()) / h, 4)]
+        if len(xs) > 0
+        else [0.5, 0.5]
+    )
 
     errors: list[str] = []
+    if min(w, h) < min_side_px:
+        errors.append(f"{png_path.name}: tiny crop ({w}x{h} < {min_side_px}px min side)")
+    if transparent_share < 0.02 and occupancy > 0.94:
+        errors.append(f"{png_path.name}: opaque non-cutout (transparent={transparent_share:.1%})")
+    if _detect_fake_checkerboard(rgba):
+        errors.append(f"{png_path.name}: fake AI checkerboard baked into opaque corners")
     if occupancy < 0.06:
         errors.append(f"{png_path.name}: foreground occupancy too small ({occupancy:.1%} < 6%)")
     if occupancy > 0.94:
@@ -124,16 +187,29 @@ def audit_cutout_png(png_path: Path, apply_despill: bool = False) -> dict[str, A
     if semi_ratio > 0.35:
         errors.append(f"{png_path.name}: excessive hazy alpha halo ({semi_ratio:.1%} semi-transparent)")
 
+    edge_defringed = False
     if apply_despill and not errors:
         cleaned = despill_alpha_edges(rgba, radius_px=4)
+        cleaned = push_interior_rgb_to_edges(cleaned, radius=4)
         Image.fromarray(cleaned, mode="RGBA").save(png_path)
+        edge_defringed = True
+
+    edge_px = rgba[(alpha > 8) & (alpha < 245), :3]
+    edge_mean_rgb = [round(float(x), 1) for x in edge_px.mean(axis=0)] if len(edge_px) else [0.0, 0.0, 0.0]
 
     return {
         "file": str(png_path),
+        "width": w,
+        "height": h,
         "occupancy": round(occupancy, 4),
         "semiAlphaRatio": round(semi_ratio, 4),
         "bbox": bbox,
+        "subjectBboxNorm": bbox_norm,
+        "centroidNorm": centroid_norm,
+        "edgeMeanRgb": edge_mean_rgb,
+        "edgeDefringed": edge_defringed,
         "passed": len(errors) == 0,
+        "ok": len(errors) == 0,
         "errors": errors,
     }
 

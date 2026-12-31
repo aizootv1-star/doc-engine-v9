@@ -167,6 +167,14 @@ def mint_ticket(episode_dir: Path) -> Path:
     ledger_p = episode_dir / "claim_ledger.json"
     if ledger_p.is_file():
         hashes_map["claim_ledger_sha256"] = sha256_file(ledger_p)
+    asset_mp = episode_dir / "asset_manifest.json"
+    if asset_mp.is_file():
+        am_obj = json.loads(asset_mp.read_text(encoding="utf-8"))
+        if am_obj.get("aiVideoAllowed") is True:
+            raise SystemExit("TICKET_MINT_REJECTED: asset_manifest.json has aiVideoAllowed=true.")
+        if any(a.get("commercialSafe") is False for a in (am_obj.get("assets") or [])):
+            raise SystemExit("TICKET_MINT_REJECTED: asset_manifest.json contains non-commercial asset.")
+        hashes_map["asset_manifest_sha256"] = sha256_file(asset_mp)
 
     core_payload = {
         "ticket_version": "v10",
@@ -208,6 +216,8 @@ def verify_ticket(ticket_path: Path, episode_dir: Path) -> dict[str, Any]:
     }
     if "claim_ledger_sha256" in ticket.get("hashes", {}):
         checks["claim_ledger_sha256"] = episode_dir / "claim_ledger.json"
+    if "asset_manifest_sha256" in ticket.get("hashes", {}):
+        checks["asset_manifest_sha256"] = episode_dir / "asset_manifest.json"
     for hkey, fpath in checks.items():
         if not fpath.is_file():
             print(f"EXIT_42_MISSING_INPUT: {fpath}", file=sys.stderr)

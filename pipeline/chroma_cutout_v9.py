@@ -63,6 +63,9 @@ def chroma_key_green_to_rgba(
         np.clip(alpha_clean * 255.0, 0, 255),
     ], axis=-1).astype(np.uint8)
 
+    from cutout_gate import push_interior_rgb_to_edges  # type: ignore
+
+    rgba = push_interior_rgb_to_edges(rgba, radius=4)
     out_img = Image.fromarray(rgba, mode="RGBA")
 
     # Tight autocrop with safe padding so Remotion transformOrigin matches visual center!
@@ -84,12 +87,20 @@ def chroma_key_green_to_rgba(
 
     dst_path.parent.mkdir(parents=True, exist_ok=True)
     out_img.save(dst_path, optimize=True)
+    final_a = np.asarray(out_img)[:, :, 3]
+    fys, fxs = np.where(final_a > 32)
+    bbox_norm = (
+        [round(float(fxs.min()) / out_img.width, 4), round(float(fys.min()) / out_img.height, 4), round(float(fxs.max()) / out_img.width, 4), round(float(fys.max()) / out_img.height, 4)]
+        if len(fxs) > 0 else [0.0, 0.0, 0.0, 0.0]
+    )
     return {
         "src": str(src_path),
         "dst": str(dst_path),
         "w": out_img.width,
         "h": out_img.height,
-        "opaque_pct": int(round(100.0 * (np.asarray(out_img)[:, :, 3] > 180).mean())),
+        "opaque_pct": int(round(100.0 * (final_a > 180).mean())),
+        "subjectBboxNorm": bbox_norm,
+        "edgeDefringed": True,
     }
 
 

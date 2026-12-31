@@ -15,11 +15,19 @@ Fills doc-engine-v9's 3D World Database automatically from zero-license public A
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
+import ipaddress
 import json
+import os
+import socket
 import sys
+import time
+import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -48,10 +56,73 @@ RIGGED_HUMAN_GLBS = {
 }
 
 
-def _http_get_bytes(url: str, timeout: int = 60) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": "doc-engine-v9-harvester/1.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read()
+ALLOWED_ASSET_HOSTS: frozenset[str] = frozenset({
+    "api.polyhaven.com",
+    "dl.polyhaven.org",
+    "polyhaven.com",
+    "ambientcg.com",
+    "3dtexel.com",
+    "huggingface.co",
+    "hf.co",
+    "cdn.humanatlas.io",
+    "raw.githubusercontent.com",
+    "nasa.gov",
+    "wikimedia.org",
+    "archive.org",
+    "pexels.com",
+    "pixabay.com",
+})
+_RETRYABLE_HTTP = frozenset({429, 500, 502, 503, 504})
+
+
+def _assert_safe_url(url: str, *, resolve_dns: bool = True) -> None:
+    """SSRF guard: HTTPS-only, allowlisted asset host, block non-global/private/loopback IPs."""
+    parsed = urllib.parse.urlparse(url.strip())
+    if parsed.scheme.lower() != "https":
+        raise ValueError(f"SSRF_BLOCKED: non-https scheme '{parsed.scheme}' in {url}")
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if not host:
+        raise ValueError(f"SSRF_BLOCKED: missing hostname in {url}")
+    try:
+        ip_lit = ipaddress.ip_address(host)
+        if not ip_lit.is_global:
+            raise ValueError(f"SSRF_BLOCKED: non-global IP literal '{host}'")
+    except ValueError as exc:
+        if "SSRF_BLOCKED" in str(exc):
+            raise
+    if not any(host == ah or host.endswith(f".{ah}") for ah in ALLOWED_ASSET_HOSTS):
+        raise ValueError(f"SSRF_BLOCKED: host '{host}' not in asset allowlist")
+    if resolve_dns:
+        try:
+            for info in socket.getaddrinfo(host, parsed.port or 443, type=socket.SOCK_STREAM):
+                ip = ipaddress.ip_address(info[4][0])
+                if not ip.is_global:
+                    raise ValueError(f"SSRF_BLOCKED: host '{host}' resolved to non-global IP '{ip}'")
+        except socket.gaierror:
+            pass
+
+
+def _http_get_bytes(url: str, timeout: int = 60, *, max_attempts: int = 3) -> bytes:
+    _assert_safe_url(url)
+    last_exc: Exception | None = None
+    for attempt in range(max_attempts):
+        req = urllib.request.Request(url, headers={"User-Agent": "doc-engine-v9-harvester/2.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if exc.code not in _RETRYABLE_HTTP or attempt == max_attempts - 1:
+                raise
+            ra = exc.headers.get("Retry-After") if exc.headers else None
+            delay = min(15.0, float(ra)) if (ra and ra.isdigit()) else min(15.0, float(2 ** attempt))
+            time.sleep(delay)
+        except Exception as exc:
+            last_exc = exc
+            if attempt == max_attempts - 1:
+                raise
+            time.sleep(min(4.0, float(2 ** attempt)))
+    raise RuntimeError(f"Asset download failed after {max_attempts} attempts: {last_exc}")
 
 
 def _http_get_json(url: str, timeout: int = 30) -> dict[str, Any]:
@@ -62,7 +133,10 @@ def download_file(url: str, dest: Path, force: bool = False) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.is_file() and dest.stat().st_size > 1024 and not force:
         return dest
-    dest.write_bytes(_http_get_bytes(url))
+    payload = _http_get_bytes(url)
+    tmp_p = dest.with_suffix(dest.suffix + ".tmp")
+    tmp_p.write_bytes(payload)
+    os.replace(tmp_p, dest)
     return dest
 
 
@@ -341,21 +415,36 @@ def fetch_codepawl_glb(
         dest.unlink(missing_ok=True)
         raise RuntimeError(f"Downloaded GLB failed validation: {val.get('issues')}")
 
+    sha256_hex = hashlib.sha256(dest.read_bytes()).hexdigest()
     attr_path = dest.with_suffix(".attribution.json")
     attr_payload = {
         "source": f"https://huggingface.co/datasets/{repo_id}",
+        "sourceUrl": url,
         "repoId": repo_id,
         "repoPath": norm_path,
         "license": meta.get("license"),
+        "commercialSafe": bool(meta.get("commercialSafe", True)),
         "creditRequired": bool(meta.get("creditRequired")),
         "creditLine": meta.get("creditLine"),
         "trademarkCaution": bool(meta.get("trademarkCaution")),
         "licenseNote": meta.get("licenseNote", ""),
         "requiresMeshopt": bool(val.get("requiresMeshopt")),
         "triangles": val.get("triangles"),
+        "sha256": sha256_hex,
+        "retrievedUtc": datetime.now(timezone.utc).isoformat(),
     }
     attr_path.write_text(json.dumps(attr_payload, indent=2) + "\n", encoding="utf-8")
-    return {"ok": True, "path": str(dest), "attribution": str(attr_path), "validation": val, **attr_payload}
+    credit_path = dest.with_suffix(".credit.json")
+    credit_path.write_text(json.dumps({
+        "dataset": dataset,
+        "license": meta.get("license"),
+        "creditLine": meta.get("creditLine"),
+        "commercialSafe": bool(meta.get("commercialSafe", True)),
+        "sha256": sha256_hex,
+        "sourceUrl": url,
+        "retrievedUtc": attr_payload["retrievedUtc"],
+    }, indent=2) + "\n", encoding="utf-8")
+    return {"ok": True, "path": str(dest), "attribution": str(attr_path), "credit": str(credit_path), "validation": val, **attr_payload}
 
 
 def main(argv: list[str] | None = None) -> int:

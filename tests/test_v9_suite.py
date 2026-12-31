@@ -6307,6 +6307,131 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertEqual(ch.get("stylePolicy"), "open_1038_catalog", ch_f.name)
             self.assertEqual(ch.get("bannedModules"), [], ch_f.name)
 
+    def test_116_stage05_anatomy_ssrf_inpaint_defringe_c2pa_and_cc0(self) -> None:
+        """Verify Stage #05 (L114): anatomy blocks, SSRF, NumPy inpaint, edge defringe, checkerboard, C2PA, CC0 verify & ticket hash."""
+        import sys as _sys
+
+        for p in (str(ROOT_DIR / "pipeline"), str(ROOT_DIR / "cloud")):
+            if p not in _sys.path:
+                _sys.path.insert(0, p)
+        import anatomy_fetcher as af  # type: ignore
+        import asset_harvester_v9 as ah  # type: ignore
+        import cc0_things_catalog as ctc  # type: ignore
+        import chroma_cutout_v9 as cc  # type: ignore
+        import cutout_depth_prep as cdp  # type: ignore
+        import cutout_gate as cg  # type: ignore
+        import flow_manifest as fm  # type: ignore
+        import ticket_mint as tm  # type: ignore
+
+        # 1. Anatomy fetcher blocks dead 404 hubmap-mit & unlicensed human-organ3d, keeps codepawl-ct + humanatlas-hra
+        with self.assertRaises(ValueError):
+            af.fetch_anatomy_source("hubmap-mit")
+        with self.assertRaises(ValueError):
+            af.fetch_anatomy_source("human-organ3d")
+        self.assertEqual(af.probe_anatomy_cache(Path(tempfile.gettempdir()))["primary_source"], "codepawl-ct")
+        self.assertGreaterEqual(len(af.HUMANATLAS_HRA_URLS), 5)
+
+        # 2. Harvester SSRF & KTX2 guard
+        for bad_url in ("http://127.0.0.1/a.glb", "https://evil.example/a.glb", "file:///etc/passwd"):
+            with self.assertRaises(ValueError):
+                ah._assert_safe_url(bad_url, resolve_dns=False)
+        with self.assertRaises(ValueError):
+            ah.fetch_codepawl_glb("ct-anatomy-glb", "objects_ktx2/foo.glb")
+
+        # 3. Pure-NumPy disocclusion inpaint & flat-depth check
+        rgb = np.full((64, 64, 3), 180, dtype=np.uint8)
+        rgb[20:40, 20:40] = 0
+        mask = np.zeros((64, 64), dtype=bool)
+        mask[20:40, 20:40] = True
+        filled = cdp._numpy_inpaint_masked(rgb, mask, iters=16)
+        self.assertGreater(float(filled[mask].mean()), 150.0)
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            flat_stats = cdp.save_depth_rg16(np.full((32, 32), 0.5, dtype=np.float32), td_p / "flat.png")
+            grad_stats = cdp.save_depth_rg16(np.linspace(0.0, 1.0, 32 * 32, dtype=np.float32).reshape(32, 32), td_p / "grad.png")
+            self.assertFalse(flat_stats["passesStageEngine"])
+            self.assertTrue(grad_stats["passesStageEngine"])
+
+            # 4. Inward RGB edge-push defringe + fake checkerboard detection + chroma key bbox
+            rgba = np.zeros((160, 160, 4), dtype=np.uint8)
+            rgba[40:120, 40:120] = [200, 30, 30, 255]
+            rgba[38:40, 40:120] = [255, 255, 255, 128]  # white studio halo fringe
+            defringed = cg.push_interior_rgb_to_edges(rgba, radius=4)
+            self.assertLess(float(defringed[39, 80, 1]), 120.0)  # green/white halo removed
+
+            # Opaque fake 8px checkerboard PNG must fail audit_cutout_png
+            chk = np.zeros((160, 160, 4), dtype=np.uint8)
+            yy, xx = np.indices((160, 160))
+            val = np.where((((yy // 8) + (xx // 8)) % 2) == 0, 220, 160).astype(np.uint8)
+            chk[..., 0] = chk[..., 1] = chk[..., 2] = val
+            chk[..., 3] = 255
+            chk_p = td_p / "fake_chk.png"
+            Image.fromarray(chk, mode="RGBA").save(chk_p)
+            self.assertFalse(cg.audit_cutout_png(chk_p)["passed"])
+
+            # Chroma key green -> RGBA returns subjectBboxNorm & edgeDefringed
+            g_src = td_p / "green_src.png"
+            g_dst = td_p / "green_out.png"
+            g_arr = np.zeros((180, 180, 3), dtype=np.uint8)
+            g_arr[:, :] = [15, 235, 20]
+            g_arr[50:130, 50:130] = [210, 80, 60]
+            Image.fromarray(g_arr, mode="RGB").save(g_src)
+            cres = cc.chroma_key_green_to_rgba(g_src, g_dst)
+            self.assertTrue(cres["edgeDefringed"])
+            self.assertEqual(len(cres["subjectBboxNorm"]), 4)
+
+            # 5. flow_manifest rejects video files, detects C2PA, writes CREDITS.md & ticket hashes asset_manifest.json
+            ep_dir = td_p / "ep_s05"
+            (ep_dir / "plan").mkdir(parents=True)
+            (ep_dir / "qa").mkdir()
+            (ep_dir / "stills").mkdir()
+            ep_json = ep_dir / "episode.v9.json"
+            ep_json.write_text(json.dumps({"slug": "ep_s05"}), encoding="utf-8")
+
+            bad_src = td_p / "bad_vid"
+            bad_src.mkdir()
+            (bad_src / "clip.mp4").write_bytes(b"fake mp4")
+            with self.assertRaises(RuntimeError) as rctx:
+                fm.ingest_assets(bad_src, ep_json)
+            self.assertIn("POLICY_VIOLATION_AI_VIDEO_FORBIDDEN", str(rctx.exception))
+
+            ok_src = td_p / "ok_img"
+            ok_src.mkdir()
+            p_c2pa = ok_src / "plate_01.png"
+            Image.new("RGB", (720, 720), (40, 60, 80)).save(p_c2pa)
+            p_c2pa.write_bytes(p_c2pa.read_bytes() + b"c2paJUMBFmarker")
+            man = fm.ingest_assets(ok_src, ep_json)
+            self.assertFalse(man["aiVideoAllowed"])
+            self.assertTrue(man["containsC2paMedia"])
+            self.assertTrue((ep_dir / "CREDITS.md").is_file())
+
+            # Ticket minting hashes asset_manifest.json & catches tampering with exit 42
+            for wk in ("w1", "w2"):
+                (ep_dir / "stills" / f"{wk}.png").write_bytes(f"\x89PNG\r\n\x1a\n{wk}".encode())
+            (ep_dir / "plan" / "audio_timeline.json").write_text(json.dumps({"duration_sec": 8.0}), encoding="utf-8")
+            (ep_dir / "plan" / "vision_board.json").write_text(json.dumps({"shots": [{"id": "s1", "worldKey": "w1"}, {"id": "s2", "worldKey": "w2"}]}), encoding="utf-8")
+            (ep_dir / "plan" / "shot_plan.json").write_text(json.dumps({
+                "episode_id": "ep_s05", "compute_target": "colab_t4_stage_engine",
+                "ai_video_allowed": False, "caption_policy": {"box_or_pill_allowed": False},
+                "shots": [{"shot_id": "s1", "world_key": "w1", "start_sec": 0.0, "end_sec": 4.0}, {"shot_id": "s2", "world_key": "w2", "start_sec": 4.0, "end_sec": 8.0}],
+            }), encoding="utf-8")
+            (ep_dir / "qa" / "stills_verdict.json").write_text(json.dumps({
+                "worlds": {wk: {"axes": {"craft": 9.0, "anti_box_anti_cartoon": 9.5, "photoreal_organ_coherence": 9.0}} for wk in ("w1", "w2")}
+            }), encoding="utf-8")
+            tk_p = tm.mint_ticket(ep_dir)
+            tk_obj = json.loads(tk_p.read_text(encoding="utf-8"))
+            self.assertIn("asset_manifest_sha256", tk_obj["hashes"])
+            (ep_dir / "asset_manifest.json").write_text(json.dumps({**man, "assetCount": 99}), encoding="utf-8")
+            with self.assertRaises(SystemExit) as syse:
+                tm.verify_ticket(tk_p, ep_dir)
+            self.assertEqual(syse.exception.code, 42)
+
+        # 6. cc0_things_catalog verify
+        v_cc0 = ctc.verify_cc0_things()
+        self.assertTrue(v_cc0["ok"], v_cc0)
+        self.assertGreaterEqual(v_cc0["catalogCount"], 447)
+        self.assertTrue(v_cc0["gitignored"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

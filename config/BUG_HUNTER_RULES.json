@@ -864,6 +864,61 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Keep pattern-level HARD_QUARANTINE_PATTERNS enforced against Blender/GPL/unlicensed/non-commercial skills (L113)."
+    },
+    {
+      "id": "BH-081",
+      "lessonId": "L114",
+      "severity": "CRITICAL",
+      "globs": ["cloud/anatomy_fetcher.py"],
+      "pattern": "choices=\\([^)]*(?:hubmap-mit|human-organ3d)",
+      "isRegex": true,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Block deprecated HTTP-404 hubmap-mit and unlicensed human-organ3d from anatomy_fetcher CLI choices (L114)."
+    },
+    {
+      "id": "BH-082",
+      "lessonId": "L114",
+      "severity": "CRITICAL",
+      "globs": ["pipeline/asset_harvester_v9.py"],
+      "pattern": "_assert_safe_url",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep HTTPS + allowlist + non-private-IP SSRF guard _assert_safe_url active in asset_harvester_v9.py (L114)."
+    },
+    {
+      "id": "BH-083",
+      "lessonId": "L114",
+      "severity": "HIGH",
+      "globs": ["pipeline/cutout_depth_prep.py"],
+      "pattern": "_numpy_inpaint_masked",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep Termux-safe pure-NumPy disocclusion diffusion fallback _numpy_inpaint_masked in cutout_depth_prep.py (L114)."
+    },
+    {
+      "id": "BH-084",
+      "lessonId": "L114",
+      "severity": "HIGH",
+      "globs": ["pipeline/cutout_gate.py", "pipeline/chroma_cutout_v9.py"],
+      "pattern": "push_interior_rgb_to_edges",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep inward RGB edge-push defringe push_interior_rgb_to_edges active on cutouts (L114)."
+    },
+    {
+      "id": "BH-085",
+      "lessonId": "L114",
+      "severity": "CRITICAL",
+      "globs": ["pipeline/flow_manifest.py"],
+      "pattern": "POLICY_VIOLATION_AI_VIDEO_FORBIDDEN",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep flow_manifest.py strictly still-plates-only rejecting AI/video files (L114)."
     }
   ]
 }

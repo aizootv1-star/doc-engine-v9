@@ -5,22 +5,27 @@ Downloads verified real hospital CT-scan 3D human anatomy `.glb` assets ONLY int
 working dirs (never bloats local git `main`).
 - Primary default `codepawl-ct` provides commercially cleared CC BY 4.0 TotalSegmentator v2.0.1
   meshes (`engine/*.glb` uncompressed tier — zero Meshopt WASM overhead!).
-- Secondary `hubmap-mit` attempts BodyParts3D/HuBMAP sparse-checkout (note: jsDelivr
-  `@nirmitee/human-body@0.2.0` fallback returned HTTP 404 on 2026-12-30).
-- Optional `human-organ3d` is explicitly flagged as having NO root LICENSE file (non-default).
+- Secondary `humanatlas-hra` downloads HTTP-200 verified CC BY 4.0 BodyParts3D / HuBMAP HRA GLBs.
+- Deprecated HTTP-404 `hubmap-mit` and unlicensed `human-organ3d` are hard-blocked (Stage #05 / L114).
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import ipaddress
 import json
-import subprocess
+import os
+import socket
 import sys
+import time
+import urllib.error
+import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 DEFAULT_CACHE = Path.home() / ".cache" / "anatomy_glb"
-HUMAN_ORGAN3D_FILES = ("heart.glb", "lung.glb", "liver.glb", "kidney.glb", "stomach.glb", "divide_within_-_medical.glb")
 # Verified HTTP 200 on 2026-12-31 (note: brain-female/v1.3/assets/3d-vh-f-brain.glb returned 404 and is excluded!)
 HUMANATLAS_HRA_URLS: dict[str, str] = {
     "3d-vh-f-united.glb": "https://cdn.humanatlas.io/digital-objects/ref-organ/united-female/v1.5/assets/3d-vh-f-united.glb",
@@ -29,16 +34,13 @@ HUMANATLAS_HRA_URLS: dict[str, str] = {
     "3d-vh-f-lung.glb": "https://cdn.humanatlas.io/digital-objects/ref-organ/lung-female/v1.3/assets/3d-vh-f-lung.glb",
     "3d-vh-m-kidney-l.glb": "https://cdn.humanatlas.io/digital-objects/ref-organ/kidney-male-left/v1.3/assets/3d-vh-m-kidney-l.glb",
 }
-JSDELIVR_HUBMAP_BASE = "https://cdn.jsdelivr.net/npm/@nirmitee/human-body@0.2.0/assets"
-JSDELIVR_HUBMAP_FILES = (
-    "male/skeleton.glb",
-    "male/skin.glb",
-    "male/muscles.glb",
-    "male/organs.glb",
-    "male/arteries.glb",
-    "male/veins.glb",
-    "female/skeleton.glb",
-)
+ALLOWED_ANATOMY_HOSTS = frozenset({
+    "cdn.humanatlas.io",
+    "huggingface.co",
+    "cdn-lfs.hf.co",
+    "cdn-lfs-us-1.hf.co",
+})
+_RETRYABLE_HTTP = frozenset({429, 500, 502, 503, 504})
 
 # Verified patient-space alignment notes for `codepawl/ct-anatomy-glb` (s0690)
 CT_ALIGNMENT_NOTES = {
@@ -64,6 +66,84 @@ CT_ALIGNMENT_NOTES = {
 }
 
 
+def _assert_safe_anatomy_url(url: str, *, resolve_dns: bool = True) -> None:
+    parsed = urllib.parse.urlparse(url.strip())
+    if parsed.scheme.lower() != "https":
+        raise ValueError(f"SSRF_BLOCKED: non-https anatomy URL '{url}'")
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if not any(host == ah or host.endswith(f".{ah}") for ah in ALLOWED_ANATOMY_HOSTS):
+        raise ValueError(f"SSRF_BLOCKED: host '{host}' not in anatomy allowlist")
+    if resolve_dns:
+        try:
+            for info in socket.getaddrinfo(host, parsed.port or 443, type=socket.SOCK_STREAM):
+                ip = ipaddress.ip_address(info[4][0])
+                if not ip.is_global:
+                    raise ValueError(f"SSRF_BLOCKED: host '{host}' resolved to non-global IP '{ip}'")
+        except socket.gaierror:
+            pass
+
+
+def _safe_download_glb(url: str, target: Path, *, timeout: int = 60, max_attempts: int = 3) -> str:
+    """Download GLB atomically with SSRF guard, retry/backoff, GLB validation & SHA-256."""
+    _assert_safe_anatomy_url(url)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = target.with_suffix(target.suffix + ".tmp")
+    headers = {"User-Agent": "doc-engine-v9-anatomy-fetcher/2.0"}
+    data = b""
+    last_exc: Exception | None = None
+    for attempt in range(max_attempts):
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = resp.read()
+            break
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if exc.code not in _RETRYABLE_HTTP or attempt == max_attempts - 1:
+                raise
+            ra = exc.headers.get("Retry-After") if exc.headers else None
+            delay = min(15.0, float(ra)) if (ra and ra.isdigit()) else min(15.0, float(2 ** attempt))
+            time.sleep(delay)
+        except Exception as exc:
+            last_exc = exc
+            if attempt == max_attempts - 1:
+                raise
+            time.sleep(min(4.0, float(2 ** attempt)))
+    if not data:
+        raise RuntimeError(f"Empty GLB download from {url}: {last_exc}")
+    tmp_path.write_bytes(data)
+    os.replace(tmp_path, target)
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+    from validate_glb import validate_glb  # type: ignore
+
+    val = validate_glb(target)
+    if not val.get("ok"):
+        target.unlink(missing_ok=True)
+        raise RuntimeError(f"Downloaded anatomy GLB failed validate_glb: {val.get('issues')}")
+    return hashlib.sha256(data).hexdigest()
+
+
+def _write_license_sidecar(target: Path, *, source_url: str, credit_line: str, sha256: str) -> None:
+    sidecar = target.with_suffix(".license.json")
+    sidecar.write_text(
+        json.dumps(
+            {
+                "license": "CC-BY-4.0",
+                "commercialSafe": True,
+                "notForClinicalDiagnosis": True,
+                "sourceUrl": source_url,
+                "creditLine": credit_line,
+                "sha256": sha256,
+                "retrievedUtc": datetime.now(timezone.utc).isoformat(),
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+
 def probe_anatomy_cache(cache_dir: Path = DEFAULT_CACHE) -> dict[str, object]:
     ct_dir = cache_dir / "codepawl-ct"
     hra_dir = cache_dir / "humanatlas-hra"
@@ -80,30 +160,24 @@ def probe_anatomy_cache(cache_dir: Path = DEFAULT_CACHE) -> dict[str, object]:
         "humanatlas_hra_available": sorted(HUMANATLAS_HRA_URLS.keys()),
         "hubmap_mit_ready": hubmap_dir.is_dir() and any(hubmap_dir.rglob("*.glb")),
         "human_organ3d_ready": organ_dir.is_dir() and any(organ_dir.glob("*.glb")),
+        "deprecated_sources_blocked": ["hubmap-mit", "human-organ3d"],
         "cache_dir": str(cache_dir),
         "alignment": CT_ALIGNMENT_NOTES,
     }
 
 
-def _download_jsdelivr_fallback(dest: Path) -> int:
-    fetched = 0
-    for rel in JSDELIVR_HUBMAP_FILES:
-        target = dest / "assets" / rel
-        if target.is_file() and target.stat().st_size > 1024:
-            fetched += 1
-            continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        url = f"{JSDELIVR_HUBMAP_BASE}/{rel}"
-        try:
-            urllib.request.urlretrieve(url, target)
-            if target.is_file() and target.stat().st_size > 1024:
-                fetched += 1
-        except Exception as exc:
-            print(f"[ANATOMY] jsDelivr fetch skipped for {rel}: {exc}", file=sys.stderr)
-    return fetched
-
-
 def fetch_anatomy_source(source: str, out_dir: Path = DEFAULT_CACHE) -> Path:
+    if source == "hubmap-mit":
+        raise ValueError(
+            "Deprecated anatomy source 'hubmap-mit' blocked (jsDelivr @nirmitee/human-body@0.2.0 returned HTTP 404). "
+            "Use 'codepawl-ct' or 'humanatlas-hra' (CC BY 4.0)."
+        )
+    if source == "human-organ3d":
+        raise ValueError(
+            "Unlicensed anatomy source 'human-organ3d' blocked (no root LICENSE, Sketchfab-tagged GLBs). "
+            "Use 'codepawl-ct' or 'humanatlas-hra' (CC BY 4.0)."
+        )
+
     out_dir.mkdir(parents=True, exist_ok=True)
     if source == "codepawl-ct":
         dest = out_dir / "codepawl-ct"
@@ -120,65 +194,20 @@ def fetch_anatomy_source(source: str, out_dir: Path = DEFAULT_CACHE) -> Path:
     if source == "humanatlas-hra":
         dest = out_dir / "humanatlas-hra"
         dest.mkdir(parents=True, exist_ok=True)
+        credit = (
+            "BodyParts3D, © The Database Center for Life Science licensed under "
+            "CC Attribution 4.0 International; HuBMAP Human Reference Atlas (cdn.humanatlas.io)."
+        )
         fetched = 0
         for fname, url in HUMANATLAS_HRA_URLS.items():
             target = dest / fname
             if target.is_file() and target.stat().st_size > 1024:
                 fetched += 1
                 continue
-            urllib.request.urlretrieve(url, target)
-            if target.is_file() and target.stat().st_size > 1024:
-                fetched += 1
-        print(
-            f"[ANATOMY] Downloaded {fetched}/{len(HUMANATLAS_HRA_URLS)} HumanAtlas HRA GLBs -> {dest}\n"
-            "ATTRIBUTION (CC BY 4.0): BodyParts3D, © The Database Center for Life Science licensed under "
-            "CC Attribution 4.0 International; HuBMAP Human Reference Atlas (cdn.humanatlas.io)."
-        )
-        return dest
-
-    if source == "hubmap-mit":
-        dest = out_dir / "human-body"
-        if not (dest / ".git").is_dir():
-            try:
-                subprocess.run(
-                    [
-                        "git",
-                        "clone",
-                        "--depth=1",
-                        "--filter=blob:limit=25m",
-                        "--no-checkout",
-                        "https://github.com/Nirmitee-tech/human-autonomy.git",
-                        str(dest),
-                    ],
-                    check=True,
-                )
-                subprocess.run(["git", "-C", str(dest), "sparse-checkout", "init", "--cone"], check=True)
-                subprocess.run(["git", "-C", str(dest), "sparse-checkout", "set", "packages/human-body/assets", "packages/human-body/ATTRIBUTION.md"], check=True)
-                subprocess.run(["git", "-C", str(dest), "checkout"], check=True)
-            except Exception as exc:
-                print(f"[ANATOMY] git sparse-checkout failed ({exc}); trying jsDelivr fallback", file=sys.stderr)
-        if not any(dest.rglob("*.glb")):
-            n = _download_jsdelivr_fallback(dest)
-            if n == 0:
-                raise RuntimeError(
-                    "Failed to fetch HuBMAP GLB via git or jsDelivr @nirmitee/human-body@0.2.0 (HTTP 404 observed 2026-12-30). "
-                    "Use primary `--source codepawl-ct` instead."
-                )
-            print(f"[ANATOMY] Downloaded {n} GLBs via jsDelivr @nirmitee/human-body@0.2.0 fallback.")
-        print("ATTRIBUTION (CC BY 4.0): BodyParts3D (DBCLS) & HuBMAP Human Reference Atlas.")
-        return dest
-
-    if source == "human-organ3d":
-        dest = out_dir / "Human-Organ3D"
-        if not (dest / ".git").is_dir():
-            subprocess.run(
-                ["git", "clone", "--depth=1", "https://github.com/yihalem123/Human-Organ3D.git", str(dest)],
-                check=True,
-            )
-        print(
-            "NOTICE: yihalem123/Human-Organ3D has no root LICENSE file and contains Sketchfab-tagged GLBs. "
-            "Do NOT use for commercial monetization; use primary `--source codepawl-ct` (CC BY 4.0)."
-        )
+            sha = _safe_download_glb(url, target)
+            _write_license_sidecar(target, source_url=url, credit_line=credit, sha256=sha)
+            fetched += 1
+        print(f"[ANATOMY] Downloaded {fetched}/{len(HUMANATLAS_HRA_URLS)} HumanAtlas HRA GLBs -> {dest}\nATTRIBUTION (CC BY 4.0): {credit}")
         return dest
 
     raise ValueError(f"Unknown anatomy source: {source}")
@@ -187,7 +216,7 @@ def fetch_anatomy_source(source: str, out_dir: Path = DEFAULT_CACHE) -> Path:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Cloud/Cache Anatomical 3D GLB Fetcher (CC BY 4.0 codepawl-ct primary).")
     p.add_argument("--probe", action="store_true")
-    p.add_argument("--source", choices=("codepawl-ct", "humanatlas-hra", "hubmap-mit", "human-organ3d"), default="codepawl-ct")
+    p.add_argument("--source", choices=("codepawl-ct", "humanatlas-hra"), default="codepawl-ct")
     p.add_argument("--out-dir", type=Path, default=DEFAULT_CACHE)
     args = p.parse_args(argv)
 

@@ -28,10 +28,41 @@ def search_cc0_things(query: str = "", category: str = "", limit: int = 20) -> l
         if q and q not in item.get("id", "").lower() and q not in item.get("relPath", "").lower():
             continue
         exists_local = (PROJECT_ROOT / item["relPath"]).is_file()
-        hits.append({**item, "localPresent": exists_local})
+        hits.append({
+            **item,
+            "localPresent": exists_local,
+            "detailTier": "mid_bg_stylized",
+            "heroMacroWarning": "Use for mid/bg/stylized scenes only; never pair low-poly CC0 props as hero macro close-ups.",
+        })
         if len(hits) >= limit:
             break
     return hits
+
+
+def verify_cc0_things() -> dict[str, Any]:
+    """Verify CC0 catalog count, .gitignore protection (BH-026), and glTF magic headers of local binaries."""
+    data = load_json(CATALOG_PATH)
+    models = list(data.get("models") or [])
+    gi = (PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8") if (PROJECT_ROOT / ".gitignore").is_file() else ""
+    gitignored = "assets/3d/cc0_things/" in gi
+    local_present = 0
+    bad_magic: list[str] = []
+    for m in models:
+        p = PROJECT_ROOT / m["relPath"]
+        if p.is_file():
+            local_present += 1
+            if local_present <= 12:
+                with p.open("rb") as f:
+                    if f.read(4) != b"glTF":
+                        bad_magic.append(m["relPath"])
+    return {
+        "ok": (len(models) >= 447) and gitignored and not bad_magic,
+        "catalogCount": len(models),
+        "localBinariesPresent": local_present,
+        "gitignored": gitignored,
+        "badMagic": bad_magic,
+        "detailTier": "mid_bg_stylized",
+    }
 
 
 def stats_cc0_things() -> dict[str, Any]:
@@ -45,6 +76,7 @@ def stats_cc0_things() -> dict[str, Any]:
         "categories": data.get("countsByCategory", {}),
         "worldAssetsIndexed": len(data.get("worldAssets") or []),
         "worldAssetsLocal": world_local,
+        "detailTier": "mid_bg_stylized",
     }
 
 
@@ -52,6 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Search/inspect 447 CC0 1.0 local GLB props + Natural Earth vector map.")
     sub = ap.add_subparsers(dest="cmd", required=False)
     sub.add_parser("stats")
+    sub.add_parser("verify")
     p_s = sub.add_parser("search")
     p_s.add_argument("query", nargs="?", default="")
     p_s.add_argument("--category", default="")
@@ -60,6 +93,10 @@ def main(argv: list[str] | None = None) -> int:
     if ns.cmd == "search":
         print(json.dumps(search_cc0_things(ns.query, category=ns.category, limit=ns.limit), indent=2))
         return 0
+    if ns.cmd == "verify":
+        rep = verify_cc0_things()
+        print(json.dumps(rep, indent=2))
+        return 0 if rep["ok"] else 1
     print(json.dumps(stats_cc0_things(), indent=2))
     return 0
 
