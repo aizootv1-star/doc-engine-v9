@@ -1164,6 +1164,16 @@
       "fix": "Added pure NumPy/PIL pipeline/cinema_realism_qa.py (5 profile-gated bands, factory.py cinema-qa), extended brain_handoff.schema.json & brain_handoff_v9.py with validated mindPlan.cinemaSpec (blocks missing LUTs, halation >0.18, cyan-profile halation, macro/cleanroom fog), and wired opt-in createCinemaPipeline + buildStageAuditSnapshot into src/runtime/stage_engine.js; locked BH-061.",
       "checkType": "file_exists",
       "target": "pipeline/cinema_realism_qa.py"
+    },
+    {
+      "id": "L110",
+      "date": "2026-12-31",
+      "severity": "HIGH",
+      "title": "Stage #01 Script, Hook & Story Engine: inline 21 hooks, 10-axis script_audit_v9, TTS hygiene, Chekhov balance & import-mind gate",
+      "rootCause": "hinglish_hookscore.py returned empty formulas on clean CI runners missing ~/.cache/skills_hub, v9_draft.py hardcoded 'Exhibit N' chapter titles, style_director_v9.py lacked Chekhov balance validation and Devanagari anatomy stems, and brain_handoff_v9.py import-mind lacked a pre-quota script/TTS hygiene gate.",
+      "fix": "Embedded all 21 BUILTIN_HOOK_FORMULAS in hinglish_hookscore.py, added stdlib pipeline/script_audit_v9.py (reusing vendor/first_reader signals+skim, 10-axis Shorts/Long rubric, But/Therefore ratio, Chekhov balance, Enceladus TTS normalization & hygiene), replaced Exhibit placeholders in v9_draft.py, added Devanagari stems & chekhovAudit in style_director_v9.py, wired import-mind gate & factory.py script-audit CLI, and locked BH-062..BH-064.",
+      "checkType": "file_exists",
+      "target": "pipeline/script_audit_v9.py"
     }
   ]
 }

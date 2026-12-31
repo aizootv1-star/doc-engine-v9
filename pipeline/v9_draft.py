@@ -91,11 +91,14 @@ def build_offline_scaffold(
                     }
                 ],
                 "claimRefs": [c["id"]],
-                "chapterTitle": f"Exhibit {idx + 1}" if idx % 3 == 0 else None,
+                "chapterTitle": (
+                    " ".join(str(c.get("text", "")).split()[:4]).strip(" .,:;—–").title()[:36]
+                    or f"Act {idx // 3 + 1}"
+                ) if idx % 3 == 0 else None,
                 "chapterReset": (idx % 3 == 2),
                 "voPauseAfterMs": 550 if (idx % 3 == 2) else 250,
                 "narration": f"{c['text']} [CLAIM:{c['id']}]",
-                "typography": {"headline": str(c.get("value", "EXHIBIT")).upper()[:28], "lineHeight": 1.24, "letterSpacing": 0},
+                "typography": {"headline": str(c.get("value", "KEY FACT")).upper()[:28], "lineHeight": 1.24, "letterSpacing": 0},
                 "visualData": {"statValue": str(c.get("value", "")), "caption": c["text"][:90], "cloudPart": vmod == "GeoLayers3DFlight"},
             }
         )

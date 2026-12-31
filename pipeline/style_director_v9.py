@@ -97,7 +97,19 @@ def parse_narrative_markers(text: str) -> tuple[str, dict[str, Any]]:
 # Ordered semantic rules: (keywords_set, visualModule, curve, hostMode, hostPose, camMode, lightMode, transType, worldPreset, sfxCue)
 SEMANTIC_RULES: list[tuple[tuple[str, ...], str, str, str, str, str, str, str, str | None, str]] = [
     (
-        ("strait", "hormuz", "sea", "port", "shipping", "tanker", "route", "corridor", "border", "ocean", "map", "geo", "samudra", "bandargah", "africa", "cape", "red sea"),
+        ("heart", "brain", "organ", "ribcage", "artery", "vein", "vagus", "blood", "pulse", "valve", "lung", "kidney", "cell", "anatomy", "body", "nerve", "heartbeat", "दिल", "हृदय", "दिमाग", "मस्तिष्क", "नस", "नसें", "धमनी", "खून", "रक्त", "धड़कन", "फेफड़ा", "किडनी", "शरीर", "कोशिका"),
+        "AnatomyXRay3D",
+        "EASE_OUT_QUART",
+        "NONE",
+        "neutral_explain",
+        "crane_orbit",
+        "rack_focus_dof",
+        "light_leak_flash",
+        "noir-maquette",
+        "sub_pulse_tight",
+    ),
+    (
+        ("strait", "hormuz", "sea", "port", "shipping", "tanker", "route", "corridor", "border", "ocean", "map", "geo", "samudra", "bandargah", "africa", "cape", "red sea", "समुद्र", "महासागर", "सागर", "बंदरगाह", "सीमा", "दुनिया", "नक्शा"),
         "GlobeChokepoint3D",
         "MAP_FLY",
         "WORLD_3D_EMBED",
@@ -109,7 +121,7 @@ SEMANTIC_RULES: list[tuple[tuple[str, ...], str, str, str, str, str, str, str, s
         "radar_ping",
     ),
     (
-        ("room", "vault", "lock", "tala", "theft", "raid", "security", "laser", "camera", "corridor", "building", "warehouse", "stealth", "crime", "darwaza", "chori"),
+        ("room", "vault", "lock", "tala", "theft", "raid", "security", "laser", "camera", "corridor", "building", "warehouse", "stealth", "crime", "darwaza", "chori", "कमरा", "तिजोरी", "ताला", "चोरी", "दरवाजा"),
         "IsometricDiorama3D",
         "EASE_IN_OUT_EXPO",
         "CORNER_PIP",
@@ -121,7 +133,7 @@ SEMANTIC_RULES: list[tuple[tuple[str, ...], str, str, str, str, str, str, str, s
         "shutter_snap",
     ),
     (
-        ("billion", "trillion", "crore", "lakh", "gdp", "valuation", "tower", "skyscraper", "market cap", "debt", "wealth", "economy", "arab", "kharab", "size", "scale"),
+        ("billion", "trillion", "crore", "lakh", "gdp", "valuation", "tower", "skyscraper", "market cap", "debt", "wealth", "economy", "arab", "kharab", "size", "scale", "करोड़", "लाख", "अरब", "खरब", "कर्ज", "अर्थव्यवस्था", "बाज़ार"),
         "CityScaleCubes3D",
         "STAMP_DECEL",
         "NONE",
@@ -133,7 +145,7 @@ SEMANTIC_RULES: list[tuple[tuple[str, ...], str, str, str, str, str, str, str, s
         "coin_clink",
     ),
     (
-        ("chip", "silicon", "ai", "neural", "matrix", "token", "algorithm", "code", "processor", "network", "server", "data", "architecture", "system", "pipeline", "transistor"),
+        ("chip", "silicon", "ai", "neural", "matrix", "token", "algorithm", "code", "processor", "network", "server", "data", "architecture", "system", "pipeline", "transistor", "चिप", "कंप्यूटर", "सर्वर", "डेटा", "सिस्टम", "नेटवर्क"),
         "CutawayMatrix3D",
         "EASE_OUT_QUART",
         "NONE",
@@ -145,7 +157,7 @@ SEMANTIC_RULES: list[tuple[tuple[str, ...], str, str, str, str, str, str, str, s
         "typewriter_tick",
     ),
     (
-        ("phone", "mobile", "petrol", "car", "family", "kitchen", "customer", "human", "man", "boy", "everyday", "rozmarra", "aam aadmi", "doodle", "analogy", "prism"),
+        ("phone", "mobile", "petrol", "car", "family", "kitchen", "customer", "human", "man", "boy", "everyday", "rozmarra", "aam aadmi", "doodle", "analogy", "prism", "फोन", "मोबाइल", "पेट्रोल", "गाड़ी", "परिवार", "इंसान"),
         "PaperDoodleStage",
         "SPRING_SLAM",
         "NONE",
@@ -157,7 +169,7 @@ SEMANTIC_RULES: list[tuple[tuple[str, ...], str, str, str, str, str, str, str, s
         "page_flip_fast",
     ),
     (
-        ("receipt", "bill", "tax", "gst", "invoice", "fee", "price", "tariff", "charge", "ledger", "cost", "rupee", "dollar", "kharcha", "mahanga", "rate"),
+        ("receipt", "bill", "tax", "gst", "invoice", "fee", "price", "tariff", "charge", "ledger", "cost", "rupee", "dollar", "kharcha", "mahanga", "rate", "रसीद", "बिल", "टैक्स", "कीमत", "खर्चा", "महंगा", "रुपये"),
         "ThermalReceiptPrinter",
         "LINEAR_TICK",
         "CORNER_PIP",
@@ -169,7 +181,7 @@ SEMANTIC_RULES: list[tuple[tuple[str, ...], str, str, str, str, str, str, str, s
         "splitflap_clack",
     ),
     (
-        ("secret", "truth", "hidden", "expose", "twist", "trap", "lie", "conspiracy", "fraud", "scandal", "sachai", "asliyat", "dhoka", "paradox", "dark"),
+        ("secret", "truth", "hidden", "expose", "twist", "trap", "lie", "conspiracy", "fraud", "scandal", "sachai", "asliyat", "dhoka", "paradox", "dark", "सच", "असली", "धोखा", "राज़", "झूठ", "छुपा"),
         "PolarityFlipXRay",
         "EASE_IN_OUT_EXPO",
         "NONE",
@@ -181,7 +193,7 @@ SEMANTIC_RULES: list[tuple[tuple[str, ...], str, str, str, str, str, str, str, s
         "glitch_burst",
     ),
     (
-        ("spike", "crash", "collapse", "chart", "graph", "percent", "%", "double", "triple", "surge", "drop", "record", "audit"),
+        ("spike", "crash", "collapse", "chart", "graph", "percent", "%", "double", "triple", "surge", "drop", "record", "audit", "ग्राफ", "प्रतिशत", "रिकॉर्ड"),
         "SplitEvidencePresenter",
         "TACTILE_SNAP",
         "SPLIT_EVIDENCE",
@@ -193,7 +205,7 @@ SEMANTIC_RULES: list[tuple[tuple[str, ...], str, str, str, str, str, str, str, s
         "marker_brush",
     ),
     (
-        ("document", "file", "newspaper", "report", "memo", "order", "notice", "evidence", "saboot", "kagaz"),
+        ("document", "file", "newspaper", "report", "memo", "order", "notice", "evidence", "saboot", "kagaz", "रिपोर्ट", "फाइल", "कागज़", "सबूत", "अखबार"),
         "TornStripUnroll",
         "SPRING_SLAM",
         "NONE",
@@ -567,6 +579,17 @@ def auto_direct_episode(episode: dict[str, Any], sub_pulse_budget: bool = True) 
 
     ep_out = dict(episode)
     ep_out["beats"] = directed_beats
+    plants = [i for i, bb in enumerate(directed_beats) if bb.get("storyBeatType") == "CHEKHOV_PLANT"]
+    payoffs = [i for i, bb in enumerate(directed_beats) if bb.get("storyBeatType") == "CHEKHOV_PAYOFF"]
+    unpaid = len(plants) > len(payoffs)
+    out_of_order = any(yi < pi for pi, yi in zip(plants, payoffs))
+    ep_out["chekhovAudit"] = {
+        "plantCount": len(plants),
+        "payoffCount": len(payoffs),
+        "balanced": (len(plants) == len(payoffs)) and not out_of_order,
+        "unpaidPlants": plants[len(payoffs):] if unpaid else [],
+        "outOfOrder": out_of_order,
+    }
     return ep_out
 
 

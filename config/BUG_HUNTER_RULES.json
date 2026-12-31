@@ -655,6 +655,39 @@
       "mode": "forbid",
       "exclude": [],
       "fixHint": "Keep cinema_realism_qa.py pure NumPy+PIL (zero cv2) so it runs natively on Termux ARM64 (L109)."
+    },
+    {
+      "id": "BH-062",
+      "lessonId": "L110",
+      "severity": "HIGH",
+      "globs": ["pipeline/v9_draft.py"],
+      "pattern": "f\"Exhibit {",
+      "isRegex": false,
+      "mode": "forbid",
+      "exclude": [],
+      "fixHint": "Never hardcode placeholder 'Exhibit N' chapter titles in v9_draft.py; derive chapterTitle from beat text or Act index (L110)."
+    },
+    {
+      "id": "BH-063",
+      "lessonId": "L110",
+      "severity": "HIGH",
+      "globs": ["pipeline/hinglish_hookscore.py"],
+      "pattern": "BUILTIN_HOOK_FORMULAS",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep inline 21-formula BUILTIN_HOOK_FORMULAS fallback in hinglish_hookscore.py for clean CI runners without ~/.cache/skills_hub (L110)."
+    },
+    {
+      "id": "BH-064",
+      "lessonId": "L110",
+      "severity": "HIGH",
+      "globs": ["pipeline/brain_handoff_v9.py"],
+      "pattern": "script_audit_v9",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep script_audit_v9 pre-quota gate wired inside brain_handoff_v9.py import_mind_plan() (L110)."
     }
   ]
 }

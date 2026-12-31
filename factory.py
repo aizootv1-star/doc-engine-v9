@@ -310,6 +310,9 @@ def main(argv: list[str] | None = None) -> int:
     p_cqa = sub.add_parser("cinema-qa", help="Profile-gated 6-signal Film-Realism QA (NumPy+PIL, zero cv2, v10.3)")
     p_cqa.add_argument("args", nargs=argparse.REMAINDER)
 
+    p_sa = sub.add_parser("script-audit", help="Stage #01 10-axis Script, Hook, Chekhov & TTS Hygiene Auditor")
+    p_sa.add_argument("args", nargs=argparse.REMAINDER)
+
     ns = ap.parse_args(argv)
     if ns.cmd == "status":
         rc1 = _py("doctor_v9.py", ["--compact"])
@@ -645,6 +648,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if ns.cmd == "cinema-qa":
         return _py("cinema_realism_qa.py", list(ns.args or ["--help"]))
+
+    if ns.cmd == "script-audit":
+        return _py("script_audit_v9.py", list(ns.args or ["--help"]))
 
     return 1
 

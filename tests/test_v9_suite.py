@@ -5875,6 +5875,127 @@ class V9UltimateSuiteTests(unittest.TestCase):
         self.assertTrue(g_rep["checks"]["dofBlurRatio"].get("skipped"))
         self.assertTrue(g_rep["checks"]["halationRatio"].get("skipped"))
 
+    def test_112_stage01_script_audit_tts_hygiene_and_chekhov(self) -> None:
+        """Verify Stage #01 (L110): inline 21 hooks, 10-axis script_audit_v9, TTS hygiene, Chekhov & import-mind gate."""
+        import sys as _sys
+        from unittest import mock
+
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import brain_handoff_v9 as bh  # type: ignore
+        import hinglish_hookscore as hh  # type: ignore
+        import script_audit_v9 as sa  # type: ignore
+        import style_director_v9 as sd  # type: ignore
+        import v9_draft  # type: ignore
+
+        # 1. CI-portable inline 21 hook formulas even when ~/.cache/skills_hub hooks.json is absent
+        self.assertEqual(len(hh.BUILTIN_HOOK_FORMULAS), 21)
+        self.assertEqual(len({f["id"] for f in hh.BUILTIN_HOOK_FORMULAS}), 21)
+        with mock.patch.object(hh, "HOOKS_JSON", Path("/nonexistent/hooks.json")):
+            loaded = hh.load_hook_formulas()
+            self.assertEqual(len(loaded), 21)
+
+        # 2. Enceladus TTS normalization & hygiene
+        norm = sa.normalize_tts_spoken_text("ICU mein ₹500 aur 17mm wire se SEBI/NASA report 10% [CLAIM:C01]!", lang="hinglish")
+        self.assertIn("I C U", norm)
+        self.assertIn("SEBI", norm)
+        self.assertIn("NASA", norm)
+        self.assertIn("rupaye", norm)
+        self.assertIn("percent", norm)
+        self.assertIn("millimeter", norm)
+        self.assertNotIn("₹", norm)
+        self.assertNotIn("%", norm)
+        self.assertNotIn("[CLAIM:", norm)
+
+        bad_tts = sa.check_tts_hygiene("UPI se ₹2000 12% [CLAIM:C01] ICU")
+        self.assertTrue(bad_tts["hardIssues"])
+        self.assertIn("ICU", bad_tts["unspacedInitialisms"])
+
+        # 3. Chekhov plant/payoff balance
+        unpaid = sa.validate_chekhov_balance(["[CHEKHOV_PLANT:valve] Valve tight hai.", "Aage badho."])
+        self.assertFalse(unpaid["balanced"])
+        self.assertEqual(unpaid["unpaidPlants"], ["valve"])
+        ooo = sa.validate_chekhov_balance(["[CHEKHOV_PAYOFF:valve] Khula.", "[CHEKHOV_PLANT:valve] Plant."])
+        self.assertFalse(ooo["balanced"])
+        self.assertEqual(ooo["outOfOrder"], ["valve"])
+        bal = sa.validate_chekhov_balance(["[CHEKHOV_PLANT:valve] Tight.", "Lekin pressure badha.", "[CHEKHOV_PAYOFF:valve] Khula."])
+        self.assertTrue(bal["balanced"])
+
+        # 4. 10-axis audit_script (reuses vendor/first_reader) & slop rejection
+        good = sa.audit_script([
+            "Kya tum jaante ho 99 percent heart signals sirf 17 millimeter vagus nerve se rukte hain?",
+            "Isliye har raat neend mein dil ki raftaar 12 beats neeche girti hai, kyunki brake active hai.",
+            "Lekin asli sach yahan palat jaata hai — S A node bina brain ke bhi 100 beats per minute chalta hai.",
+            "Proof dekho: is 17 millimeter nerve ka kaam hi heart ko bachaana hai.",
+        ], mode="shorts", target_sec=24.0, lang="hinglish")
+        self.assertTrue(good["ok"], good)
+        self.assertIn("burstiness", good["firstReader"])
+        self.assertIn("portableShare", good["firstReader"])
+        self.assertGreaterEqual(good["score100"], 75, good)
+
+        slop = sa.audit_script(["Hey guys welcome back aaj ki is video mein ₹500 % [CHEKHOV_PLANT:x] dekhenge."], mode="shorts")
+        self.assertFalse(slop["ok"])
+        self.assertIn("banned_opening_greeting_or_slop", slop["blockers"])
+        self.assertIn("unpaid_chekhov_plant:x", slop["blockers"])
+        self.assertTrue(any(b.startswith("tts_hygiene:") for b in slop["blockers"]))
+
+        # 5. brain_handoff_v9 import-mind blocks raw greeting / dangling Chekhov / raw ₹ and enforces strict_script
+        with tempfile.TemporaryDirectory() as td:
+            ep = Path(td) / "ep_s01"
+            (ep / "plan").mkdir(parents=True)
+            bh.export_brief(ep, "Heart brake", channel="medical_zach_3d", aspect="9:16", target_sec=24.0)
+            bad_plan = {
+                "winningConcept": "Slop test",
+                "lookProfile": "medical_clinical_3d",
+                "captionPreset": "bare_centered_devanagari",
+                "audioPreset": "zack_dry_explainer",
+                "computeSpine": "colab_t4_stage_engine",
+                "primaryStyle": {"engine": "remotion-v9", "styleId": "AnatomyXRay3D"},
+                "worlds": [{
+                    "worldKey": "w1",
+                    "spokenLine": "Hey guys welcome back ₹500 [CHEKHOV_PLANT:pin]",
+                    "spokenNounAnchor": "heart",
+                    "stylePick": {"engine": "remotion-v9", "styleId": "AnatomyXRay3D"},
+                    "plateOrMesh": "photoreal_plate",
+                    "cameraMotivation": "push in",
+                    "lightingSpec": "cool rim",
+                }],
+            }
+            with self.assertRaises(ValueError) as ctx:
+                bh.import_mind_plan(ep, bad_plan)
+            self.assertIn("MIND_SCRIPT_REJECTED", str(ctx.exception))
+
+            weak_plan = {
+                **bad_plan,
+                "worlds": [{
+                    **bad_plan["worlds"][0],
+                    "spokenLine": "Dil ka ek chhota sa hissa kaam karta rehta hai.",
+                }],
+            }
+            with self.assertRaises(ValueError) as ctx2:
+                bh.import_mind_plan(ep, weak_plan, strict_script=True)
+            self.assertIn("strict_script_gate", str(ctx2.exception))
+
+        # 6. style_director_v9 Devanagari anatomy routing & chekhovAudit + v9_draft Exhibit ban
+        ep_dir = sd.auto_direct_episode({
+            "slug": "deva-heart",
+            "niche": "geopolitics",
+            "beats": [
+                {"id": "b1", "narration": "[CHEKHOV_PLANT] हमारे दिल की धमनी और खून की धड़कन।", "durationSec": 4.0},
+                {"id": "b2", "narration": "[CHEKHOV_PAYOFF] असली सच यह है कि दिल खुद चलता है।", "durationSec": 4.0},
+            ],
+        })
+        self.assertEqual(ep_dir["beats"][0]["visualModule"], "AnatomyXRay3D")
+        self.assertTrue(ep_dir["chekhovAudit"]["balanced"])
+        self.assertEqual(ep_dir["chekhovAudit"]["plantCount"], 1)
+
+        scaff = v9_draft.build_offline_scaffold("no-exhibit", "geopolitics", {
+            "episode": "no-exhibit",
+            "claims": [{"id": "C01", "text": "Hormuz carries oil daily", "value": "20%"}],
+        })
+        for bt in scaff["beats"]:
+            if bt.get("chapterTitle"):
+                self.assertNotIn("Exhibit ", bt["chapterTitle"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

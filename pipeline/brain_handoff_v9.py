@@ -256,7 +256,7 @@ def export_brief(
     return out_p, packet
 
 
-def import_mind_plan(episode_dir: Path, raw_mind: str | dict[str, Any]) -> dict[str, Any]:
+def import_mind_plan(episode_dir: Path, raw_mind: str | dict[str, Any], *, strict_script: bool = False) -> dict[str, Any]:
     handoff_p = episode_dir / "plan" / "brain_handoff.v1.json"
     if not handoff_p.is_file():
         raise FileNotFoundError(f"Missing {handoff_p}. Run export-brief first.")
@@ -268,6 +268,16 @@ def import_mind_plan(episode_dir: Path, raw_mind: str | dict[str, Any]) -> dict[
     errs = validate_handoff(doc)
     if errs:
         raise ValueError("MIND_PLAN_REJECTED:\n  - " + "\n  - ".join(errs))
+
+    import script_audit_v9  # type: ignore
+
+    audit = script_audit_v9.audit_handoff(doc)
+    doc["scriptAudit"] = audit
+    script_errs = list(audit.get("blockers") or [])
+    if strict_script and (int(audit.get("hookScore", 0)) < 60 or int(audit.get("score100", 0)) < 65):
+        script_errs.append(f"strict_script_gate:hook={audit.get('hookScore')},score={audit.get('score100')}")
+    if script_errs:
+        raise ValueError("MIND_SCRIPT_REJECTED:\n  - " + "\n  - ".join(script_errs))
     atomic_write_json(handoff_p, doc)
     return doc
 
@@ -552,6 +562,7 @@ def main(argv: list[str] | None = None) -> int:
     p_im = sub.add_parser("import-mind")
     p_im.add_argument("--episode-dir", type=Path, required=True)
     p_im.add_argument("--input", type=Path, required=True)
+    p_im.add_argument("--strict-script", action="store_true")
 
     p_cp = sub.add_parser("compile")
     p_cp.add_argument("--episode-dir", type=Path, required=True)
@@ -574,8 +585,14 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"ok": True, "handoff": str(out_p), "packet": pkt}, ensure_ascii=False, indent=2))
         return 0
     if ns.cmd == "import-mind":
-        doc = import_mind_plan(ns.episode_dir, ns.input.read_text(encoding="utf-8"))
-        print(json.dumps({"ok": True, "state": doc["state"], "worlds": len(doc["mindPlan"]["worlds"])}, indent=2))
+        doc = import_mind_plan(ns.episode_dir, ns.input.read_text(encoding="utf-8"), strict_script=ns.strict_script)
+        print(json.dumps({
+            "ok": True,
+            "state": doc["state"],
+            "worlds": len(doc["mindPlan"]["worlds"]),
+            "scriptVerdict": (doc.get("scriptAudit") or {}).get("verdict"),
+            "scriptScore100": (doc.get("scriptAudit") or {}).get("score100"),
+        }, indent=2))
         return 0
     if ns.cmd == "compile":
         print(json.dumps(compile_from_audio_clock(ns.episode_dir), indent=2))

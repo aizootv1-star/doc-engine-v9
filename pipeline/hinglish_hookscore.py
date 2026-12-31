@@ -160,13 +160,41 @@ def load_banned_from_voice_md(path: Path = VOICE_MD) -> set[str]:
     return banned
 
 
+# Inline canonical 21 YouTube hook formulas (CI-portable fallback when ~/.cache/skills_hub is absent).
+BUILTIN_HOOK_FORMULAS: tuple[dict[str, Any], ...] = (
+    {"id": "the-statistic", "name": "The Statistic", "match": [r"\b\d+(\.\d+)?\s?%", r"\b\d+ (out of|in) \d+\b", r"\b\d{2,}(,\d{3})+\b"]},
+    {"id": "someone-elses-result", "name": "Someone Else's Result", "match": [r"\bthis (channel|guy|creator|account)\b", r"\bwent from .* to\b", r"\bin (a|one|two|three|\d+) (week|month|year)s?\b"]},
+    {"id": "the-mistake", "name": "The Mistake", "match": [r"\byou('re| are) (probably |still )?(doing|making)\b", r"\bthe (mistake|reason) (everyone|most people|nobody)\b", r"\bstop (doing )?\b"]},
+    {"id": "contrarian-flip", "name": "Contrarian Flip", "match": [r"\beveryone (says|thinks|tells you)\b", r"\bis (actually )?wrong\b", r"\bnobody (tells|talks about)\b"]},
+    {"id": "the-reveal", "name": "The Reveal", "match": [r"\bI('m| am) going to show you\b", r"\bhere('s| is) (the|exactly)\b", r"\bon screen\b"]},
+    {"id": "the-superlative", "name": "The Superlative", "match": [r"\bthe (best|worst|fastest|easiest|only)\b", r"\bnumber one\b"]},
+    {"id": "the-clock", "name": "The Clock", "match": [r"\bin (the next )?\d+ (seconds|minutes|hours)\b", r"\bby the end of this video\b", r"\bunder \d+\b"]},
+    {"id": "i-tried-it", "name": "I Tried It", "match": [r"\bI (tried|spent|tested|let|gave)\b", r"\bfor \d+ (days|weeks|months)\b", r"\bso you don'?t have to\b"]},
+    {"id": "the-question", "name": "The Question", "match": [r"^(why|how|what|when|should|can|do|does|is)\b", r"\?\s*$"]},
+    {"id": "the-before-after", "name": "Before and After", "match": [r"\bbefore\b.*\bafter\b", r"\bthis was\b.*\bthis is\b", r"\bused to\b"]},
+    {"id": "the-teardown", "name": "The Teardown", "match": [r"\b(broke|break|breaking) (it )?down\b", r"\bteardown\b", r"\banalys(ed|is|e)\b", r"\bI pulled\b"]},
+    {"id": "the-stack", "name": "The Stack", "match": [r"\b\w+ (plus|\+) \w+\b", r"\bcombine\b", r"\btogether\b"]},
+    {"id": "the-warning", "name": "The Warning", "match": [r"\bdo not\b", r"\bdon'?t (upload|post|publish|start)\b", r"\bbefore you\b", r"\bstop\b"]},
+    {"id": "the-list", "name": "The List", "match": [r"^\d+ \w+", r"\b(here are|these are) \d+\b"]},
+    {"id": "the-receipt", "name": "The Receipt", "match": [r"\bthis is (the|my)\b", r"\bscreenshot\b", r"\bproof\b", r"\breceipts?\b"]},
+    {"id": "the-insider", "name": "The Insider", "match": [r"\b(nobody|almost nobody|most people) (knows?|opens?|uses?)\b", r"\bhidden\b", r"\bburied\b"]},
+    {"id": "the-impossible", "name": "The Impossible Claim", "match": [r"\bwithout\b", r"\bnever\b", r"\bin one\b", r"\bzero\b"]},
+    {"id": "the-comparison", "name": "The Comparison", "match": [r"\bvs\.?\b", r"\bversus\b", r"\bwhich (one )?(is|wins)\b", r"\bsame .* (three|two) ways\b"]},
+    {"id": "the-origin", "name": "The Origin", "match": [r"\bevery (video|post) .* starts\b", r"\bit all (starts|started)\b", r"\bthe (real )?reason\b"]},
+    {"id": "the-deadline", "name": "The Deadline", "match": [r"\b(this|next) (week|month|year)\b", r"\bis changing\b", r"\bno longer\b", r"\bas of\b"]},
+    {"id": "the-direct-address", "name": "The Direct Address", "match": [r"^if you\b", r"\bfor (anyone|everyone|people) who\b", r"\byou specifically\b"]},
+)
+
+
 def load_hook_formulas() -> list[dict[str, Any]]:
-    if not HOOKS_JSON.is_file():
-        return []
-    try:
-        return json.loads(HOOKS_JSON.read_text(encoding="utf-8")).get("hooks", [])
-    except Exception:
-        return []
+    if HOOKS_JSON.is_file():
+        try:
+            loaded = json.loads(HOOKS_JSON.read_text(encoding="utf-8")).get("hooks", [])
+            if loaded:
+                return loaded
+        except Exception:
+            pass
+    return [dict(item) for item in BUILTIN_HOOK_FORMULAS]
 
 
 def tokenize(text: str) -> list[str]:
