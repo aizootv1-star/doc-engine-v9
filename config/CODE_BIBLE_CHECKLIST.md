@@ -34,7 +34,7 @@ Zero pinned token bloat (`0` tokens in `~/.agents/skills/`). Read before buildin
 
 - **Subject zone:** centre `x=540`, width `920–1020px` (`85–95%`), `y ≈ 1060–1150px` (`55–60%`).
 - **Caption zone:** locked `y ≈ 335–395px` (or channel safe zone above bottom `>= 260–280px` UI). Never jumps between beats!
-- **Word-by-word sync:** blur-in `4f` (`0.13s`), land `0.1–0.2s` before visual action; bare HarfBuzz-shaped floating Devanagari (`bare_centered_devanagari`, `letterSpacing: "0px"`, soft radial shadow, `#FACC15` text-only keyword pop, `>=0.85` opacity — ZERO opaque pill/box containers or `#2E7CF6` Figma boxes!).
+- **Word-by-word sync:** blur-in `4f` (`0.13s`), land `0.1–0.2s` before visual action; bare HarfBuzz-shaped floating Devanagari (`bare_centered_devanagari`, `letterSpacing: "0px"`, soft radial shadow, `#FACC15` text-only keyword pop, `>=0.85` opacity — ZERO opaque pill/box containers; NO `#2E7CF6` Figma boxes!).
 - **Transition timing law:** morph `0.1–0.3s`, zoom-through `0.3–0.5s`, dip-to-black `0.2s` (`6f` only on sentence pause), list rhythm `1.2–1.5s/item`, zero white flash, zero empty frames.
 - **Layer law:** generated/photoreal media owns organic look; **code always owns readable text, digits, dates, stamps, arrows, counters**.
 
