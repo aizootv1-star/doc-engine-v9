@@ -512,6 +512,23 @@ export function normalizeRuntimePayload(raw = null) {
   };
 }
 
+export function isFakeStaticPlateAudit(audit = {}) {
+  const dc = Number(audit.drawCalls ?? 0);
+  const pb = audit.payloadBound;
+  const anyBound = pb && typeof pb === "object" ? Object.values(pb).some(Boolean) : false;
+  const reasons = [];
+  if (audit.v103Active && dc > 0 && dc <= 1) {
+    reasons.push(`FAKE_FULLSCREEN_QUAD_DRAWCALLS=${dc}`);
+  }
+  if (audit.v103Active && pb && typeof pb === "object" && !anyBound) {
+    reasons.push("UNBOUND_RUNTIME_PAYLOAD");
+  }
+  if (audit.plateOnlyMode === true && !audit.allowPlateOnly) {
+    reasons.push("FAKE_STATIC_PLATE_MODE");
+  }
+  return { isFake: reasons.length > 0, reasons };
+}
+
 export function buildStageAuditReport(info = {}) {
   const v103Active = Boolean(info.v103Active);
   const subRtSamples = Number(info.subRtSamples ?? 0);
@@ -520,7 +537,19 @@ export function buildStageAuditReport(info = {}) {
   const capsuleViolations = Number(info.capsuleViolations ?? 0);
   const ctBlobViolations = Number(info.ctBlobViolations ?? 0);
   const flatDepthViolations = Number(info.flatDepthViolations ?? 0);
+  const payloadBound = info.payloadBound || { cinemaSpec: false, plateLighting: false, beatGrid: false, voRig: false };
+  const drawCalls = Number(info.drawCalls ?? 0);
+  const plateCheck = isFakeStaticPlateAudit({
+    v103Active,
+    drawCalls,
+    payloadBound: info.payloadBound || null,
+    plateOnlyMode: info.plateOnlyMode,
+    allowPlateOnly: info.allowPlateOnly,
+  });
   const errors = Array.isArray(info.errors) ? info.errors.map(String) : [];
+  if (info.requireReal3d === true && plateCheck.isFake) {
+    errors.push(...plateCheck.reasons);
+  }
   const ok =
     boxedHudViolations === 0 &&
     capsuleViolations === 0 &&
@@ -533,7 +562,7 @@ export function buildStageAuditReport(info = {}) {
     ok,
     schemaVersion: "stage_audit.v1",
     v103Active,
-    payloadBound: info.payloadBound || { cinemaSpec: false, plateLighting: false, beatGrid: false, voRig: false },
+    payloadBound,
     drtMode: info.drtMode || "agx_punchy",
     rendererToneMapping,
     subRtSamples,
@@ -541,12 +570,13 @@ export function buildStageAuditReport(info = {}) {
     halationEnabled: Boolean(info.halationEnabled),
     lutLoaded: info.lutLoaded || "none",
     dofEnabled: Boolean(info.dofEnabled),
-    drawCalls: Number(info.drawCalls ?? 0),
+    drawCalls,
     batchedMeshCount: Number(info.batchedMeshCount ?? 0),
     boxedHudViolations,
     capsuleViolations,
     ctBlobViolations,
     flatDepthViolations,
+    fakePlateFlags: plateCheck.reasons,
     devanagariInkPx: Number(info.devanagariInkPx ?? 0),
     errors,
   };

@@ -22,6 +22,60 @@ from v9_common import CONFIG_DIR, load_json
 DNA_PATH = CONFIG_DIR / "VIRAL_REEL_DNA.json"
 
 
+def compute_aligned_rigidity(gray_1fps: np.ndarray, *, max_pairs: int = 20) -> dict[str, float]:
+    """Cancel global FFT translation + zoom (0.96..1.04) on caption-free center crop.
+
+    Catches Ken-Burns zoom/pan over static JPEGs that fool raw frame-diff kinetic checks:
+      - Real 3D/animated scenes (zack_v2_heart_proof, zack_multiscale_test_18s): corr_p50 ~0.54-0.65
+      - Static JPG zoom/pan slideshow (heart_attack_60s_imax_v105): corr_p50 ~0.954, high_corr ~76%
+    """
+    n = int(gray_1fps.shape[0])
+    if n < 2:
+        return {"alignedCorrP50": 0.0, "alignedDiffP50": 0.0, "highCorrPct": 0.0, "pairsChecked": 0}
+    h_full = int(gray_1fps.shape[1])
+    y0, y1 = int(h_full * 0.12), max(int(h_full * 0.12) + 8, int(h_full * 0.78))
+    crop = gray_1fps[:, y0:y1, :]
+    h, w = int(crop.shape[1]), int(crop.shape[2])
+    m = max(4, min(10, min(h, w) // 8))
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    cy, cx = h * 0.5, w * 0.5
+    step = max(1, (n - 1) // max(1, max_pairs))
+
+    corrs: list[float] = []
+    res_diffs: list[float] = []
+    for i in range(0, n - 1, step):
+        a, b = crop[i], crop[i + 1]
+        fa = np.fft.rfft2(a - a.mean())
+        fb = np.fft.rfft2(b - b.mean())
+        cc = np.fft.irfft2(fb * np.conj(fa))
+        py, px = np.unravel_index(int(np.argmax(cc)), cc.shape)
+        dy = int(py if py < h // 2 else py - h)
+        dx = int(px if px < w // 2 else px - w)
+        sa = np.roll(np.roll(a, dy, axis=0), dx, axis=1)
+        ca = sa[m:-m, m:-m].flatten()
+        cb = b[m:-m, m:-m].flatten()
+        best_r = float(np.corrcoef(ca, cb)[0, 1]) if ca.std() > 1e-3 and cb.std() > 1e-3 else 1.0
+        best_d = float(np.mean(np.abs(cb - ca)))
+        for sc in (0.96, 0.98, 1.02, 1.04):
+            sy = np.clip(np.round((yy - cy) / sc + cy).astype(int), 0, h - 1)
+            sx = np.clip(np.round((xx - cx) / sc + cx).astype(int), 0, w - 1)
+            za = sa[sy, sx][m:-m, m:-m].flatten()
+            c2 = float(np.corrcoef(za, cb)[0, 1]) if za.std() > 1e-3 and cb.std() > 1e-3 else best_r
+            if c2 > best_r:
+                best_r = c2
+                best_d = float(np.mean(np.abs(cb - za)))
+        corrs.append(best_r)
+        res_diffs.append(best_d)
+
+    c_arr = np.asarray(corrs, dtype=np.float32)
+    return {
+        "alignedCorrP50": round(float(np.median(c_arr)), 3),
+        "alignedDiffP50": round(float(np.median(res_diffs)), 2),
+        "highCorrPct": round(float((c_arr > 0.88).mean() * 100.0), 1),
+        "pairsChecked": len(corrs),
+    }
+
+
 def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
     dna = load_json(DNA_PATH)
     thresholds = (dna.get("antiSlideshowHardThresholds") or {}).get(mode) or {
@@ -29,6 +83,9 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
         "maxStaticPct": 15.0,
         "minKineticPct": 60.0,
         "minDiffP50": 5.0,
+        "maxAlignedCorrP50": 0.86,
+        "maxHighCorrPct": 65.0,
+        "maxShotSec018": 12.0,
         "lufsTarget": -14.2,
         "lufsTol": 0.8,
         "maxPeakDb": -1.0,
@@ -109,6 +166,18 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
         if not hard_cuts or c - hard_cuts[-1] >= 0.35:
             hard_cuts.append(c)
 
+    # Anti-Ken-Burns-JPG-slideshow residual check (L121): cancels FFT shift + zoom on center stage
+    raw_1fps = subprocess.check_output(
+        ["ffmpeg", "-v", "error", "-i", str(mp4_path), "-vf", "fps=1,scale=96:160,format=rgb24", "-f", "rawvideo", "-"]
+    )
+    f1_sz = 96 * 160 * 3
+    n1 = len(raw_1fps) // f1_sz
+    rgb_1fps = np.frombuffer(raw_1fps[: n1 * f1_sz], dtype=np.uint8).reshape(n1, 160, 96, 3).astype(np.float32)
+    gray_1fps = 0.2126 * rgb_1fps[..., 0] + 0.7152 * rgb_1fps[..., 1] + 0.0722 * rgb_1fps[..., 2]
+    rigidity = compute_aligned_rigidity(gray_1fps)
+    bounds_018 = [0.0, *clean_cuts, dur]
+    max_shot_sec_018 = round(max((bounds_018[i + 1] - bounds_018[i] for i in range(len(bounds_018) - 1)), default=dur), 2)
+
     ln = subprocess.run(
         ["ffmpeg", "-v", "info", "-i", str(mp4_path), "-af", "loudnorm=print_format=json", "-f", "null", "-"],
         capture_output=True,
@@ -137,6 +206,24 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
             failures.append(f"WORLD_DIVERSITY {world_diversity:.3f} < {thresholds['minWorldDiversity']:.3f} (single-void / repeated world — L098/L099)")
         if "minDistinctActs" in thresholds and distinct_acts < int(thresholds["minDistinctActs"]):
             failures.append(f"DISTINCT_ACTS {distinct_acts}/{win_count} < {int(thresholds['minDistinctActs'])} (needs distinct visual worlds — L098/L099)")
+    if rigidity["pairsChecked"] >= 3:
+        max_corr = float(thresholds.get("maxAlignedCorrP50", 0.86))
+        max_hc = float(thresholds.get("maxHighCorrPct", 65.0))
+        if rigidity["alignedCorrP50"] > max_corr:
+            failures.append(
+                f"ALIGNED_RIGIDITY_SLIDESHOW corr_p50={rigidity['alignedCorrP50']:.3f} > {max_corr:.2f} "
+                "(zoom/pan over static image fooled raw diff — L121)"
+            )
+        if rigidity["highCorrPct"] > max_hc:
+            failures.append(
+                f"ALIGNED_RIGIDITY_SLIDESHOW high_corr={rigidity['highCorrPct']:.1f}% > {max_hc:.1f}% "
+                "(too many frames are rigid shifts/zooms of same still — L121)"
+            )
+    if dur >= 20.0 and "maxShotSec018" in thresholds and max_shot_sec_018 > float(thresholds["maxShotSec018"]):
+        failures.append(
+            f"SHOT_TOO_LONG max_shot={max_shot_sec_018:.2f}s > {float(thresholds['maxShotSec018']):.1f}s "
+            "(excessive continuous hold without visual change — L121)"
+        )
     if lufs is not None and abs(lufs - float(thresholds["lufsTarget"])) > float(thresholds["lufsTol"]):
         failures.append(f"LUFS {lufs:.2f} outside {thresholds['lufsTarget']} +- {thresholds['lufsTol']}")
     if tp_db is not None and tp_db > float(thresholds["maxPeakDb"]):
@@ -145,7 +232,7 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
         failures.append(f"TRUE_CUTS_032 {len(hard_cuts)} > {int(thresholds['maxTrueCuts032'])} (too choppy vs Zack D. 0-3 continuous flow)")
 
     return {
-        "schemaVersion": "reel_motion_gate.v3",
+        "schemaVersion": "reel_motion_gate.v4",
         "file": str(mp4_path),
         "mode": mode,
         "ok": len(failures) == 0,
@@ -158,6 +245,9 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
             "diffP90": round(diff_p90, 2),
             "staticPct": round(static_pct, 1),
             "kineticPct": round(kinetic_pct, 1),
+            "alignedCorrP50": rigidity["alignedCorrP50"],
+            "alignedDiffP50": rigidity["alignedDiffP50"],
+            "highCorrPct": rigidity["highCorrPct"],
             "histDiv": round(hist_div, 3),
             "structDiv": round(struct_div, 3),
             "worldDiversity": world_diversity,
@@ -165,6 +255,7 @@ def analyze_reel_mp4(mp4_path: Path, mode: str = "default") -> dict[str, Any]:
             "windowCount": win_count,
             "cutsAt018": len(clean_cuts),
             "hardCutsAt032": len(hard_cuts),
+            "maxShotSec018": max_shot_sec_018,
             "aslSec": round(dur / max(1, len(clean_cuts) + 1), 2),
             "lufs": lufs,
             "truePeakDb": tp_db,

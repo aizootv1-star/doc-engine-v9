@@ -243,7 +243,7 @@ def build_ffmpeg_video_args(fps: int, *, crf: int = 18, preset: str = "fast") ->
     ]
 
 
-def _check_stage_audit(page: object) -> dict[str, object] | None:
+def _check_stage_audit(page: object, *, allow_plate_only: bool = False) -> dict[str, object] | None:
     """Enforce hard Frame-0 window.__STAGE_AUDIT__() gate before burning GPU frames."""
     audit_res = page.evaluate(  # type: ignore[attr-defined]
         "() => (typeof window.__STAGE_AUDIT__ === 'function' ? window.__STAGE_AUDIT__() : null)"
@@ -260,6 +260,19 @@ def _check_stage_audit(page: object) -> dict[str, object] | None:
             raise RuntimeError(f"STAGE_AUDIT_FAIL (subRtSamples!=0): {audit_res}")
         if str(audit_res.get("rendererToneMapping", "NoToneMapping")) != "NoToneMapping":
             raise RuntimeError(f"STAGE_AUDIT_FAIL (double tonemap risk): {audit_res}")
+        if not allow_plate_only:
+            dc = int(audit_res.get("drawCalls", 0) or 0)
+            if 0 < dc <= 1:
+                raise RuntimeError(
+                    f"STAGE_AUDIT_FAIL (FAKE_FULLSCREEN_QUAD drawCalls={dc} — single-quad static plate blocked, L121): {audit_res}"
+                )
+            pb = audit_res.get("payloadBound")
+            if isinstance(pb, dict) and not any(bool(v) for v in pb.values()):
+                raise RuntimeError(
+                    f"STAGE_AUDIT_FAIL (UNBOUND_RUNTIME_PAYLOAD — scratch scene bypassed stage_engine payload, L121): {audit_res}"
+                )
+            if audit_res.get("fakePlateFlags"):
+                raise RuntimeError(f"STAGE_AUDIT_FAIL (FAKE_STATIC_PLATE_FLAGS={audit_res.get('fakePlateFlags')}): {audit_res}")
     return audit_res
 
 
@@ -354,6 +367,7 @@ def render_threejs_scene(
     resume_from_segment: int = 0,
     segments_dir: Path | None = None,
     runtime_payload: dict[str, object] | None = None,
+    allow_plate_only: bool = False,
 ) -> dict[str, object]:
     if not allow_software:
         ensure_nvidia_egl_icd()
@@ -481,12 +495,12 @@ def render_threejs_scene(
                         if capture == "screenshot":
                             page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", i)
                             if seg_idx == 0 and i == f0:
-                                stage_audit = _check_stage_audit(page)
+                                stage_audit = _check_stage_audit(page, allow_plate_only=allow_plate_only)
                             ff.stdin.write(page.screenshot(type="jpeg", quality=94))
                         else:
                             data_url = page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", i)
                             if seg_idx == 0 and i == f0:
-                                stage_audit = _check_stage_audit(page)
+                                stage_audit = _check_stage_audit(page, allow_plate_only=allow_plate_only)
                             ff.stdin.write(base64.b64decode(data_url.split(",", 1)[1]))
                     ff.stdin.close()
                     rc = ff.wait()
@@ -540,12 +554,12 @@ def render_threejs_scene(
                     if capture == "screenshot":
                         page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", i)
                         if i == 0:
-                            stage_audit = _check_stage_audit(page)
+                            stage_audit = _check_stage_audit(page, allow_plate_only=allow_plate_only)
                         ff.stdin.write(page.screenshot(type="jpeg", quality=92))
                     else:
                         data_url = page.evaluate("(idx) => window.__RENDER_FRAME__(idx)", i)
                         if i == 0:
-                            stage_audit = _check_stage_audit(page)
+                            stage_audit = _check_stage_audit(page, allow_plate_only=allow_plate_only)
                         ff.stdin.write(base64.b64decode(data_url.split(",", 1)[1]))
                     if i == 0 or (i + 1) % 30 == 0 or (i + 1) == frames:
                         el = time.time() - t_ren
@@ -617,6 +631,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--plate-lighting", type=Path, default=None)
     ap.add_argument("--runtime-payload", type=Path, default=None)
     ap.add_argument("--seed", type=int, default=1337, help="Deterministic mulberry32 Math.random seed injected into Chromium.")
+    ap.add_argument("--allow-plate-only", action="store_true", help="Explicit R&D bypass for single-quad plate tests (L121).")
     ap.add_argument("--allow-software", action="store_true")
     args = ap.parse_args(argv)
 
@@ -631,10 +646,13 @@ def main(argv: list[str] | None = None) -> int:
         }, indent=2))
         return 0
 
-    _verify_render_ticket_if_needed(args.mode, args.ticket, args.episode_dir, args.allow_unticketed)
-
     if args.install_deps:
         install_colab_chromium_deps()
+        if args.ticket is None and not (args.web_dir / args.html).is_file():
+            print(json.dumps({"ok": True, "installedDeps": True, "renderSkipped": True}, indent=2))
+            return 0
+
+    _verify_render_ticket_if_needed(args.mode, args.ticket, args.episode_dir, args.allow_unticketed)
 
     runtime_payload = build_runtime_payload(
         episode_dir=args.episode_dir,
@@ -669,6 +687,7 @@ def main(argv: list[str] | None = None) -> int:
         resume_from_segment=args.resume_from_segment,
         segments_dir=args.segments_dir,
         runtime_payload=runtime_payload,
+        allow_plate_only=args.allow_plate_only,
     )
     print(json.dumps(rep, indent=2), flush=True)
     return 0 if rep["ok"] else 1

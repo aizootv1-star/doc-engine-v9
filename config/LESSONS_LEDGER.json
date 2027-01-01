@@ -1274,6 +1274,16 @@
       "fix": "Vendored 1.37 MB strictly filtered lazy subsets (0 added pin_tokens) with LICENSE + PROVENANCE.txt: vendor/gemini_demolab/ (191 KB Apache-2.0), vendor/huashu_motion_slim/ (628 KB MIT, camera-rig/om-engine/om-player + 6 text-only templates + skills), vendor/threejs_game_skills/ (553 KB MIT, 8 skills minus bpy & assets/people/); quarantined 5 skipped repos in config/vendor_additions_2026.json; locked BH-111..BH-113.",
       "checkType": "file_exists",
       "target": "vendor/gemini_demolab/PROVENANCE.txt"
+    },
+    {
+      "id": "L121",
+      "date": "2027-01-01",
+      "severity": "BLOCKER",
+      "title": "Anti-JPG-Slideshow Rigidity Gate, Fake-Quad/Unbound-Payload Block & colab_threejs_runner --install-deps ordering fix",
+      "rootCause": "Live heart-attack-first-60-seconds-2mm-clot render shipped 8/10 worlds with glb=none and a scratch fullscreen shader quad (drawCalls=1, payloadBound all false, 0 cuts@0.18, maxShot=98.6s); raw frame-diff kinetic_pct=100% was fooled by Ken-Burns zoom/pan over static plates (aligned_corr_p50=0.954 vs real 3D 0.544-0.646). Separately, colab_threejs_runner.py ran _verify_render_ticket_if_needed before --install-deps, causing exit 42 on standalone setup.",
+      "fix": "Upgraded pipeline/reel_motion_gate_v9.py (v4) with pure-NumPy FFT shift+zoom rigidity check (maxAlignedCorrP50=0.86, maxHighCorrPct=65%, maxShotSec018=12.0s for >=20s); added isFakeStaticPlateAudit() in src/runtime/stage_engine.js; enforced FAKE_FULLSCREEN_QUAD + UNBOUND_RUNTIME_PAYLOAD guards and moved --install-deps ahead of ticket guard in cloud/colab_threejs_runner.py; added shot-duration & majority plate-only refusal in pipeline/ticket_mint.py; locked BH-114..BH-116.",
+      "checkType": "file_exists",
+      "target": "pipeline/reel_motion_gate_v9.py"
     }
   ]
 }

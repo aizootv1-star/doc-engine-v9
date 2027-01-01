@@ -7027,6 +7027,126 @@ class V9UltimateSuiteTests(unittest.TestCase):
         for repo_tag in ("EddizEge/nobody", "getopenscreen/openscreen", "islandmed/SculptForge", "HaD0Yun/CozyClay"):
             self.assertIn(repo_tag, skipped_txt)
 
+    def test_123_anti_jpg_slideshow_and_install_deps_order(self) -> None:
+        """L121: Block Ken-Burns static JPG slideshows, drawCalls<=1 fake quads, unbound payloads & fix --install-deps ordering."""
+        import shutil
+        import subprocess
+        import sys as _sys
+        import numpy as np
+
+        _sys.path.insert(0, str(ROOT_DIR / "cloud"))
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import colab_threejs_runner as c3r  # type: ignore
+        import reel_motion_gate_v9 as rmg  # type: ignore
+        import ticket_mint as tm  # type: ignore
+
+        # 1. --install-deps MUST execute before ticket verification (no exit 42 on standalone setup)
+        src_c3 = (ROOT_DIR / "cloud" / "colab_threejs_runner.py").read_text(encoding="utf-8")
+        main_src = src_c3[src_c3.index("def main("):]
+        self.assertLess(main_src.index("if args.install_deps:"), main_src.index("_verify_render_ticket_if_needed("))
+
+        # 2. _check_stage_audit must block drawCalls=1 fake fullscreen quad & unbound payload on v103Active=True
+        class _FakePage:
+            def __init__(self, res: dict[str, object]) -> None:
+                self._res = res
+
+            def evaluate(self, _expr: str) -> dict[str, object]:
+                return self._res
+
+        with self.assertRaises(RuntimeError) as ctx_dc:
+            c3r._check_stage_audit(_FakePage({
+                "ok": True, "v103Active": True, "subRtSamples": 0, "rendererToneMapping": "NoToneMapping",
+                "drawCalls": 1, "payloadBound": {"cinemaSpec": True, "plateLighting": False, "beatGrid": False, "voRig": False},
+            }))
+        self.assertIn("FAKE_FULLSCREEN_QUAD", str(ctx_dc.exception))
+
+        with self.assertRaises(RuntimeError) as ctx_pb:
+            c3r._check_stage_audit(_FakePage({
+                "ok": True, "v103Active": True, "subRtSamples": 0, "rendererToneMapping": "NoToneMapping",
+                "drawCalls": 8, "payloadBound": {"cinemaSpec": False, "plateLighting": False, "beatGrid": False, "voRig": False},
+            }))
+        self.assertIn("UNBOUND_RUNTIME_PAYLOAD", str(ctx_pb.exception))
+
+        ok_audit = c3r._check_stage_audit(_FakePage({
+            "ok": True, "v103Active": True, "subRtSamples": 0, "rendererToneMapping": "NoToneMapping",
+            "drawCalls": 12, "payloadBound": {"cinemaSpec": True, "plateLighting": True, "beatGrid": True, "voRig": True},
+        }))
+        self.assertIsNotNone(ok_audit)
+
+        # 3. stage_engine.js isFakeStaticPlateAudit exported & flags single-quad / unbound / plateOnlyMode
+        if shutil.which("node"):
+            js = (
+                "import { isFakeStaticPlateAudit, buildStageAuditReport } from './src/runtime/stage_engine.js';"
+                "const a = isFakeStaticPlateAudit({ v103Active: true, drawCalls: 1, payloadBound: { cinemaSpec: false } });"
+                "const b = isFakeStaticPlateAudit({ v103Active: true, drawCalls: 12, payloadBound: { cinemaSpec: true } });"
+                "const c = buildStageAuditReport({ v103Active: true, drawCalls: 1, requireReal3d: true, payloadBound: { cinemaSpec: false } });"
+                "console.log(JSON.stringify({ a, b, cOk: c.ok, cFlags: c.fakePlateFlags }));"
+            )
+            r = subprocess.run(["node", "--input-type=module", "-e", js], cwd=str(ROOT_DIR), capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            out = json.loads(r.stdout.strip())
+            self.assertTrue(out["a"]["isFake"])
+            self.assertFalse(out["b"]["isFake"])
+            self.assertFalse(out["cOk"])
+            self.assertTrue(any("FAKE_FULLSCREEN_QUAD" in f for f in out["cFlags"]))
+
+        # 4. FFT shift+zoom rigidity check flags synthetic Ken-Burns zoom/pan still & passes changing frames
+        rng = np.random.default_rng(7)
+        base = rng.integers(30, 220, size=(160, 96), dtype=np.uint8).astype(np.float32)
+        # Smooth so it behaves like a real photo texture
+        base = (base + np.roll(base, 1, 0) + np.roll(base, 1, 1) + np.roll(base, -1, 0)) / 4.0
+        kb_frames = np.stack([np.roll(base, i, axis=1) for i in range(6)], axis=0)
+        dyn_frames = np.stack([
+            rng.integers(0, 255, size=(160, 96), dtype=np.uint8).astype(np.float32)
+            for _ in range(6)
+        ], axis=0)
+        r_kb = rmg.compute_aligned_rigidity(kb_frames)
+        r_dyn = rmg.compute_aligned_rigidity(dyn_frames)
+        self.assertGreater(r_kb["alignedCorrP50"], 0.90, r_kb)
+        self.assertLess(r_dyn["alignedCorrP50"], 0.25, r_dyn)
+
+        # 5. ticket_mint rejects majority plate-only (glb=none) & overly long shots
+        with tempfile.TemporaryDirectory() as td:
+            ep = Path(td)
+            (ep / "stills").mkdir()
+            worlds = ["w1", "w2", "w3", "w4"]
+            for w in worlds:
+                (ep / "stills" / f"{w}.png").write_bytes(b"\x89PNG\r\n\x1a\n" + w.encode())
+            bad_shots = [
+                {"world_key": w, "start_sec": i * 6.0, "end_sec": (i + 1) * 6.0, "glbAsset": "none"}
+                for i, w in enumerate(worlds)
+            ]
+            errs, _ = tm._validate_vision_and_shots(
+                {"duration_sec": 24.0, "lufs": -14.2, "truePeakDb": -1.5},
+                {"uncovered_spoken_nouns": []},
+                {"ai_video_allowed": False, "caption_policy": {"box_or_pill_allowed": False, "preset": "bare_centered_devanagari"}, "shots": bad_shots},
+                {"worlds": {w: {"axes": {"craft": 8.5, "anti_box_anti_cartoon": 9.5}} for w in worlds}},
+                ep / "stills",
+            )
+            self.assertTrue(any("FAKE_PLATE_SLIDESHOW" in e for e in errs), errs)
+
+            long_shots = [
+                {"world_key": "w1", "start_sec": 0.0, "end_sec": 15.0, "glbAsset": "s0690_ribcage.glb"},
+                {"world_key": "w2", "start_sec": 15.0, "end_sec": 18.0, "glbAsset": "3d-vh-m-heart.glb"},
+                {"world_key": "w3", "start_sec": 18.0, "end_sec": 21.0, "glbAsset": "s0690_aorta_and_veins.glb"},
+                {"world_key": "w4", "start_sec": 21.0, "end_sec": 24.0, "glbAsset": "3d-vh-m-kidney-l.glb"},
+            ]
+            errs_long, _ = tm._validate_vision_and_shots(
+                {"duration_sec": 24.0, "lufs": -14.2, "truePeakDb": -1.5},
+                {"uncovered_spoken_nouns": []},
+                {"ai_video_allowed": False, "caption_policy": {"box_or_pill_allowed": False, "preset": "bare_centered_devanagari"}, "shots": long_shots},
+                {"worlds": {w: {"axes": {"craft": 8.5, "anti_box_anti_cartoon": 9.5}} for w in worlds}},
+                ep / "stills",
+            )
+            self.assertTrue(any("SHOT_TOO_LONG" in e for e in errs_long), errs_long)
+
+        # 6. VIRAL_REEL_DNA enforces anti-Ken-Burns rigidity caps on both hybrid_imax_no_ai & zack_explainer_3d
+        dna = load_json(ROOT_DIR / "config" / "VIRAL_REEL_DNA.json")["antiSlideshowHardThresholds"]
+        for mode_name in ("hybrid_imax_no_ai", "zack_explainer_3d"):
+            self.assertLessEqual(dna[mode_name]["maxAlignedCorrP50"], 0.86)
+            self.assertLessEqual(dna[mode_name]["maxHighCorrPct"], 65.0)
+            self.assertLessEqual(dna[mode_name]["maxShotSec018"], 12.0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -84,6 +84,33 @@ def _validate_vision_and_shots(
     if max_run > 2 and dur >= 20.0:
         errors.append(f"WORLD_STAGNATION: {max_run} consecutive beats on same world_key (max 2).")
 
+    # Anti-JPG-slideshow guard (L121): block overly long holds & majority static plate-only shots
+    max_shot_cap = float(shot_plan.get("max_shot_sec", 12.0))
+    plate_only_count = 0
+    for s in shots:
+        s_dur = float(s.get("end_sec", 0.0)) - float(s.get("start_sec", 0.0))
+        if dur >= 20.0 and s_dur > max_shot_cap + 0.01:
+            errors.append(
+                f"SHOT_TOO_LONG: world '{s.get('world_key', '')}' lasts {s_dur:.2f}s > max {max_shot_cap:.1f}s (slideshow hold — L121)."
+            )
+        has_glb_field = "glbAsset" in s or "glb_asset" in s
+        glb_val = str(s.get("glbAsset", s.get("glb_asset", "")) or "").strip().lower()
+        is_plate_only = (
+            s.get("plate_only") is True
+            or (
+                has_glb_field
+                and glb_val in ("", "none", "null")
+                and int(s.get("independent_cutout_layers", 0) or 0) < 2
+                and s.get("real_3d_animation") is not True
+            )
+        )
+        if is_plate_only:
+            plate_only_count += 1
+    if shots and (plate_only_count / len(shots)) > 0.5 and shot_plan.get("allow_plate_only") is not True:
+        errors.append(
+            f"FAKE_PLATE_SLIDESHOW: {plate_only_count}/{len(shots)} shots are plate-only (glb=none, <2 independent cutouts, no real 3D animation — L121)."
+        )
+
     still_hashes: dict[str, str] = {}
     world_scores = stills_verdict.get("worlds", {})
     min_axis_seen = 10.0

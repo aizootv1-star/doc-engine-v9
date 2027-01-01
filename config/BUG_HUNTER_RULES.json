@@ -1227,6 +1227,39 @@
       "mode": "forbid",
       "exclude": [],
       "fixHint": "Keep three pinned strictly to 0.187.0 in package.json and exclude all Blender bpy scripts from vendor/threejs_game_skills/ (L120)."
+    },
+    {
+      "id": "BH-114",
+      "lessonId": "L121",
+      "severity": "CRITICAL",
+      "globs": ["cloud/colab_threejs_runner.py"],
+      "pattern": "FAKE_FULLSCREEN_QUAD",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Block drawCalls<=1 fullscreen JPG quad hacks and unbound runtime payloads in colab_threejs_runner._check_stage_audit() (L121)."
+    },
+    {
+      "id": "BH-115",
+      "lessonId": "L121",
+      "severity": "CRITICAL",
+      "globs": ["pipeline/reel_motion_gate_v9.py"],
+      "pattern": "compute_aligned_rigidity",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep FFT shift+zoom rigidity cancellation in reel_motion_gate_v9.py so Ken-Burns JPG zooms cannot fake kinetic_pct (L121)."
+    },
+    {
+      "id": "BH-116",
+      "lessonId": "L121",
+      "severity": "HIGH",
+      "globs": ["src/runtime/stage_engine.js"],
+      "pattern": "isFakeStaticPlateAudit",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep isFakeStaticPlateAudit() exported in src/runtime/stage_engine.js to catch drawCalls<=1 / unbound / plateOnlyMode scenes (L121)."
     }
   ]
 }
