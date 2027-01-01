@@ -74,6 +74,7 @@
       "maxAlignedCorrP50": 0.86,
       "maxHighCorrPct": 65.0,
       "maxShotSec018": 12.0,
+      "maxActionHoldSec": 2.5,
       "lufsTarget": -14.2,
       "lufsTol": 0.6,
       "maxPeakDb": -1.0,
@@ -94,7 +95,7 @@
       "minDistinctActs": 4,
       "maxAlignedCorrP50": 0.86,
       "maxHighCorrPct": 65.0,
-      "maxShotSec018": 12.0,
+      "maxShotSec018": 5.5,
       "lufsTarget": -14.2,
       "lufsTol": 0.8,
       "maxPeakDb": -1.0

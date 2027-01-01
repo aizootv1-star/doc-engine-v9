@@ -512,6 +512,58 @@ export function normalizeRuntimePayload(raw = null) {
   };
 }
 
+export function computeHero3dStats(scene, camera) {
+  let hero3dTriangles = 0;
+  let minX = 1.0, minY = 1.0, maxX = -1.0, maxY = -1.0;
+  let foundAny = false;
+  if (scene && typeof scene.traverse === "function") {
+    const tmpBox = new THREE.Box3();
+    const corner = new THREE.Vector3();
+    scene.traverse((obj) => {
+      if (!obj || !obj.isMesh || !obj.visible || !obj.geometry) return;
+      if (obj.userData?.isFullscreenQuad || obj.userData?.isBackdrop || obj.userData?.isParticle) return;
+      const g = obj.geometry;
+      // Exclude 2-triangle fullscreen quads used for static JPG parallax
+      const triCount = g.index
+        ? Math.floor(g.index.count / 3)
+        : g.attributes?.position
+          ? Math.floor(g.attributes.position.count / 3)
+          : 0;
+      const isInst = Boolean(obj.isInstancedMesh && obj.count > 0);
+      if (!isInst && triCount <= 4 && g.type === "PlaneGeometry") return;
+      hero3dTriangles += triCount * (isInst ? obj.count : 1);
+      if (camera && typeof camera.updateMatrixWorld === "function") {
+        obj.updateWorldMatrix(true, false);
+        if (!g.boundingBox) g.computeBoundingBox();
+        if (g.boundingBox) {
+          tmpBox.copy(g.boundingBox).applyMatrix4(obj.matrixWorld);
+          const xs = [tmpBox.min.x, tmpBox.max.x];
+          const ys = [tmpBox.min.y, tmpBox.max.y];
+          const zs = [tmpBox.min.z, tmpBox.max.z];
+          for (const x of xs) {
+            for (const y of ys) {
+              for (const z of zs) {
+                corner.set(x, y, z).project(camera);
+                if (corner.z >= -1 && corner.z <= 1.2) {
+                  minX = Math.min(minX, Math.max(-1, corner.x));
+                  maxX = Math.max(maxX, Math.min(1, corner.x));
+                  minY = Math.min(minY, Math.max(-1, corner.y));
+                  maxY = Math.max(maxY, Math.min(1, corner.y));
+                  foundAny = true;
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  const hero3dScreenCoveragePct = foundAny && maxX > minX && maxY > minY
+    ? Number((((maxX - minX) * (maxY - minY)) / 4.0 * 100.0).toFixed(2))
+    : 0;
+  return { hero3dTriangles, hero3dScreenCoveragePct };
+}
+
 export function isFakeStaticPlateAudit(audit = {}) {
   const dc = Number(audit.drawCalls ?? 0);
   const pb = audit.payloadBound;
@@ -526,6 +578,20 @@ export function isFakeStaticPlateAudit(audit = {}) {
   if (audit.plateOnlyMode === true && !audit.allowPlateOnly) {
     reasons.push("FAKE_STATIC_PLATE_MODE");
   }
+  if (audit.requireReal3d === true) {
+    if (audit.hero3dTriangles !== undefined && Number(audit.hero3dTriangles) < 2500) {
+      reasons.push(`DUST_OVER_JPG_TRIANGLES=${Number(audit.hero3dTriangles)}<2500`);
+    }
+    if (audit.hero3dScreenCoveragePct !== undefined && Number(audit.hero3dScreenCoveragePct) < 18.0) {
+      reasons.push(`LOW_3D_COVERAGE=${Number(audit.hero3dScreenCoveragePct)}<18.0`);
+    }
+    if (audit.active3dMotionEntities !== undefined && Number(audit.active3dMotionEntities) < 1) {
+      reasons.push("ZERO_ACTIVE_3D_MOTION_ENTITIES");
+    }
+    if (audit.v103Active && audit.filmGradeActive === false) {
+      reasons.push("FILM_GRADE_STACK_INACTIVE");
+    }
+  }
   return { isFake: reasons.length > 0, reasons };
 }
 
@@ -539,12 +605,21 @@ export function buildStageAuditReport(info = {}) {
   const flatDepthViolations = Number(info.flatDepthViolations ?? 0);
   const payloadBound = info.payloadBound || { cinemaSpec: false, plateLighting: false, beatGrid: false, voRig: false };
   const drawCalls = Number(info.drawCalls ?? 0);
+  const hero3dTriangles = info.hero3dTriangles !== undefined ? Number(info.hero3dTriangles) : undefined;
+  const hero3dScreenCoveragePct = info.hero3dScreenCoveragePct !== undefined ? Number(info.hero3dScreenCoveragePct) : undefined;
+  const active3dMotionEntities = info.active3dMotionEntities !== undefined ? Number(info.active3dMotionEntities) : undefined;
+  const filmGradeActive = info.filmGradeActive !== undefined ? Boolean(info.filmGradeActive) : v103Active;
   const plateCheck = isFakeStaticPlateAudit({
     v103Active,
     drawCalls,
     payloadBound: info.payloadBound || null,
     plateOnlyMode: info.plateOnlyMode,
     allowPlateOnly: info.allowPlateOnly,
+    requireReal3d: info.requireReal3d,
+    hero3dTriangles,
+    hero3dScreenCoveragePct,
+    active3dMotionEntities,
+    filmGradeActive,
   });
   const errors = Array.isArray(info.errors) ? info.errors.map(String) : [];
   if (info.requireReal3d === true && plateCheck.isFake) {
@@ -560,8 +635,9 @@ export function buildStageAuditReport(info = {}) {
     errors.length === 0;
   return {
     ok,
-    schemaVersion: "stage_audit.v1",
+    schemaVersion: "stage_audit.v2",
     v103Active,
+    filmGradeActive,
     payloadBound,
     drtMode: info.drtMode || "agx_punchy",
     rendererToneMapping,
@@ -571,6 +647,9 @@ export function buildStageAuditReport(info = {}) {
     lutLoaded: info.lutLoaded || "none",
     dofEnabled: Boolean(info.dofEnabled),
     drawCalls,
+    hero3dTriangles: hero3dTriangles ?? 0,
+    hero3dScreenCoveragePct: hero3dScreenCoveragePct ?? 0,
+    active3dMotionEntities: active3dMotionEntities ?? 0,
     batchedMeshCount: Number(info.batchedMeshCount ?? 0),
     boxedHudViolations,
     capsuleViolations,

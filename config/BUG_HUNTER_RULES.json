@@ -1260,6 +1260,50 @@
       "mode": "require",
       "exclude": [],
       "fixHint": "Keep isFakeStaticPlateAudit() exported in src/runtime/stage_engine.js to catch drawCalls<=1 / unbound / plateOnlyMode scenes (L121)."
+    },
+    {
+      "id": "BH-117",
+      "lessonId": "L122",
+      "severity": "CRITICAL",
+      "globs": ["src/runtime/stage_engine.js"],
+      "pattern": "computeHero3dStats",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep computeHero3dStats() in stage_engine.js to measure real non-quad 3D triangles & screen coverage (L122)."
+    },
+    {
+      "id": "BH-118",
+      "lessonId": "L122",
+      "severity": "CRITICAL",
+      "globs": ["cloud/colab_threejs_runner.py"],
+      "pattern": "DUST_OVER_JPG_TRIANGLES",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Block 2-drawCall dust-over-JPG cheats via hero3dTriangles/coverage/motion-entity guards in colab_threejs_runner.py (L122)."
+    },
+    {
+      "id": "BH-119",
+      "lessonId": "L122",
+      "severity": "HIGH",
+      "globs": ["pipeline/brain_handoff_v9.py"],
+      "pattern": "def validate_handoff_v2",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Preserve additive validate_handoff_v2() enforcing 2-5.5s animated micro-beats with zero platePrompt bait (L122)."
+    },
+    {
+      "id": "BH-120",
+      "lessonId": "L122",
+      "severity": "HIGH",
+      "globs": [".github/workflows/prep-cloud.yml"],
+      "pattern": "MISSING_GEMINI_API_KEYS_NO_VO_RAW",
+      "isRegex": false,
+      "mode": "require",
+      "exclude": [],
+      "fixHint": "Keep smart fail-fast check in prep-cloud.yml allowing pre-synthesized vo_raw.wav without GEMINI_API_KEYS (L122)."
     }
   ]
 }

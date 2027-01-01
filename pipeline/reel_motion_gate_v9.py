@@ -33,7 +33,7 @@ def compute_aligned_rigidity(gray_1fps: np.ndarray, *, max_pairs: int = 20) -> d
     if n < 2:
         return {"alignedCorrP50": 0.0, "alignedDiffP50": 0.0, "highCorrPct": 0.0, "pairsChecked": 0}
     h_full = int(gray_1fps.shape[1])
-    y0, y1 = int(h_full * 0.12), max(int(h_full * 0.12) + 8, int(h_full * 0.78))
+    y0, y1 = int(h_full * 0.15), max(int(h_full * 0.15) + 8, int(h_full * 0.75))
     crop = gray_1fps[:, y0:y1, :]
     h, w = int(crop.shape[1]), int(crop.shape[2])
     m = max(4, min(10, min(h, w) // 8))
@@ -56,7 +56,7 @@ def compute_aligned_rigidity(gray_1fps: np.ndarray, *, max_pairs: int = 20) -> d
         cb = b[m:-m, m:-m].flatten()
         best_r = float(np.corrcoef(ca, cb)[0, 1]) if ca.std() > 1e-3 and cb.std() > 1e-3 else 1.0
         best_d = float(np.mean(np.abs(cb - ca)))
-        for sc in (0.96, 0.98, 1.02, 1.04):
+        for sc in (0.92, 0.95, 0.98, 1.02, 1.05, 1.08):
             sy = np.clip(np.round((yy - cy) / sc + cy).astype(int), 0, h - 1)
             sx = np.clip(np.round((xx - cx) / sc + cx).astype(int), 0, w - 1)
             za = sa[sy, sx][m:-m, m:-m].flatten()

@@ -144,6 +144,39 @@ def validate_cinema_spec(spec: dict[str, Any], label: str = "mindPlan.cinemaSpec
     return errs
 
 
+def validate_handoff_v2(doc: dict[str, Any], schema_path: Path | None = None) -> list[str]:
+    """Validate additive anti-slideshow `brain_handoff.v2` micro-beat contract (L122).
+
+    Enforces 2.0-5.5s beats, zero `platePrompt` baked-physics bait, non-empty
+    `animatedEntities`, `enginePolicy.scratchHtmlAllowed=false`, and <=20% plate-only cap.
+    Leaves `brain_handoff.v1` untouched for full backward compatibility.
+    """
+    sp = schema_path or (SCHEMA_PATH.parent / "brain_handoff_v2.schema.json")
+    errs = validate_schema(doc, sp)
+    pol = doc.get("enginePolicy") or {}
+    if pol.get("scratchHtmlAllowed") is not False:
+        errs.append("enginePolicy.scratchHtmlAllowed must be false")
+    if pol.get("heroPlatePromptAllowed") is not False:
+        errs.append("enginePolicy.heroPlatePromptAllowed must be false")
+    if float(pol.get("maxPlateOnlyRatio", 1.0)) > 0.20:
+        errs.append("enginePolicy.maxPlateOnlyRatio must be <= 0.20")
+    max_beat = min(5.5, float(pol.get("maxBeatSec", 4.0)))
+    beats = doc.get("beats") or []
+    for idx, b in enumerate(beats):
+        if not isinstance(b, dict):
+            continue
+        if "platePrompt" in b:
+            errs.append(f"beats[{idx}].platePrompt forbidden in v2 (use heroAssets3d or backdropPlatePrompt)")
+        if not (b.get("animatedEntities") or []):
+            errs.append(f"beats[{idx}].animatedEntities must be non-empty")
+        if float(b.get("durationSec", 0.0)) > max_beat + 0.01:
+            errs.append(f"beats[{idx}].durationSec {b.get('durationSec')} > maxBeatSec {max_beat}")
+        sm = str(b.get("sceneMode") or "")
+        if sm in ("pure_3d_glb_physics", "3d_procedural_macro") and not (b.get("heroAssets3d") or []):
+            errs.append(f"beats[{idx}].heroAssets3d required for sceneMode='{sm}'")
+    return errs
+
+
 def validate_handoff(doc: dict[str, Any], manifest: dict[str, Any] | None = None) -> list[str]:
     errs = validate_schema(doc)
     pl = doc.get("policyLocks") or {}

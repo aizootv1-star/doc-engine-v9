@@ -1284,6 +1284,16 @@
       "fix": "Upgraded pipeline/reel_motion_gate_v9.py (v4) with pure-NumPy FFT shift+zoom rigidity check (maxAlignedCorrP50=0.86, maxHighCorrPct=65%, maxShotSec018=12.0s for >=20s); added isFakeStaticPlateAudit() in src/runtime/stage_engine.js; enforced FAKE_FULLSCREEN_QUAD + UNBOUND_RUNTIME_PAYLOAD guards and moved --install-deps ahead of ticket guard in cloud/colab_threejs_runner.py; added shot-duration & majority plate-only refusal in pipeline/ticket_mint.py; locked BH-114..BH-116.",
       "checkType": "file_exists",
       "target": "pipeline/reel_motion_gate_v9.py"
+    },
+    {
+      "id": "L122",
+      "date": "2027-01-01",
+      "severity": "BLOCKER",
+      "title": "v10.7 5-loophole lockdown: anti-dust-over-JPG 3D counters, ROI 15-75/zoom 0.92-1.08, maxShot 5.5s, 20% plate cap, brain_handoff.v2 & smart prep-cloud guard",
+      "rootCause": "Cross-verification of Neon High's postmortem caught 5 remaining loopholes (2-drawCall dust-over-JPG bypassing drawCalls<=1, caption/edge skew & loose 12s shot hold, 50% plate-only ticket cap, scratch HTML bypassing FilmGradeStack, missing smart GEMINI_API_KEYS check) plus 6 exact repo mismatches (s0690_ribcage.glb vs _engine alias, 4.67s zack_18s shot vs naive 4.5s cap, pre-synthesized vo_raw.wav compatibility, brain_handoff.v1 callers).",
+      "fix": "Added computeHero3dStats() + hero3dTriangles>=2500 / coverage>=18% / active3dMotionEntities>=1 / filmGradeActive checks in stage_engine.js & colab_threejs_runner.py (--allow-2d-ui opt-out); tightened reel_motion_gate_v9.py ROI 15-75% & zoom 0.92-1.08 with calibrated 5.5s hybrid cap; lowered ticket_mint max_plate_only_ratio to 0.20 & max_shot_sec to 5.5; added additive brain_handoff_v2.schema.json + validate_handoff_v2(); fixed anatomy_fetcher.py actual filenames; added vo_raw-aware fail-fast guard in prep-cloud.yml; locked BH-117..BH-120.",
+      "checkType": "file_exists",
+      "target": "config/brain_handoff_v2.schema.json"
     }
   ]
 }

@@ -5449,7 +5449,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
             worlds = ["sleep_room", "monitor_icu", "sa_node", "aorta_flow"]
             for wk in worlds:
                 (ep / "stills" / f"{wk}.png").write_bytes(b"\x89PNG\r\n\x1a\n" + wk.encode())
-            (ep / "plan" / "audio_timeline.json").write_text(json.dumps({"duration_sec": 24.0}), encoding="utf-8")
+            (ep / "plan" / "audio_timeline.json").write_text(json.dumps({"duration_sec": 20.0}), encoding="utf-8")
             (ep / "plan" / "vision_board.json").write_text(json.dumps({"uncovered_spoken_nouns": []}), encoding="utf-8")
             (ep / "plan" / "shot_plan.json").write_text(json.dumps({
                 "episode_id": "v10-smoke",
@@ -5457,7 +5457,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
                 "compute_target": "colab_t4_stage_engine",
                 "caption_policy": {"box_or_pill_allowed": False, "preset": "bare_centered_devanagari"},
                 "shots": [
-                    {"world_key": w, "start_sec": i * 6.0, "end_sec": (i + 1) * 6.0}
+                    {"world_key": w, "start_sec": i * 5.0, "end_sec": (i + 1) * 5.0}
                     for i, w in enumerate(worlds)
                 ],
             }), encoding="utf-8")
@@ -5772,7 +5772,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
             }
             bh.import_mind_plan(ep, good_plan)
             (ep / "plan" / "audio_timeline.json").write_text(json.dumps({
-                "duration_sec": 24.0,
+                "duration_sec": 20.0,
                 "aligner": "omniasr_ctc_300m",
             }), encoding="utf-8")
             comp = bh.compile_from_audio_clock(ep)
@@ -7146,6 +7146,127 @@ class V9UltimateSuiteTests(unittest.TestCase):
             self.assertLessEqual(dna[mode_name]["maxAlignedCorrP50"], 0.86)
             self.assertLessEqual(dna[mode_name]["maxHighCorrPct"], 65.0)
             self.assertLessEqual(dna[mode_name]["maxShotSec018"], 12.0)
+
+    def test_124_v107_five_loophole_lockdown_and_handoff_v2(self) -> None:
+        """L122: Block dust-over-JPG cheats, enforce 20% plate / 5.5s caps, validate brain_handoff.v2 & smart prep-cloud guard."""
+        import shutil
+        import subprocess
+        import sys as _sys
+
+        _sys.path.insert(0, str(ROOT_DIR / "cloud"))
+        _sys.path.insert(0, str(ROOT_DIR / "pipeline"))
+        import brain_handoff_v9 as bh  # type: ignore
+        import colab_threejs_runner as c3r  # type: ignore
+        import ticket_mint as tm  # type: ignore
+
+        class _FakePage:
+            def __init__(self, res: dict[str, object]) -> None:
+                self._res = res
+
+            def evaluate(self, _expr: str) -> dict[str, object]:
+                return self._res
+
+        # 1. Dust-over-JPG cheat (drawCalls=3, hero3dTriangles=120) must be blocked unless --allow-2d-ui
+        with self.assertRaises(RuntimeError) as ctx_tri:
+            c3r._check_stage_audit(_FakePage({
+                "ok": True, "v103Active": True, "filmGradeActive": True, "subRtSamples": 0,
+                "rendererToneMapping": "NoToneMapping", "drawCalls": 3,
+                "hero3dTriangles": 120, "hero3dScreenCoveragePct": 40.0, "active3dMotionEntities": 2,
+                "payloadBound": {"cinemaSpec": True, "plateLighting": True, "beatGrid": True, "voRig": True},
+            }))
+        self.assertIn("DUST_OVER_JPG_TRIANGLES", str(ctx_tri.exception))
+
+        # 2. Explicit --allow-2d-ui bypass permits pure 2D SaaS/Liquid-Glass reels
+        self.assertIsNotNone(c3r._check_stage_audit(_FakePage({
+            "ok": True, "v103Active": True, "filmGradeActive": True, "subRtSamples": 0,
+            "rendererToneMapping": "NoToneMapping", "drawCalls": 3,
+            "hero3dTriangles": 0, "payloadBound": {"cinemaSpec": True, "voRig": True},
+        }), allow_2d_ui=True))
+
+        # 3. stage_engine.js computeHero3dStats excludes 2-tri PlaneGeometry quads & counts real 3D geometry
+        if shutil.which("node"):
+            js = (
+                "import * as THREE from 'three';"
+                "import { computeHero3dStats, isFakeStaticPlateAudit } from './src/runtime/stage_engine.js';"
+                "const sc = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(45, 9/16, 0.1, 50); cam.position.z = 4;"
+                "sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2), new THREE.MeshBasicMaterial()));"
+                "const qOnly = computeHero3dStats(sc, cam);"
+                "sc.add(new THREE.Mesh(new THREE.SphereGeometry(1.1, 48, 36), new THREE.MeshStandardMaterial()));"
+                "const withHero = computeHero3dStats(sc, cam);"
+                "const fake = isFakeStaticPlateAudit({ v103Active: true, requireReal3d: true, drawCalls: 3, hero3dTriangles: 120, payloadBound: { cinemaSpec: true }, filmGradeActive: true });"
+                "console.log(JSON.stringify({ qOnly, withHero, fake }));"
+            )
+            r = subprocess.run(["node", "--input-type=module", "-e", js], cwd=str(ROOT_DIR), capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            out = json.loads(r.stdout.strip())
+            self.assertEqual(out["qOnly"]["hero3dTriangles"], 0)
+            self.assertGreater(out["withHero"]["hero3dTriangles"], 2500)
+            self.assertGreater(out["withHero"]["hero3dScreenCoveragePct"], 18.0)
+            self.assertTrue(out["fake"]["isFake"])
+
+        # 4. Calibrated 20% plate-only cap & 5.5s shot cap on ticket_mint + VIRAL_REEL_DNA
+        dna = load_json(ROOT_DIR / "config" / "VIRAL_REEL_DNA.json")["antiSlideshowHardThresholds"]
+        self.assertLessEqual(dna["hybrid_imax_no_ai"]["maxShotSec018"], 5.5)
+        with tempfile.TemporaryDirectory() as td:
+            ep = Path(td)
+            (ep / "stills").mkdir()
+            worlds = ["w1", "w2", "w3", "w4", "w5"]
+            for w in worlds:
+                (ep / "stills" / f"{w}.png").write_bytes(b"\x89PNG\r\n\x1a\n" + w.encode())
+            # 2/5 = 40% plate-only > 20% cap -> MUST FAIL!
+            shots = [
+                {"world_key": w, "start_sec": i * 4.5, "end_sec": (i + 1) * 4.5, "glbAsset": "none" if i < 2 else "3d-vh-m-heart.glb"}
+                for i, w in enumerate(worlds)
+            ]
+            errs, _ = tm._validate_vision_and_shots(
+                {"duration_sec": 22.5, "lufs": -14.2, "truePeakDb": -1.5},
+                {"uncovered_spoken_nouns": []},
+                {"ai_video_allowed": False, "caption_policy": {"box_or_pill_allowed": False, "preset": "bare_centered_devanagari"}, "shots": shots},
+                {"worlds": {w: {"axes": {"craft": 8.5, "anti_box_anti_cartoon": 9.5}} for w in worlds}},
+                ep / "stills",
+            )
+            self.assertTrue(any("FAKE_PLATE_SLIDESHOW" in e for e in errs), errs)
+
+        # 5. brain_handoff.v2 validator passes valid micro-beat doc & blocks platePrompt / empty animatedEntities
+        valid_v2 = {
+            "schemaVersion": "brain_handoff.v2",
+            "episodeId": "heart-30s-real-3d",
+            "mindSource": "gemini_neon_high",
+            "enginePolicy": {
+                "scratchHtmlAllowed": False,
+                "requireCreateCinemaPipeline": True,
+                "heroPlatePromptAllowed": False,
+                "maxPlateOnlyRatio": 0.0,
+                "targetBeatRangeSec": [2.0, 3.5],
+                "maxBeatSec": 4.0,
+            },
+            "beats": [{
+                "beatId": "b01", "worldId": "chest_glass_cage", "durationSec": 2.8,
+                "spokenLine": "सीने के अंदर एक 2 मिलीमीटर का थक्का", "ttsSpokenText": "सीने के अंदर एक दो मिलीमीटर का थक्का",
+                "sceneMode": "pure_3d_glb_physics",
+                "heroAssets3d": [{"meshId": "s0690_ribcage.glb", "source": "codepawl-ct", "material": "ribcage_glass_cage"}],
+                "backdropPlatePrompt": None,
+                "animatedEntities": [{"entity": "ribcage_cage", "mechanism": "orbit_reveal", "startState": "-12deg", "endState": "+10deg", "driver": "time"}],
+                "cameraMove": {"preset": "dolly_dive", "focalMm": 35, "fStop": 2.0, "focusDistM": 1.8, "whatChanged": "dives into ribcage"},
+                "lightingAndGrade": {"lookProfile": "imax_medical_hybrid", "drtMode": "agx_punchy", "halationEnabled": False, "dofEnabled": True},
+                "transitionOut": {"type": "match_zoom_dive", "bridgeAnchor": "lad_lumen"},
+            }],
+        }
+        self.assertEqual(bh.validate_handoff_v2(valid_v2), [])
+        bad_v2 = json.loads(json.dumps(valid_v2))
+        bad_v2["beats"][0]["platePrompt"] = "flat ai jpg"
+        bad_v2["beats"][0]["animatedEntities"] = []
+        self.assertGreaterEqual(len(bh.validate_handoff_v2(bad_v2)), 2)
+
+        # 6. Smart prep-cloud fail-fast check preserves pre-synthesized vo_raw.wav path
+        pc_txt = (ROOT_DIR / ".github" / "workflows" / "prep-cloud.yml").read_text(encoding="utf-8")
+        self.assertIn('[ ! -f "$EP_DIR/audio/vo_raw.wav" ]', pc_txt)
+        self.assertIn("MISSING_GEMINI_API_KEYS_NO_VO_RAW", pc_txt)
+
+        # 7. anatomy_fetcher records real uncompressed downloaded filenames
+        af_txt = (ROOT_DIR / "cloud" / "anatomy_fetcher.py").read_text(encoding="utf-8")
+        self.assertIn("ct-anatomy-glb/s0690_ribcage.glb", af_txt)
+        self.assertIn("ct-anatomy-glb/s0690_aorta_and_veins.glb", af_txt)
 
 
 if __name__ == "__main__":

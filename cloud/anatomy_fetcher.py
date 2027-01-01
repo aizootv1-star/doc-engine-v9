@@ -48,9 +48,15 @@ CT_ALIGNMENT_NOTES = {
     "preferredTier": "engine/*.glb (uncompressed glTF, exts: [], zero Meshopt WASM needed)",
     "groundingNote": "Each GLB grounds its own min_y/min_z to 0.0 independently; apply vertical offset when stacking aorta/ribcage over heart.",
     "s0690HeartPreset": {
-        "heartFile": "s0690_heart_engine.glb",
-        "aortaFile": "s0690_aorta_engine.glb",
-        "ribcageFile": "s0690_ribcage_engine.glb",
+        "heartFile": "ct-anatomy-glb/s0690_heart.glb",
+        "aortaFile": "ct-anatomy-glb/s0690_aorta_and_veins.glb",
+        "ribcageFile": "ct-anatomy-glb/s0690_ribcage.glb",
+        "heroHeartPreferredHra": "humanatlas-hra/3d-vh-m-heart.glb",
+        "legacyEngineAliases": {
+            "heart": "s0690_heart_engine.glb",
+            "aorta": "s0690_aorta_engine.glb",
+            "ribcage": "s0690_ribcage_engine.glb",
+        },
         "aortaOffsetInHeartRawMetersYUp": [0.010, -0.320, 0.012],
         "hideFragmentaryNodes": [
             "iliac",

@@ -42,6 +42,17 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Fail-fast check (vo_raw.wav present OR GEMINI_API_KEYS configured)
+        env:
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          EP_DIR="episodes/${{ inputs.episode_slug }}"
+          if [ ! -f "$EP_DIR/audio/vo_raw.wav" ] && [ -z "${GEMINI_API_KEYS:-}${GEMINI_API_KEY:-}" ]; then
+            echo "MISSING_GEMINI_API_KEYS_NO_VO_RAW: Pre-synthesize audio/vo_raw.wav on stage_ref or set GEMINI_API_KEYS secret."
+            exit 1
+          fi
+
       - name: Install FFmpeg (x64 libsoxr) & Python deps
         run: |
           for attempt in 1 2 3; do
