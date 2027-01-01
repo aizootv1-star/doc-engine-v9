@@ -6586,7 +6586,7 @@ class V9UltimateSuiteTests(unittest.TestCase):
                     "  && v103.enableV103 && v103.cinemaSpec.halation.strength === 0.18"
                     "  && !v103.cinemaSpec.atmosphere.fog && !v103.cinemaSpec.atmosphere.tyndallBeams"
                     "  && !v103.plateLighting.depthValid && v103.beatGrid.burstCueSec.length === 2"
-                    "  && !badBox.ok && !badTm.ok && !badMsaa.ok && good.ok && good.schemaVersion === 'stage_audit.v1'"
+                    "  && !badBox.ok && !badTm.ok && !badMsaa.ok && good.ok && good.schemaVersion === 'stage_audit.v2'"
                     "  && hfArgs.includes('-fps_mode') && hfArgs.includes('cfr') && !hfArgs.includes('-vsync') && !hfArgs.includes('-shortest')"
                     "  && !sf.ok && sf.externalCdnUrls.length === 1 && sf.rawMathRandomHits === 1;"
                     "if (!ok) { console.error({ leg, v103, badBox, badTm, badMsaa, good, hfArgs, sf }); process.exit(1); }"
